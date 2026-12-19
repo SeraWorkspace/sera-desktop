@@ -1,9 +1,12 @@
 use std::fmt;
 
+use super::{date, Precision};
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cell<'a> {
     Number(f64),
     Text(&'a str),
+    Date(f64, Precision),
     Empty,
 }
 
@@ -30,6 +33,7 @@ impl fmt::Display for Cell<'_> {
         match self {
             Cell::Number(n) => write!(f, "{n}"),
             Cell::Text(t) => f.write_str(t),
+            Cell::Date(ms, precision) => f.write_str(&date::format(*ms, *precision)),
             Cell::Empty => Ok(()),
         }
     }

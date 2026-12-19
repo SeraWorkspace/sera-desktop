@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 
-use sera_desktop_core::{profile, store::date, Profile};
+use sera_desktop_core::{profile, search, store::date, Profile};
 
 use super::cell;
 use crate::{
@@ -10,6 +10,7 @@ use crate::{
 };
 
 pub const MAX_ROWS: usize = 2_000;
+pub const MAX_FOUND: usize = 10_000;
 
 fn describe(profile: &Profile<'_>) -> Value {
     json!({
@@ -55,6 +56,14 @@ fn rows(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "start": start, "total": total, "rows": rows, "origin": origin }))
 }
 
+fn find(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let table = &dataset(&session, arg(args, "id")?)?.table;
+    let found = search::search(table, &arg::<String>(args, "query")?, MAX_FOUND);
+    Ok(json!({ "count": found.count, "rows": found.rows }))
+}
+
+inventory::submit! { Endpoint("table.search", find) }
 inventory::submit! { Endpoint("table.schema", schema) }
 inventory::submit! { Endpoint("table.rows", rows) }
 
@@ -109,6 +118,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(page["rows"], json!([["2024-03-02", 1.0]]));
+    }
+
+    #[test]
+    fn searches_the_processed_view() {
+        let (studio, id) = studio_with("city,n\nParis,1\nLyon,2\nPau,3\n");
+        let found = dispatch(&studio, "table.search", &json!({ "id": id, "query": "PA" })).unwrap();
+        assert_eq!(found, json!({ "count": 2, "rows": [0, 2] }));
     }
 
     #[test]

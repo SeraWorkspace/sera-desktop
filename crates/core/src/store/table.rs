@@ -63,6 +63,13 @@ impl Table {
         }
     }
 
+    pub fn cast(mut self, casts: &[(usize, Kind)]) -> Table {
+        casts
+            .iter()
+            .for_each(|(index, kind)| self.columns[*index] = self.columns[*index].cast(*kind));
+        self
+    }
+
     pub fn bytes(&self) -> usize {
         self.columns.iter().map(Column::bytes).sum::<usize>()
             + self.names.iter().map(String::len).sum::<usize>()

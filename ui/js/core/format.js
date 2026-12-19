@@ -2,6 +2,13 @@ const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumF
 const precise = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const UNITS = ["B", "KiB", "MiB", "GiB"];
 
+export const KINDS = {
+    numeric: { glyph: "#", label: "number", width: 140 },
+    categorical: { glyph: "Aa", label: "text", width: 180 },
+    date: { glyph: "◷", label: "date", width: 170 },
+    empty: { glyph: "∅", label: "empty", width: 120 },
+};
+
 export function number(value) {
     if (value === null || value === undefined) return "—";
     return Math.abs(value) >= 1e5 ? compact.format(value) : precise.format(value);

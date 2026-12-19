@@ -1,0 +1,98 @@
+use serde_json::{json, Value};
+
+use sera_desktop_core::{profile, Profile};
+
+use super::cell;
+use crate::{
+    ipc::{arg, Endpoint, Fault},
+    studio::dataset,
+    Studio,
+};
+
+pub const MAX_ROWS: usize = 2_000;
+
+fn describe(profile: &Profile<'_>) -> Value {
+    json!({
+        "name": profile.name,
+        "kind": profile.kind.label(),
+        "rows": profile.rows,
+        "nulls": profile.nulls,
+        "bytes": profile.bytes,
+        "distinct": profile.distinct,
+        "stats": profile.stats.map(|s| json!({
+            "count": s.count,
+            "sum": s.sum,
+            "min": s.min,
+            "max": s.max,
+            "mean": s.mean(),
+        })),
+        "histogram": profile.histogram,
+        "top": profile.top,
+    })
+}
+
+fn schema(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    Ok(profile(&dataset.table).iter().map(describe).collect())
+}
+
+fn rows(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let table = &dataset(&session, arg(args, "id")?)?.table;
+    let (total, _) = table.shape();
+    let start = arg::<usize>(args, "start")?.min(total);
+    let end = (start + arg::<usize>(args, "count")?.min(MAX_ROWS)).min(total);
+    let rows: Vec<Value> = (start..end)
+        .map(|r| table.row(r).map(cell).collect())
+        .collect();
+    Ok(json!({ "start": start, "total": total, "rows": rows }))
+}
+
+inventory::submit! { Endpoint("table.schema", schema) }
+inventory::submit! { Endpoint("table.rows", rows) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ipc::dispatch;
+
+    fn studio_with(text: &str) -> (Studio, Value) {
+        let dir = std::env::temp_dir().join(format!("sera-table-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("t{}.csv", text.len()));
+        std::fs::write(&path, text).unwrap();
+        let studio = Studio::default();
+        let opened = dispatch(&studio, "datasets.open", &json!({ "path": path })).unwrap();
+        (studio, opened["id"].clone())
+    }
+
+    #[test]
+    fn pages_rows_and_clamps_the_window() {
+        let (studio, id) = studio_with("n,label\n1,a\n2,\n3,c\n");
+        let page = dispatch(
+            &studio,
+            "table.rows",
+            &json!({ "id": id, "start": 1, "count": 10 }),
+        )
+        .unwrap();
+        assert_eq!(page["total"], json!(3));
+        assert_eq!(page["rows"], json!([[2.0, null], [3.0, "c"]]));
+        let past = dispatch(
+            &studio,
+            "table.rows",
+            &json!({ "id": id, "start": 9, "count": 2 }),
+        )
+        .unwrap();
+        assert_eq!(past["rows"], json!([]));
+    }
+
+    #[test]
+    fn describes_each_column() {
+        let (studio, id) = studio_with("value,group\n4,x\n6,x\n,y\n");
+        let schema = dispatch(&studio, "table.schema", &json!({ "id": id })).unwrap();
+        assert_eq!(schema[0]["kind"], json!("numeric"));
+        assert_eq!(schema[0]["stats"]["mean"], json!(5.0));
+        assert_eq!(schema[1]["top"], json!([["x", 2], ["y", 1]]));
+    }
+}

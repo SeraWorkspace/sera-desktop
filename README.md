@@ -23,8 +23,13 @@
 - **Shows every row** in a virtualized grid that only keeps the visible rows in memory, whatever the file size.
 - **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
+- **Filters with processes**: an ordered list of steps per file — keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Each step can be switched off, reordered or copied to another file, and the list is saved and restored with the file. Hide a row or a column straight from the grid. The grid, the profiles and the charts all follow, in about 25 ms on 2 million rows.
 - **Exports** the chart as a self-contained interactive HTML file.
 - **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
+
+<p align="center">
+  <img src="docs/screenshots/processes-dark.png" alt="The processes panel keeping rows whose species is not cirrus, hiding the petal_width column and the first two rows, with the grid showing 118 of 180 rows">
+</p>
 
 <table>
   <tr>

@@ -92,6 +92,10 @@ impl TableBuilder {
         }
     }
 
+    pub fn from_columns(names: Vec<String>, builders: Vec<ColumnBuilder>) -> Self {
+        Self { names, builders }
+    }
+
     pub fn with_width(width: usize) -> Self {
         Self {
             names: Vec::new(),

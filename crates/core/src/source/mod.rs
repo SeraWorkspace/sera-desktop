@@ -3,6 +3,7 @@ mod chunk;
 mod delimited;
 mod encoding;
 mod header;
+mod json;
 mod scan;
 mod sniff;
 
@@ -14,6 +15,7 @@ pub use bytes::{Bytes, MAP_THRESHOLD};
 pub use chunk::{chunks, PARALLEL_THRESHOLD};
 pub use delimited::Delimited;
 pub use encoding::{decode, Encoding, ENCODINGS};
+pub use json::Json;
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
 
@@ -21,6 +23,7 @@ pub use sniff::{delimiter, Sniffed};
 pub enum SourceError {
     Empty,
     Unsupported(String),
+    Malformed(String),
     Io(String),
 }
 
@@ -35,6 +38,7 @@ impl fmt::Display for SourceError {
         match self {
             SourceError::Empty => f.write_str("the file has no header row"),
             SourceError::Unsupported(ext) => write!(f, "no data source reads .{ext} files yet"),
+            SourceError::Malformed(reason) => write!(f, "the file is not valid: {reason}"),
             SourceError::Io(reason) => f.write_str(reason),
         }
     }
@@ -102,6 +106,7 @@ mod tests {
         assert_eq!(for_extension("CSV").map(|s| s.id()), Some("csv"));
         assert_eq!(for_extension("tab").map(|s| s.id()), Some("tsv"));
         assert_eq!(for_extension("txt").map(|s| s.id()), Some("text"));
+        assert_eq!(for_extension("jsonl").map(|s| s.id()), Some("ndjson"));
         assert!(for_extension("xlsx").is_none());
     }
 

@@ -1,0 +1,71 @@
+:root {
+    --bg: #080d18;
+    --panel: #0d1424;
+    --panel-2: #111a2e;
+    --raise: #16213a;
+    --line: rgba(148, 170, 220, 0.12);
+    --line-strong: rgba(148, 170, 220, 0.22);
+    --fg: #e4eaf8;
+    --fg-2: #a3b1d1;
+    --fg-3: #6b7a9c;
+    --accent: #5b7cfa;
+    --accent-2: #3b5bdb;
+    --accent-soft: rgba(91, 124, 250, 0.16);
+    --gold: #d4a95c;
+    --gold-soft: rgba(212, 169, 92, 0.16);
+    --ok: #3ecf8e;
+    --warn: #f2b84b;
+    --bad: #f0616d;
+    --numeric: #7fb2ff;
+    --categorical: #d4a95c;
+    --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+    --radius: 10px;
+    --radius-sm: 7px;
+    --font: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Consolas, monospace;
+    color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --panel-2: #f7f9fd;
+    --raise: #eef2fa;
+    --line: rgba(30, 45, 90, 0.1);
+    --line-strong: rgba(30, 45, 90, 0.18);
+    --fg: #111a2e;
+    --fg-2: #46536f;
+    --fg-3: #7d89a3;
+    --accent: #3b5bdb;
+    --accent-2: #2b4ac2;
+    --accent-soft: rgba(59, 91, 219, 0.1);
+    --gold: #a87b2c;
+    --gold-soft: rgba(168, 123, 44, 0.12);
+    --numeric: #2f6fd6;
+    --categorical: #a87b2c;
+    --shadow: 0 24px 60px -24px rgba(20, 30, 60, 0.35);
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        --bg: #f4f6fb;
+        --panel: #ffffff;
+        --panel-2: #f7f9fd;
+        --raise: #eef2fa;
+        --line: rgba(30, 45, 90, 0.1);
+        --line-strong: rgba(30, 45, 90, 0.18);
+        --fg: #111a2e;
+        --fg-2: #46536f;
+        --fg-3: #7d89a3;
+        --accent: #3b5bdb;
+        --accent-2: #2b4ac2;
+        --accent-soft: rgba(59, 91, 219, 0.1);
+        --gold: #a87b2c;
+        --gold-soft: rgba(168, 123, 44, 0.12);
+        --numeric: #2f6fd6;
+        --categorical: #a87b2c;
+        --shadow: 0 24px 60px -24px rgba(20, 30, 60, 0.35);
+        color-scheme: light;
+    }
+}

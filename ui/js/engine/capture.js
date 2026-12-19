@@ -85,6 +85,12 @@ export class Capture {
         this.format = format;
     }
 
+    async blob() {
+        const url = await this.run();
+        const binary = atob(url.slice(url.indexOf(",") + 1));
+        return new Blob([Uint8Array.from(binary, (c) => c.charCodeAt(0))], { type: "image/png" });
+    }
+
     run() {
         const url = URL.createObjectURL(new Blob([page(this.html, this.scale)], { type: "text/html" }));
         const frame = document.createElement("iframe");

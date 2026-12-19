@@ -36,6 +36,10 @@ impl Settings {
         Value::Object(self.saved().values.clone())
     }
 
+    pub fn get(&self, key: &str) -> Option<Value> {
+        self.saved().values.get(key).cloned()
+    }
+
     pub fn set(&self, key: &str, value: Value) -> std::io::Result<()> {
         let mut saved = self.saved();
         match value {

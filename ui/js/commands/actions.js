@@ -1,10 +1,10 @@
 import { call, dialog, forget } from "../core/ipc.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
+import { layout } from "../layout/layout.js";
+import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
 import { toasts } from "../views/toast.js";
-
-const THEME_KEY = "sera-desktop.theme";
 
 class Actions {
     async refresh() {
@@ -76,21 +76,20 @@ class Actions {
     }
 
     theme(next) {
-        const current =
-            document.documentElement.dataset.theme ??
-            (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-        const theme = next ?? (current === "dark" ? "light" : "dark");
+        const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        const theme = next ?? ((document.documentElement.dataset.theme ?? system) === "dark" ? "light" : "dark");
         document.documentElement.dataset.theme = theme;
-        try {
-            localStorage.setItem(THEME_KEY, theme);
-        } catch {}
+        next || preferences.set("theme", theme);
     }
 
     restoreTheme() {
-        try {
-            const saved = localStorage.getItem(THEME_KEY);
-            saved && this.theme(saved);
-        } catch {}
+        const saved = preferences.get("theme", null);
+        saved && this.theme(saved);
+    }
+
+    resetLayout() {
+        layout.reset();
+        toasts.show("Layout reset");
     }
 }
 

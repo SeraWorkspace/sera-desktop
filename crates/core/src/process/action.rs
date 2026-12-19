@@ -13,6 +13,7 @@ pub enum Form {
     Columns,
     Rows,
     Kind,
+    Sort,
 }
 
 impl Form {
@@ -22,6 +23,7 @@ impl Form {
             Form::Columns => "columns",
             Form::Rows => "rows",
             Form::Kind => "kind",
+            Form::Sort => "sort",
         }
     }
 }
@@ -162,6 +164,18 @@ fn set_kind(_: &Table, process: &Process, selection: &mut Selection) -> Result<(
     Ok(())
 }
 
+fn sort_rows(_: &Table, process: &Process, selection: &mut Selection) -> Result<(), String> {
+    let column = selection.column(&process.column)?;
+    let descending = match process.value.as_str() {
+        "asc" | "" => false,
+        "desc" => true,
+        other => return Err(format!("sort direction must be asc or desc, not {other}")),
+    };
+    selection.order.retain(|(c, _)| *c != column);
+    selection.order.push((column, descending));
+    Ok(())
+}
+
 inventory::submit! { Action("keep_where", "Keep rows where", Form::Condition, keep_where) }
 inventory::submit! { Action("drop_where", "Drop rows where", Form::Condition, drop_where) }
 inventory::submit! { Action("hide_columns", "Hide columns", Form::Columns, hide_columns) }
@@ -170,3 +184,4 @@ inventory::submit! { Action("only_columns", "Only these columns", Form::Columns,
 inventory::submit! { Action("hide_rows", "Hide rows", Form::Rows, hide_rows) }
 inventory::submit! { Action("show_rows", "Always show rows", Form::Rows, show_rows) }
 inventory::submit! { Action("set_kind", "Set column type", Form::Kind, set_kind) }
+inventory::submit! { Action("sort_rows", "Sort rows", Form::Sort, sort_rows) }

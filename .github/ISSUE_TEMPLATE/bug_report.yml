@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in Sera Desktop does not work
+labels: [bug, needs triage]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `sera-desktop --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Attach a small dataset if the problem depends on the data.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true

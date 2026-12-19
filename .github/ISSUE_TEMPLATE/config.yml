@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Chart rendering bug
+    url: https://github.com/SeraWorkspace/Sera-workspace/issues
+    about: Problems with how a chart itself looks belong to the SeraPlot engine.
+  - name: Questions and ideas
+    url: https://github.com/SeraWorkspace/Sera-workspace/discussions
+    about: Ask the community.

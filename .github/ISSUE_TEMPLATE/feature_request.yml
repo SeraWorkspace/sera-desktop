@@ -1,0 +1,18 @@
+name: Feature request
+description: Something Sera Desktop should do
+labels: [enhancement, needs triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should it work?
+  - type: input
+    id: roadmap
+    attributes:
+      label: Related roadmap section or epic

@@ -1,0 +1,170 @@
+use super::{Cell, Dictionary, Kind, Validity};
+
+#[derive(Clone, Debug)]
+pub enum Column {
+    Numeric(Vec<f64>, Validity),
+    Text(Vec<u32>, Dictionary, Validity),
+}
+
+impl Column {
+    pub fn kind(&self) -> Kind {
+        match self {
+            _ if self.validity().nulls() == self.len() => Kind::Empty,
+            Column::Numeric(..) => Kind::Numeric,
+            Column::Text(..) => Kind::Categorical,
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.validity().len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn validity(&self) -> &Validity {
+        match self {
+            Column::Numeric(_, validity) | Column::Text(_, _, validity) => validity,
+        }
+    }
+
+    pub fn cell(&self, row: usize) -> Cell<'_> {
+        match self {
+            _ if !self.validity().get(row) => Cell::Empty,
+            Column::Numeric(values, _) => Cell::Number(values[row]),
+            Column::Text(codes, dictionary, _) => dictionary
+                .get(codes[row])
+                .map(Cell::Text)
+                .unwrap_or(Cell::Empty),
+        }
+    }
+
+    pub fn numbers(&self) -> Option<&[f64]> {
+        match self {
+            Column::Numeric(values, _) => Some(values),
+            Column::Text(..) => None,
+        }
+    }
+
+    pub fn dictionary(&self) -> Option<&Dictionary> {
+        match self {
+            Column::Text(_, dictionary, _) => Some(dictionary),
+            Column::Numeric(..) => None,
+        }
+    }
+
+    pub fn bytes(&self) -> usize {
+        match self {
+            Column::Numeric(values, validity) => values.len() * 8 + validity.bytes(),
+            Column::Text(codes, dictionary, validity) => {
+                codes.len() * 4 + dictionary.bytes() + validity.bytes()
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum ColumnBuilder {
+    Numeric(Vec<f64>, Validity),
+    Text(Vec<u32>, Dictionary, Validity),
+}
+
+impl Default for ColumnBuilder {
+    fn default() -> Self {
+        ColumnBuilder::Numeric(Vec::new(), Validity::default())
+    }
+}
+
+impl ColumnBuilder {
+    pub fn push(&mut self, cell: Cell<'_>) {
+        if let (ColumnBuilder::Numeric(..), Cell::Text(_)) = (&*self, &cell) {
+            self.promote();
+        }
+        match (self, cell) {
+            (ColumnBuilder::Numeric(values, validity), Cell::Number(n)) => {
+                values.push(n);
+                validity.push(true);
+            }
+            (ColumnBuilder::Numeric(values, validity), _) => {
+                values.push(0.0);
+                validity.push(false);
+            }
+            (ColumnBuilder::Text(codes, dictionary, validity), Cell::Text(text)) => {
+                codes.push(dictionary.intern(text));
+                validity.push(true);
+            }
+            (ColumnBuilder::Text(codes, dictionary, validity), Cell::Number(n)) => {
+                codes.push(dictionary.intern(&n.to_string()));
+                validity.push(true);
+            }
+            (ColumnBuilder::Text(codes, _, validity), Cell::Empty) => {
+                codes.push(0);
+                validity.push(false);
+            }
+        }
+    }
+
+    fn promote(&mut self) {
+        let ColumnBuilder::Numeric(values, validity) = std::mem::take(self) else {
+            return;
+        };
+        let mut dictionary = Dictionary::default();
+        let codes = values
+            .iter()
+            .zip(validity.iter())
+            .map(|(n, valid)| {
+                if valid {
+                    dictionary.intern(&n.to_string())
+                } else {
+                    0
+                }
+            })
+            .collect();
+        *self = ColumnBuilder::Text(codes, dictionary, validity);
+    }
+
+    pub fn finish(self) -> Column {
+        match self {
+            ColumnBuilder::Numeric(values, validity) => Column::Numeric(values, validity),
+            ColumnBuilder::Text(codes, dictionary, validity) => {
+                Column::Text(codes, dictionary, validity)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build(raw: &[&str]) -> Column {
+        let mut builder = ColumnBuilder::default();
+        raw.iter().for_each(|r| builder.push(Cell::parse(r)));
+        builder.finish()
+    }
+
+    #[test]
+    fn keeps_numbers_numeric_with_nulls() {
+        let column = build(&["1", "", "3.5"]);
+        assert_eq!(column.kind(), Kind::Numeric);
+        assert_eq!(column.numbers(), Some(&[1.0, 0.0, 3.5][..]));
+        assert_eq!(column.cell(1), Cell::Empty);
+        assert_eq!(column.validity().nulls(), 1);
+    }
+
+    #[test]
+    fn promotes_to_text_when_a_label_appears() {
+        let column = build(&["1", "", "north", "1"]);
+        assert_eq!(column.kind(), Kind::Categorical);
+        assert_eq!(column.cell(0), Cell::Text("1"));
+        assert_eq!(column.cell(1), Cell::Empty);
+        assert_eq!(column.cell(2), Cell::Text("north"));
+        assert_eq!(column.dictionary().map(Dictionary::len), Some(2));
+    }
+
+    #[test]
+    fn an_all_blank_column_is_empty() {
+        assert_eq!(build(&["", " "]).kind(), Kind::Empty);
+    }
+}

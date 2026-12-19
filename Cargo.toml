@@ -11,6 +11,7 @@ rust-version = "1.80"
 
 [workspace.dependencies]
 inventory = "0.3"
+memmap2 = "0.9"
 sera-desktop-core = { path = "crates/core" }
 
 [profile.release]

@@ -1,0 +1,112 @@
+mod bytes;
+mod delimited;
+mod sniff;
+
+use std::{fmt, path::Path};
+
+use crate::store::Table;
+
+pub use bytes::{Bytes, MAP_THRESHOLD};
+pub use delimited::Delimited;
+pub use sniff::{delimiter, Sniffed};
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SourceError {
+    Empty,
+    Unsupported(String),
+    Io(String),
+}
+
+impl SourceError {
+    pub fn io(error: std::io::Error) -> Self {
+        SourceError::Io(error.to_string())
+    }
+}
+
+impl fmt::Display for SourceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SourceError::Empty => f.write_str("the file has no header row"),
+            SourceError::Unsupported(ext) => write!(f, "no data source reads .{ext} files yet"),
+            SourceError::Io(reason) => f.write_str(reason),
+        }
+    }
+}
+
+impl std::error::Error for SourceError {}
+
+pub trait Source: Sync {
+    fn id(&self) -> &'static str;
+    fn extensions(&self) -> &'static [&'static str];
+    fn read(&self, text: &str) -> Result<Table, SourceError>;
+}
+
+pub struct SourceEntry(pub &'static dyn Source);
+
+inventory::collect!(SourceEntry);
+
+pub fn all() -> impl Iterator<Item = &'static dyn Source> {
+    inventory::iter::<SourceEntry>
+        .into_iter()
+        .map(|entry| entry.0)
+}
+
+pub fn extensions() -> Vec<&'static str> {
+    let mut extensions: Vec<_> = all().flat_map(|s| s.extensions().iter().copied()).collect();
+    extensions.sort_unstable();
+    extensions
+}
+
+pub fn for_extension(ext: &str) -> Option<&'static dyn Source> {
+    let ext = ext.to_ascii_lowercase();
+    all().find(|source| source.extensions().contains(&ext.as_str()))
+}
+
+pub fn for_path(path: &Path) -> Result<&'static dyn Source, SourceError> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default();
+    for_extension(ext).ok_or_else(|| SourceError::Unsupported(ext.to_owned()))
+}
+
+pub fn open(path: &Path) -> Result<Table, SourceError> {
+    let source = for_path(path)?;
+    source.read(&Bytes::load(path)?.text())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_registered_source_has_a_unique_id_and_extension() {
+        let ids: Vec<_> = all().map(|s| s.id()).collect();
+        let exts = extensions();
+        assert!(ids.len() >= 5);
+        assert!(ids
+            .iter()
+            .all(|id| ids.iter().filter(|x| *x == id).count() == 1));
+        assert!(exts.windows(2).all(|w| w[0] != w[1]));
+    }
+
+    #[test]
+    fn resolves_sources_by_extension_case_insensitively() {
+        assert_eq!(for_extension("CSV").map(|s| s.id()), Some("csv"));
+        assert_eq!(for_extension("tab").map(|s| s.id()), Some("tsv"));
+        assert_eq!(for_extension("txt").map(|s| s.id()), Some("text"));
+        assert!(for_extension("xlsx").is_none());
+    }
+
+    #[test]
+    fn refuses_unknown_extensions_before_touching_the_disk() {
+        assert_eq!(
+            open(Path::new("missing.xlsx")).err(),
+            Some(SourceError::Unsupported("xlsx".into()))
+        );
+        assert!(matches!(
+            open(Path::new("missing.csv")),
+            Err(SourceError::Io(_))
+        ));
+    }
+}

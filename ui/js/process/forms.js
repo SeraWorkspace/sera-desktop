@@ -138,8 +138,36 @@ export class RowsForm extends Form {
     }
 }
 
+const KINDS = [
+    ["numeric", "number"],
+    ["categorical", "text"],
+];
+
+export class KindForm extends Form {
+    blank() {
+        return { column: store.column ?? store.sourceColumns[0] ?? "", value: "categorical" };
+    }
+
+    summary(process) {
+        return `${process.column} as ${KINDS.find(([id]) => id === process.value)?.[1] ?? process.value}`;
+    }
+
+    editor(process, change) {
+        return [
+            choice(
+                "Column",
+                process.column,
+                store.sourceColumns.map((c) => [c, c]),
+                (column) => change({ column }),
+            ),
+            choice("Type", process.value, KINDS, (value) => change({ value })),
+        ];
+    }
+}
+
 export const forms = new Registry();
 
 forms.register(new ConditionForm("condition"));
 forms.register(new ColumnsForm("columns"));
 forms.register(new RowsForm("rows"));
+forms.register(new KindForm("kind"));

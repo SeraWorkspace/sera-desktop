@@ -4,6 +4,7 @@ pub mod command;
 pub mod kernel;
 pub mod profile;
 pub mod session;
+pub mod shape;
 pub mod source;
 pub mod store;
 pub mod wire;

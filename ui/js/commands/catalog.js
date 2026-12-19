@@ -1,5 +1,6 @@
 import { store } from "../core/store.js";
 import { actions } from "./actions.js";
+import { finder } from "./find.js";
 import { Command, commands } from "./registry.js";
 
 const hasData = () => store.active !== null;
@@ -13,6 +14,7 @@ export function registerCommands(palette) {
             () => hasData() && Boolean(store.rendered),
         ),
         new Command("data.paste", () => actions.pasteClipboard()),
+        new Command("data.find", () => finder.open(), hasData),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(

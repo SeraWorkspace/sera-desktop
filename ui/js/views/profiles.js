@@ -1,5 +1,5 @@
 import { h } from "../core/dom.js";
-import { bytes, count, number } from "../core/format.js";
+import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { histogram } from "./spark.js";
 
@@ -35,20 +35,17 @@ function card(column) {
             dataset: { column: column.name },
             onclick: () => store.set({ column: column.name }),
         },
-        h(
-            "header",
-            {},
-            h("strong", {}, column.name),
-            h("span.kind", {}, column.kind === "numeric" ? "number" : column.kind === "categorical" ? "text" : "empty"),
-        ),
+        h("header", {}, h("strong", {}, column.name), h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind)),
         column.histogram && histogram(column.histogram),
         column.top.length > 0 && categories(column),
         h(
             "div.stats",
             {},
-            s && stat("min", number(s.min)),
-            s && stat("mean", number(s.mean)),
-            s && stat("max", number(s.max)),
+            column.dates && stat("from", column.dates.min),
+            column.dates && stat("to", column.dates.max),
+            s && !column.dates && stat("min", number(s.min)),
+            s && !column.dates && stat("mean", number(s.mean)),
+            s && !column.dates && stat("max", number(s.max)),
             column.distinct !== null && stat("distinct", count(column.distinct)),
             stat(
                 "nulls",

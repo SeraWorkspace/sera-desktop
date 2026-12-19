@@ -24,7 +24,7 @@
 - **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
 - **Filters with processes**: an ordered list of steps per file — keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Each step can be switched off, reordered or copied to another file, and the list is saved and restored with the file. Hide a row or a column straight from the grid. The grid, the profiles and the charts all follow, in about 25 ms on 2 million rows.
-- **Exports** the chart as a self-contained interactive HTML file.
+- **Exports** the chart as PNG at any size up to 4× scale, as SVG, or as a self-contained interactive HTML file.
 - **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
 
 <p align="center">
@@ -101,7 +101,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — Excel and Parquet, transforms, dashboards, PNG/PDF export, installers — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — Excel and Parquet, transforms, dashboards, PDF export, installers — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

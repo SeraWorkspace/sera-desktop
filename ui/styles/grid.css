@@ -20,7 +20,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--panel);
+    background: var(--surface);
     border-bottom: 1px solid var(--line-strong);
 }
 
@@ -39,13 +39,13 @@
 }
 
 .grid-row:hover {
-    background: var(--accent-soft);
+    background: var(--hover);
 }
 
 .cell {
     display: flex;
     align-items: center;
-    padding: 0 12px;
+    padding: 0 10px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -55,13 +55,10 @@
 
 .cell.numeric {
     justify-content: flex-end;
-    font-family: var(--mono);
-    font-size: 12px;
 }
 
 .cell.null {
     color: var(--fg-3);
-    opacity: 0.6;
     justify-content: center;
 }
 
@@ -71,22 +68,21 @@
     z-index: 1;
     justify-content: flex-end;
     color: var(--fg-3);
-    font: 11px var(--mono);
-    background: var(--panel);
+    font-size: 11px;
+    background: var(--surface);
 }
 
 .cell.loading::after {
     content: "";
-    width: 60%;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--raise);
+    width: 50%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--hover);
 }
 
 .cell.header {
-    gap: 7px;
+    gap: 6px;
     font-weight: 600;
-    color: var(--fg-2);
     text-align: left;
 }
 
@@ -96,30 +92,18 @@
 }
 
 .cell.header .kind {
-    font: 600 10px var(--mono);
-    padding: 1px 5px;
-    border-radius: 4px;
-    color: var(--numeric);
-    background: color-mix(in srgb, var(--numeric) 14%, transparent);
-}
-
-.cell.header.categorical .kind {
-    color: var(--categorical);
-    background: color-mix(in srgb, var(--categorical) 14%, transparent);
+    font: 10px var(--mono);
+    color: var(--fg-3);
 }
 
 .cell.header.numeric {
     justify-content: flex-end;
-    font-family: var(--font);
-    font-size: 13px;
 }
 
-.cell.header:hover,
-.cell.header.on {
-    color: var(--fg);
-    background: var(--raise);
+.cell.header:hover {
+    background: var(--hover);
 }
 
 .cell.header.on {
-    box-shadow: inset 0 -2px 0 var(--accent);
+    background: var(--active);
 }

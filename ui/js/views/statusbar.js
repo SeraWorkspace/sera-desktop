@@ -16,7 +16,13 @@ export class StatusBar extends View {
         this.fill(
             dataset && h("span", {}, dataset.name),
             dataset &&
-                h("span.dim", {}, `${count(dataset.rows)} rows · ${dataset.columns} columns · ${bytes(dataset.bytes)}`),
+                h(
+                    "span.dim",
+                    {},
+                    `${count(dataset.rows)}${dataset.rows === dataset.sourceRows ? "" : ` of ${count(dataset.sourceRows)}`} rows · ${dataset.columns} columns · ${bytes(dataset.bytes)}`,
+                ),
+            dataset?.processes > 0 &&
+                h("span.dim", {}, `${dataset.processes} active process${dataset.processes > 1 ? "es" : ""}`),
             h("div.spacer"),
             info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),
             h(`span.engine.${store.engine}`, {}, ENGINE[store.engine]),

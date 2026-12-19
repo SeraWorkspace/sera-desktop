@@ -2,6 +2,7 @@ mod app;
 mod charts;
 mod datasets;
 mod export;
+pub mod processes;
 mod samples;
 mod settings;
 mod table;
@@ -18,6 +19,8 @@ pub fn summary(dataset: &Dataset) -> Value {
         "path": dataset.path,
         "rows": rows,
         "columns": columns,
+        "sourceRows": dataset.source.shape().0,
+        "processes": dataset.processes.iter().filter(|p| p.enabled).count(),
         "bytes": dataset.table.bytes(),
     })
 }

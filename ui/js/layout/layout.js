@@ -6,7 +6,7 @@ const MIN = 200;
 const MAX = 560;
 
 export const DEFAULT = {
-    docks: { left: ["datasets", "cache"], right: ["inspector"] },
+    docks: { left: ["datasets", "processes", "cache"], right: ["inspector"] },
     sizes: { left: 248, right: 320 },
     folded: ["cache"],
     toolbar: ["open", "modes", "spacer", "search", "export", "theme"],
@@ -24,7 +24,14 @@ export class Layout extends Bus {
     repair() {
         const known = DEFAULT.docks.left.concat(DEFAULT.docks.right);
         const placed = Object.values(this.state.docks).flat();
-        known.filter((id) => !placed.includes(id)).forEach((id) => this.state.docks.right.push(id));
+        known
+            .filter((id) => !placed.includes(id))
+            .forEach((id) => {
+                const home = Object.keys(DEFAULT.docks).find((dock) => DEFAULT.docks[dock].includes(id));
+                const after = DEFAULT.docks[home][DEFAULT.docks[home].indexOf(id) - 1];
+                const docked = this.state.docks[home];
+                docked.splice(after === undefined ? 0 : docked.indexOf(after) + 1, 0, id);
+            });
         Object.keys(this.state.docks).forEach((dock) => {
             this.state.docks[dock] = this.state.docks[dock].filter(
                 (id, i, all) => known.includes(id) && all.indexOf(id) === i,

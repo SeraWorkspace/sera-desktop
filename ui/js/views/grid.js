@@ -1,7 +1,8 @@
 import { call } from "../core/ipc.js";
-import { h } from "../core/dom.js";
+import { h, icon } from "../core/dom.js";
 import { number } from "../core/format.js";
 import { store } from "../core/store.js";
+import { processes } from "../commands/processes.js";
 import { View } from "./view.js";
 
 const ROW = 30;
@@ -16,7 +17,7 @@ export class Grid extends View {
     #dataset = null;
 
     constructor(root) {
-        super(root, ["schema", "column"]);
+        super(root, ["schema", "column", "revision"]);
         this.scroller = h("div.grid-scroll", { onscroll: () => this.schedule() });
         this.sizer = h("div.grid-sizer");
         this.head = h("div.grid-head");
@@ -40,9 +41,9 @@ export class Grid extends View {
             this.#pages.set(
                 index,
                 call("table.rows", { id, start: index * PAGE, count: PAGE }).then((page) => {
-                    this.#pages.set(index, page.rows);
+                    this.#pages.set(index, page);
                     if (id === store.active) this.schedule();
-                    return page.rows;
+                    return page;
                 }),
             );
         }
@@ -51,7 +52,7 @@ export class Grid extends View {
 
     row(index) {
         const page = this.page(Math.floor(index / PAGE));
-        return Array.isArray(page) ? page[index % PAGE] : null;
+        return page instanceof Promise ? null : { values: page.rows[index % PAGE], origin: page.origin[index % PAGE] };
     }
 
     schedule() {
@@ -71,14 +72,20 @@ export class Grid extends View {
         const template = this.template();
         const rows = [];
         for (let index = first; index < last; index++) {
-            const values = this.row(index);
+            const row = this.row(index);
             rows.push(
                 h(
                     "div.grid-row",
                     { style: { gridTemplateColumns: template, transform: `translateY(${index * ROW}px)` } },
-                    h("span.cell.index", {}, String(index + 1)),
+                    row
+                        ? h(
+                              "button.cell.index",
+                              { title: `Hide row ${row.origin + 1}`, onclick: () => processes.hideRow(row.origin) },
+                              String(row.origin + 1),
+                          )
+                        : h("span.cell.index"),
                     store.schema.map((column, i) =>
-                        values ? this.cell(values[i], column.kind) : h("span.cell.loading"),
+                        row ? this.cell(row.values[i], column.kind) : h("span.cell.loading"),
                     ),
                 ),
             );
@@ -87,10 +94,11 @@ export class Grid extends View {
     }
 
     render() {
-        if (this.#dataset !== store.active) {
-            this.#dataset = store.active;
+        const version = `${store.active}:${store.revision}`;
+        if (this.#dataset !== version) {
+            this.#dataset?.split(":")[0] === String(store.active) || (this.scroller.scrollTop = 0);
+            this.#dataset = version;
             this.#pages.clear();
-            this.scroller.scrollTop = 0;
         }
         this.sizer.style.height = `${(this.total + 1) * ROW}px`;
         this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (WIDTH[c.kind] ?? 140), 0)}px`;
@@ -107,6 +115,19 @@ export class Grid extends View {
                     },
                     h("span.kind", {}, column.kind === "numeric" ? "#" : column.kind === "categorical" ? "Aa" : "∅"),
                     h("span.label", {}, column.name),
+                    h(
+                        "span.hide",
+                        {
+                            role: "button",
+                            title: `Hide ${column.name}`,
+                            "aria-label": `Hide column ${column.name}`,
+                            onclick: (event) => {
+                                event.stopPropagation();
+                                processes.hideColumn(column.name);
+                            },
+                        },
+                        icon("eye-off"),
+                    ),
                 ),
             ),
         );

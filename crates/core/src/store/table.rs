@@ -37,6 +37,32 @@ impl Table {
         self.columns.iter().map(move |c| c.cell(index))
     }
 
+    pub fn select(&self, rows: Option<&[u32]>, picked: &[usize]) -> Table {
+        let columns = std::thread::scope(|scope| {
+            let handles: Vec<_> = picked
+                .iter()
+                .map(|&index| {
+                    let column = &self.columns[index];
+                    scope.spawn(move || match rows {
+                        Some(rows) => column.gather(rows),
+                        None => column.clone(),
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("a gather thread panicked"))
+                .collect::<Vec<_>>()
+        });
+        Table {
+            names: picked
+                .iter()
+                .map(|&index| self.names[index].clone())
+                .collect(),
+            columns,
+        }
+    }
+
     pub fn bytes(&self) -> usize {
         self.columns.iter().map(Column::bytes).sum::<usize>()
             + self.names.iter().map(String::len).sum::<usize>()
@@ -120,6 +146,17 @@ mod tests {
             table.row(2).collect::<Vec<_>>(),
             vec![Cell::Text("east"), Cell::Empty]
         );
+    }
+
+    #[test]
+    fn selects_rows_and_reorders_columns() {
+        let view = sample().select(Some(&[2, 0]), &[1, 0]);
+        assert_eq!(view.names(), ["sales", "region"]);
+        assert_eq!(
+            view.row(1).collect::<Vec<_>>(),
+            vec![Cell::Number(12.0), Cell::Text("north")]
+        );
+        assert_eq!(sample().select(None, &[0]).shape(), (3, 1));
     }
 
     #[test]

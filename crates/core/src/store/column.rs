@@ -54,6 +54,37 @@ impl Column {
         }
     }
 
+    pub fn gather(&self, rows: &[u32]) -> Column {
+        let validity = self.validity();
+        let mut kept = Validity::with_capacity(rows.len());
+        rows.iter()
+            .for_each(|row| kept.push(validity.get(*row as usize)));
+        match self {
+            Column::Numeric(values, _) => {
+                Column::Numeric(rows.iter().map(|row| values[*row as usize]).collect(), kept)
+            }
+            Column::Text(codes, dictionary, _) => {
+                let mut compact = Dictionary::default();
+                let mut remap = vec![u32::MAX; dictionary.len()];
+                let codes = rows
+                    .iter()
+                    .map(|&row| match validity.get(row as usize) {
+                        false => 0,
+                        true => {
+                            let code = codes[row as usize];
+                            let slot = &mut remap[code as usize];
+                            if *slot == u32::MAX {
+                                *slot = compact.intern(dictionary.get(code).unwrap_or_default());
+                            }
+                            *slot
+                        }
+                    })
+                    .collect();
+                Column::Text(codes, compact, kept)
+            }
+        }
+    }
+
     pub fn bytes(&self) -> usize {
         match self {
             Column::Numeric(values, validity) => values.len() * 8 + validity.bytes(),
@@ -214,6 +245,19 @@ mod tests {
                 (0..whole.len()).map(|r| whole.cell(r)).collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn gathering_rows_compacts_the_dictionary() {
+        let text = build(&["a", "b", "", "c", "b"]).gather(&[4, 2, 1]);
+        assert_eq!(
+            (0..3).map(|r| text.cell(r)).collect::<Vec<_>>(),
+            vec![Cell::Text("b"), Cell::Empty, Cell::Text("b")]
+        );
+        assert_eq!(text.dictionary().map(Dictionary::len), Some(1));
+        let numbers = build(&["1", "", "3"]).gather(&[2, 1]);
+        assert_eq!(numbers.cell(0), Cell::Number(3.0));
+        assert_eq!(numbers.validity().nulls(), 1);
     }
 
     #[test]

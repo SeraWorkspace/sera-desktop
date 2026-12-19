@@ -1,0 +1,145 @@
+import { h } from "../core/dom.js";
+import { Registry } from "../core/registry.js";
+import { store } from "../core/store.js";
+import { format, parse } from "./rows.js";
+
+export class Form {
+    constructor(id) {
+        this.id = id;
+    }
+
+    blank() {
+        return {};
+    }
+
+    summary() {
+        return "";
+    }
+
+    editor() {
+        return [];
+    }
+}
+
+function commit(event, patch) {
+    event.target.blur();
+    return patch;
+}
+
+function choice(label, value, options, onchange) {
+    return h(
+        "label.field",
+        {},
+        h("span", {}, label),
+        h(
+            "select",
+            { onchange: (e) => onchange(e.target.value) },
+            options.map(([id, text]) => h("option", { value: id, selected: id === value }, text)),
+        ),
+    );
+}
+
+export class ConditionForm extends Form {
+    operator(id) {
+        return store.processCatalog.operators.find((o) => o.id === id);
+    }
+
+    blank() {
+        const column = store.column ?? store.sourceColumns[0] ?? "";
+        return { column, operator: "eq", value: "" };
+    }
+
+    summary(process) {
+        const operator = this.operator(process.operator);
+        return [process.column, operator?.label ?? process.operator, operator?.value ? `“${process.value}”` : ""]
+            .filter(Boolean)
+            .join(" ");
+    }
+
+    editor(process, change) {
+        const operator = this.operator(process.operator);
+        return [
+            choice(
+                "Column",
+                process.column,
+                store.sourceColumns.map((c) => [c, c]),
+                (column) => change({ column }),
+            ),
+            choice(
+                "Operator",
+                process.operator,
+                store.processCatalog.operators.map((o) => [o.id, o.label]),
+                (id) => change({ operator: id }),
+            ),
+            operator?.value &&
+                h(
+                    "label.field",
+                    {},
+                    h("span", {}, process.operator === "in" ? "Values, comma separated" : "Value"),
+                    h("input", { value: process.value, onchange: (e) => change(commit(e, { value: e.target.value })) }),
+                ),
+        ];
+    }
+}
+
+export class ColumnsForm extends Form {
+    blank() {
+        return { targets: store.column ? [store.column] : [] };
+    }
+
+    summary(process) {
+        return process.targets.length ? process.targets.join(", ") : "no column yet";
+    }
+
+    editor(process, change) {
+        const toggle = (name) =>
+            change({
+                targets: process.targets.includes(name)
+                    ? process.targets.filter((t) => t !== name)
+                    : store.sourceColumns.filter((c) => c === name || process.targets.includes(c)),
+            });
+        return h(
+            "div.chips",
+            { role: "group", "aria-label": "Columns" },
+            store.sourceColumns.map((name) =>
+                h(
+                    "button.chip",
+                    {
+                        className: `chip${process.targets.includes(name) ? " on" : ""}`,
+                        "aria-pressed": String(process.targets.includes(name)),
+                        onclick: () => toggle(name),
+                    },
+                    name,
+                ),
+            ),
+        );
+    }
+}
+
+export class RowsForm extends Form {
+    blank() {
+        return { rows: [] };
+    }
+
+    summary(process) {
+        return process.rows.length ? `rows ${format(process.rows)}` : "no row yet";
+    }
+
+    editor(process, change) {
+        return h(
+            "label.field",
+            {},
+            h("span", {}, "Rows, e.g. 1-10, 15"),
+            h("input", {
+                value: format(process.rows),
+                onchange: (e) => change(commit(e, { rows: parse(e.target.value) })),
+            }),
+        );
+    }
+}
+
+export const forms = new Registry();
+
+forms.register(new ConditionForm("condition"));
+forms.register(new ColumnsForm("columns"));
+forms.register(new RowsForm("rows"));

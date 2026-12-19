@@ -2,6 +2,7 @@ import { h, icon } from "../core/dom.js";
 import { Registry } from "../core/registry.js";
 import { CachePanel } from "../views/cache.js";
 import { Inspector } from "../views/inspector.js";
+import { ProcessPanel } from "../views/processes.js";
 import { Sidebar } from "../views/sidebar.js";
 import { layout } from "./layout.js";
 import { draggable } from "./sortable.js";
@@ -40,5 +41,6 @@ export class Panel {
 export const panels = new Registry();
 
 panels.register(new Panel("datasets", "Datasets", Sidebar));
+panels.register(new Panel("processes", "Processes", ProcessPanel));
 panels.register(new Panel("cache", "Cache", CachePanel));
 panels.register(new Panel("inspector", "Inspector", Inspector));

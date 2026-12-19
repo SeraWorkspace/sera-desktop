@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
+import { processes } from "./processes.js";
 import { toasts } from "../views/toast.js";
 
 class Actions {
@@ -41,10 +42,23 @@ class Actions {
 
     async activate(id) {
         if (id === null) {
-            store.set({ active: null, schema: [], suggestions: [], column: null, mode: "table" });
+            store.set({
+                active: null,
+                schema: [],
+                suggestions: [],
+                column: null,
+                mode: "table",
+                processes: [],
+                faults: [],
+                sourceColumns: [],
+            });
             return;
         }
-        const [schema, suggestions] = await Promise.all([call("table.schema", { id }), call("charts.suggest", { id })]);
+        const [schema, suggestions] = await Promise.all([
+            call("table.schema", { id }),
+            call("charts.suggest", { id }),
+            processes.load(id),
+        ]);
         store.set({ active: id, schema, suggestions, column: schema[0]?.name ?? null, rendered: "" });
         const first = suggestions[0]?.family ?? store.families.find((f) => f.id === "histogram")?.id;
         first && choose(first);

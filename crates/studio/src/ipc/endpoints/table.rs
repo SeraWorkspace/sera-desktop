@@ -39,14 +39,16 @@ fn schema(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 
 fn rows(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let session = studio.session();
-    let table = &dataset(&session, arg(args, "id")?)?.table;
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    let table = &dataset.table;
     let (total, _) = table.shape();
     let start = arg::<usize>(args, "start")?.min(total);
     let end = (start + arg::<usize>(args, "count")?.min(MAX_ROWS)).min(total);
     let rows: Vec<Value> = (start..end)
         .map(|r| table.row(r).map(cell).collect())
         .collect();
-    Ok(json!({ "start": start, "total": total, "rows": rows }))
+    let origin: Vec<usize> = (start..end).map(|r| dataset.source_row(r)).collect();
+    Ok(json!({ "start": start, "total": total, "rows": rows, "origin": origin }))
 }
 
 inventory::submit! { Endpoint("table.schema", schema) }

@@ -57,6 +57,10 @@ impl Session {
         self.datasets.iter().find(|d| d.id == id)
     }
 
+    pub fn dataset_mut(&mut self, id: DatasetId) -> Option<&mut Dataset> {
+        self.datasets.iter_mut().find(|d| d.id == id)
+    }
+
     pub fn datasets(&self) -> &[Dataset] {
         &self.datasets
     }

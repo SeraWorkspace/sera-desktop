@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 
-use super::summary;
+use super::{processes::restore, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     samples,
@@ -20,6 +20,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path = sample.materialize()?;
     let mut session = studio.session();
     let opened = session.open(&path)?;
+    restore(studio, &mut session, opened)?;
     Ok(summary(dataset(&session, opened.0)?))
 }
 

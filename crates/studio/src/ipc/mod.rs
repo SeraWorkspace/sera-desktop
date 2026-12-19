@@ -3,11 +3,9 @@ mod endpoints;
 mod fault;
 
 use serde_json::Value;
-use tauri::{ipc::Response, State};
+use tauri::State;
 
-use sera_desktop_core::wire;
-
-use crate::{studio::dataset, Studio};
+use crate::Studio;
 
 pub use args::arg;
 pub use fault::Fault;
@@ -49,20 +47,6 @@ pub async fn call(
     args: Value,
 ) -> Result<Value, Fault> {
     dispatch(&studio, &endpoint, &args)
-}
-
-#[tauri::command]
-pub async fn column(
-    studio: State<'_, Studio>,
-    dataset: usize,
-    name: String,
-) -> Result<Response, Fault> {
-    let session = studio.session();
-    let column = self::dataset(&session, dataset)?
-        .table
-        .column(&name)
-        .ok_or_else(|| Fault::new(format!("no column named {name}")))?;
-    Ok(Response::new(wire::encode(column)))
 }
 
 #[cfg(test)]

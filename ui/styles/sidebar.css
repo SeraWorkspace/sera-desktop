@@ -1,0 +1,149 @@
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 10px 12px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    min-height: 0;
+    overflow: auto;
+}
+
+.datasets {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.datasets li {
+    position: relative;
+    border-radius: var(--radius-sm);
+}
+
+.datasets li.on {
+    background: var(--accent-soft);
+}
+
+.datasets li.on::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+}
+
+.entry {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 9px;
+    padding: 8px 30px 8px 10px;
+    text-align: left;
+    border-radius: var(--radius-sm);
+    color: var(--fg-2);
+}
+
+.entry:hover {
+    background: var(--raise);
+}
+
+.datasets li.on .entry {
+    color: var(--fg);
+}
+
+.entry .icon {
+    grid-row: span 2;
+    margin-top: 2px;
+    color: var(--accent);
+}
+
+.entry .name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entry .meta {
+    font: 11px var(--mono);
+    color: var(--fg-3);
+}
+
+.datasets .close {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--fg-3);
+    opacity: 0;
+}
+
+.datasets li:hover .close {
+    opacity: 1;
+}
+
+.datasets .close:hover {
+    background: var(--raise);
+    color: var(--bad);
+}
+
+.empty {
+    color: var(--fg-3);
+    margin: 0 2px 12px;
+}
+
+.add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--line-strong);
+    color: var(--fg-2);
+}
+
+.add:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+}
+
+.meter {
+    padding: 12px 10px 4px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 6px;
+}
+
+.meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--fg-2);
+}
+
+.meter-label.dim {
+    color: var(--fg-3);
+}
+
+.meter-track {
+    height: 5px;
+    border-radius: 5px;
+    background: var(--raise);
+    overflow: hidden;
+}
+
+.meter-fill {
+    height: 100%;
+    min-width: 2px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+}

@@ -2,13 +2,41 @@
 
 ```
 sera-desktop
-├── crates/core   sera-desktop-core — everything that does not need a window
-│   ├── table     typed table, cell parsing, column kind inference
-│   ├── source    data source registry (inventory), delimited readers
-│   ├── chart     chart family registry, role binding, suggestions
-│   └── command   command registry: ids, groups, titles, shortcuts
-└── crates/app    sera-desktop — the executable
+├── crates/core                 sera-desktop-core — everything that does not need a window
+│   ├── store/                  columnar data model
+│   │   ├── validity.rs         null bitmap, 1 bit per row
+│   │   ├── dictionary.rs       string interning, each distinct value stored once
+│   │   ├── column.rs           typed columns (f64 / dictionary codes) and the promoting builder
+│   │   └── table.rs            named columns, row views, memory footprint
+│   ├── kernel/                 compute kernels picked at runtime from a registry
+│   │   ├── scalar.rs           portable fallback
+│   │   ├── avx.rs              x86_64 AVX, 4 lanes × 2 accumulators
+│   │   ├── neon.rs             aarch64 NEON
+│   │   └── stats.rs            count / min / max / sum / mean, histograms
+│   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
+│   ├── source/                 reader registry, delimiter sniffing, mmap for files ≥ 1 MiB
+│   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
+│   ├── chart/                  chart family registry, role binding, suggestions
+│   └── command/                command registry and catalog
+└── crates/app                  sera-desktop — the executable
+    └── cli/                    verb registry (describe, stats, suggest, formats, commands, engine)
 ```
+
+## Data path
+
+```
+file ──► Bytes::load ──► Source::read ──► TableBuilder ──► Table (columnar)
+          mmap ≥ 1 MiB     registry by       promotes          │
+          read < 1 MiB     extension         numeric → text    ▼
+                                                     Session ─► Cache<Table> (LRU, byte budget)
+                                                        │
+                                   kernel::best() ◄─────┴────► chart::suggest
+                                   AVX / NEON / scalar
+```
+
+- **Memory**: numbers are stored as contiguous `f64` slices, text as `u32` codes into a per-column dictionary, nulls as one bit per row. A 600 000-row, 3-column CSV takes 11.7 MiB in memory.
+- **Speed**: aggregations run on contiguous slices through the best kernel the CPU supports, detected once at startup. Kernels are cross-checked against the scalar implementation in tests.
+- **Reuse**: reopening an unchanged file is a cache hit; the fingerprint changes as soon as the file's size or modification time does.
 
 ## Principles
 

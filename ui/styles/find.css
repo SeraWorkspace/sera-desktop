@@ -1,0 +1,63 @@
+.findbar {
+    position: absolute;
+    top: 8px;
+    right: 18px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+    color: var(--fg-3);
+}
+
+.findbar input {
+    width: 200px;
+    height: 24px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--fg);
+}
+
+.findbar-count {
+    min-width: 72px;
+    font-size: 11px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.grid-row mark {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--focus) 35%, transparent);
+    color: inherit;
+}
+
+.grid-row.found {
+    background: color-mix(in srgb, var(--focus) 12%, transparent);
+}
+
+.grid-row.found .cell.index {
+    color: var(--focus);
+}
+
+.cell.header .sort {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    color: var(--fg-3);
+    visibility: hidden;
+    cursor: pointer;
+}
+
+.cell.header:hover .sort,
+.cell.header .sort.on {
+    visibility: visible;
+}
+
+.cell.header .sort.on {
+    color: var(--fg);
+}

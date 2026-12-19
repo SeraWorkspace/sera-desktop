@@ -1,5 +1,7 @@
 mod bytes;
+mod chunk;
 mod delimited;
+mod scan;
 mod sniff;
 
 use std::{fmt, path::Path};
@@ -7,7 +9,9 @@ use std::{fmt, path::Path};
 use crate::store::Table;
 
 pub use bytes::{Bytes, MAP_THRESHOLD};
+pub use chunk::{chunks, PARALLEL_THRESHOLD};
 pub use delimited::Delimited;
+pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
 
 #[derive(Debug, PartialEq, Eq)]

@@ -1,0 +1,49 @@
+.app {
+    height: 100vh;
+    display: grid;
+    grid-template: "toolbar toolbar toolbar" 52px "sidebar main inspector" 1fr "status status status" 28px / 236px 1fr 320px;
+}
+
+.toolbar {
+    grid-area: toolbar;
+}
+
+.sidebar {
+    grid-area: sidebar;
+}
+
+.main {
+    grid-area: main;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+}
+
+.inspector {
+    grid-area: inspector;
+}
+
+.status {
+    grid-area: status;
+}
+
+.screen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+body[data-screen="welcome"] .app {
+    grid-template-columns: 236px 1fr 0;
+}
+
+body[data-screen="welcome"] .inspector {
+    display: none;
+}
+
+@media (max-width: 1180px) {
+    .app {
+        grid-template-columns: 200px 1fr 280px;
+    }
+}

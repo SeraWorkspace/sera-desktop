@@ -7,7 +7,6 @@ pub mod session;
 pub mod shape;
 pub mod source;
 pub mod store;
-pub mod wire;
 
 pub use cache::{Cache, Fingerprint, Weigh};
 pub use chart::{ChartSpec, Family};

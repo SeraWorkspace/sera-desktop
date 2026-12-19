@@ -85,17 +85,6 @@ class Actions {
         if (store.active === id) await this.activate(store.datasets.at(-1)?.id ?? null);
     }
 
-    async export() {
-        const name = (store.chart.title || store.dataset?.name || "chart").replace(/\.\w+$/, "");
-        const path = await dialog().save({
-            defaultPath: `${name}.html`,
-            filters: [{ name: "Interactive HTML", extensions: ["html"] }],
-        });
-        if (!path) return;
-        const saved = await call("export.html", { path, html: store.rendered });
-        toasts.show(`Saved ${saved.path} · ${bytes(saved.bytes)}`);
-    }
-
     cache() {
         const u = store.usage;
         toasts.show(

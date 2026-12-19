@@ -15,7 +15,11 @@ use crate::{
 };
 
 fn role(role: &Role) -> Value {
-    json!({ "name": role.name(), "kind": role.kind().label(), "required": role.required() })
+    json!({
+        "name": role.name(),
+        "kinds": role.kinds().iter().map(|k| k.label()).collect::<Vec<_>>(),
+        "required": role.required(),
+    })
 }
 
 fn family(family: &Family) -> Value {
@@ -102,7 +106,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             bar["roles"][0],
-            json!({ "name": "labels", "kind": "categorical", "required": true })
+            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true })
         );
     }
 

@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 
-use sera_desktop_core::{profile, Profile};
+use sera_desktop_core::{profile, store::date, Profile};
 
 use super::cell;
 use crate::{
@@ -28,6 +28,10 @@ fn describe(profile: &Profile<'_>) -> Value {
         })),
         "histogram": profile.histogram,
         "top": profile.top,
+        "dates": profile.precision.zip(profile.stats).map(|(precision, s)| json!({
+            "min": date::format(s.min, precision),
+            "max": date::format(s.max, precision),
+        })),
     })
 }
 
@@ -87,6 +91,24 @@ mod tests {
         )
         .unwrap();
         assert_eq!(past["rows"], json!([]));
+    }
+
+    #[test]
+    fn dates_are_sent_as_text_and_profiled_with_their_range() {
+        let (studio, id) = studio_with("day,v\n2024-03-02,1\n2024-02-29,2\n");
+        let schema = dispatch(&studio, "table.schema", &json!({ "id": id })).unwrap();
+        assert_eq!(schema[0]["kind"], json!("date"));
+        assert_eq!(
+            schema[0]["dates"],
+            json!({ "min": "2024-02-29", "max": "2024-03-02" })
+        );
+        let page = dispatch(
+            &studio,
+            "table.rows",
+            &json!({ "id": id, "start": 0, "count": 1 }),
+        )
+        .unwrap();
+        assert_eq!(page["rows"], json!([["2024-03-02", 1.0]]));
     }
 
     #[test]

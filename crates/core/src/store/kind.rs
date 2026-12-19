@@ -2,6 +2,7 @@
 pub enum Kind {
     Numeric,
     Categorical,
+    Date,
     Empty,
 }
 
@@ -10,12 +11,13 @@ impl Kind {
         match self {
             Kind::Numeric => "numeric",
             Kind::Categorical => "categorical",
+            Kind::Date => "date",
             Kind::Empty => "empty",
         }
     }
 
     pub fn from_label(label: &str) -> Option<Kind> {
-        [Kind::Numeric, Kind::Categorical, Kind::Empty]
+        [Kind::Numeric, Kind::Categorical, Kind::Date, Kind::Empty]
             .into_iter()
             .find(|kind| kind.label() == label)
     }

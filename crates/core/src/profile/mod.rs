@@ -2,7 +2,7 @@ mod top;
 
 use crate::{
     kernel::{histogram, stats, Stats},
-    store::{Column, Kind, Table},
+    store::{Column, Kind, Precision, Table},
 };
 
 pub use top::top;
@@ -20,6 +20,7 @@ pub struct Profile<'a> {
     pub stats: Option<Stats>,
     pub histogram: Option<Vec<u32>>,
     pub top: Vec<(&'a str, usize)>,
+    pub precision: Option<Precision>,
 }
 
 impl<'a> Profile<'a> {
@@ -34,6 +35,7 @@ impl<'a> Profile<'a> {
             stats: stats(column),
             histogram: histogram(column, BINS),
             top: top(column, TOP),
+            precision: column.precision(),
         }
     }
 }

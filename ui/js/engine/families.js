@@ -9,6 +9,10 @@ export class Family {
         this.themed = themed;
     }
 
+    get aggregated() {
+        return false;
+    }
+
     async kwargs(dataset, chart) {
         const data = await call("charts.shape", {
             id: dataset,
@@ -28,11 +32,19 @@ export class CategoryFamily extends Family {
     constructor(id, builder, options) {
         super(id, builder, "category", options);
     }
+
+    get aggregated() {
+        return true;
+    }
 }
 
 export class SeriesFamily extends Family {
     constructor(id, builder, options) {
         super(id, builder, "series", options);
+    }
+
+    get aggregated() {
+        return true;
     }
 }
 

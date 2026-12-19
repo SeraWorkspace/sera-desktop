@@ -1,9 +1,13 @@
-use super::{Cell, Dictionary, Kind, Validity};
+use super::{
+    date::{self, Precision},
+    Cell, Dictionary, Kind, Validity,
+};
 
 #[derive(Clone, Debug)]
 pub enum Column {
     Numeric(Vec<f64>, Validity),
     Text(Vec<u32>, Dictionary, Validity),
+    Date(Vec<f64>, Validity, Precision),
 }
 
 impl Column {
@@ -12,6 +16,7 @@ impl Column {
             _ if self.validity().nulls() == self.len() => Kind::Empty,
             Column::Numeric(..) => Kind::Numeric,
             Column::Text(..) => Kind::Categorical,
+            Column::Date(..) => Kind::Date,
         }
     }
 
@@ -25,7 +30,9 @@ impl Column {
 
     pub fn validity(&self) -> &Validity {
         match self {
-            Column::Numeric(_, validity) | Column::Text(_, _, validity) => validity,
+            Column::Numeric(_, validity)
+            | Column::Text(_, _, validity)
+            | Column::Date(_, validity, _) => validity,
         }
     }
 
@@ -33,6 +40,7 @@ impl Column {
         match self {
             _ if !self.validity().get(row) => Cell::Empty,
             Column::Numeric(values, _) => Cell::Number(values[row]),
+            Column::Date(values, _, precision) => Cell::Date(values[row], *precision),
             Column::Text(codes, dictionary, _) => dictionary
                 .get(codes[row])
                 .map(Cell::Text)
@@ -43,30 +51,59 @@ impl Column {
     pub fn numbers(&self) -> Option<&[f64]> {
         match self {
             Column::Numeric(values, _) => Some(values),
+            _ => None,
+        }
+    }
+
+    pub fn ordinals(&self) -> Option<&[f64]> {
+        match self {
+            Column::Numeric(values, _) | Column::Date(values, _, _) => Some(values),
             Column::Text(..) => None,
+        }
+    }
+
+    pub fn precision(&self) -> Option<Precision> {
+        match self {
+            Column::Date(_, _, precision) => Some(*precision),
+            _ => None,
+        }
+    }
+
+    pub fn dated(self) -> Column {
+        let Column::Text(codes, dictionary, validity) = &self else {
+            return self;
+        };
+        match date::detect(dictionary.values()) {
+            Some(format) => dates(codes, dictionary, validity, format),
+            None => self,
         }
     }
 
     pub fn dictionary(&self) -> Option<&Dictionary> {
         match self {
             Column::Text(_, dictionary, _) => Some(dictionary),
-            Column::Numeric(..) => None,
+            _ => None,
         }
     }
 
     pub fn cast(&self, kind: Kind) -> Column {
         match (self, kind) {
-            (Column::Numeric(values, validity), Kind::Categorical) => {
+            (Column::Numeric(..) | Column::Date(..), Kind::Categorical) => {
                 let mut dictionary = Dictionary::default();
-                let codes = values
-                    .iter()
-                    .enumerate()
-                    .map(|(row, n)| match validity.get(row) {
-                        true => dictionary.intern(&Cell::Number(*n).to_string()),
+                let validity = self.validity();
+                let codes = (0..self.len())
+                    .map(|row| match validity.get(row) {
+                        true => dictionary.intern(&self.cell(row).to_string()),
                         false => 0,
                     })
                     .collect();
                 Column::Text(codes, dictionary, validity.clone())
+            }
+            (Column::Text(codes, dictionary, validity), Kind::Date) => {
+                dates(codes, dictionary, validity, date::best(dictionary.values()))
+            }
+            (Column::Date(values, validity, _), Kind::Numeric) => {
+                Column::Numeric(values.clone(), validity.clone())
             }
             (Column::Text(codes, dictionary, validity), Kind::Numeric) => {
                 let parsed: Vec<Option<f64>> = dictionary
@@ -101,6 +138,11 @@ impl Column {
             Column::Numeric(values, _) => {
                 Column::Numeric(rows.iter().map(|row| values[*row as usize]).collect(), kept)
             }
+            Column::Date(values, _, precision) => Column::Date(
+                rows.iter().map(|row| values[*row as usize]).collect(),
+                kept,
+                *precision,
+            ),
             Column::Text(codes, dictionary, _) => {
                 let mut compact = Dictionary::default();
                 let mut remap = vec![u32::MAX; dictionary.len()];
@@ -125,7 +167,9 @@ impl Column {
 
     pub fn bytes(&self) -> usize {
         match self {
-            Column::Numeric(values, validity) => values.len() * 8 + validity.bytes(),
+            Column::Numeric(values, validity) | Column::Date(values, validity, _) => {
+                values.len() * 8 + validity.bytes()
+            }
             Column::Text(codes, dictionary, validity) => {
                 codes.len() * 4 + dictionary.bytes() + validity.bytes()
             }
@@ -133,10 +177,38 @@ impl Column {
     }
 }
 
+fn dates(
+    codes: &[u32],
+    dictionary: &Dictionary,
+    validity: &Validity,
+    format: &date::DateFormat,
+) -> Column {
+    let parsed: Vec<Option<(f64, Precision)>> =
+        dictionary.values().map(|v| format.parse(v)).collect();
+    let precision = parsed
+        .iter()
+        .flatten()
+        .map(|(_, p)| *p)
+        .max()
+        .unwrap_or(Precision::Day);
+    let mut kept = Validity::with_capacity(codes.len());
+    let values = codes
+        .iter()
+        .enumerate()
+        .map(|(row, code)| {
+            let value = parsed[*code as usize].filter(|_| validity.get(row));
+            kept.push(value.is_some());
+            value.map_or(0.0, |(ms, _)| ms)
+        })
+        .collect();
+    Column::Date(values, kept, precision)
+}
+
 #[derive(Debug)]
 pub enum ColumnBuilder {
     Numeric(Vec<f64>, Validity),
     Text(Vec<u32>, Dictionary, Validity),
+    Date(Vec<f64>, Validity, Precision),
 }
 
 impl Default for ColumnBuilder {
@@ -145,17 +217,45 @@ impl Default for ColumnBuilder {
     }
 }
 
+fn blank(validity: &Validity) -> bool {
+    validity.nulls() == validity.len()
+}
+
 impl ColumnBuilder {
+    fn read<'a>(&self, cell: Cell<'a>) -> Cell<'a> {
+        match (self, cell) {
+            (ColumnBuilder::Date(..), Cell::Text(text)) => {
+                date::iso(text).map_or(Cell::Text(text), |(ms, p)| Cell::Date(ms, p))
+            }
+            (ColumnBuilder::Numeric(_, validity), Cell::Text(text)) if blank(validity) => {
+                date::iso(text).map_or(Cell::Text(text), |(ms, p)| Cell::Date(ms, p))
+            }
+            (_, cell) => cell,
+        }
+    }
+
     pub fn push(&mut self, cell: Cell<'_>) {
-        if let (ColumnBuilder::Numeric(..), Cell::Text(_)) = (&*self, &cell) {
-            self.promote();
+        let cell = self.read(cell);
+        match (&*self, &cell) {
+            (ColumnBuilder::Numeric(_, validity), Cell::Date(..)) if blank(validity) => self.date(),
+            (ColumnBuilder::Numeric(..), Cell::Text(_) | Cell::Date(..))
+            | (ColumnBuilder::Date(..), Cell::Text(_) | Cell::Number(_)) => self.promote(),
+            _ => {}
         }
         match (self, cell) {
             (ColumnBuilder::Numeric(values, validity), Cell::Number(n)) => {
                 values.push(n);
                 validity.push(true);
             }
-            (ColumnBuilder::Numeric(values, validity), _) => {
+            (ColumnBuilder::Date(values, validity, precision), Cell::Date(ms, p)) => {
+                values.push(ms);
+                validity.push(true);
+                *precision = (*precision).max(p);
+            }
+            (
+                ColumnBuilder::Numeric(values, validity) | ColumnBuilder::Date(values, validity, _),
+                _,
+            ) => {
                 values.push(0.0);
                 validity.push(false);
             }
@@ -163,8 +263,11 @@ impl ColumnBuilder {
                 codes.push(dictionary.intern(text));
                 validity.push(true);
             }
-            (ColumnBuilder::Text(codes, dictionary, validity), Cell::Number(n)) => {
-                codes.push(dictionary.intern(&n.to_string()));
+            (
+                ColumnBuilder::Text(codes, dictionary, validity),
+                cell @ (Cell::Number(_) | Cell::Date(..)),
+            ) => {
+                codes.push(dictionary.intern(&cell.to_string()));
                 validity.push(true);
             }
             (ColumnBuilder::Text(codes, _, validity), Cell::Empty) => {
@@ -174,16 +277,48 @@ impl ColumnBuilder {
         }
     }
 
+    fn kind(&self) -> Kind {
+        match self {
+            ColumnBuilder::Numeric(_, validity) if blank(validity) => Kind::Empty,
+            ColumnBuilder::Numeric(..) => Kind::Numeric,
+            ColumnBuilder::Text(..) => Kind::Categorical,
+            ColumnBuilder::Date(..) => Kind::Date,
+        }
+    }
+
+    fn settle(&mut self, other: &mut ColumnBuilder) {
+        match (self.kind(), other.kind()) {
+            (Kind::Empty, Kind::Date) => self.date(),
+            (Kind::Date, Kind::Empty) => other.date(),
+            (Kind::Empty, _) | (_, Kind::Empty) => {}
+            (mine, theirs) if mine == theirs => {}
+            _ => {
+                self.promote();
+                other.promote();
+            }
+        }
+    }
+
     pub fn append(&mut self, mut other: ColumnBuilder) {
-        match (&*self, &other) {
-            (ColumnBuilder::Numeric(..), ColumnBuilder::Text(..)) => self.promote(),
-            (ColumnBuilder::Text(..), ColumnBuilder::Numeric(..)) => other.promote(),
-            _ => {}
+        self.settle(&mut other);
+        if let (ColumnBuilder::Text(..), ColumnBuilder::Numeric(..)) = (&*self, &other) {
+            other.promote();
+        }
+        if let (ColumnBuilder::Numeric(..), ColumnBuilder::Text(..)) = (&*self, &other) {
+            self.promote();
         }
         match (self, other) {
             (ColumnBuilder::Numeric(values, validity), ColumnBuilder::Numeric(more, theirs)) => {
                 values.extend_from_slice(&more);
                 validity.extend(&theirs);
+            }
+            (
+                ColumnBuilder::Date(values, validity, precision),
+                ColumnBuilder::Date(more, theirs, p),
+            ) => {
+                values.extend_from_slice(&more);
+                validity.extend(&theirs);
+                *precision = (*precision).max(p);
             }
             (
                 ColumnBuilder::Text(codes, dictionary, validity),
@@ -196,24 +331,33 @@ impl ColumnBuilder {
                 );
                 validity.extend(&theirs);
             }
-            _ => unreachable!("both sides share a kind after promotion"),
+            _ => unreachable!("both sides share a kind after settling"),
+        }
+    }
+
+    fn date(&mut self) {
+        if let ColumnBuilder::Numeric(values, validity) = std::mem::take(self) {
+            *self = ColumnBuilder::Date(values, validity, Precision::Month);
         }
     }
 
     fn promote(&mut self) {
-        let ColumnBuilder::Numeric(values, validity) = std::mem::take(self) else {
-            return;
+        let (values, validity, precision) = match std::mem::take(self) {
+            ColumnBuilder::Numeric(values, validity) => (values, validity, None),
+            ColumnBuilder::Date(values, validity, precision) => (values, validity, Some(precision)),
+            text => {
+                *self = text;
+                return;
+            }
         };
         let mut dictionary = Dictionary::default();
         let codes = values
             .iter()
             .zip(validity.iter())
-            .map(|(n, valid)| {
-                if valid {
-                    dictionary.intern(&n.to_string())
-                } else {
-                    0
-                }
+            .map(|(n, valid)| match (valid, precision) {
+                (false, _) => 0,
+                (true, Some(p)) => dictionary.intern(&Cell::Date(*n, p).to_string()),
+                (true, None) => dictionary.intern(&n.to_string()),
             })
             .collect();
         *self = ColumnBuilder::Text(codes, dictionary, validity);
@@ -222,8 +366,11 @@ impl ColumnBuilder {
     pub fn finish(self) -> Column {
         match self {
             ColumnBuilder::Numeric(values, validity) => Column::Numeric(values, validity),
+            ColumnBuilder::Date(values, validity, precision) => {
+                Column::Date(values, validity, precision)
+            }
             ColumnBuilder::Text(codes, dictionary, validity) => {
-                Column::Text(codes, dictionary, validity)
+                Column::Text(codes, dictionary, validity).dated()
             }
         }
     }
@@ -266,11 +413,16 @@ mod tests {
 
     #[test]
     fn appending_matches_a_single_pass() {
-        let cases: [(&[&str], &[&str]); 4] = [
+        let cases: [(&[&str], &[&str]); 9] = [
             (&["1", ""], &["2.5"]),
             (&["a", "b"], &["b", "", "c"]),
             (&["1", "2"], &["x"]),
             (&["y", ""], &["3"]),
+            (&["2025-01-02", ""], &["2025-01-03T10:00"]),
+            (&["", ""], &["2025-01-02"]),
+            (&["2025-01-02"], &["", ""]),
+            (&["2025-01-02"], &["later"]),
+            (&["4"], &["2025-01-02"]),
         ];
         for (left, right) in cases {
             let mut joined = builder(left);
@@ -315,6 +467,24 @@ mod tests {
                 Cell::Number(100.0)
             ]
         );
+    }
+
+    #[test]
+    fn text_that_is_all_dates_becomes_a_date_column() {
+        let column = build(&["2025-01", "", "2025-03"]);
+        assert_eq!(column.kind(), Kind::Date);
+        assert_eq!(column.precision(), Some(Precision::Month));
+        assert_eq!(column.cell(2).to_string(), "2025-03");
+        assert_eq!(column.cell(1), Cell::Empty);
+        let mixed = build(&["2025-01-02", "2025-01-03 10:30"]);
+        assert_eq!(mixed.precision(), Some(Precision::Minute));
+        assert_eq!(mixed.cell(0).to_string(), "2025-01-02 00:00");
+        assert_eq!(build(&["2025-01-02", "later"]).kind(), Kind::Categorical);
+        let text = mixed.cast(Kind::Categorical);
+        assert_eq!(text.cell(1), Cell::Text("2025-01-03 10:30"));
+        let forced = build(&["2025-01-02", "later"]).cast(Kind::Date);
+        assert_eq!((forced.kind(), forced.cell(1)), (Kind::Date, Cell::Empty));
+        assert_eq!(mixed.gather(&[1]).cell(0).to_string(), "2025-01-03 10:30");
     }
 
     #[test]

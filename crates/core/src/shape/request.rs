@@ -41,6 +41,14 @@ impl<'a> Request<'a> {
             .ok_or_else(|| ShapeError(format!("{role} needs a numeric column")))
     }
 
+    pub fn ordinals(&self, role: &str) -> Result<&'a Column, ShapeError> {
+        let column = self.column(role)?;
+        column
+            .ordinals()
+            .map(|_| column)
+            .ok_or_else(|| ShapeError(format!("{role} needs a numeric or date column")))
+    }
+
     pub fn bound(&self) -> impl Iterator<Item = (&'a str, &'a Column)> + '_ {
         self.bindings
             .iter()

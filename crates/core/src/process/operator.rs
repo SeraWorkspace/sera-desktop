@@ -43,7 +43,7 @@ fn value(cell: &Cell<'_>) -> Option<f64> {
     match cell {
         Cell::Number(n) => Some(*n),
         Cell::Text(text) => number(text),
-        Cell::Empty => None,
+        Cell::Date(..) | Cell::Empty => None,
     }
 }
 

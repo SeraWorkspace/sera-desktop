@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use crate::store::Column;
+use crate::store::{Column, Kind};
 
 use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
 
@@ -83,7 +83,9 @@ fn groups(labels: &Column, values: Option<&Column>) -> Result<Groups, ShapeError
 }
 
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
-    let labels = request.column("labels")?;
+    let column = request.column("labels")?;
+    let text = column.precision().map(|_| column.cast(Kind::Categorical));
+    let labels = text.as_ref().unwrap_or(column);
     let values = request.optional("values").filter(|c| c.numbers().is_some());
     let aggregate = Aggregate::find(match values {
         Some(_) => request.aggregate,

@@ -1,6 +1,6 @@
 import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
-import { number } from "../core/format.js";
+import { KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { processes } from "../commands/processes.js";
 import { View } from "./view.js";
@@ -9,7 +9,6 @@ const ROW = 30;
 const PAGE = 256;
 const OVERSCAN = 12;
 const INDEX = 72;
-const WIDTH = { numeric: 140, categorical: 180, empty: 120 };
 
 export class Grid extends View {
     #pages = new Map();
@@ -32,7 +31,7 @@ export class Grid extends View {
     }
 
     template() {
-        return `${INDEX}px ${store.schema.map((c) => `${WIDTH[c.kind] ?? 140}px`).join(" ")}`;
+        return `${INDEX}px ${store.schema.map((c) => `${KINDS[c.kind]?.width ?? 140}px`).join(" ")}`;
     }
 
     page(index) {
@@ -101,7 +100,7 @@ export class Grid extends View {
             this.#pages.clear();
         }
         this.sizer.style.height = `${(this.total + 1) * ROW}px`;
-        this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (WIDTH[c.kind] ?? 140), 0)}px`;
+        this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (KINDS[c.kind]?.width ?? 140), 0)}px`;
         this.head.style.gridTemplateColumns = this.template();
         this.head.replaceChildren(
             h("span.cell.index", {}, "#"),
@@ -117,14 +116,17 @@ export class Grid extends View {
                         "span.kind",
                         {
                             role: "button",
-                            title: column.kind === "numeric" ? "Treat as text" : "Treat as number",
+                            title: column.kind === "categorical" ? "Treat as number" : "Treat as text",
                             "aria-label": `Change the type of ${column.name}`,
                             onclick: (event) => {
                                 event.stopPropagation();
-                                processes.setKind(column.name, column.kind === "numeric" ? "categorical" : "numeric");
+                                processes.setKind(
+                                    column.name,
+                                    column.kind === "categorical" ? "numeric" : "categorical",
+                                );
                             },
                         },
-                        column.kind === "numeric" ? "#" : column.kind === "categorical" ? "Aa" : "∅",
+                        KINDS[column.kind]?.glyph ?? "?",
                     ),
                     h("span.label", {}, column.name),
                     h(

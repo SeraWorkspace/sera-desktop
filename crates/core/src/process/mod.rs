@@ -177,7 +177,7 @@ mod tests {
         assert_eq!(view.kind("length"), Some(crate::store::Kind::Categorical));
         assert_eq!(view.kind("species"), Some(crate::store::Kind::Empty));
         assert!(outcome.origin.is_none() && outcome.faults.is_empty());
-        let wrong = apply(&table(), &[kind("length", "date")]);
+        let wrong = apply(&table(), &[kind("length", "colour")]);
         assert_eq!(wrong.faults.len(), 1);
     }
 

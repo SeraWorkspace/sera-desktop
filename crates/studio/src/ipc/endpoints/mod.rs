@@ -29,6 +29,7 @@ pub fn cell(cell: Cell<'_>) -> Value {
     match cell {
         Cell::Number(n) => json!(n),
         Cell::Text(t) => json!(t),
+        date @ Cell::Date(..) => json!(date.to_string()),
         Cell::Empty => Value::Null,
     }
 }

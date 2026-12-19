@@ -141,6 +141,7 @@ export class RowsForm extends Form {
 const KINDS = [
     ["numeric", "number"],
     ["categorical", "text"],
+    ["date", "date"],
 ];
 
 export class KindForm extends Form {

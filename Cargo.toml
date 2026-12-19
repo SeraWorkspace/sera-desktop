@@ -10,6 +10,7 @@ repository = "https://github.com/SeraWorkspace/sera-desktop"
 rust-version = "1.80"
 
 [workspace.dependencies]
+base64 = "0.23"
 inventory = "0.3"
 memchr = "2"
 memmap2 = "0.9"

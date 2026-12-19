@@ -2428,6 +2428,7 @@ dependencies = [
 name = "sera-desktop-studio"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "inventory",
  "sera-desktop-core",
  "serde",

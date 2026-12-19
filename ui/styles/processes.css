@@ -198,3 +198,14 @@ button.cell.index:hover {
     color: var(--bad);
     text-decoration: line-through;
 }
+
+.cell.header .kind {
+    padding: 1px 3px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.cell.header .kind:hover {
+    color: var(--fg);
+    background: var(--active);
+}

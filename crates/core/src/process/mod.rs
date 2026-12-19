@@ -49,7 +49,11 @@ pub fn apply(table: &Table, processes: &[Process]) -> Outcome {
     }
     let origin = selection.kept_rows();
     Outcome {
-        table: Some(table.select(origin.as_deref(), &selection.kept_columns())),
+        table: Some(
+            table
+                .select(origin.as_deref(), &selection.kept_columns())
+                .cast(&selection.casts()),
+        ),
         origin,
         faults,
     }
@@ -155,6 +159,29 @@ mod tests {
     }
 
     #[test]
+    fn column_types_can_be_forced_and_conditions_follow_the_source() {
+        let kind = |column: &str, value: &str| Process {
+            column: column.into(),
+            value: value.into(),
+            ..step("set_kind")
+        };
+        let outcome = apply(
+            &table(),
+            &[
+                kind("length", "categorical"),
+                kind("species", "numeric"),
+                columns("hide_columns", &["width"]),
+            ],
+        );
+        let view = outcome.table.unwrap();
+        assert_eq!(view.kind("length"), Some(crate::store::Kind::Categorical));
+        assert_eq!(view.kind("species"), Some(crate::store::Kind::Empty));
+        assert!(outcome.origin.is_none() && outcome.faults.is_empty());
+        let wrong = apply(&table(), &[kind("length", "date")]);
+        assert_eq!(wrong.faults.len(), 1);
+    }
+
+    #[test]
     fn broken_steps_are_reported_and_skipped() {
         let outcome = apply(
             &table(),
@@ -175,7 +202,7 @@ mod tests {
     #[test]
     fn every_action_is_registered_once() {
         let ids: Vec<_> = actions().map(Action::id).collect();
-        assert_eq!(ids.len(), 7);
+        assert_eq!(ids.len(), 8);
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|x| *x == id).count() == 1));

@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn the_catalog_lists_every_action_and_operator() {
         let catalog = dispatch(&Studio::default(), "processes.catalog", &Value::Null).unwrap();
-        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(7));
+        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(8));
         assert!(catalog["operators"]
             .as_array()
             .unwrap()

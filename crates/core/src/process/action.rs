@@ -1,4 +1,4 @@
-use crate::store::Table;
+use crate::store::{Kind, Table};
 
 use super::{
     condition,
@@ -12,6 +12,7 @@ pub enum Form {
     Condition,
     Columns,
     Rows,
+    Kind,
 }
 
 impl Form {
@@ -20,6 +21,7 @@ impl Form {
             Form::Condition => "condition",
             Form::Columns => "columns",
             Form::Rows => "rows",
+            Form::Kind => "kind",
         }
     }
 }
@@ -151,6 +153,15 @@ fn show_rows(_: &Table, process: &Process, selection: &mut Selection) -> Result<
     mark_rows(process, selection, true)
 }
 
+fn set_kind(_: &Table, process: &Process, selection: &mut Selection) -> Result<(), String> {
+    let column = selection.column(&process.column)?;
+    let kind = Kind::from_label(&process.value)
+        .filter(|kind| *kind != Kind::Empty)
+        .ok_or_else(|| format!("no column type named {}", process.value))?;
+    selection.kinds[column] = Some(kind);
+    Ok(())
+}
+
 inventory::submit! { Action("keep_where", "Keep rows where", Form::Condition, keep_where) }
 inventory::submit! { Action("drop_where", "Drop rows where", Form::Condition, drop_where) }
 inventory::submit! { Action("hide_columns", "Hide columns", Form::Columns, hide_columns) }
@@ -158,3 +169,4 @@ inventory::submit! { Action("show_columns", "Always show columns", Form::Columns
 inventory::submit! { Action("only_columns", "Only these columns", Form::Columns, only_columns) }
 inventory::submit! { Action("hide_rows", "Hide rows", Form::Rows, hide_rows) }
 inventory::submit! { Action("show_rows", "Always show rows", Form::Rows, show_rows) }
+inventory::submit! { Action("set_kind", "Set column type", Form::Kind, set_kind) }

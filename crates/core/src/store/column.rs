@@ -54,6 +54,44 @@ impl Column {
         }
     }
 
+    pub fn cast(&self, kind: Kind) -> Column {
+        match (self, kind) {
+            (Column::Numeric(values, validity), Kind::Categorical) => {
+                let mut dictionary = Dictionary::default();
+                let codes = values
+                    .iter()
+                    .enumerate()
+                    .map(|(row, n)| match validity.get(row) {
+                        true => dictionary.intern(&Cell::Number(*n).to_string()),
+                        false => 0,
+                    })
+                    .collect();
+                Column::Text(codes, dictionary, validity.clone())
+            }
+            (Column::Text(codes, dictionary, validity), Kind::Numeric) => {
+                let parsed: Vec<Option<f64>> = dictionary
+                    .values()
+                    .map(|value| match Cell::parse(value) {
+                        Cell::Number(n) => Some(n),
+                        _ => None,
+                    })
+                    .collect();
+                let mut kept = Validity::with_capacity(codes.len());
+                let values = codes
+                    .iter()
+                    .enumerate()
+                    .map(|(row, code)| {
+                        let value = parsed[*code as usize].filter(|_| validity.get(row));
+                        kept.push(value.is_some());
+                        value.unwrap_or(0.0)
+                    })
+                    .collect();
+                Column::Numeric(values, kept)
+            }
+            (column, _) => column.clone(),
+        }
+    }
+
     pub fn gather(&self, rows: &[u32]) -> Column {
         let validity = self.validity();
         let mut kept = Validity::with_capacity(rows.len());
@@ -258,6 +296,25 @@ mod tests {
         let numbers = build(&["1", "", "3"]).gather(&[2, 1]);
         assert_eq!(numbers.cell(0), Cell::Number(3.0));
         assert_eq!(numbers.validity().nulls(), 1);
+    }
+
+    #[test]
+    fn casts_between_numbers_and_text() {
+        let text = build(&["3", "", "2.5"]).cast(Kind::Categorical);
+        assert_eq!(text.kind(), Kind::Categorical);
+        assert_eq!(text.cell(0), Cell::Text("3"));
+        assert_eq!(text.cell(1), Cell::Empty);
+        let numbers = build(&["7", "n/a", "", "1e2"]).cast(Kind::Numeric);
+        assert_eq!(numbers.kind(), Kind::Numeric);
+        assert_eq!(
+            (0..4).map(|r| numbers.cell(r)).collect::<Vec<_>>(),
+            vec![
+                Cell::Number(7.0),
+                Cell::Empty,
+                Cell::Empty,
+                Cell::Number(100.0)
+            ]
+        );
     }
 
     #[test]

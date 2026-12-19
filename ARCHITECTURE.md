@@ -32,7 +32,7 @@ sera-desktop
 └── ui                          the studio front end, plain ES modules with no build step
     ├── js/core/                registry, bus, store, ipc client
     ├── js/process/             process forms (condition, columns, rows) and row ranges
-    ├── js/engine/              SeraPlot wasm loader, chart families, aggregation
+    ├── js/engine/              SeraPlot wasm loader, chart families, aggregation, image capture and exporters
     ├── js/layout/              docks, movable panels, reorderable toolbar, splitters, preferences
     ├── js/views/               view classes: grid, chart, inspector, welcome, palette, status
     └── js/commands/            command registry bound to the Rust command catalog

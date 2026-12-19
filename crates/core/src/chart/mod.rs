@@ -1,79 +1,13 @@
-use crate::table::{Kind, Table};
+mod catalog;
+mod family;
+mod spec;
 
-pub struct Role(pub &'static str, pub Kind, pub bool);
+use std::cmp::Reverse;
 
-pub struct Family(pub &'static str, pub &'static str, pub &'static [Role]);
+use crate::store::Table;
 
-impl Family {
-    pub fn id(&self) -> &'static str {
-        self.0
-    }
-
-    pub fn title(&self) -> &'static str {
-        self.1
-    }
-
-    pub fn roles(&self) -> &'static [Role] {
-        self.2
-    }
-
-    pub fn bind(&'static self, table: &Table) -> Option<ChartSpec> {
-        let mut taken = Vec::new();
-        let bindings = self
-            .roles()
-            .iter()
-            .filter_map(|Role(name, kind, required)| {
-                let column = table
-                    .columns
-                    .iter()
-                    .find(|c| !taken.contains(c) && table.kind(c) == Some(*kind));
-                match (column, required) {
-                    (Some(column), _) => {
-                        taken.push(column);
-                        Some(Some((*name, column.clone())))
-                    }
-                    (None, true) => Some(None),
-                    (None, false) => None,
-                }
-            })
-            .collect::<Option<Vec<_>>>()?;
-        Some(ChartSpec {
-            family: self,
-            bindings,
-        })
-    }
-}
-
-inventory::collect!(Family);
-
-const CATEGORY: Role = Role("labels", Kind::Categorical, true);
-const VALUE: Role = Role("values", Kind::Numeric, true);
-const X: Role = Role("x", Kind::Numeric, true);
-const Y: Role = Role("y", Kind::Numeric, true);
-const Z: Role = Role("z", Kind::Numeric, true);
-const SIZE: Role = Role("size", Kind::Numeric, false);
-
-inventory::submit! { Family("bar", "Bar", &[CATEGORY, VALUE]) }
-inventory::submit! { Family("pie", "Pie", &[CATEGORY, VALUE]) }
-inventory::submit! { Family("line", "Line", &[X, Y]) }
-inventory::submit! { Family("scatter", "Scatter", &[X, Y, SIZE]) }
-inventory::submit! { Family("histogram", "Histogram", &[VALUE]) }
-inventory::submit! { Family("scatter_3d", "3D scatter", &[X, Y, Z]) }
-inventory::submit! { Family("bar_3d", "3D bar", &[CATEGORY, VALUE]) }
-
-pub struct ChartSpec {
-    pub family: &'static Family,
-    pub bindings: Vec<(&'static str, String)>,
-}
-
-impl ChartSpec {
-    pub fn column(&self, role: &str) -> Option<&str> {
-        self.bindings
-            .iter()
-            .find(|(r, _)| *r == role)
-            .map(|(_, c)| c.as_str())
-    }
-}
+pub use family::{Family, Role};
+pub use spec::ChartSpec;
 
 pub fn all() -> impl Iterator<Item = &'static Family> {
     inventory::iter::<Family>.into_iter()
@@ -85,22 +19,20 @@ pub fn find(id: &str) -> Option<&'static Family> {
 
 pub fn suggest(table: &Table) -> Vec<ChartSpec> {
     let mut specs: Vec<_> = all().filter_map(|f| f.bind(table)).collect();
-    specs.sort_by_key(|s| (std::cmp::Reverse(s.bindings.len()), s.family.id()));
+    specs.sort_by_key(|s| (Reverse(s.bindings.len()), s.family.id()));
     specs
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::table::Cell;
+    use crate::store::TableBuilder;
 
     fn table(columns: &[&str], rows: &[&[&str]]) -> Table {
-        Table::new(
-            columns.iter().map(|c| c.to_string()).collect(),
-            rows.iter()
-                .map(|r| r.iter().map(|v| Cell::from(*v)).collect())
-                .collect(),
-        )
+        let mut builder = TableBuilder::new(columns.iter().copied());
+        rows.iter()
+            .for_each(|r| builder.push_row(r.iter().copied()));
+        builder.finish()
     }
 
     #[test]
@@ -109,6 +41,7 @@ mod tests {
         let spec = find("bar").unwrap().bind(&data).unwrap();
         assert_eq!(spec.column("labels"), Some("region"));
         assert_eq!(spec.column("values"), Some("sales"));
+        assert_eq!(spec.describe(), "labels=region, values=sales");
     }
 
     #[test]

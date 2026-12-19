@@ -1,0 +1,33 @@
+import { Bus } from "./bus.js";
+
+export class Store extends Bus {
+    datasets = [];
+    active = null;
+    schema = [];
+    mode = "table";
+    column = null;
+    chart = { family: null, bindings: {}, aggregate: "sum", theme: "deluxe", title: "" };
+    families = [];
+    suggestions = [];
+    samples = [];
+    rendered = "";
+    info = null;
+    usage = null;
+    engine = "loading";
+
+    get dataset() {
+        return this.datasets.find((d) => d.id === this.active) ?? null;
+    }
+
+    set(patch) {
+        Object.assign(this, patch);
+        Object.keys(patch).forEach((key) => this.emit(key, this[key]));
+        this.emit("change", patch);
+    }
+
+    setChart(patch) {
+        this.set({ chart: { ...this.chart, ...patch } });
+    }
+}
+
+export const store = new Store();

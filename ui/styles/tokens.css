@@ -1,0 +1,61 @@
+:root {
+    --bg: #18191b;
+    --surface: #1f2023;
+    --hover: #2a2b2f;
+    --active: #313236;
+    --line: #2d2e32;
+    --line-strong: #3a3b40;
+    --fg: #e8e8ea;
+    --fg-2: #a6a7ad;
+    --fg-3: #74757c;
+    --focus: #8fb3ff;
+    --solid: #e8e8ea;
+    --on-solid: #18191b;
+    --ok: #5fbf8c;
+    --bad: #e5737b;
+    --bar: #6b6d75;
+    --radius: 6px;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+    --bg: #f7f7f6;
+    --surface: #ffffff;
+    --hover: #efefed;
+    --active: #e6e6e3;
+    --line: #e5e5e2;
+    --line-strong: #d4d4d0;
+    --fg: #1d1d1f;
+    --fg-2: #55565c;
+    --fg-3: #8a8b91;
+    --focus: #2f6fe0;
+    --solid: #1d1d1f;
+    --on-solid: #ffffff;
+    --ok: #2e8b57;
+    --bad: #c5383f;
+    --bar: #a3a4a9;
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        --bg: #f7f7f6;
+        --surface: #ffffff;
+        --hover: #efefed;
+        --active: #e6e6e3;
+        --line: #e5e5e2;
+        --line-strong: #d4d4d0;
+        --fg: #1d1d1f;
+        --fg-2: #55565c;
+        --fg-3: #8a8b91;
+        --focus: #2f6fe0;
+        --solid: #1d1d1f;
+        --on-solid: #ffffff;
+        --ok: #2e8b57;
+        --bad: #c5383f;
+        --bar: #a3a4a9;
+        color-scheme: light;
+    }
+}

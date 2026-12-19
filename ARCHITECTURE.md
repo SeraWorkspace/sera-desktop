@@ -16,10 +16,23 @@ sera-desktop
 │   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
 │   ├── source/                 reader registry, delimiter sniffing, mmap for files ≥ 1 MiB
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
+│   ├── profile/                per-column kind, nulls, stats, histogram and top categories
+│   ├── wire/                   binary column frames sent to the window without JSON
 │   ├── chart/                  chart family registry, role binding, suggestions
 │   └── command/                command registry and catalog
-└── crates/app                  sera-desktop — the executable
-    └── cli/                    verb registry (describe, stats, suggest, formats, commands, engine)
+├── crates/app                  sera-desktop — the command-line executable
+│   └── cli/                    verb registry (describe, stats, suggest, formats, commands, engine)
+├── crates/studio               sera-studio — the Tauri 2 window
+│   ├── ipc/                    endpoint registry behind one `call` command, plus the binary `column` command
+│   │   └── endpoints/          datasets, table, charts, samples, settings, export, app
+│   ├── samples/                bundled sample datasets, registered like everything else
+│   └── settings.rs             settings.json in the OS config directory, written atomically
+└── ui                          the studio front end, plain ES modules with no build step
+    ├── js/core/                registry, bus, store, ipc client, wire decoder
+    ├── js/engine/              SeraPlot wasm loader, chart families, aggregation
+    ├── js/layout/              docks, movable panels, reorderable toolbar, splitters, preferences
+    ├── js/views/               view classes: grid, chart, inspector, welcome, palette, status
+    └── js/commands/            command registry bound to the Rust command catalog
 ```
 
 ## Data path
@@ -44,20 +57,29 @@ file ──► Bytes::load ──► Source::read ──► TableBuilder ──�
 - **The core never touches the UI.** `sera-desktop-core` is plain Rust with no window, no async runtime and no rendering. Everything in it is unit tested on every platform.
 - **SeraPlot renders, the desktop orchestrates.** Charts are drawn by the same SeraPlot WebAssembly engine as the documentation playground and the VS Code extension, so a chart looks identical everywhere.
 
-## Planned shell
+## Studio shell
 
-The window layer will be **Tauri 2**: a Rust backend exposing the core through commands, and a system webview hosting the SeraPlot WebAssembly bundle and the studio UI. It keeps installers small (no bundled browser), gives native menus and file dialogs on all three platforms, and ships an updater.
+The window is **Tauri 2**: the Rust backend owns the session and the cache, and the system webview hosts the studio UI and the SeraPlot WebAssembly engine. Installers stay small because no browser is bundled; the engine and the UI are embedded in a single executable.
 
 ```
-┌──────────── webview ─────────────┐      ┌──────── Rust backend ────────┐
-│ studio UI · SeraPlot WASM render │ ◄──► │ sera-desktop-core registries │
-└──────────────────────────────────┘ IPC  │ file system · updater · menus│
-                                          └──────────────────────────────┘
+┌──────────────── webview ────────────────┐            ┌────────── Rust backend ──────────┐
+│ views ◄─ store ◄─ ipc client            │   call     │ Endpoint registry ─► Session     │
+│                    │   ▲                │ ─────────► │   datasets, table, charts, …     │
+│ Family.kwargs ◄────┘   └ wire decoder   │   column   │ wire::encode(Column) ─► bytes    │
+│        │                                │ ◄───────── │                                  │
+│ SeraPlot wasm ─► chart iframe           │            │ Settings ─► settings.json        │
+└─────────────────────────────────────────┘            └──────────────────────────────────┘
 ```
+
+- **Two commands only.** `call(endpoint, args)` dispatches to an `Endpoint` found in an inventory registry; adding a backend feature is one function and one `inventory::submit!`. `column(dataset, name)` returns raw bytes.
+- **Columns travel as bytes.** A numeric column is a 16-byte header followed by the `f64` values and the validity words, read in the webview as a `Float64Array` view with no parsing. Text columns send their `u32` codes and the dictionary once.
+- **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
+- **Big data stays fast in charts.** Categories are aggregated in the webview from the codes, series are bucketed and point clouds strided to a fixed budget before they reach the engine.
+- **Everything is movable.** Panels can be dragged between the two docks, folded and resized; toolbar items can be reordered. The layout and the theme are saved to `settings.json` and restored on the next launch.
 
 ## Data flow
 
 1. A file is opened; `source::open` picks a reader from the registry by extension.
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
-4. The chosen `ChartSpec` is turned into a SeraPlot call and rendered in the webview.
+4. The chosen family fetches its columns as binary frames, shapes them, and calls the matching SeraPlot builder in the webview.

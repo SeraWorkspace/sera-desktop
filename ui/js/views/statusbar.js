@@ -1,0 +1,26 @@
+import { h } from "../core/dom.js";
+import { bytes, count } from "../core/format.js";
+import { store } from "../core/store.js";
+import { View } from "./view.js";
+
+const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Engine missing" };
+
+export class StatusBar extends View {
+    constructor(root) {
+        super(root, ["active", "datasets", "info", "engine"]);
+    }
+
+    render() {
+        const dataset = store.dataset;
+        const info = store.info;
+        this.fill(
+            dataset && h("span", {}, dataset.name),
+            dataset &&
+                h("span.dim", {}, `${count(dataset.rows)} rows · ${dataset.columns} columns · ${bytes(dataset.bytes)}`),
+            h("div.spacer"),
+            info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),
+            h(`span.engine.${store.engine}`, {}, ENGINE[store.engine]),
+            info && h("span.dim", {}, `v${info.version}`),
+        );
+    }
+}

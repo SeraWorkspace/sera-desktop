@@ -1,59 +1,103 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/SeraWorkspace/.github/main/profile/assets/banner.png" alt="SeraPlot" width="380">
+  <img src="crates/studio/icons/128x128@2x.png" alt="" width="96">
 </p>
 
-<h3 align="center">Sera Desktop — the SeraPlot studio for Windows, macOS and Linux</h3>
+<h1 align="center">Sera Desktop</h1>
+
+<p align="center">Open a data file, look at its columns, chart it with SeraPlot. Offline, on Windows, macOS and Linux.</p>
 
 <p align="center">
   <a href="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml"><img src="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://img.shields.io/github/v/release/SeraWorkspace/sera-desktop?include_prereleases&color=2b4aa8" alt="Release"></a>
-  <img src="https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-c9a46a" alt="Platforms">
-  <img src="https://img.shields.io/badge/built%20with-Rust-b7410e?logo=rust&logoColor=white" alt="Rust">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT"></a>
+  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://img.shields.io/github/v/release/SeraWorkspace/sera-desktop?include_prereleases&color=555" alt="Release"></a>
+  <img src="https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-555" alt="Platforms">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT"></a>
 </p>
 
-Open a dataset, get chart suggestions, style and export — without writing code, fully offline, powered by the same [SeraPlot](https://github.com/SeraWorkspace/Sera-workspace) engine as the Python, JavaScript, C#, C++ and Java libraries.
+<p align="center">
+  <img src="docs/screenshots/chart3d-dark.png" alt="Sera Desktop showing retail revenue by region as a 3D bar chart, with the dataset list on the left and the chart settings on the right">
+</p>
 
-> **Status: early development.** The core (tables, data sources, chart suggestions, commands) works today from the command line. The windowed studio is being built — see the [roadmap](ROADMAP.md) and [milestones](https://github.com/SeraWorkspace/sera-desktop/milestones).
+## What it does today
 
-## Try it
+- **Opens delimited files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab` — with the delimiter detected for you. Files over 1 MiB are memory-mapped.
+- **Shows every row** in a virtualized grid that only keeps the visible rows in memory, whatever the file size.
+- **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
+- **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
+- **Exports** the chart as a self-contained interactive HTML file.
+- **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
 
-Download a build for your platform from [Releases](https://github.com/SeraWorkspace/sera-desktop/releases), or build it:
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/table-light.png" alt="Data grid with column profiles in the light theme"></td>
+    <td width="50%"><img src="docs/screenshots/custom-dark.png" alt="A rearranged workspace with the inspector moved to the left dock and a latency line chart"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Data grid and column profiles</sub></td>
+    <td align="center"><sub>Inspector dragged to the left, other panels folded</sub></td>
+  </tr>
+</table>
+
+## Install
+
+Download the archive for your platform from [Releases](https://github.com/SeraWorkspace/sera-desktop/releases) and run `sera-studio`. On Windows the WebView2 runtime is already part of the system; on Linux install `libwebkit2gtk-4.1`.
+
+## Build from source
 
 ```bash
 git clone https://github.com/SeraWorkspace/sera-desktop
+git clone --depth 1 https://github.com/SeraWorkspace/Sera-workspace
 cd sera-desktop
-cargo run --release -- sales.csv
+node scripts/sync-wasm.mjs ../Sera-workspace
+cargo run --release -p sera-desktop-studio
 ```
 
-```
-2 rows × 3 columns
-  region                   Categorical
-  sales                    Numeric
-  margin                   Numeric
+`sync-wasm` copies the SeraPlot WebAssembly engine into `ui/vendor`. Without it the app still opens files and shows the grid, but cannot draw charts.
 
-Suggested charts
-  bar          labels=region, values=sales
-  bar_3d       labels=region, values=sales
-  line         x=sales, y=margin
-  pie          labels=region, values=sales
-  scatter      x=sales, y=margin
-  histogram    values=sales
+Linux needs the Tauri system libraries first:
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
 ```
 
-## What it will do
+## Keyboard
 
 | | |
 |---|---|
-| 📂 **Import** | CSV, Excel, JSON, Parquet, SQLite and databases, clipboard, URLs |
-| 🧮 **Transform** | Filter, group, pivot, join and computed columns, with undo |
-| 📊 **Build** | 400+ SeraPlot chart variants, 3D, maps and live streams, picked by drag and drop |
-| 🎨 **Style** | Theme studio, brand kits, dashboards and linked filters |
-| 📤 **Export** | PNG, SVG, PDF, interactive HTML, GIF/MP4, and code in five languages |
-| 🖥️ **Everywhere** | Signed installers for Windows, macOS and Linux, auto-update |
+| <kbd>Ctrl</kbd> <kbd>O</kbd> | Open a file |
+| <kbd>Ctrl</kbd> <kbd>E</kbd> | Export the chart |
+| <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Command palette, including *Reset layout* |
 
-The full map is in [ROADMAP.md](ROADMAP.md); the design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
+
+## Command line
+
+The same engine ships as a small CLI for scripts and quick checks:
+
+```console
+$ sera-desktop sales.csv
+sales.csv — 2 rows × 3 columns, 165 B in memory
+  region  categorical  0 nulls  100 B
+  sales   numeric      0 nulls  24 B
+  margin  numeric      0 nulls  24 B
+
+charts for sales.csv
+  bar        labels=region, values=sales
+  bar_3d     labels=region, values=sales
+  line       x=sales, y=margin
+  pie        labels=region, values=sales
+  scatter    x=sales, y=margin
+  histogram  values=sales
+```
+
+`sera-desktop help` lists the other verbs (`describe`, `stats`, `formats`, `commands`, `engine`).
+
+## How it is built
+
+A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. A Tauri 2 window sends columns to the interface as raw bytes rather than JSON, and the SeraPlot WebAssembly engine draws the charts. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
+
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — Excel and Parquet, transforms, dashboards, PNG/PDF export, installers — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 
-`main` is protected: branch, open a pull request, CI runs on all three platforms. Pick an issue labelled [`good first issue`](https://github.com/SeraWorkspace/sera-desktop/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or comment on an epic to claim a task. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`main` is protected: work on a branch and open a pull request; CI lints the Rust and the UI and runs the tests on Windows, macOS and Linux. Issues labelled [`good first issue`](https://github.com/SeraWorkspace/sera-desktop/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are a good place to start. See [CONTRIBUTING.md](CONTRIBUTING.md).

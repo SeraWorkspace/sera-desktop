@@ -1,0 +1,100 @@
+.datasets {
+    list-style: none;
+    margin: 0 -6px 6px;
+    padding: 0;
+}
+
+.datasets li {
+    position: relative;
+    border-radius: var(--radius);
+}
+
+.datasets li:hover {
+    background: var(--hover);
+}
+
+.datasets li.on {
+    background: var(--active);
+}
+
+.entry {
+    width: 100%;
+    display: grid;
+    padding: 5px 28px 5px 8px;
+    text-align: left;
+}
+
+.entry .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.entry .meta {
+    font-size: 11px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.datasets .close {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    color: var(--fg-3);
+    visibility: hidden;
+}
+
+.datasets li:hover .close {
+    visibility: visible;
+}
+
+.datasets .close:hover {
+    color: var(--fg);
+    background: var(--active);
+}
+
+.link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: var(--fg-2);
+}
+
+.link:hover {
+    color: var(--fg);
+}
+
+.meter {
+    height: 4px;
+    margin: 4px 0 10px;
+    border-radius: 2px;
+    background: var(--hover);
+    overflow: hidden;
+}
+
+.meter-fill {
+    height: 100%;
+    min-width: 2px;
+    background: var(--fg-2);
+}
+
+.kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+    color: var(--fg-3);
+}
+
+.kv strong {
+    font-weight: 500;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+}

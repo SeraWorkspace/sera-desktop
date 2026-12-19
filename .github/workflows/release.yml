@@ -27,6 +27,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - uses: ./.github/actions/studio-prerequisites
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
@@ -37,7 +38,8 @@ jobs:
           name="sera-desktop-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
           cp README.md LICENSE "$name"/
-          cp target/${{ matrix.target }}/release/sera-desktop$([ "${{ runner.os }}" = Windows ] && echo .exe) "$name"/
+          ext=$([ "${{ runner.os }}" = Windows ] && echo .exe || true)
+          cp target/${{ matrix.target }}/release/sera-desktop$ext target/${{ matrix.target }}/release/sera-studio$ext "$name"/
           if [ "${{ matrix.archive }}" = zip ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar czf "$name.tar.gz" "$name"; fi
           echo "file=$name.${{ matrix.archive }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4

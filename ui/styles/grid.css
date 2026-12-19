@@ -1,0 +1,109 @@
+.grid-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    user-select: text;
+}
+
+.grid-sizer {
+    position: relative;
+    min-width: 100%;
+}
+
+.grid-head,
+.grid-row {
+    display: grid;
+    height: 30px;
+}
+
+.grid-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-strong);
+}
+
+.grid-body {
+    position: absolute;
+    top: 30px;
+    left: 0;
+    right: 0;
+}
+
+.grid-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.grid-row:hover {
+    background: var(--hover);
+}
+
+.cell {
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border-right: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+}
+
+.cell.numeric {
+    justify-content: flex-end;
+}
+
+.cell.null {
+    color: var(--fg-3);
+    justify-content: center;
+}
+
+.cell.index {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    justify-content: flex-end;
+    color: var(--fg-3);
+    font-size: 11px;
+    background: var(--surface);
+}
+
+.cell.loading::after {
+    content: "";
+    width: 50%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--hover);
+}
+
+.cell.header {
+    gap: 6px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.cell.header .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cell.header .kind {
+    font: 10px var(--mono);
+    color: var(--fg-3);
+}
+
+.cell.header.numeric {
+    justify-content: flex-end;
+}
+
+.cell.header:hover {
+    background: var(--hover);
+}
+
+.cell.header.on {
+    background: var(--active);
+}

@@ -10,4 +10,5 @@ inventory::submit! { Command("chart.new", Group::Chart, "New chart", Some("Mod+N
 inventory::submit! { Command("chart.suggest", Group::Chart, "Suggest a chart for this data", None) }
 inventory::submit! { Command("view.palette", Group::View, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, "Toggle light and dark theme", None) }
+inventory::submit! { Command("view.layout", Group::View, "Reset layout", None) }
 inventory::submit! { Command("help.docs", Group::Help, "Open SeraPlot documentation", Some("F1")) }

@@ -1,0 +1,99 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.45 var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+}
+
+button,
+input,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: default;
+    border: 0;
+    background: none;
+    padding: 0;
+}
+
+button:disabled {
+    opacity: 0.4;
+}
+
+:focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: 1px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.icon {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+kbd {
+    font: 11px var(--mono);
+    color: var(--fg-3);
+}
+
+.spacer {
+    flex: 1;
+}
+
+.section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-3);
+    margin: 14px 0 6px;
+}
+
+.section-title:first-child {
+    margin-top: 0;
+}
+
+.empty {
+    color: var(--fg-3);
+    margin: 0;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+body.resizing,
+body.resizing * {
+    cursor: col-resize !important;
+}

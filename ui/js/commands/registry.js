@@ -1,0 +1,82 @@
+import { Registry } from "../core/registry.js";
+import { toasts } from "../views/toast.js";
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+export class Command {
+    constructor(id, run, enabled = () => true) {
+        this.id = id;
+        this.run = run;
+        this.enabled = enabled;
+        this.title = id;
+        this.shortcut = null;
+    }
+
+    describe({ title, shortcut }) {
+        this.title = title;
+        this.shortcut = shortcut;
+    }
+
+    matches(event) {
+        if (!this.shortcut) return false;
+        const parts = this.shortcut.split("+");
+        const key = parts.pop();
+        const mod = parts.includes("Mod");
+        return (
+            event.key.toLowerCase() === key.toLowerCase() &&
+            (MAC ? event.metaKey : event.ctrlKey) === mod &&
+            event.shiftKey === parts.includes("Shift") &&
+            event.altKey === parts.includes("Alt")
+        );
+    }
+}
+
+class Commands extends Registry {
+    describe(catalog) {
+        catalog.forEach((entry) => this.get(entry.id)?.describe(entry));
+    }
+
+    available() {
+        return this.all().filter((c) => c.enabled());
+    }
+
+    search(query) {
+        const needle = query.trim().toLowerCase();
+        return this.available().filter(
+            (c) => !needle || c.title.toLowerCase().includes(needle) || c.id.includes(needle),
+        );
+    }
+
+    keys(id) {
+        const shortcut = this.get(id)?.shortcut;
+        return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").replaceAll("+", MAC ? "" : "+") : "";
+    }
+
+    hint(id) {
+        const command = this.get(id);
+        const keys = this.keys(id);
+        return command ? `${command.title}${keys ? ` (${keys})` : ""}` : "";
+    }
+
+    async run(id) {
+        const command = this.get(id);
+        if (!command?.enabled()) return;
+        try {
+            await command.run();
+        } catch (error) {
+            toasts.error(error);
+        }
+    }
+
+    listen(target) {
+        target.addEventListener("keydown", (event) => {
+            const command = this.available().find((c) => c.matches(event));
+            if (command) {
+                event.preventDefault();
+                this.run(command.id);
+            }
+        });
+    }
+}
+
+export const commands = new Commands();

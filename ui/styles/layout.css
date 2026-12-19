@@ -1,0 +1,23 @@
+.app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 40px 1fr 24px;
+}
+
+.workspace {
+    display: flex;
+    min-height: 0;
+}
+
+.main {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+}
+
+.screen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}

@@ -1,7 +1,6 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
-import { engine } from "../engine/engine.js";
-import { families } from "../engine/families.js";
+import { draw, families } from "../engine/families.js";
 import { View } from "./view.js";
 
 const DEBOUNCE = 160;
@@ -52,13 +51,7 @@ export class ChartView extends View {
         }
         this.state("busy", "Rendering");
         try {
-            const chart = { ...store.chart, title: store.chart.title || store.dataset.name.replace(/\.\w+$/, "") };
-            const kwargs = {
-                ...(await family.kwargs(store.active, chart)),
-                width: Math.max(320, this.stage.clientWidth),
-                height: Math.max(240, this.stage.clientHeight),
-            };
-            const html = await engine.render(family.builder, kwargs);
+            const html = await draw(Math.max(320, this.stage.clientWidth), Math.max(240, this.stage.clientHeight));
             if (ticket !== this.#ticket) return;
             this.show(html);
             this.state("ready");

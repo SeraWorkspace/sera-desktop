@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 
 use sera_desktop_core::DatasetId;
 
-use super::summary;
+use super::{processes::restore, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     studio::dataset,
@@ -15,6 +15,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
     let mut session = studio.session();
     let id = session.open(&path)?;
+    restore(studio, &mut session, id)?;
     Ok(summary(dataset(&session, id.0)?))
 }
 

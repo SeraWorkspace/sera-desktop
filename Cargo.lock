@@ -2419,6 +2419,7 @@ name = "sera-desktop-core"
 version = "0.1.0"
 dependencies = [
  "inventory",
+ "memchr",
  "memmap2",
 ]
 

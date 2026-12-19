@@ -36,7 +36,7 @@ impl Dictionary {
         self.values.is_empty()
     }
 
-    pub fn values(&self) -> impl Iterator<Item = &str> {
+    pub fn values(&self) -> impl Iterator<Item = &str> + Clone {
         self.values.iter().map(AsRef::as_ref)
     }
 

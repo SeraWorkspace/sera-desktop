@@ -209,3 +209,12 @@ button.cell.index:hover {
     color: var(--fg);
     background: var(--active);
 }
+
+.process-footer .spacer {
+    flex: 1;
+}
+
+.process-footer .icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}

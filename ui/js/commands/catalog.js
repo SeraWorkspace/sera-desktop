@@ -12,6 +12,7 @@ export function registerCommands(palette) {
             () => actions.export(),
             () => hasData() && Boolean(store.rendered),
         ),
+        new Command("data.paste", () => actions.pasteClipboard()),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(

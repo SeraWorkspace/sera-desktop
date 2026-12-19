@@ -33,6 +33,19 @@ class Actions {
         );
     }
 
+    async paste(text) {
+        const dataset = await call("datasets.paste", { text });
+        await this.refresh();
+        await this.activate(dataset.id);
+        store.set({ mode: "table" });
+        toasts.show(`Pasted ${dataset.rows.toLocaleString()} rows × ${dataset.columns} columns`);
+    }
+
+    async pasteClipboard() {
+        const text = await navigator.clipboard?.readText?.().catch(() => null);
+        text ? await this.paste(text) : toasts.show("Press Ctrl+V anywhere outside a text field to paste a table");
+    }
+
     async sample(id) {
         const dataset = await call("samples.open", { id });
         await this.refresh();

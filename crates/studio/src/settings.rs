@@ -32,6 +32,14 @@ impl Settings {
         };
     }
 
+    pub fn directory(&self) -> PathBuf {
+        self.saved()
+            .file
+            .as_deref()
+            .and_then(Path::parent)
+            .map_or_else(|| std::env::temp_dir().join("sera-desktop"), Path::to_owned)
+    }
+
     pub fn all(&self) -> Value {
         Value::Object(self.saved().values.clone())
     }

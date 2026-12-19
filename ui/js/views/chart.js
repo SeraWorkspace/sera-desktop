@@ -5,7 +5,7 @@ import { families } from "../engine/families.js";
 import { View } from "./view.js";
 
 const DEBOUNCE = 160;
-const FRAME_STYLE = "<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>";
+const FRAME_STYLE = "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}</style>";
 
 export class ChartView extends View {
     #timer = 0;
@@ -54,8 +54,8 @@ export class ChartView extends View {
             const chart = { ...store.chart, title: store.chart.title || store.dataset.name.replace(/\.\w+$/, "") };
             const kwargs = {
                 ...(await family.kwargs(store.active, chart)),
-                width: Math.max(320, this.stage.clientWidth - 8),
-                height: Math.max(240, this.stage.clientHeight - 8),
+                width: Math.max(320, this.stage.clientWidth),
+                height: Math.max(240, this.stage.clientHeight),
             };
             const html = await engine.render(family.builder, kwargs);
             if (ticket !== this.#ticket) return;

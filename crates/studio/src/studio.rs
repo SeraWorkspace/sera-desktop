@@ -2,14 +2,17 @@ use std::sync::{Mutex, MutexGuard};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
-use crate::Fault;
+use crate::{settings::Settings, Fault};
 
 #[derive(Default)]
-pub struct Studio(Mutex<Session>);
+pub struct Studio {
+    session: Mutex<Session>,
+    pub settings: Settings,
+}
 
 impl Studio {
     pub fn session(&self) -> MutexGuard<'_, Session> {
-        self.0
+        self.session
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }

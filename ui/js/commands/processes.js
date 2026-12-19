@@ -27,6 +27,7 @@ class ProcessActions {
         const [schema, suggestions] = await Promise.all([call("table.schema", { id }), call("charts.suggest", { id })]);
         if (id !== store.active) return;
         const names = new Set(schema.map((c) => c.name));
+        this.adopt(state);
         store.set({
             datasets: store.datasets.map((d) => (d.id === id ? state.dataset : d)),
             schema,
@@ -34,7 +35,6 @@ class ProcessActions {
             column: names.has(store.column) ? store.column : (schema[0]?.name ?? null),
             revision: store.revision + 1,
         });
-        this.adopt(state);
         const bound = Object.values(store.chart.bindings).every((name) => !name || names.has(name));
         const family = bound ? store.chart.family : (suggestions[0]?.family ?? store.chart.family);
         bound || !family ? store.setChart({}) : choose(family);
@@ -89,6 +89,16 @@ class ProcessActions {
         return index === -1
             ? this.apply([...store.processes, { ...this.blank("set_kind"), column, value }])
             : this.update(index, { value });
+    }
+
+    sorting(column) {
+        return store.processes.find((p) => p.action === "sort_rows" && p.enabled && p.column === column)?.value ?? null;
+    }
+
+    sortBy(column) {
+        const index = store.processes.findIndex((p) => p.action === "sort_rows" && p.enabled && p.column === column);
+        if (index === -1) return this.apply([...store.processes, { ...this.blank("sort_rows"), column, value: "asc" }]);
+        return store.processes[index].value === "asc" ? this.update(index, { value: "desc" }) : this.remove(index);
     }
 
     hideColumn(name) {

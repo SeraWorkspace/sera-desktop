@@ -50,6 +50,12 @@ pub fn evaluate(column: &Column, operator: &Operator, needle: &Needle) -> Vec<bo
                 false => empty,
             })
         }
+        Column::Date(values, validity, precision) => {
+            parallel(values.len(), |row| match validity.get(row) {
+                true => operator.test(&Cell::Date(values[row], *precision), needle),
+                false => empty,
+            })
+        }
     }
 }
 

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use serde_json::{json, Value};
 
-use sera_desktop_core::DatasetId;
+use sera_desktop_core::{source, DatasetId, Fingerprint};
 
 use super::{processes::restore, summary};
 use crate::{
@@ -19,6 +19,25 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(summary(dataset(&session, id.0)?))
 }
 
+const PASTED: &str = "pasted";
+
+fn paste(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let text: String = arg(args, "text")?;
+    let delimiter = source::delimiter(&text);
+    let rows = text.lines().filter(|line| !line.trim().is_empty()).take(2);
+    if rows.filter(|line| line.contains(delimiter as char)).count() < 2 {
+        return Err(Fault::new("the clipboard does not hold a table"));
+    }
+    let dir = studio.settings.directory().join(PASTED);
+    std::fs::create_dir_all(&dir).map_err(|e| Fault::new(e.to_string()))?;
+    let path = dir.join(format!(
+        "pasted-{}.txt",
+        &Fingerprint::bytes(text.as_bytes()).to_string()[..8]
+    ));
+    std::fs::write(&path, text).map_err(|e| Fault::new(e.to_string()))?;
+    open(studio, &json!({ "path": path }))
+}
+
 fn close(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: usize = arg(args, "id")?;
     Ok(json!(studio.session().close(DatasetId(id))))
@@ -30,6 +49,7 @@ fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
 
 inventory::submit! { Endpoint("datasets.open", open) }
 inventory::submit! { Endpoint("datasets.close", close) }
+inventory::submit! { Endpoint("datasets.paste", paste) }
 inventory::submit! { Endpoint("datasets.list", list) }
 
 #[cfg(test)]
@@ -53,6 +73,17 @@ mod tests {
         assert_eq!(listed.as_array().map(Vec::len), Some(1));
         let closed = dispatch(&studio, "datasets.close", &json!({ "id": opened["id"] })).unwrap();
         assert_eq!(closed, json!(true));
+        let pasted = dispatch(
+            &studio,
+            "datasets.paste",
+            &json!({ "text": "city\tsales\nParis\t3\nLyon\t5\n" }),
+        )
+        .unwrap();
+        assert_eq!(
+            (pasted["rows"].as_u64(), pasted["columns"].as_u64()),
+            (Some(2), Some(2))
+        );
+        assert!(dispatch(&studio, "datasets.paste", &json!({ "text": "just words" })).is_err());
         assert!(dispatch(
             &studio,
             "datasets.open",

@@ -1,0 +1,30 @@
+mod app;
+mod charts;
+mod datasets;
+mod export;
+mod samples;
+mod table;
+
+use serde_json::{json, Value};
+
+use sera_desktop_core::{Cell, Dataset};
+
+pub fn summary(dataset: &Dataset) -> Value {
+    let (rows, columns) = dataset.table.shape();
+    json!({
+        "id": dataset.id.0,
+        "name": dataset.name(),
+        "path": dataset.path,
+        "rows": rows,
+        "columns": columns,
+        "bytes": dataset.table.bytes(),
+    })
+}
+
+pub fn cell(cell: Cell<'_>) -> Value {
+    match cell {
+        Cell::Number(n) => json!(n),
+        Cell::Text(t) => json!(t),
+        Cell::Empty => Value::Null,
+    }
+}

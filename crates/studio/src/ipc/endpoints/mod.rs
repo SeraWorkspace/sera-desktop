@@ -3,6 +3,7 @@ mod charts;
 mod datasets;
 mod export;
 mod samples;
+mod settings;
 mod table;
 
 use serde_json::{json, Value};

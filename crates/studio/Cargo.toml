@@ -1,0 +1,26 @@
+[package]
+name = "sera-desktop-studio"
+description = "Desktop studio window of SeraPlot: data grid, chart builder and export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sera-studio"
+path = "src/main.rs"
+
+[lib]
+name = "sera_studio"
+
+[dependencies]
+sera-desktop-core.workspace = true
+inventory.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

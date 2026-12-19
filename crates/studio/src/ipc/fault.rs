@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::Serialize;
 
-use sera_desktop_core::SourceError;
+use sera_desktop_core::{shape::ShapeError, SourceError};
 
 #[derive(Debug, Serialize)]
 pub struct Fault(String);
@@ -29,6 +29,12 @@ impl From<SourceError> for Fault {
 
 impl From<std::io::Error> for Fault {
     fn from(error: std::io::Error) -> Self {
+        Self(error.to_string())
+    }
+}
+
+impl From<ShapeError> for Fault {
+    fn from(error: ShapeError) -> Self {
         Self(error.to_string())
     }
 }

@@ -6,12 +6,12 @@ import { Command, commands } from "./registry.js";
 
 const hasData = () => store.active !== null;
 
-export function registerCommands(palette) {
+export function registerCommands(palette, exporter) {
     [
         new Command("file.open", () => actions.open()),
         new Command(
             "file.export",
-            () => actions.export(),
+            () => exporter.open(),
             () => hasData() && Boolean(store.rendered),
         ),
         new Command("data.paste", () => actions.pasteClipboard()),

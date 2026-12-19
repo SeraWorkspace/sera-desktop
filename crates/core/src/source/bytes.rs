@@ -1,4 +1,4 @@
-use std::{borrow::Cow, fs::File, ops::Deref, path::Path};
+use std::{fs::File, ops::Deref, path::Path};
 
 use memmap2::Mmap;
 
@@ -39,10 +39,6 @@ impl Bytes {
     pub fn is_mapped(&self) -> bool {
         matches!(self, Bytes::Mapped(_))
     }
-
-    pub fn text(&self) -> Cow<'_, str> {
-        String::from_utf8_lossy(self)
-    }
 }
 
 #[cfg(test)]
@@ -58,7 +54,7 @@ mod tests {
         std::fs::write(&large, vec![b'7'; MAP_THRESHOLD as usize]).unwrap();
         let (small, large) = (Bytes::load(&small).unwrap(), Bytes::load(&large).unwrap());
         assert!(!small.is_mapped() && large.is_mapped());
-        assert_eq!(&*small.text(), "a\n1\n");
+        assert_eq!(&*small, b"a\n1\n");
         assert_eq!(large.len(), MAP_THRESHOLD as usize);
         drop((small, large));
         std::fs::remove_dir_all(dir).unwrap();

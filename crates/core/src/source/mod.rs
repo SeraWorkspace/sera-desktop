@@ -1,6 +1,8 @@
 mod bytes;
 mod chunk;
 mod delimited;
+mod encoding;
+mod header;
 mod scan;
 mod sniff;
 
@@ -11,6 +13,7 @@ use crate::store::Table;
 pub use bytes::{Bytes, MAP_THRESHOLD};
 pub use chunk::{chunks, PARALLEL_THRESHOLD};
 pub use delimited::Delimited;
+pub use encoding::{decode, Encoding, ENCODINGS};
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
 
@@ -42,7 +45,7 @@ impl std::error::Error for SourceError {}
 pub trait Source: Sync {
     fn id(&self) -> &'static str;
     fn extensions(&self) -> &'static [&'static str];
-    fn read(&self, text: &str) -> Result<Table, SourceError>;
+    fn read(&self, bytes: &[u8]) -> Result<Table, SourceError>;
 }
 
 pub struct SourceEntry(pub &'static dyn Source);
@@ -76,7 +79,7 @@ pub fn for_path(path: &Path) -> Result<&'static dyn Source, SourceError> {
 
 pub fn open(path: &Path) -> Result<Table, SourceError> {
     let source = for_path(path)?;
-    source.read(&Bytes::load(path)?.text())
+    source.read(&Bytes::load(path)?)
 }
 
 #[cfg(test)]

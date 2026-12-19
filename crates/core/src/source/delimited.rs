@@ -4,7 +4,8 @@ use crate::store::{Table, TableBuilder};
 
 use super::{
     chunk::chunks,
-    scan::{Fields, Lines, Records},
+    encoding, header,
+    scan::{Fields, Records},
     Source, SourceEntry, SourceError,
 };
 
@@ -24,16 +25,23 @@ fn rows(text: &str, delimiter: u8, width: usize) -> TableBuilder {
 
 pub fn parse(text: &str, delimiter: u8) -> Result<Table, SourceError> {
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = Lines::new(text);
-    let header = lines
-        .by_ref()
-        .find(|line| !line.trim().is_empty())
-        .ok_or(SourceError::Empty)?;
-    let names: Vec<String> = Fields::new(header, delimiter)
-        .map(|n| n.trim().to_owned())
+    let mut records = Records::new(text).filter(|record| !record.trim().is_empty());
+    let first = records.next().ok_or(SourceError::Empty)?;
+    let sample: Vec<Vec<Cow<str>>> = std::iter::once(first)
+        .chain(records.take(header::SAMPLE))
+        .map(|record| Fields::new(record, delimiter).collect())
         .collect();
-    let body =
-        &text[(header.as_ptr() as usize - text.as_ptr() as usize + header.len()).min(text.len())..];
+    let start = first.as_ptr() as usize - text.as_ptr() as usize;
+    let (names, body) = match header::present(&sample) {
+        true => (
+            header::names(&sample[0]),
+            &text[(start + first.len()).min(text.len())..],
+        ),
+        false => (
+            header::generated(sample.iter().map(Vec::len).max().unwrap_or(0)),
+            &text[start..],
+        ),
+    };
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let parts = chunks(body, threads);
     let mut builders = std::thread::scope(|scope| {
@@ -64,12 +72,11 @@ impl Source for Delimited {
         self.2
     }
 
-    fn read(&self, text: &str) -> Result<Table, SourceError> {
-        parse(text, self.1)
+    fn read(&self, bytes: &[u8]) -> Result<Table, SourceError> {
+        parse(&encoding::decode(bytes).1, self.1)
     }
 }
 
-inventory::submit! { SourceEntry(&Delimited("csv", b',', &["csv"])) }
 inventory::submit! { SourceEntry(&Delimited("tsv", b'\t', &["tsv", "tab"])) }
 inventory::submit! { SourceEntry(&Delimited("semicolon", b';', &["ssv"])) }
 inventory::submit! { SourceEntry(&Delimited("pipe", b'|', &["psv"])) }
@@ -116,6 +123,24 @@ mod tests {
         assert_eq!(row(199_999), ["199999", "south", ""]);
         let ids = table.column("id").unwrap().numbers().unwrap();
         assert!(ids.iter().enumerate().all(|(i, v)| *v == i as f64));
+    }
+
+    #[test]
+    fn names_the_columns_of_a_file_without_header() {
+        let table = parse("north,3\nsouth,5\neast,8\n", b',').unwrap();
+        assert_eq!(table.names(), ["column_1", "column_2"]);
+        assert_eq!(table.shape(), (3, 2));
+        assert_eq!(
+            table.row(0).map(|c| c.to_string()).collect::<Vec<_>>(),
+            ["north", "3"]
+        );
+    }
+
+    #[test]
+    fn a_header_may_span_lines_inside_quotes() {
+        let table = parse("\"unit\nprice\",qty\n2.5,3\n", b',').unwrap();
+        assert_eq!(table.names(), ["unit\nprice", "qty"]);
+        assert_eq!(table.shape(), (1, 2));
     }
 
     #[test]

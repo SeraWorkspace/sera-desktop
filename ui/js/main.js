@@ -10,6 +10,7 @@ import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { Grid } from "./views/grid.js";
+import { ExportDialog } from "./views/export.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { toasts } from "./views/toast.js";
@@ -21,6 +22,7 @@ const $ = (id) => document.getElementById(id);
 class Shell {
     constructor() {
         this.palette = new Palette($("palette"));
+        this.exporter = new ExportDialog($("export"));
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
@@ -55,7 +57,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette);
+        registerCommands(this.palette, this.exporter);
         commands.listen(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");

@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { forms } from "../process/forms.js";
+import { history } from "./history.js";
 import { choose } from "../views/builder.js";
 
 class ProcessActions {
@@ -20,9 +21,10 @@ class ProcessActions {
         this.adopt(await call("processes.get", { id }));
     }
 
-    async apply(processes) {
+    async apply(processes, record = true) {
         const id = store.active;
         if (id === null) return;
+        record && history.record(store.processes);
         const state = await call("processes.set", { id, processes });
         const [schema, suggestions] = await Promise.all([call("table.schema", { id }), call("charts.suggest", { id })]);
         if (id !== store.active) return;
@@ -38,6 +40,16 @@ class ProcessActions {
         const bound = Object.values(store.chart.bindings).every((name) => !name || names.has(name));
         const family = bound ? store.chart.family : (suggestions[0]?.family ?? store.chart.family);
         bound || !family ? store.setChart({}) : choose(family);
+    }
+
+    undo() {
+        const list = history.undo();
+        return list ? this.apply(list, false) : Promise.resolve();
+    }
+
+    redo() {
+        const list = history.redo();
+        return list ? this.apply(list, false) : Promise.resolve();
     }
 
     blank(actionId) {

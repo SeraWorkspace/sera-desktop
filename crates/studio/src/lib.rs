@@ -1,6 +1,7 @@
 mod ipc;
 mod samples;
 mod settings;
+mod shapes;
 mod studio;
 
 pub use ipc::{Endpoint, Fault};
@@ -19,7 +20,7 @@ pub fn run() {
             app.state::<Studio>().settings.attach(&file);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ipc::call, ipc::column])
+        .invoke_handler(tauri::generate_handler![ipc::call])
         .run(tauri::generate_context!())
         .expect("the studio window failed to start");
 }

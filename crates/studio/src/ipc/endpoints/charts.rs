@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
+
 use serde_json::{json, Map, Value};
 
 use sera_desktop_core::{
     chart::{self, Role},
-    ChartSpec, Family,
+    shape::{self, Request, Series},
+    ChartSpec, Family, Fingerprint,
 };
 
 use crate::{
@@ -44,7 +47,49 @@ fn suggest(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(chart::suggest(&dataset.table).iter().map(spec).collect())
 }
 
+fn series(series: &Series) -> Value {
+    match series {
+        Series::Numbers(numbers) => json!(numbers),
+        Series::Labels(labels) => json!(labels),
+    }
+}
+
+fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    let shaper: String = arg(args, "shaper")?;
+    let bindings: BTreeMap<String, String> = arg(args, "bindings")?;
+    let aggregate = arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into());
+    let budget = arg::<Option<usize>>(args, "budget")?.unwrap_or_default();
+    let key = Fingerprint::of(&(
+        dataset.fingerprint.0,
+        &shaper,
+        &bindings,
+        &aggregate,
+        budget,
+    ));
+    let shape = studio.shapes.get_or_insert_with(key, || {
+        let request = Request {
+            table: &dataset.table,
+            bindings: bindings
+                .iter()
+                .map(|(r, c)| (r.as_str(), c.as_str()))
+                .collect(),
+            aggregate: &aggregate,
+            budget,
+        };
+        shape::shape(&shaper, &request).map(|out| {
+            out.iter()
+                .map(|(role, data)| (role.clone(), series(data)))
+                .collect::<Map<_, _>>()
+                .into()
+        })
+    })?;
+    Ok(shape.0.clone())
+}
+
 inventory::submit! { Endpoint("charts.families", families) }
+inventory::submit! { Endpoint("charts.shape", shaped) }
 inventory::submit! { Endpoint("charts.suggest", suggest) }
 
 #[cfg(test)]
@@ -65,5 +110,24 @@ mod tests {
             bar["roles"][0],
             json!({ "name": "labels", "kind": "categorical", "required": true })
         );
+    }
+
+    #[test]
+    fn shapes_a_sample_and_serves_the_repeat_from_the_cache() {
+        let studio = Studio::default();
+        let opened = dispatch(&studio, "samples.open", &json!({ "id": "retail_sales" })).unwrap();
+        let args = json!({
+            "id": opened["id"],
+            "shaper": "category",
+            "bindings": { "labels": "region", "values": "revenue" },
+            "aggregate": "mean",
+        });
+        let first = dispatch(&studio, "charts.shape", &args).unwrap();
+        assert_eq!(first["labels"].as_array().map(Vec::len), Some(5));
+        assert_eq!(first["values"].as_array().map(Vec::len), Some(5));
+        assert_eq!(dispatch(&studio, "charts.shape", &args).unwrap(), first);
+        let missing =
+            json!({ "id": opened["id"], "shaper": "series", "bindings": { "x": "month" } });
+        assert!(dispatch(&studio, "charts.shape", &missing).is_err());
     }
 }

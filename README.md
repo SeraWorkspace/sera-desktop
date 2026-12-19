@@ -19,7 +19,7 @@
 
 ## What it does today
 
-- **Opens delimited files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab` — with the delimiter detected for you. Files over 1 MiB are memory-mapped.
+- **Opens delimited files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab` — with the delimiter detected for you. Files over 1 MiB are memory-mapped and large ones are parsed on every core: 2 million rows in 150 ms.
 - **Shows every row** in a virtualized grid that only keeps the visible rows in memory, whatever the file size.
 - **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
@@ -90,11 +90,11 @@ charts for sales.csv
   histogram  values=sales
 ```
 
-`sera-desktop help` lists the other verbs (`describe`, `stats`, `formats`, `commands`, `engine`).
+`sera-desktop help` lists the other verbs (`describe`, `stats`, `bench`, `formats`, `commands`, `engine`). `bench` times parsing, profiling and chart shaping on your own file.
 
 ## How it is built
 
-A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. A Tauri 2 window sends columns to the interface as raw bytes rather than JSON, and the SeraPlot WebAssembly engine draws the charts. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
+A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
 Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — Excel and Parquet, transforms, dashboards, PNG/PDF export, installers — is in [ROADMAP.md](ROADMAP.md).
 

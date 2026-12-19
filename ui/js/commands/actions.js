@@ -1,4 +1,4 @@
-import { call, dialog, forget } from "../core/ipc.js";
+import { call, dialog } from "../core/ipc.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
 import { layout } from "../layout/layout.js";
@@ -52,7 +52,6 @@ class Actions {
 
     async close(id) {
         await call("datasets.close", { id });
-        forget(id);
         await this.refresh();
         if (store.active === id) await this.activate(store.datasets.at(-1)?.id ?? null);
     }

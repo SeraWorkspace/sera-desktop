@@ -1,3 +1,4 @@
+mod bench;
 mod catalog;
 mod describe;
 mod stats;

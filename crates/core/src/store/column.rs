@@ -105,6 +105,32 @@ impl ColumnBuilder {
         }
     }
 
+    pub fn append(&mut self, mut other: ColumnBuilder) {
+        match (&*self, &other) {
+            (ColumnBuilder::Numeric(..), ColumnBuilder::Text(..)) => self.promote(),
+            (ColumnBuilder::Text(..), ColumnBuilder::Numeric(..)) => other.promote(),
+            _ => {}
+        }
+        match (self, other) {
+            (ColumnBuilder::Numeric(values, validity), ColumnBuilder::Numeric(more, theirs)) => {
+                values.extend_from_slice(&more);
+                validity.extend(&theirs);
+            }
+            (
+                ColumnBuilder::Text(codes, dictionary, validity),
+                ColumnBuilder::Text(more, entries, theirs),
+            ) => {
+                let remap: Vec<u32> = entries.values().map(|v| dictionary.intern(v)).collect();
+                codes.extend(
+                    more.iter()
+                        .map(|c| remap.get(*c as usize).copied().unwrap_or(0)),
+                );
+                validity.extend(&theirs);
+            }
+            _ => unreachable!("both sides share a kind after promotion"),
+        }
+    }
+
     fn promote(&mut self) {
         let ColumnBuilder::Numeric(values, validity) = std::mem::take(self) else {
             return;
@@ -161,6 +187,33 @@ mod tests {
         assert_eq!(column.cell(1), Cell::Empty);
         assert_eq!(column.cell(2), Cell::Text("north"));
         assert_eq!(column.dictionary().map(Dictionary::len), Some(2));
+    }
+
+    fn builder(raw: &[&str]) -> ColumnBuilder {
+        let mut builder = ColumnBuilder::default();
+        raw.iter().for_each(|r| builder.push(Cell::parse(r)));
+        builder
+    }
+
+    #[test]
+    fn appending_matches_a_single_pass() {
+        let cases: [(&[&str], &[&str]); 4] = [
+            (&["1", ""], &["2.5"]),
+            (&["a", "b"], &["b", "", "c"]),
+            (&["1", "2"], &["x"]),
+            (&["y", ""], &["3"]),
+        ];
+        for (left, right) in cases {
+            let mut joined = builder(left);
+            joined.append(builder(right));
+            let joined = joined.finish();
+            let whole = build(&[left, right].concat());
+            assert_eq!(joined.kind(), whole.kind());
+            assert_eq!(
+                (0..whole.len()).map(|r| joined.cell(r)).collect::<Vec<_>>(),
+                (0..whole.len()).map(|r| whole.cell(r)).collect::<Vec<_>>()
+            );
+        }
     }
 
     #[test]

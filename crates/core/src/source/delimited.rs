@@ -1,37 +1,58 @@
+use std::borrow::Cow;
+
 use crate::store::{Table, TableBuilder};
 
-use super::{Source, SourceEntry, SourceError};
+use super::{
+    chunk::chunks,
+    scan::{Fields, Lines, Records},
+    Source, SourceEntry, SourceError,
+};
 
 pub struct Delimited(pub &'static str, pub u8, pub &'static [&'static str]);
 
 pub fn split(line: &str, delimiter: u8) -> Vec<String> {
-    let (mut fields, mut current, mut quoted) = (Vec::new(), String::new(), false);
-    let mut chars = line.chars().peekable();
-    while let Some(c) = chars.next() {
-        match (c, quoted) {
-            ('"', true) if chars.peek() == Some(&'"') => {
-                current.push('"');
-                chars.next();
-            }
-            ('"', _) => quoted = !quoted,
-            (c, false) if c as u32 == delimiter as u32 => fields.push(std::mem::take(&mut current)),
-            (c, _) => current.push(c),
-        }
-    }
-    fields.push(current);
-    fields
+    Fields::new(line, delimiter).map(Cow::into_owned).collect()
+}
+
+fn rows(text: &str, delimiter: u8, width: usize) -> TableBuilder {
+    let mut builder = TableBuilder::with_width(width);
+    Records::new(text)
+        .filter(|line| !line.trim().is_empty())
+        .for_each(|line| builder.push_row(Fields::new(line, delimiter)));
+    builder
 }
 
 pub fn parse(text: &str, delimiter: u8) -> Result<Table, SourceError> {
-    let mut lines = text
-        .trim_start_matches('\u{feff}')
-        .lines()
-        .filter(|line| !line.trim().is_empty());
-    let header = lines.next().ok_or(SourceError::Empty)?;
-    let mut builder =
-        TableBuilder::new(split(header, delimiter).iter().map(|n| n.trim().to_owned()));
-    lines.for_each(|line| builder.push_row(split(line, delimiter).iter().map(String::as_str)));
-    Ok(builder.finish())
+    let text = text.trim_start_matches('\u{feff}');
+    let mut lines = Lines::new(text);
+    let header = lines
+        .by_ref()
+        .find(|line| !line.trim().is_empty())
+        .ok_or(SourceError::Empty)?;
+    let names: Vec<String> = Fields::new(header, delimiter)
+        .map(|n| n.trim().to_owned())
+        .collect();
+    let body =
+        &text[(header.as_ptr() as usize - text.as_ptr() as usize + header.len()).min(text.len())..];
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let parts = chunks(body, threads);
+    let mut builders = std::thread::scope(|scope| {
+        let width = names.len();
+        let handles: Vec<_> = parts
+            .iter()
+            .map(|part| scope.spawn(move || rows(part, delimiter, width)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("a parser thread panicked"))
+            .collect::<Vec<_>>()
+            .into_iter()
+    });
+    let mut table = builders
+        .next()
+        .unwrap_or_else(|| TableBuilder::with_width(names.len()));
+    builders.for_each(|part| table.append(part));
+    Ok(table.named(names).finish())
 }
 
 impl Source for Delimited {
@@ -71,6 +92,30 @@ mod tests {
             vec![Cell::Text("Paris, FR"), Cell::Text("say \"hi\"")]
         );
         assert_eq!(table.shape(), (2, 2));
+    }
+
+    #[test]
+    fn a_large_file_parses_in_parallel_like_a_small_one() {
+        let rows: String = (0..200_000)
+            .map(|i| match i % 3 {
+                0 => format!("{i},\"north, {}\",{}.5\r\n", i % 7, i),
+                1 => format!("{i},south,\n"),
+                _ => format!("{i},\"multi\nline\",x{i}\n"),
+            })
+            .collect();
+        let text = format!("id,region,value\n{rows}");
+        assert!(text.len() > crate::source::chunk::PARALLEL_THRESHOLD);
+        let table = parse(&text, b',').unwrap();
+        assert_eq!(table.shape(), (200_000, 3));
+        assert_eq!(table.kind("id"), Some(crate::store::Kind::Numeric));
+        assert_eq!(table.kind("value"), Some(crate::store::Kind::Categorical));
+        let row = |r: usize| table.row(r).map(|c| c.to_string()).collect::<Vec<_>>();
+        assert_eq!(row(0), ["0", "north, 0", "0.5"]);
+        assert_eq!(row(1), ["1", "south", ""]);
+        assert_eq!(row(2), ["2", "multi\nline", "x2"]);
+        assert_eq!(row(199_999), ["199999", "south", ""]);
+        let ids = table.column("id").unwrap().numbers().unwrap();
+        assert!(ids.iter().enumerate().all(|(i, v)| *v == i as f64));
     }
 
     #[test]

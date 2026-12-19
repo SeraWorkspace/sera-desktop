@@ -38,9 +38,8 @@ function card(column) {
         h(
             "header",
             {},
-            h("span.kind", {}, column.kind),
             h("strong", {}, column.name),
-            h("span.size", {}, bytes(column.bytes)),
+            h("span.kind", {}, column.kind === "numeric" ? "number" : column.kind === "categorical" ? "text" : "empty"),
         ),
         column.histogram && histogram(column.histogram),
         column.top.length > 0 && categories(column),
@@ -55,6 +54,7 @@ function card(column) {
                 "nulls",
                 column.nulls ? `${count(column.nulls)} · ${((column.nulls / column.rows) * 100).toFixed(1)}%` : "none",
             ),
+            stat("memory", bytes(column.bytes)),
         ),
     );
 }

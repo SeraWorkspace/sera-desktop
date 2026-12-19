@@ -23,5 +23,6 @@ export function registerCommands(palette) {
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command("view.palette", () => palette.open()),
         new Command("view.theme", () => actions.theme()),
+        new Command("view.layout", () => actions.resetLayout()),
     ].forEach((command) => commands.register(command));
 }

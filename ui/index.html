@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="styles/base.css" />
         <link rel="stylesheet" href="styles/layout.css" />
         <link rel="stylesheet" href="styles/toolbar.css" />
+        <link rel="stylesheet" href="styles/dock.css" />
         <link rel="stylesheet" href="styles/sidebar.css" />
         <link rel="stylesheet" href="styles/welcome.css" />
         <link rel="stylesheet" href="styles/grid.css" />
@@ -63,6 +64,10 @@
                 </symbol>
                 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
                 <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+                <symbol id="i-grip" viewBox="0 0 24 24">
+                    <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="2.6" />
+                </symbol>
+                <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></symbol>
                 <symbol id="i-alert" viewBox="0 0 24 24">
                     <path d="M12 4 2.5 20h19z" />
                     <path d="M12 10v4M12 17h.01" />
@@ -71,13 +76,17 @@
         </svg>
         <div class="app">
             <header id="toolbar" class="toolbar"></header>
-            <nav id="sidebar" class="sidebar" aria-label="Datasets"></nav>
-            <main class="main">
-                <section id="welcome" class="screen"></section>
-                <section id="table" class="screen" hidden></section>
-                <section id="chart" class="screen" hidden></section>
-            </main>
-            <aside id="inspector" class="inspector" aria-label="Inspector"></aside>
+            <div class="workspace">
+                <aside id="dock-left" class="dock left" aria-label="Left panels"></aside>
+                <div id="split-left" class="splitter" role="separator" aria-orientation="vertical"></div>
+                <main class="main">
+                    <section id="welcome" class="screen"></section>
+                    <section id="table" class="screen" hidden></section>
+                    <section id="chart" class="screen" hidden></section>
+                </main>
+                <div id="split-right" class="splitter" role="separator" aria-orientation="vertical"></div>
+                <aside id="dock-right" class="dock right" aria-label="Right panels"></aside>
+            </div>
             <footer id="status" class="status"></footer>
         </div>
         <div id="palette" class="palette-backdrop" hidden></div>

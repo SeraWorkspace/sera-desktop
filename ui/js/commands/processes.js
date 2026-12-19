@@ -84,6 +84,13 @@ class ProcessActions {
         return current.includes(value) ? Promise.resolve() : this.update(index, { [key]: [...current, value] });
     }
 
+    setKind(column, value) {
+        const index = store.processes.findIndex((p) => p.action === "set_kind" && p.enabled && p.column === column);
+        return index === -1
+            ? this.apply([...store.processes, { ...this.blank("set_kind"), column, value }])
+            : this.update(index, { value });
+    }
+
     hideColumn(name) {
         return this.gather("hide_columns", "targets", name);
     }

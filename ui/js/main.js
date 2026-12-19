@@ -76,6 +76,13 @@ class Shell {
         this.workspace();
         await actions.refresh();
         this.layout();
+        window.addEventListener("paste", (event) => {
+            if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+            const text = event.clipboardData?.getData("text/plain");
+            if (!text) return;
+            event.preventDefault();
+            actions.paste(text).catch((error) => toasts.error(error));
+        });
         onDrop((paths) =>
             paths.reduce(
                 (chain, path) => chain.then(() => actions.openPath(path)).catch((error) => toasts.error(error)),

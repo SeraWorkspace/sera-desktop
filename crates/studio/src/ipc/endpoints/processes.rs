@@ -68,6 +68,7 @@ fn state(dataset: &Dataset) -> Value {
     json!({
         "dataset": summary(dataset),
         "processes": steps(dataset),
+        "columns": dataset.source.names(),
         "faults": dataset.faults.iter().map(|(i, f)| json!({ "index": i, "message": f })).collect::<Vec<_>>(),
     })
 }
@@ -180,6 +181,7 @@ mod tests {
         assert_eq!(state["dataset"]["rows"], json!(2));
         assert_eq!(state["dataset"]["sourceRows"], json!(3));
         assert_eq!(state["faults"][0]["index"], json!(1));
+        assert_eq!(state["columns"], json!(["species", "length"]));
         let page = dispatch(
             &studio,
             "table.rows",

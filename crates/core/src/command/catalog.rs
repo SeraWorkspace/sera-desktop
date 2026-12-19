@@ -3,6 +3,7 @@ use super::{Command, Group};
 inventory::submit! { Command("file.open", Group::File, "Open dataset…", Some("Mod+O")) }
 inventory::submit! { Command("file.save", Group::File, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.export", Group::File, "Export chart…", Some("Mod+E")) }
+inventory::submit! { Command("data.paste", Group::Data, "Paste table from clipboard", None) }
 inventory::submit! { Command("data.preview", Group::Data, "Preview table", None) }
 inventory::submit! { Command("data.stats", Group::Data, "Column statistics", None) }
 inventory::submit! { Command("data.cache", Group::Data, "Show cache usage", None) }

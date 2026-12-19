@@ -55,6 +55,18 @@ impl Validity {
         self.words.len() * 8
     }
 
+    pub fn extend(&mut self, other: &Validity) {
+        match self.len % 64 {
+            0 => {
+                self.words.truncate(self.len / 64);
+                self.words.extend_from_slice(&other.words);
+                self.len += other.len;
+                self.nulls += other.nulls;
+            }
+            _ => other.iter().for_each(|valid| self.push(valid)),
+        }
+    }
+
     pub fn words(&self) -> &[u64] {
         &self.words
     }
@@ -63,6 +75,27 @@ impl Validity {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bits(pattern: &[bool]) -> Validity {
+        let mut validity = Validity::default();
+        pattern.iter().for_each(|b| validity.push(*b));
+        validity
+    }
+
+    #[test]
+    fn extends_on_word_boundaries_and_in_the_middle_of_a_word() {
+        let tail = bits(&[true, false, true]);
+        for head in [64, 5, 0] {
+            let mut joined = bits(&vec![true; head]);
+            joined.extend(&tail);
+            assert_eq!(joined.len(), head + 3);
+            assert_eq!(joined.nulls(), 1);
+            assert_eq!(
+                joined.iter().skip(head).collect::<Vec<_>>(),
+                vec![true, false, true]
+            );
+        }
+    }
 
     #[test]
     fn tracks_bits_across_word_boundaries() {

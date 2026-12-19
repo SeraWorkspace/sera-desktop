@@ -1,0 +1,44 @@
+import { h, icon } from "../core/dom.js";
+import { Registry } from "../core/registry.js";
+import { CachePanel } from "../views/cache.js";
+import { Inspector } from "../views/inspector.js";
+import { Sidebar } from "../views/sidebar.js";
+import { layout } from "./layout.js";
+import { draggable } from "./sortable.js";
+
+export class Panel {
+    #section = null;
+
+    constructor(id, title, View) {
+        this.id = id;
+        this.title = title;
+        this.View = View;
+    }
+
+    get section() {
+        if (!this.#section) {
+            const body = h("div.panel-body");
+            const header = h(
+                "header.panel-header",
+                { title: "Drag to move this panel" },
+                h("span.grip", {}, icon("grip")),
+                h("span.panel-title", {}, this.title),
+                h(
+                    "button.fold",
+                    { title: "Collapse", "aria-label": `Collapse ${this.title}`, onclick: () => layout.fold(this.id) },
+                    icon("chevron"),
+                ),
+            );
+            this.#section = h("section.panel", { dataset: { panel: this.id } }, header, body);
+            draggable(this.#section, "panel", this.id, header);
+            new this.View(body).mount();
+        }
+        return this.#section;
+    }
+}
+
+export const panels = new Registry();
+
+panels.register(new Panel("datasets", "Datasets", Sidebar));
+panels.register(new Panel("cache", "Cache", CachePanel));
+panels.register(new Panel("inspector", "Inspector", Inspector));

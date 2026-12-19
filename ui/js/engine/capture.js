@@ -1,0 +1,129 @@
+const SETTLE = 900;
+const TIMEOUT = 15000;
+
+function agent() {
+    const area = (node) => {
+        const box = node.getBoundingClientRect();
+        return box.width * box.height;
+    };
+    const largest = (selector) => [...document.querySelectorAll(selector)].sort((a, b) => area(b) - area(a))[0];
+    const styles = () =>
+        [...document.styleSheets]
+            .flatMap((sheet) => {
+                try {
+                    return [...sheet.cssRules].map((rule) => rule.cssText);
+                } catch {
+                    return [];
+                }
+            })
+            .join("\n");
+    const background = () => {
+        const color = getComputedStyle(document.body).backgroundColor;
+        return color === "rgba(0, 0, 0, 0)" || color === "transparent" ? "#ffffff" : color;
+    };
+    const vector = (svg) => {
+        const box = svg.getBoundingClientRect();
+        const copy = svg.cloneNode(true);
+        copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        copy.setAttribute("width", String(Math.round(box.width)));
+        copy.setAttribute("height", String(Math.round(box.height)));
+        const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = styles();
+        copy.insertBefore(style, copy.firstChild);
+        return { text: new XMLSerializer().serializeToString(copy), width: box.width, height: box.height };
+    };
+    const raster = async (svg, canvas, scale) => {
+        const out = document.createElement("canvas");
+        const context = out.getContext("2d");
+        if (canvas && (!svg || area(canvas) >= area(svg))) {
+            out.width = canvas.width;
+            out.height = canvas.height;
+            context.fillStyle = background();
+            context.fillRect(0, 0, out.width, out.height);
+            context.drawImage(canvas, 0, 0);
+            return out.toDataURL("image/png");
+        }
+        const { text, width, height } = vector(svg);
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+        await image.decode();
+        out.width = Math.round(width * scale);
+        out.height = Math.round(height * scale);
+        context.fillStyle = background();
+        context.fillRect(0, 0, out.width, out.height);
+        context.drawImage(image, 0, 0, out.width, out.height);
+        return out.toDataURL("image/png");
+    };
+    addEventListener("message", async ({ data }) => {
+        if (data?.sera !== "capture") return;
+        try {
+            const svg = largest("svg");
+            const canvas = largest("canvas");
+            if (data.format === "svg" && !svg) throw new Error("this chart is drawn on a canvas, export it as PNG");
+            const result = data.format === "svg" ? vector(svg).text : await raster(svg, canvas, data.scale);
+            parent.postMessage({ sera: "captured", data: result }, "*");
+        } catch (error) {
+            parent.postMessage({ sera: "captured", error: String(error?.message ?? error) }, "*");
+        }
+    });
+    addEventListener("load", () => parent.postMessage({ sera: "ready" }, "*"));
+}
+
+const QUIET = "<style>*{animation:none!important;transition:none!important}</style>";
+
+function page(html, scale) {
+    const head = `<script>Object.defineProperty(window,"devicePixelRatio",{get:()=>${scale}});</script>${QUIET}<script>(${agent})()</script>`;
+    return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (open) => open + head) : head + html;
+}
+
+export class Capture {
+    constructor(html, { width, height, scale = 1, format = "png" }) {
+        this.html = html;
+        this.width = width;
+        this.height = height;
+        this.scale = scale;
+        this.format = format;
+    }
+
+    run() {
+        const url = URL.createObjectURL(new Blob([page(this.html, this.scale)], { type: "text/html" }));
+        const frame = document.createElement("iframe");
+        frame.sandbox = "allow-scripts";
+        Object.assign(frame.style, {
+            position: "fixed",
+            left: "-20000px",
+            top: "0",
+            width: `${this.width}px`,
+            height: `${this.height}px`,
+            border: "0",
+        });
+        return new Promise((resolve, reject) => {
+            const done = (finish) => {
+                clearTimeout(timer);
+                removeEventListener("message", listen);
+                frame.remove();
+                URL.revokeObjectURL(url);
+                finish();
+            };
+            const timer = setTimeout(() => done(() => reject(new Error("the chart took too long to render"))), TIMEOUT);
+            const listen = ({ source, data }) => {
+                if (source !== frame.contentWindow) return;
+                if (data?.sera === "ready") {
+                    setTimeout(
+                        () =>
+                            frame.contentWindow?.postMessage(
+                                { sera: "capture", format: this.format, scale: this.scale },
+                                "*",
+                            ),
+                        SETTLE,
+                    );
+                } else if (data?.sera === "captured") {
+                    done(() => (data.error ? reject(new Error(data.error)) : resolve(data.data)));
+                }
+            };
+            addEventListener("message", listen);
+            frame.src = url;
+            document.body.append(frame);
+        });
+    }
+}

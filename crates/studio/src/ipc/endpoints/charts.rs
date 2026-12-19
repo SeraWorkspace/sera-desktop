@@ -61,13 +61,7 @@ fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let bindings: BTreeMap<String, String> = arg(args, "bindings")?;
     let aggregate = arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into());
     let budget = arg::<Option<usize>>(args, "budget")?.unwrap_or_default();
-    let key = Fingerprint::of(&(
-        dataset.fingerprint.0,
-        &shaper,
-        &bindings,
-        &aggregate,
-        budget,
-    ));
+    let key = Fingerprint::of(&(dataset.state.0, &shaper, &bindings, &aggregate, budget));
     let shape = studio.shapes.get_or_insert_with(key, || {
         let request = Request {
             table: &dataset.table,

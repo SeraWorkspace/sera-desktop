@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
+import { history } from "./history.js";
 import { processes } from "./processes.js";
 import { toasts } from "../views/toast.js";
 
@@ -79,6 +80,7 @@ class Actions {
 
     async close(id) {
         await call("datasets.close", { id });
+        history.forget(id);
         await this.refresh();
         if (store.active === id) await this.activate(store.datasets.at(-1)?.id ?? null);
     }

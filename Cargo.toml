@@ -13,6 +13,7 @@ rust-version = "1.80"
 inventory = "0.3"
 memchr = "2"
 memmap2 = "0.9"
+serde_json = { version = "1", features = ["preserve_order"] }
 sera-desktop-core = { path = "crates/core" }
 
 [profile.release]

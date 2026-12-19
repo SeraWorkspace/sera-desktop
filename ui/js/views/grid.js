@@ -113,7 +113,19 @@ export class Grid extends View {
                         title: `${column.name} · ${column.kind}`,
                         onclick: () => store.set({ column: column.name }),
                     },
-                    h("span.kind", {}, column.kind === "numeric" ? "#" : column.kind === "categorical" ? "Aa" : "∅"),
+                    h(
+                        "span.kind",
+                        {
+                            role: "button",
+                            title: column.kind === "numeric" ? "Treat as text" : "Treat as number",
+                            "aria-label": `Change the type of ${column.name}`,
+                            onclick: (event) => {
+                                event.stopPropagation();
+                                processes.setKind(column.name, column.kind === "numeric" ? "categorical" : "numeric");
+                            },
+                        },
+                        column.kind === "numeric" ? "#" : column.kind === "categorical" ? "Aa" : "∅",
+                    ),
                     h("span.label", {}, column.name),
                     h(
                         "span.hide",

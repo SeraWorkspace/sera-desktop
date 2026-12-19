@@ -54,6 +54,10 @@ impl Validity {
     pub fn bytes(&self) -> usize {
         self.words.len() * 8
     }
+
+    pub fn words(&self) -> &[u64] {
+        &self.words
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,115 @@
+#welcome {
+    overflow: auto;
+    background:
+        radial-gradient(60% 50% at 20% 0%, var(--accent-soft), transparent 70%),
+        radial-gradient(50% 40% at 100% 100%, var(--gold-soft), transparent 70%);
+}
+
+.welcome {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 9vh 40px 48px;
+}
+
+.welcome h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+}
+
+.lede {
+    color: var(--fg-2);
+    font-size: 15px;
+    max-width: 56ch;
+    margin: 0 0 28px;
+}
+
+.drop {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 38px 20px;
+    margin-bottom: 34px;
+    border-radius: 14px;
+    border: 1.5px dashed var(--line-strong);
+    background: color-mix(in srgb, var(--panel) 70%, transparent);
+    color: var(--fg-2);
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+
+.drop .icon {
+    width: 30px;
+    height: 30px;
+    color: var(--accent);
+}
+
+.drop strong {
+    color: var(--fg);
+    font-size: 15px;
+}
+
+.drop span {
+    font: 12px var(--mono);
+    color: var(--fg-3);
+    word-spacing: 4px;
+}
+
+.drop:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.sample {
+    display: grid;
+    gap: 4px;
+    padding: 16px;
+    text-align: left;
+    border-radius: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    transition:
+        transform 0.15s,
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+
+.sample:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow);
+}
+
+.sample .glyph {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 8px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent-soft), var(--gold-soft));
+    color: var(--accent);
+}
+
+.sample .glyph .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.sample strong {
+    font-size: 14px;
+}
+
+.sample span {
+    color: var(--fg-3);
+    font-size: 12px;
+}

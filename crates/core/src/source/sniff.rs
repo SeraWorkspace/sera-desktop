@@ -1,6 +1,6 @@
 use crate::store::Table;
 
-use super::{delimited, Source, SourceEntry, SourceError};
+use super::{delimited, encoding, Source, SourceEntry, SourceError};
 
 const CANDIDATES: &[u8; 4] = b",\t;|";
 const SAMPLE_LINES: usize = 20;
@@ -45,11 +45,13 @@ impl Source for Sniffed {
         self.1
     }
 
-    fn read(&self, text: &str) -> Result<Table, SourceError> {
-        delimited::parse(text, delimiter(text))
+    fn read(&self, bytes: &[u8]) -> Result<Table, SourceError> {
+        let text = encoding::decode(bytes).1;
+        delimited::parse(&text, delimiter(&text))
     }
 }
 
+inventory::submit! { SourceEntry(&Sniffed("csv", &["csv"])) }
 inventory::submit! { SourceEntry(&Sniffed("text", &["txt", "dat"])) }
 
 #[cfg(test)]
@@ -67,7 +69,19 @@ mod tests {
 
     #[test]
     fn reads_a_text_file_with_any_delimiter() {
-        let table = Sniffed("text", &["txt"]).read("a;b\n1;2\n3;4").unwrap();
+        let table = Sniffed("text", &["txt"]).read(b"a;b\n1;2\n3;4").unwrap();
         assert_eq!(table.shape(), (2, 2));
+    }
+
+    #[test]
+    fn a_european_csv_with_semicolons_and_latin_1_is_read() {
+        let table = Sniffed("csv", &["csv"])
+            .read(b"ville;prix\nOrl\xe9ans;3,5\nN\xeemes;4\n")
+            .unwrap();
+        assert_eq!(table.names(), ["ville", "prix"]);
+        assert_eq!(
+            table.row(0).next().map(|c| c.to_string()).as_deref(),
+            Some("Orl\u{e9}ans")
+        );
     }
 }

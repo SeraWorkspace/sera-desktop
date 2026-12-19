@@ -3,6 +3,7 @@ mod catalog;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Group {
     File,
+    Edit,
     Data,
     Chart,
     View,

@@ -1,0 +1,21 @@
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const precise = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
+const UNITS = ["B", "KiB", "MiB", "GiB"];
+
+export function number(value) {
+    if (value === null || value === undefined) return "—";
+    return Math.abs(value) >= 1e5 ? compact.format(value) : precise.format(value);
+}
+
+export function count(value) {
+    return value.toLocaleString();
+}
+
+export function bytes(value) {
+    let unit = 0;
+    while (value >= 1024 && unit < UNITS.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    return `${value.toFixed(unit ? 1 : 0)} ${UNITS[unit]}`;
+}

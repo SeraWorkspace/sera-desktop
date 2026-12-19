@@ -48,6 +48,7 @@ function familyCard(family) {
         },
         icon(GLYPH[family.id] ?? "chart"),
         h("span", {}, family.title),
+        suggested && h("small", {}, "fits"),
     );
 }
 
@@ -77,8 +78,9 @@ export function builder() {
     const family = store.families.find((f) => f.id === store.chart.family);
     const engine = family && families.get(family.id);
     return [
-        h("div.section-title", {}, "Chart"),
+        h("div.section-title", {}, "Type"),
         h("div.families", {}, store.families.map(familyCard)),
+        family && h("div.section-title", {}, "Data"),
         family &&
             h(
                 "div.fields",

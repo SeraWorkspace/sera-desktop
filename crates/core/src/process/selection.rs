@@ -1,8 +1,9 @@
-use crate::store::Table;
+use crate::store::{Kind, Table};
 
 pub struct Selection {
     pub rows: Vec<bool>,
     pub columns: Vec<bool>,
+    pub kinds: Vec<Option<Kind>>,
     names: Vec<String>,
 }
 
@@ -12,6 +13,7 @@ impl Selection {
         Self {
             rows: vec![true; rows],
             columns: vec![true; width],
+            kinds: vec![None; width],
             names: table.names().to_vec(),
         }
     }
@@ -46,7 +48,16 @@ impl Selection {
             .collect()
     }
 
+    pub fn casts(&self) -> Vec<(usize, Kind)> {
+        self.kept_columns()
+            .iter()
+            .enumerate()
+            .filter_map(|(at, column)| self.kinds[*column].map(|kind| (at, kind)))
+            .collect()
+    }
+
     pub fn is_everything(&self) -> bool {
         self.rows.iter().chain(&self.columns).all(|kept| *kept)
+            && self.kinds.iter().all(Option::is_none)
     }
 }

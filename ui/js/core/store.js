@@ -14,6 +14,11 @@ export class Store extends Bus {
     info = null;
     usage = null;
     engine = "loading";
+    processes = [];
+    faults = [];
+    sourceColumns = [];
+    processCatalog = { actions: [], operators: [] };
+    revision = 0;
 
     get dataset() {
         return this.datasets.find((d) => d.id === this.active) ?? null;

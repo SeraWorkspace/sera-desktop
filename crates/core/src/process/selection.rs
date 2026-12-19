@@ -4,6 +4,7 @@ pub struct Selection {
     pub rows: Vec<bool>,
     pub columns: Vec<bool>,
     pub kinds: Vec<Option<Kind>>,
+    pub order: Vec<(usize, bool)>,
     names: Vec<String>,
 }
 
@@ -14,6 +15,7 @@ impl Selection {
             rows: vec![true; rows],
             columns: vec![true; width],
             kinds: vec![None; width],
+            order: Vec::new(),
             names: table.names().to_vec(),
         }
     }
@@ -26,7 +28,7 @@ impl Selection {
     }
 
     pub fn kept_rows(&self) -> Option<Vec<u32>> {
-        match self.rows.iter().all(|kept| *kept) {
+        match self.rows.iter().all(|kept| *kept) && self.order.is_empty() {
             true => None,
             false => Some(
                 self.rows
@@ -59,5 +61,6 @@ impl Selection {
     pub fn is_everything(&self) -> bool {
         self.rows.iter().chain(&self.columns).all(|kept| *kept)
             && self.kinds.iter().all(Option::is_none)
+            && self.order.is_empty()
     }
 }

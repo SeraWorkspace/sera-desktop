@@ -1,6 +1,7 @@
 mod action;
 mod condition;
 mod operator;
+mod order;
 mod selection;
 
 use crate::store::Table;
@@ -47,7 +48,10 @@ pub fn apply(table: &Table, processes: &[Process]) -> Outcome {
             ..Outcome::default()
         };
     }
-    let origin = selection.kept_rows();
+    let mut origin = selection.kept_rows();
+    if let Some(rows) = origin.as_mut().filter(|_| !selection.order.is_empty()) {
+        order::sort(table, rows, &selection.order);
+    }
     Outcome {
         table: Some(
             table
@@ -182,6 +186,26 @@ mod tests {
     }
 
     #[test]
+    fn sorting_reorders_the_kept_rows_and_keeps_their_origin() {
+        let sort = |column: &str, value: &str| Process {
+            column: column.into(),
+            value: value.into(),
+            ..step("sort_rows")
+        };
+        let outcome = apply(&table(), &[sort("length", "desc")]);
+        assert_eq!(outcome.origin, Some(vec![3, 1, 2, 0]));
+        let filtered = apply(
+            &table(),
+            &[
+                condition("drop_where", "species", "eq", "boreal"),
+                sort("width", "asc"),
+            ],
+        );
+        assert_eq!(filtered.origin, Some(vec![0, 3, 2]));
+        assert_eq!(apply(&table(), &[sort("length", "up")]).faults.len(), 1);
+    }
+
+    #[test]
     fn broken_steps_are_reported_and_skipped() {
         let outcome = apply(
             &table(),
@@ -202,7 +226,7 @@ mod tests {
     #[test]
     fn every_action_is_registered_once() {
         let ids: Vec<_> = actions().map(Action::id).collect();
-        assert_eq!(ids.len(), 8);
+        assert_eq!(ids.len(), 9);
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|x| *x == id).count() == 1));

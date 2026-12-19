@@ -19,6 +19,7 @@ export class Store extends Bus {
     sourceColumns = [];
     processCatalog = { actions: [], operators: [] };
     revision = 0;
+    find = { open: false, query: "", count: 0, rows: [], at: -1 };
 
     get dataset() {
         return this.datasets.find((d) => d.id === this.active) ?? null;

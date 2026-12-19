@@ -5,7 +5,8 @@ import { families } from "../engine/families.js";
 import { View } from "./view.js";
 
 const DEBOUNCE = 160;
-const FRAME_STYLE = "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}</style>";
+const FRAME_STYLE =
+    "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}</style>";
 
 export class ChartView extends View {
     #timer = 0;

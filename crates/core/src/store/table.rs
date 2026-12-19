@@ -56,11 +56,33 @@ impl TableBuilder {
         Self { names, builders }
     }
 
-    pub fn push_row<'a, I: IntoIterator<Item = &'a str>>(&mut self, fields: I) {
+    pub fn push_row<I: IntoIterator<Item = S>, S: AsRef<str>>(&mut self, fields: I) {
         let mut fields = fields.into_iter();
+        for builder in &mut self.builders {
+            match fields.next() {
+                Some(field) => builder.push(Cell::parse(field.as_ref())),
+                None => builder.push(Cell::Empty),
+            }
+        }
+    }
+
+    pub fn with_width(width: usize) -> Self {
+        Self {
+            names: Vec::new(),
+            builders: (0..width).map(|_| ColumnBuilder::default()).collect(),
+        }
+    }
+
+    pub fn named(mut self, names: Vec<String>) -> Self {
+        self.names = names;
+        self
+    }
+
+    pub fn append(&mut self, other: TableBuilder) {
         self.builders
             .iter_mut()
-            .for_each(|b| b.push(fields.next().map_or(Cell::Empty, Cell::parse)));
+            .zip(other.builders)
+            .for_each(|(mine, theirs)| mine.append(theirs));
     }
 
     pub fn finish(self) -> Table {

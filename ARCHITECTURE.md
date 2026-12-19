@@ -17,6 +17,7 @@ sera-desktop
 │   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
 │   ├── profile/                per-column kind, nulls, stats, histogram and top categories
+│   ├── process/                operator and action registries, row/column masks, parallel conditions, filtered views
 │   ├── shape/                  chart shapers: parallel group-by, LTTB series, strided points, sampled distributions
 │   ├── chart/                  chart family registry, role binding, suggestions
 │   └── command/                command registry and catalog
@@ -30,6 +31,7 @@ sera-desktop
 │   └── settings.rs             settings.json in the OS config directory, written atomically
 └── ui                          the studio front end, plain ES modules with no build step
     ├── js/core/                registry, bus, store, ipc client
+    ├── js/process/             process forms (condition, columns, rows) and row ranges
     ├── js/engine/              SeraPlot wasm loader, chart families, aggregation
     ├── js/layout/              docks, movable panels, reorderable toolbar, splitters, preferences
     ├── js/views/               view classes: grid, chart, inspector, welcome, palette, status
@@ -83,7 +85,8 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 1. A file is opened; `source::open` picks a reader from the registry by extension.
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
-4. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
+4. Enabled processes run in order over the source table: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
+5. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
 
 ## Performance
 

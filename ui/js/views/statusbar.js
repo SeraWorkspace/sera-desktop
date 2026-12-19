@@ -3,27 +3,23 @@ import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { View } from "./view.js";
 
-const ENGINE = { loading: "Engine loading", ready: "SeraPlot engine ready", missing: "Engine missing" };
+const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Engine missing" };
 
 export class StatusBar extends View {
     constructor(root) {
-        super(root, ["active", "datasets", "info", "engine", "usage"]);
+        super(root, ["active", "datasets", "info", "engine"]);
     }
 
     render() {
         const dataset = store.dataset;
         const info = store.info;
         this.fill(
-            dataset && h("span", {}, `${count(dataset.rows)} rows × ${dataset.columns} columns`),
-            dataset && h("span", {}, `${bytes(dataset.bytes)} in memory`),
+            dataset && h("span", {}, dataset.name),
+            dataset &&
+                h("span.dim", {}, `${count(dataset.rows)} rows · ${dataset.columns} columns · ${bytes(dataset.bytes)}`),
             h("div.spacer"),
-            info &&
-                h(
-                    "span.pill",
-                    { title: `Available: ${info.kernels.join(", ")}` },
-                    `${info.kernel.toUpperCase()} kernel`,
-                ),
-            h(`span.pill.${store.engine}`, {}, h("i.dot"), ENGINE[store.engine]),
+            info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),
+            h(`span.engine.${store.engine}`, {}, ENGINE[store.engine]),
             info && h("span.dim", {}, `v${info.version}`),
         );
     }

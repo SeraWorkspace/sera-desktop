@@ -38,7 +38,7 @@ export class Welcome extends View {
                 h(
                     "p.hint",
                     {},
-                    `You can also drop files onto the window. Reads ${extensions.map((e) => `.${e}`).join(", ")}.`,
+                    `You can also drop files onto the window or paste a table copied from a spreadsheet with Ctrl+V. Reads ${extensions.map((e) => `.${e}`).join(", ")}.`,
                 ),
                 h("h2", {}, "Samples"),
                 h(

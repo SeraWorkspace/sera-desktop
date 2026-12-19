@@ -17,7 +17,13 @@ export class Sidebar extends View {
                 "button.entry",
                 { onclick: () => actions.activate(dataset.id), title: dataset.path },
                 h("span.name", {}, dataset.name),
-                h("span.meta", {}, `${count(dataset.rows)} × ${dataset.columns}`),
+                h(
+                    "span.meta",
+                    {},
+                    `${count(dataset.rows)} × ${dataset.columns}`,
+                    dataset.processes > 0 &&
+                        h("span.filtered", { title: `${dataset.processes} active processes` }, icon("filter")),
+                ),
             ),
             h(
                 "button.close",

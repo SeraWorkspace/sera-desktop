@@ -67,7 +67,7 @@ export class ChartView extends View {
     }
 
     show(html) {
-        store.rendered = html;
+        store.set({ rendered: html });
         const page = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${FRAME_STYLE}</head>`) : FRAME_STYLE + html;
         const previous = this.#url;
         this.#url = URL.createObjectURL(new Blob([page], { type: "text/html" }));

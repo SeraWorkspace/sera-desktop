@@ -1,0 +1,11 @@
+[package]
+name = "sera-desktop-core"
+description = "Document model, data sources and command registry of the SeraPlot desktop studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+inventory.workspace = true

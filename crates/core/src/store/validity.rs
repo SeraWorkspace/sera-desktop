@@ -66,10 +66,6 @@ impl Validity {
             _ => other.iter().for_each(|valid| self.push(valid)),
         }
     }
-
-    pub fn words(&self) -> &[u64] {
-        &self.words
-    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,17 @@
+# Contributing to Sera Desktop
+
+1. Comment on the issue you want to take so nobody duplicates the work.
+2. Branch from `main` (`feat/…`, `fix/…`) — `main` only changes through pull requests.
+3. Follow the registry pattern: a new data source, chart family or command is a type plus one `inventory::submit!` next to it. Never add a `match` over every known source or chart.
+4. Keep `sera-desktop-core` free of UI code and cover new behaviour with unit tests.
+5. Before pushing:
+
+   ```bash
+   cargo fmt --all
+   cargo clippy --all-targets -- -D warnings
+   cargo test --workspace
+   ```
+
+6. Use [Conventional Commits](https://www.conventionalcommits.org) and keep commits small.
+
+Releases are cut by pushing a `v<version>` tag; the release workflow builds every platform and attaches the archives with checksums.

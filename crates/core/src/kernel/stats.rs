@@ -18,7 +18,7 @@ impl Stats {
 }
 
 pub fn stats(column: &Column) -> Option<Stats> {
-    let values = column.numbers()?;
+    let values = column.ordinals()?;
     let validity = column.validity();
     let (count, sum, (min, max)) = match validity.is_dense() {
         true => (values.len(), best().sum(values), best().min_max(values)),
@@ -50,7 +50,7 @@ pub fn histogram(column: &Column, bins: usize) -> Option<Vec<u32>> {
     let width = (max - min) / bins as f64;
     let mut counts = vec![0u32; bins];
     column
-        .numbers()?
+        .ordinals()?
         .iter()
         .zip(column.validity().iter())
         .filter(|(_, ok)| *ok)

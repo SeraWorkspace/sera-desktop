@@ -19,6 +19,7 @@ export class Store extends Bus {
     sourceColumns = [];
     processCatalog = { actions: [], operators: [] };
     revision = 0;
+    history = { undo: false, redo: false };
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
 
     get dataset() {

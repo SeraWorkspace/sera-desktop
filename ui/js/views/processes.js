@@ -9,7 +9,7 @@ export class ProcessPanel extends View {
     #open = null;
 
     constructor(root) {
-        super(root, ["active", "processes", "faults", "sourceColumns", "processCatalog", "datasets"]);
+        super(root, ["active", "processes", "faults", "sourceColumns", "processCatalog", "datasets", "history"]);
     }
 
     fault(index) {
@@ -124,6 +124,27 @@ export class ProcessPanel extends View {
                     h("option", { value: "", selected: true, disabled: true }, "Copy from…"),
                     others.map((d) => h("option", { value: d.id }, d.name)),
                 ),
+            h("div.spacer"),
+            h(
+                "button.icon-button",
+                {
+                    title: "Undo (Ctrl+Z)",
+                    "aria-label": "Undo",
+                    disabled: !store.history.undo,
+                    onclick: () => processes.undo(),
+                },
+                "↶",
+            ),
+            h(
+                "button.icon-button",
+                {
+                    title: "Redo (Ctrl+Shift+Z)",
+                    "aria-label": "Redo",
+                    disabled: !store.history.redo,
+                    onclick: () => processes.redo(),
+                },
+                "↷",
+            ),
             store.processes.length > 0 && h("button.link", { onclick: () => processes.clear() }, "Clear all"),
         );
     }

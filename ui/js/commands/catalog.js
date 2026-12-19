@@ -1,6 +1,7 @@
 import { store } from "../core/store.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
+import { processes } from "./processes.js";
 import { Command, commands } from "./registry.js";
 
 const hasData = () => store.active !== null;
@@ -15,6 +16,18 @@ export function registerCommands(palette) {
         ),
         new Command("data.paste", () => actions.pasteClipboard()),
         new Command("data.find", () => finder.open(), hasData),
+        new Command(
+            "edit.undo",
+            () => processes.undo(),
+            () => store.history.undo,
+            { fields: false },
+        ),
+        new Command(
+            "edit.redo",
+            () => processes.redo(),
+            () => store.history.redo,
+            { fields: false },
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(

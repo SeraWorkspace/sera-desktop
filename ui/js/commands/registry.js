@@ -4,10 +4,11 @@ import { toasts } from "../views/toast.js";
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 export class Command {
-    constructor(id, run, enabled = () => true) {
+    constructor(id, run, enabled = () => true, { fields = true } = {}) {
         this.id = id;
         this.run = run;
         this.enabled = enabled;
+        this.fields = fields;
         this.title = id;
         this.shortcut = null;
     }
@@ -70,7 +71,8 @@ class Commands extends Registry {
 
     listen(target) {
         target.addEventListener("keydown", (event) => {
-            const command = this.available().find((c) => c.matches(event));
+            const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+            const command = this.available().find((c) => c.matches(event) && (c.fields || !typing));
             if (command) {
                 event.preventDefault();
                 this.run(command.id);

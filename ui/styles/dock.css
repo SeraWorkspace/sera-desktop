@@ -1,0 +1,124 @@
+.dock {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.dock.left {
+    width: var(--dock-left, 248px);
+    border-right: 1px solid var(--line);
+}
+
+.dock.right {
+    width: var(--dock-right, 320px);
+    border-left: 1px solid var(--line);
+}
+
+.dock.empty {
+    width: 0;
+    border: 0;
+}
+
+body.dragging[data-dragging="panel"] .dock.empty {
+    width: 96px;
+    background: var(--hover);
+}
+
+.dock.empty + .splitter,
+.splitter:has(+ .dock.empty) {
+    display: none;
+}
+
+.splitter {
+    flex: none;
+    width: 5px;
+    margin: 0 -2px;
+    z-index: 3;
+    cursor: col-resize;
+}
+
+.splitter:hover {
+    background: var(--line-strong);
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.panel:not(.folded) {
+    flex: 1;
+}
+
+.dock .panel:last-child {
+    border-bottom: 0;
+}
+
+.panel.lifted {
+    opacity: 0.4;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 4px 0 6px;
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-2);
+    cursor: grab;
+}
+
+.panel-header:active {
+    cursor: grabbing;
+}
+
+.panel-title {
+    flex: 1;
+}
+
+.grip {
+    display: grid;
+    color: var(--fg-3);
+    opacity: 0;
+}
+
+.panel-header:hover .grip {
+    opacity: 1;
+}
+
+.fold {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    color: var(--fg-3);
+}
+
+.fold:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.panel.folded .fold .icon {
+    transform: rotate(-90deg);
+}
+
+.panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 2px 12px 14px;
+}
+
+.panel.folded .panel-body {
+    display: none;
+}

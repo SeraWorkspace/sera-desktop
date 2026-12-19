@@ -36,6 +36,7 @@ class Shell {
         Object.entries(this.screens).forEach(([name, view]) => {
             const visible = name === screen;
             view.root.hidden = !visible;
+            visible || (view.shown = null);
             if (visible && view.shown !== `${store.active}:${screen}`) {
                 view.shown = `${store.active}:${screen}`;
                 view.render();
@@ -60,17 +61,18 @@ class Shell {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
         }
-        const [info, families, samples, catalog] = await Promise.all([
+        const [info, families, samples, catalog, processCatalog] = await Promise.all([
             call("app.info"),
             call("charts.families"),
             call("samples.list"),
             call("app.commands"),
+            call("processes.catalog"),
             preferences.load(),
         ]);
         commands.describe(catalog);
         actions.restoreTheme();
         layout.load();
-        store.set({ info, families, samples, suggestions: [] });
+        store.set({ info, families, samples, processCatalog, suggestions: [] });
         this.workspace();
         await actions.refresh();
         this.layout();

@@ -14,21 +14,22 @@ sera-desktop
 │   │   ├── neon.rs             aarch64 NEON
 │   │   └── stats.rs            count / min / max / sum / mean, histograms
 │   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
-│   ├── source/                 reader registry, delimiter sniffing, mmap for files ≥ 1 MiB
+│   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
 │   ├── profile/                per-column kind, nulls, stats, histogram and top categories
-│   ├── wire/                   binary column frames sent to the window without JSON
+│   ├── shape/                  chart shapers: parallel group-by, LTTB series, strided points, sampled distributions
 │   ├── chart/                  chart family registry, role binding, suggestions
 │   └── command/                command registry and catalog
 ├── crates/app                  sera-desktop — the command-line executable
-│   └── cli/                    verb registry (describe, stats, suggest, formats, commands, engine)
+│   └── cli/                    verb registry (describe, stats, suggest, bench, formats, commands, engine)
 ├── crates/studio               sera-studio — the Tauri 2 window
-│   ├── ipc/                    endpoint registry behind one `call` command, plus the binary `column` command
+│   ├── ipc/                    endpoint registry behind one `call` command
 │   │   └── endpoints/          datasets, table, charts, samples, settings, export, app
+│   ├── shapes.rs               byte-budgeted cache of shaped chart data
 │   ├── samples/                bundled sample datasets, registered like everything else
 │   └── settings.rs             settings.json in the OS config directory, written atomically
 └── ui                          the studio front end, plain ES modules with no build step
-    ├── js/core/                registry, bus, store, ipc client, wire decoder
+    ├── js/core/                registry, bus, store, ipc client
     ├── js/engine/              SeraPlot wasm loader, chart families, aggregation
     ├── js/layout/              docks, movable panels, reorderable toolbar, splitters, preferences
     ├── js/views/               view classes: grid, chart, inspector, welcome, palette, status
@@ -38,9 +39,9 @@ sera-desktop
 ## Data path
 
 ```
-file ──► Bytes::load ──► Source::read ──► TableBuilder ──► Table (columnar)
-          mmap ≥ 1 MiB     registry by       promotes          │
-          read < 1 MiB     extension         numeric → text    ▼
+file ──► Bytes::load ──► Source::read ──► chunks ──► TableBuilder × cores ──► append ──► Table
+          mmap ≥ 1 MiB     registry by       quote-safe  one per thread          remaps       │
+          read < 1 MiB     extension         ≥ 4 MiB     memchr scanner          dictionaries ▼
                                                      Session ─► Cache<Table> (LRU, byte budget)
                                                         │
                                    kernel::best() ◄─────┴────► chart::suggest
@@ -64,17 +65,17 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 ```
 ┌──────────────── webview ────────────────┐            ┌────────── Rust backend ──────────┐
 │ views ◄─ store ◄─ ipc client            │   call     │ Endpoint registry ─► Session     │
-│                    │   ▲                │ ─────────► │   datasets, table, charts, …     │
-│ Family.kwargs ◄────┘   └ wire decoder   │   column   │ wire::encode(Column) ─► bytes    │
+│                    │                    │ ─────────► │   datasets, table, charts, …     │
+│ Family.kwargs ◄────┘                    │   shaped   │ shape::shape ─► Shapes (LRU)     │
 │        │                                │ ◄───────── │                                  │
 │ SeraPlot wasm ─► chart iframe           │            │ Settings ─► settings.json        │
 └─────────────────────────────────────────┘            └──────────────────────────────────┘
 ```
 
-- **Two commands only.** `call(endpoint, args)` dispatches to an `Endpoint` found in an inventory registry; adding a backend feature is one function and one `inventory::submit!`. `column(dataset, name)` returns raw bytes.
-- **Columns travel as bytes.** A numeric column is a 16-byte header followed by the `f64` values and the validity words, read in the webview as a `Float64Array` view with no parsing. Text columns send their `u32` codes and the dictionary once.
+- **One command.** `call(endpoint, args)` dispatches to an `Endpoint` found in an inventory registry; adding a backend feature is one function and one `inventory::submit!`.
+- **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
-- **Big data stays fast in charts.** Categories are aggregated in the webview from the codes, series are bucketed and point clouds strided to a fixed budget before they reach the engine.
+- **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.
 - **Everything is movable.** Panels can be dragged between the two docks, folded and resized; toolbar items can be reordered. The layout and the theme are saved to `settings.json` and restored on the next launch.
 
 ## Data flow
@@ -82,4 +83,19 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 1. A file is opened; `source::open` picks a reader from the registry by extension.
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
-4. The chosen family fetches its columns as binary frames, shapes them, and calls the matching SeraPlot builder in the webview.
+4. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
+
+## Performance
+
+`sera-desktop bench <file>` times every stage on your own data, best of three runs. On a 2 000 000-row, 7-column, 80 MiB CSV with 16 threads:
+
+| Stage | Time | Output |
+|---|---|---|
+| parse | 150 ms | 562 MB/s |
+| profile | 51 ms | 7 columns |
+| category | 1.1 ms | 8 groups |
+| series | 26 ms | 1 500 points |
+| points | < 0.1 ms | 4 000 points |
+| distribution | 0.3 ms | 50 000 values |
+
+A repeated chart request is served from the shape cache in about 2 ms.

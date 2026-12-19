@@ -15,6 +15,7 @@ path = "src/main.rs"
 name = "sera_studio"
 
 [dependencies]
+base64.workspace = true
 sera-desktop-core.workspace = true
 inventory.workspace = true
 serde = { version = "1", features = ["derive"] }

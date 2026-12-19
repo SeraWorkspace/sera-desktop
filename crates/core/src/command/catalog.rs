@@ -1,0 +1,13 @@
+use super::{Command, Group};
+
+inventory::submit! { Command("file.open", Group::File, "Open dataset…", Some("Mod+O")) }
+inventory::submit! { Command("file.save", Group::File, "Save project", Some("Mod+S")) }
+inventory::submit! { Command("file.export", Group::File, "Export chart…", Some("Mod+E")) }
+inventory::submit! { Command("data.preview", Group::Data, "Preview table", None) }
+inventory::submit! { Command("data.stats", Group::Data, "Column statistics", None) }
+inventory::submit! { Command("data.cache", Group::Data, "Show cache usage", None) }
+inventory::submit! { Command("chart.new", Group::Chart, "New chart", Some("Mod+N")) }
+inventory::submit! { Command("chart.suggest", Group::Chart, "Suggest a chart for this data", None) }
+inventory::submit! { Command("view.palette", Group::View, "Command palette", Some("Mod+Shift+P")) }
+inventory::submit! { Command("view.theme", Group::View, "Toggle light and dark theme", None) }
+inventory::submit! { Command("help.docs", Group::Help, "Open SeraPlot documentation", Some("F1")) }

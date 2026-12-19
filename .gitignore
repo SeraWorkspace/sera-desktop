@@ -1,3 +1,5 @@
 /target
 *.sera.bak
 .DS_Store
+/crates/studio/gen
+/ui/vendor

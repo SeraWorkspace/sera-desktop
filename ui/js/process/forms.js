@@ -166,9 +166,37 @@ export class KindForm extends Form {
     }
 }
 
+const DIRECTIONS = [
+    ["asc", "ascending"],
+    ["desc", "descending"],
+];
+
+export class SortForm extends Form {
+    blank() {
+        return { column: store.column ?? store.sourceColumns[0] ?? "", value: "asc" };
+    }
+
+    summary(process) {
+        return `${process.column} ${process.value === "desc" ? "↓ descending" : "↑ ascending"}`;
+    }
+
+    editor(process, change) {
+        return [
+            choice(
+                "Column",
+                process.column,
+                store.sourceColumns.map((c) => [c, c]),
+                (column) => change({ column }),
+            ),
+            choice("Direction", process.value, DIRECTIONS, (value) => change({ value })),
+        ];
+    }
+}
+
 export const forms = new Registry();
 
 forms.register(new ConditionForm("condition"));
 forms.register(new ColumnsForm("columns"));
 forms.register(new RowsForm("rows"));
 forms.register(new KindForm("kind"));
+forms.register(new SortForm("sort"));

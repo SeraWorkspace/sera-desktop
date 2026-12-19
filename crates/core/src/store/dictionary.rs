@@ -1,9 +1,11 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, hash::BuildHasherDefault, sync::Arc};
+
+use crate::cache::Fnv;
 
 #[derive(Clone, Debug, Default)]
 pub struct Dictionary {
     values: Vec<Arc<str>>,
-    index: HashMap<Arc<str>, u32>,
+    index: HashMap<Arc<str>, u32, BuildHasherDefault<Fnv>>,
 }
 
 impl Dictionary {

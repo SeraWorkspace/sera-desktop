@@ -1,0 +1,123 @@
+mod dataset;
+
+use std::path::Path;
+
+use crate::{
+    cache::{Cache, Fingerprint, Usage},
+    source::{self, SourceError},
+};
+
+pub use dataset::{Dataset, DatasetId};
+
+pub const DEFAULT_BUDGET: usize = 512 << 20;
+
+pub struct Session {
+    cache: Cache<crate::store::Table>,
+    datasets: Vec<Dataset>,
+    next: usize,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Self::with_budget(DEFAULT_BUDGET)
+    }
+}
+
+impl Session {
+    pub fn with_budget(budget: usize) -> Self {
+        Self {
+            cache: Cache::with_budget(budget),
+            datasets: Vec::new(),
+            next: 0,
+        }
+    }
+
+    pub fn open(&mut self, path: &Path) -> Result<DatasetId, SourceError> {
+        let fingerprint = stamp(path)?;
+        if let Some(open) = self.datasets.iter().find(|d| d.fingerprint == fingerprint) {
+            return Ok(open.id);
+        }
+        let table = self
+            .cache
+            .get_or_insert_with(fingerprint, || source::open(path))?;
+        let id = DatasetId(self.next);
+        self.next += 1;
+        self.datasets
+            .push(Dataset::new(id, path, fingerprint, table));
+        Ok(id)
+    }
+
+    pub fn close(&mut self, id: DatasetId) -> bool {
+        let before = self.datasets.len();
+        self.datasets.retain(|d| d.id != id);
+        before != self.datasets.len()
+    }
+
+    pub fn dataset(&self, id: DatasetId) -> Option<&Dataset> {
+        self.datasets.iter().find(|d| d.id == id)
+    }
+
+    pub fn datasets(&self) -> &[Dataset] {
+        &self.datasets
+    }
+
+    pub fn usage(&self) -> Usage {
+        self.cache.usage()
+    }
+}
+
+fn stamp(path: &Path) -> Result<Fingerprint, SourceError> {
+    source::for_path(path)?;
+    let meta = std::fs::metadata(path).map_err(SourceError::io)?;
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let canonical = std::fs::canonicalize(path).map_err(SourceError::io)?;
+    Ok(Fingerprint::of(&(canonical, meta.len(), modified)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::Kind;
+
+    fn fixture(name: &str, text: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("sera-session-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+
+    #[test]
+    fn opens_a_dataset_once_and_serves_it_from_the_cache() {
+        let path = fixture("sales.csv", "region,sales\nnorth,3\nsouth,5\n");
+        let mut session = Session::default();
+        let first = session.open(&path).unwrap();
+        let again = session.open(&path).unwrap();
+        assert_eq!(first, again);
+        assert_eq!(session.datasets().len(), 1);
+        let dataset = session.dataset(first).unwrap();
+        assert_eq!(dataset.table.kind("sales"), Some(Kind::Numeric));
+        assert_eq!(dataset.name(), "sales.csv");
+        assert!(session.close(first));
+        let reopened = session.open(&path).unwrap();
+        assert_ne!(first, reopened);
+        assert_eq!(session.usage().hits, 1);
+    }
+
+    #[test]
+    fn reports_unsupported_and_missing_files() {
+        let mut session = Session::default();
+        assert!(matches!(
+            session.open(Path::new("x.xlsx")),
+            Err(SourceError::Unsupported(_))
+        ));
+        assert!(matches!(
+            session.open(Path::new("nope.csv")),
+            Err(SourceError::Io(_))
+        ));
+    }
+}

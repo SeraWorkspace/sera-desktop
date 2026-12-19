@@ -1,7 +1,7 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { aggregates } from "../engine/aggregate.js";
-import { CategoryFamily, families, THEMES } from "../engine/families.js";
+import { families, THEMES } from "../engine/families.js";
 
 const GLYPH = {
     bar: "bars",
@@ -12,10 +12,9 @@ const GLYPH = {
     scatter_3d: "cube",
     histogram: "bars",
 };
-const KIND = { numeric: "numeric", categorical: "categorical" };
 
 function candidates(role) {
-    return store.schema.filter((c) => c.kind === KIND[role.kind]);
+    return store.schema.filter((c) => role.kinds.includes(c.kind));
 }
 
 function usable(family) {
@@ -96,8 +95,7 @@ export function builder() {
                     }),
                 ),
                 roles(family),
-                engine instanceof CategoryFamily &&
-                    store.chart.bindings.values &&
+                engine?.aggregated &&
                     select(
                         "Aggregate",
                         store.chart.aggregate,

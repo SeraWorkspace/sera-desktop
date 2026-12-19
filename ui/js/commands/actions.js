@@ -1,6 +1,7 @@
 import { call, dialog } from "../core/ipc.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
+import { Capture } from "../engine/capture.js";
 import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
@@ -83,6 +84,16 @@ class Actions {
         history.forget(id);
         await this.refresh();
         if (store.active === id) await this.activate(store.datasets.at(-1)?.id ?? null);
+    }
+
+    async copyChart() {
+        const stage = document.querySelector(".chart-stage");
+        const size = { width: stage.clientWidth, height: stage.clientHeight, scale: devicePixelRatio || 1 };
+        const blob = await new Capture(store.rendered, size).blob();
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        toasts.show(
+            `Chart copied · ${Math.round(size.width * size.scale)} × ${Math.round(size.height * size.scale)} px`,
+        );
     }
 
     cache() {

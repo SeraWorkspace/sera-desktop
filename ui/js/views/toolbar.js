@@ -60,6 +60,7 @@ tools.register(new Tool("open", () => button("file.open", "Open", "folder")));
 tools.register(new Tool("modes", modes));
 tools.register(new Tool("spacer", () => h("span.spacer-mark")));
 tools.register(new Tool("search", search));
+tools.register(new Tool("copy", () => button("chart.copy", "", "copy")));
 tools.register(new Tool("export", () => button("file.export", "Export", "download")));
 tools.register(new Tool("theme", () => button("view.theme", "", "contrast")));
 

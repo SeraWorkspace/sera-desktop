@@ -37,6 +37,11 @@ export function registerCommands(palette, exporter) {
         ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
+        new Command(
+            "chart.copy",
+            () => actions.copyChart(),
+            () => hasData() && Boolean(store.rendered),
+        ),
         new Command("view.palette", () => palette.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),

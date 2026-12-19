@@ -9,8 +9,13 @@ export const DEFAULT = {
     docks: { left: ["datasets", "processes", "cache"], right: ["inspector"] },
     sizes: { left: 248, right: 320 },
     folded: ["cache"],
-    toolbar: ["open", "modes", "spacer", "search", "export", "theme"],
+    toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],
 };
+
+function restore(list, order, id) {
+    const after = order[order.indexOf(id) - 1];
+    list.splice(after === undefined ? 0 : list.indexOf(after) + 1, 0, id);
+}
 
 export class Layout extends Bus {
     state = structuredClone(DEFAULT);
@@ -28,19 +33,16 @@ export class Layout extends Bus {
             .filter((id) => !placed.includes(id))
             .forEach((id) => {
                 const home = Object.keys(DEFAULT.docks).find((dock) => DEFAULT.docks[dock].includes(id));
-                const after = DEFAULT.docks[home][DEFAULT.docks[home].indexOf(id) - 1];
-                const docked = this.state.docks[home];
-                docked.splice(after === undefined ? 0 : docked.indexOf(after) + 1, 0, id);
+                restore(this.state.docks[home], DEFAULT.docks[home], id);
             });
         Object.keys(this.state.docks).forEach((dock) => {
             this.state.docks[dock] = this.state.docks[dock].filter(
                 (id, i, all) => known.includes(id) && all.indexOf(id) === i,
             );
         });
-        const tools = DEFAULT.toolbar;
-        this.state.toolbar = this.state.toolbar
-            .filter((id) => tools.includes(id))
-            .concat(tools.filter((id) => !this.state.toolbar.includes(id)));
+        const tools = this.state.toolbar.filter((id, i, all) => DEFAULT.toolbar.includes(id) && all.indexOf(id) === i);
+        DEFAULT.toolbar.filter((id) => !tools.includes(id)).forEach((id) => restore(tools, DEFAULT.toolbar, id));
+        this.state.toolbar = tools;
     }
 
     commit(topic) {

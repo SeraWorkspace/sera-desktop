@@ -124,6 +124,7 @@ mod tests {
             (&asked["noun"], &asked["queries"]),
             (&json!("sheet"), &json!(false))
         );
+        assert!(studio.journal.entries().is_empty());
         let sales = dispatch(
             &studio,
             "datasets.open",
@@ -149,5 +150,19 @@ mod tests {
         )
         .unwrap();
         assert_eq!(again["id"], sales["id"]);
+        let opened: Vec<_> = studio
+            .journal
+            .entries()
+            .iter()
+            .map(|entry| entry["detail"].clone())
+            .collect();
+        assert_eq!(
+            opened,
+            [
+                json!("book.xlsx › Sales"),
+                json!("book.xlsx › Grid"),
+                json!("book.xlsx › Sales")
+            ]
+        );
     }
 }

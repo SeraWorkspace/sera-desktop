@@ -25,8 +25,9 @@ sera-desktop
 │   └── cli/                    verb registry (describe, stats, suggest, bench, formats, commands, engine)
 ├── crates/studio               sera-studio — the Tauri 2 window
 │   ├── ipc/                    endpoint registry behind one `call` command
-│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, journal, app
+│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, journal, live, app
 │   ├── journal/                append-only activity journal: actors, activity kinds, traces declared next to endpoints
+│   ├── live/                   hosted sessions: std-only HTTP server and client, routes, roles and endpoint grants, join tokens
 │   ├── menu.rs                 native menus generated from the command registry, synced enabled state
 │   ├── project.rs              the versioned `.sera` project format, its relative paths and its tabs
 │   ├── recovery.rs             autosave snapshot and the running marker that detects an unclean exit
@@ -83,6 +84,14 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 - **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
 - **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.
+- **A guest is a remote caller of the same registry.** Hosting binds a listener only after *Start hosting*. A guest's window keeps calling `call(endpoint, args)`; endpoints that declare a `Grant(endpoint, role)` are forwarded to the host, which checks the guest's secret and role and runs them through `dispatch_as` under the guest's name, so tracing and attribution are the same code path as local calls. Endpoints without a grant (settings, export, shortcuts) stay on the guest's machine, and the ones that would open the guest's own files are refused while joined. The shared view (active dataset, mode, chart), data changes and presence are versioned on the host and delivered by long polling; followers apply the newest view, editors publish theirs.
+
+```
+guest window ── call ──► Live::route ── Grant? ──► POST /call ──► host: secret + role ──► dispatch_as(guest)
+                                   └─ no grant ──► local dispatch                           │
+host window ◄── live.poll (long poll) ◄── seq: view · data · participants ◄─────────────────┘
+```
+
 - **Tabs are views, not copies.** A tab is a dataset id, a mode and a chart; switching tabs re-activates the dataset and swaps the chart, so ten tabs on one file still hold the table once. Projects store tabs by dataset index and remap them to the ids of the reopened session.
 - **Everything is movable.** Panels can be dragged between the two docks, folded and resized; toolbar items can be reordered. The layout and the theme are saved to `settings.json` and restored on the next launch.
 

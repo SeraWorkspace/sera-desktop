@@ -15,4 +15,4 @@
 6. To try the studio without touching your own settings, point `SERA_DESKTOP_CONFIG` at a scratch folder: the settings, the autosave and the activity journal go there. Two instances with different folders can host and join each other's session on one machine (host for *Only this computer*).
 7. Use [Conventional Commits](https://www.conventionalcommits.org) and keep commits small.
 
-Releases are cut by pushing a `v<version>` tag; the release workflow builds every platform and attaches the archives with checksums.
+Releases are cut by pushing a `v<version>` tag that matches the version in `Cargo.toml` and `crates/studio/tauri.conf.json`. The release workflow creates a draft release, builds the installers (MSI and NSIS on Windows, a universal DMG on macOS, AppImage, deb and rpm on Linux x64 and ARM64) and the portable archives, attaches a `SHA256SUMS` file and publishes the release. Running the workflow by hand (*Actions › Release › Run workflow*) builds the same files into a draft release that stays unpublished, to check a release before tagging it.

@@ -1,5 +1,6 @@
 mod ipc;
 mod journal;
+mod live;
 mod menu;
 mod project;
 mod recovery;
@@ -14,14 +15,21 @@ pub use settings::Settings;
 pub use studio::Studio;
 
 use ipc::endpoints::shortcuts;
+use std::sync::Arc;
+
 use tauri::{Emitter, Manager};
+
+const CONFIG: &str = "SERA_DESKTOP_CONFIG";
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Studio::default())
         .setup(|app| {
-            let file = app.path().app_config_dir()?.join("settings.json");
+            let folder = std::env::var_os(CONFIG)
+                .map(std::path::PathBuf::from)
+                .map_or_else(|| app.path().app_config_dir(), Ok)?;
+            let file = folder.join("settings.json");
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
             studio.recovery.start(&studio.settings)?;
@@ -30,6 +38,10 @@ pub fn run() {
             studio
                 .journal
                 .listen(move |entry| drop(handle.emit(journal::EVENT, entry)));
+            let handle = app.handle().clone();
+            studio
+                .live
+                .bind(Arc::new(move |run| run(&handle.state::<Studio>())));
             app.set_menu(
                 studio
                     .menus

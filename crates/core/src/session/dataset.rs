@@ -25,6 +25,21 @@ pub struct Dataset {
     pub state: Fingerprint,
 }
 
+const LABEL: usize = 40;
+
+fn clipped(section: &str) -> String {
+    let flat = section.split_whitespace().collect::<Vec<_>>().join(" ");
+    match flat.char_indices().nth(LABEL) {
+        Some((end, _)) => format!(
+            "{}…",
+            flat[..end]
+                .rsplit_once(' ')
+                .map_or(&flat[..end], |(head, _)| head)
+        ),
+        None => flat,
+    }
+}
+
 impl Dataset {
     pub fn new(id: DatasetId, path: &Path, fingerprint: Fingerprint, table: Arc<Table>) -> Self {
         Self {
@@ -55,7 +70,7 @@ impl Dataset {
 
     pub fn name(&self) -> String {
         match &self.section {
-            Some(section) => format!("{} › {section}", self.file()),
+            Some(section) => format!("{} › {}", self.file(), clipped(section)),
             None => self.file().to_owned(),
         }
     }
@@ -92,6 +107,31 @@ impl Dataset {
 mod tests {
     use super::*;
     use crate::store::TableBuilder;
+
+    #[test]
+    fn names_a_section_and_clips_long_queries() {
+        let table = Arc::new(TableBuilder::new(["n"]).finish());
+        let open = |section: Option<&str>| {
+            Dataset::new(
+                DatasetId(0),
+                Path::new("dir/shop.db"),
+                Fingerprint(1),
+                table.clone(),
+            )
+            .in_section(section)
+        };
+        assert_eq!(open(None).name(), "shop.db");
+        assert_eq!(open(Some("orders")).name(), "shop.db › orders");
+        let query = open(Some(
+            "SELECT region,\n  SUM(amount) AS revenue\nFROM orders GROUP BY region",
+        ));
+        assert_eq!(
+            query.name(),
+            "shop.db › SELECT region, SUM(amount) AS revenue…"
+        );
+        assert_ne!(query.key(), open(Some("orders")).key());
+        assert_eq!(open(None).key(), Path::new("dir/shop.db").to_string_lossy());
+    }
 
     #[test]
     fn processing_keeps_the_source_and_maps_rows_back() {

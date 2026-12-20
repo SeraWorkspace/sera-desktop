@@ -10,6 +10,9 @@ pub use action::{all as actions, find as action, Action, Form};
 pub use operator::{all as operators, find as operator, Needle, Operator};
 pub use selection::Selection;
 
+pub(crate) use condition::evaluate;
+pub(crate) use order::sort;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Process {
     pub action: String,

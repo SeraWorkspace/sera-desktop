@@ -16,9 +16,15 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
     let section: Option<String> = arg(args, "section").ok().flatten();
     if section.is_none() {
+        let kind = source::for_path(&path)?.section();
         let sections = source::sections(&path)?;
-        if sections.len() > 1 {
-            return Ok(json!({ "path": path, "sections": sections }));
+        if sections.len() > 1 || kind.queries() {
+            return Ok(json!({
+                "path": path,
+                "sections": sections,
+                "noun": kind.noun(),
+                "queries": kind.queries(),
+            }));
         }
     }
     let mut session = studio.session();
@@ -112,6 +118,10 @@ mod tests {
         let studio = Studio::default();
         let asked = dispatch(&studio, "datasets.open", &json!({ "path": path })).unwrap();
         assert_eq!(asked["sections"], json!(["Sales", "Grid", "Empty"]));
+        assert_eq!(
+            (&asked["noun"], &asked["queries"]),
+            (&json!("sheet"), &json!(false))
+        );
         let sales = dispatch(
             &studio,
             "datasets.open",

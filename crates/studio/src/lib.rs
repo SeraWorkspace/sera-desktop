@@ -1,4 +1,5 @@
 mod ipc;
+mod journal;
 mod menu;
 mod project;
 mod recovery;
@@ -24,6 +25,11 @@ pub fn run() {
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
             studio.recovery.start(&studio.settings)?;
+            studio.journal.attach(&studio.settings);
+            let handle = app.handle().clone();
+            studio
+                .journal
+                .listen(move |entry| drop(handle.emit(journal::EVENT, entry)));
             app.set_menu(
                 studio
                     .menus

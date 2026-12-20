@@ -26,10 +26,16 @@ impl Sample {
         self.3
     }
 
+    pub fn path(&self) -> PathBuf {
+        std::env::temp_dir()
+            .join("sera-desktop")
+            .join("samples")
+            .join(format!("{}.csv", self.id()))
+    }
+
     pub fn materialize(&self) -> std::io::Result<PathBuf> {
-        let dir = std::env::temp_dir().join("sera-desktop").join("samples");
-        std::fs::create_dir_all(&dir)?;
-        let path = dir.join(format!("{}.csv", self.id()));
+        let path = self.path();
+        path.parent().map(std::fs::create_dir_all).transpose()?;
         let fresh = std::fs::read_to_string(&path).is_ok_and(|on_disk| on_disk == self.contents());
         if !fresh {
             std::fs::write(&path, self.contents())?;
@@ -46,4 +52,8 @@ pub fn all() -> impl Iterator<Item = &'static Sample> {
 
 pub fn find(id: &str) -> Option<&'static Sample> {
     all().find(|s| s.id() == id)
+}
+
+pub fn at(path: &std::path::Path) -> Option<&'static Sample> {
+    all().find(|s| s.path() == path)
 }

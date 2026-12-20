@@ -18,4 +18,5 @@ inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", 
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
 inventory::submit! { Command("view.shortcuts", Group::View, 4, "Keyboard shortcuts…", None) }
+inventory::submit! { Command("view.activity", Group::View, 5, "Activity journal", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }

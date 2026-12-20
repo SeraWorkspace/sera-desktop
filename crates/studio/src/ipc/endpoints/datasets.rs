@@ -13,8 +13,15 @@ use crate::{
 
 fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
+    let section: Option<String> = arg(args, "section").ok().flatten();
+    if section.is_none() {
+        let sections = source::sections(&path)?;
+        if sections.len() > 1 {
+            return Ok(json!({ "path": path, "sections": sections }));
+        }
+    }
     let mut session = studio.session();
-    let id = session.open(&path)?;
+    let id = session.open_section(&path, section.as_deref())?;
     restore(studio, &mut session, id)?;
     Ok(summary(dataset(&session, id.0)?))
 }
@@ -90,5 +97,41 @@ mod tests {
             &json!({ "path": dir.join("x.xlsx") })
         )
         .is_err());
+    }
+
+    #[test]
+    fn asks_for_a_sheet_then_opens_each_one_apart() {
+        let dir = std::env::temp_dir().join(format!("sera-sheets-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("book.xlsx");
+        std::fs::write(&path, include_bytes!("../../../../core/fixtures/book.xlsx")).unwrap();
+        let studio = Studio::default();
+        let asked = dispatch(&studio, "datasets.open", &json!({ "path": path })).unwrap();
+        assert_eq!(asked["sections"], json!(["Sales", "Grid", "Empty"]));
+        let sales = dispatch(
+            &studio,
+            "datasets.open",
+            &json!({ "path": path, "section": "Sales" }),
+        )
+        .unwrap();
+        let grid = dispatch(
+            &studio,
+            "datasets.open",
+            &json!({ "path": path, "section": "Grid" }),
+        )
+        .unwrap();
+        assert_ne!(sales["id"], grid["id"]);
+        assert_eq!(sales["name"], json!("book.xlsx › Sales"));
+        assert_eq!(
+            (grid["rows"].as_u64(), grid["columns"].as_u64()),
+            (Some(2), Some(3))
+        );
+        let again = dispatch(
+            &studio,
+            "datasets.open",
+            &json!({ "path": path, "section": "Sales" }),
+        )
+        .unwrap();
+        assert_eq!(again["id"], sales["id"]);
     }
 }

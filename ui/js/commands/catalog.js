@@ -2,6 +2,7 @@ import { store } from "../core/store.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
+import { project } from "./project.js";
 import { Command, commands } from "./registry.js";
 
 const hasData = () => store.active !== null;
@@ -14,6 +15,8 @@ export function registerCommands(palette, exporter) {
             () => exporter.open(),
             () => hasData() && Boolean(store.rendered),
         ),
+        new Command("file.save", () => project.save(), hasData),
+        new Command("file.save-as", () => project.save(true), hasData),
         new Command("data.paste", () => actions.pasteClipboard()),
         new Command("data.find", () => finder.open(), hasData),
         new Command(

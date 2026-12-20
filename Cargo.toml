@@ -11,6 +11,7 @@ rust-version = "1.80"
 
 [workspace.dependencies]
 base64 = "0.23"
+calamine = { version = "0.39", default-features = false }
 svg2pdf = "0.13"
 inventory = "0.3"
 memchr = "2"

@@ -1,0 +1,166 @@
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 9333
+WIDTH = 1440
+BOOK = os.path.join(ROOT, "crates", "core", "fixtures", "book.xlsx")
+ORDERS = "CREATE TABLE orders(region TEXT, day TEXT, amount REAL, units INTEGER); CREATE TABLE customers(name TEXT, city TEXT); CREATE VIEW big AS SELECT * FROM orders WHERE amount > 50;"
+QUERY = "SELECT region, ROUND(SUM(amount), 2) AS revenue FROM orders GROUP BY region"
+REGION = {"action": "keep_where", "enabled": True, "column": "region", "operator": "ne", "value": "North", "targets": [], "rows": []}
+MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
+
+
+def database(folder):
+    path = os.path.join(folder, "shop.db")
+    with sqlite3.connect(path) as connection:
+        connection.executescript(ORDERS)
+        connection.executemany(
+            "INSERT INTO orders VALUES (?, ?, ?, ?)",
+            [(("North", "South", "East")[i % 3], f"2024-0{1 + i % 9}-1{i % 9}", 5 + (i * 37) % 115, 1 + i % 9) for i in range(200)],
+        )
+    return path.replace("\\", "/")
+
+
+def launch(exe, folder):
+    env = dict(
+        os.environ,
+        USERNAME="Ada",
+        SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}",
+        WEBVIEW2_USER_DATA_FOLDER=os.path.join(folder, "webview"),
+    )
+    process = subprocess.Popen([exe], env=env)
+    for _ in range(120):
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/version", timeout=1)
+            return process
+        except OSError:
+            time.sleep(0.5)
+    process.kill()
+    raise SystemExit("the studio did not open its debugging port")
+
+
+def shrink(path):
+    image = Image.open(path).convert("RGB")
+    if image.width > WIDTH:
+        image = image.resize((WIDTH, round(image.height * WIDTH / image.width)), Image.LANCZOS)
+    image.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+
+
+class Studio:
+    def __init__(self, page, out):
+        self.page = page
+        self.out = out
+
+    def shot(self, name, wait=900):
+        self.page.wait_for_timeout(wait)
+        path = os.path.join(self.out, f"{name}.png")
+        self.page.screenshot(path=path)
+        shrink(path)
+        print(name)
+
+    def run(self, command):
+        self.page.evaluate("(id) => import('./js/commands/registry.js').then(m => { m.commands.run(id); })", command)
+        self.page.wait_for_timeout(500)
+
+    def store(self, patch):
+        self.page.evaluate("(patch) => import('./js/core/store.js').then(m => m.store.set(patch))", patch)
+
+    def open(self, path):
+        self.page.evaluate("(p) => import('./js/commands/actions.js').then(m => { m.actions.openPath(p); })", path)
+        self.page.wait_for_selector("#sections:not([hidden])")
+
+    def close(self):
+        self.page.keyboard.press("Escape")
+        self.page.wait_for_timeout(400)
+
+
+def tour(studio, page, db):
+    studio.shot("01-welcome", 1500)
+    page.click(".sample-list li:has-text('Retail') button")
+    page.wait_for_timeout(2500)
+    studio.store({"mode": "table"})
+    studio.shot("02-grid-profiles", 1500)
+    page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
+    studio.shot("03-processes", 1500)
+    studio.store({"mode": "chart"})
+    page.click("button.family:has-text('Bar') >> nth=0")
+    studio.shot("04-chart-builder", 2500)
+    page.click("button.family:has-text('3D bar')")
+    studio.shot("05-chart-3d", 3500)
+    studio.run("view.palette")
+    page.keyboard.type("export")
+    studio.shot("06-command-palette")
+    studio.close()
+    studio.run("file.export")
+    studio.shot("07-export")
+    studio.close()
+    studio.run("view.tab-new")
+    page.click("button.family:has-text('Pie')")
+    studio.run("view.activity")
+    studio.shot("08-tabs-activity", 1500)
+    studio.open(BOOK.replace("\\", "/"))
+    page.check("#sections input[value='Grid']")
+    studio.shot("09-excel-sheets")
+    studio.close()
+    studio.open(db)
+    page.fill("#sections textarea", QUERY)
+    studio.shot("10-sqlite-query")
+    studio.close()
+    studio.run("file.open-url")
+    page.fill("#url input", "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv")
+    studio.shot("11-open-url")
+    studio.close()
+    studio.run("view.shortcuts")
+    studio.shot("12-shortcuts")
+    studio.close()
+    studio.run("live.host")
+    studio.shot("13-live-host")
+    studio.close()
+    page.evaluate(
+        "() => import('./js/views/recovery.js').then(m => { new m.RecoveryDialog(document.getElementById('recovery')).ask({ datasets: 2, saved: Date.now() - 120000, project: 'C:/data/sales.sera' }); })"
+    )
+    studio.shot("14-recovery")
+    studio.close()
+    studio.run("view.theme")
+    studio.store({"mode": "table"})
+    studio.shot("15-dark-theme", 1500)
+    studio.run("view.theme")
+
+
+def main(exe, out):
+    os.makedirs(out, exist_ok=True)
+    folder = tempfile.mkdtemp(prefix="sera-screenshots-")
+    process = launch(exe, folder)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
+            page = browser.contexts[0].pages[0]
+            page.wait_for_timeout(3000)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            tour(Studio(page, out), page, database(folder))
+            browser.close()
+            if errors:
+                raise SystemExit("\n".join(errors))
+    finally:
+        process.kill()
+        process.wait()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main(
+        sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "target", "release", "sera-studio.exe"),
+        sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "docs", "screenshots", "features"),
+    )

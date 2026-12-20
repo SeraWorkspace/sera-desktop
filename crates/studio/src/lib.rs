@@ -1,5 +1,6 @@
 mod ipc;
 mod project;
+mod recovery;
 mod samples;
 mod settings;
 mod shapes;
@@ -18,10 +19,18 @@ pub fn run() {
         .manage(Studio::default())
         .setup(|app| {
             let file = app.path().app_config_dir()?.join("settings.json");
-            app.state::<Studio>().settings.attach(&file);
+            let studio = app.state::<Studio>();
+            studio.settings.attach(&file);
+            studio.recovery.start(&studio.settings)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![ipc::call])
-        .run(tauri::generate_context!())
-        .expect("the studio window failed to start");
+        .build(tauri::generate_context!())
+        .expect("the studio window failed to start")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                let studio = app.state::<Studio>();
+                studio.recovery.finish(&studio.settings);
+            }
+        });
 }

@@ -4,9 +4,11 @@ pub mod command;
 pub mod kernel;
 pub mod process;
 pub mod profile;
+pub mod script;
 pub mod search;
 pub mod session;
 pub mod shape;
+pub mod sink;
 pub mod source;
 pub mod store;
 

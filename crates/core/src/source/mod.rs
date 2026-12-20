@@ -2,6 +2,7 @@ mod bytes;
 mod chunk;
 mod delimited;
 mod encoding;
+mod excel;
 mod header;
 mod json;
 mod scan;
@@ -15,6 +16,7 @@ pub use bytes::{Bytes, MAP_THRESHOLD};
 pub use chunk::{chunks, PARALLEL_THRESHOLD};
 pub use delimited::Delimited;
 pub use encoding::{decode, Encoding, ENCODINGS};
+pub use excel::Excel;
 pub use json::Json;
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
@@ -50,6 +52,14 @@ pub trait Source: Sync {
     fn id(&self) -> &'static str;
     fn extensions(&self) -> &'static [&'static str];
     fn read(&self, bytes: &[u8]) -> Result<Table, SourceError>;
+
+    fn sections(&self, _: &[u8]) -> Result<Vec<String>, SourceError> {
+        Ok(Vec::new())
+    }
+
+    fn read_section(&self, bytes: &[u8], _: &str) -> Result<Table, SourceError> {
+        self.read(bytes)
+    }
 }
 
 pub struct SourceEntry(pub &'static dyn Source);
@@ -82,8 +92,20 @@ pub fn for_path(path: &Path) -> Result<&'static dyn Source, SourceError> {
 }
 
 pub fn open(path: &Path) -> Result<Table, SourceError> {
+    open_section(path, None)
+}
+
+pub fn open_section(path: &Path, section: Option<&str>) -> Result<Table, SourceError> {
     let source = for_path(path)?;
-    source.read(&Bytes::load(path)?)
+    let bytes = Bytes::load(path)?;
+    match section {
+        Some(section) => source.read_section(&bytes, section),
+        None => source.read(&bytes),
+    }
+}
+
+pub fn sections(path: &Path) -> Result<Vec<String>, SourceError> {
+    for_path(path)?.sections(&Bytes::load(path)?)
 }
 
 #[cfg(test)]
@@ -107,14 +129,15 @@ mod tests {
         assert_eq!(for_extension("tab").map(|s| s.id()), Some("tsv"));
         assert_eq!(for_extension("txt").map(|s| s.id()), Some("text"));
         assert_eq!(for_extension("jsonl").map(|s| s.id()), Some("ndjson"));
-        assert!(for_extension("xlsx").is_none());
+        assert_eq!(for_extension("XLSX").map(|s| s.id()), Some("excel"));
+        assert!(for_extension("parquet").is_none());
     }
 
     #[test]
     fn refuses_unknown_extensions_before_touching_the_disk() {
         assert_eq!(
-            open(Path::new("missing.xlsx")).err(),
-            Some(SourceError::Unsupported("xlsx".into()))
+            open(Path::new("missing.parquet")).err(),
+            Some(SourceError::Unsupported("parquet".into()))
         );
         assert!(matches!(
             open(Path::new("missing.csv")),

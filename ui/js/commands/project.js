@@ -54,7 +54,7 @@ class Project {
             filters: extension ? [{ name, extensions: [extension] }] : [],
         });
         if (!picked) return false;
-        const dataset = await call("datasets.open", { path: picked });
+        const dataset = await call("datasets.open", { path: picked, section: entry.sheet });
         entry.processes?.length && (await call("processes.set", { id: dataset.id, processes: entry.processes }));
         return true;
     }

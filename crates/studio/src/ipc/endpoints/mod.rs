@@ -21,6 +21,7 @@ pub fn summary(dataset: &Dataset) -> Value {
     json!({
         "id": dataset.id.0,
         "name": dataset.name(),
+        "section": dataset.section,
         "path": dataset.path,
         "rows": rows,
         "columns": columns,

@@ -95,13 +95,13 @@ fn saved(studio: &Studio, dataset: &Dataset) -> Option<Value> {
     studio
         .settings
         .get(KEY)?
-        .get(dataset.path.to_string_lossy().as_ref())
+        .get(dataset.key().as_str())
         .cloned()
 }
 
 fn remember(studio: &Studio, dataset: &Dataset) -> Result<(), Fault> {
     let mut all = studio.settings.get(KEY).unwrap_or_else(|| json!({}));
-    let path = dataset.path.to_string_lossy().into_owned();
+    let path = dataset.key();
     match dataset.processes.is_empty() {
         true => all.as_object_mut().map(|map| map.remove(&path)),
         false => all

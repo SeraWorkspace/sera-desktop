@@ -26,7 +26,11 @@ fn entry(base: &Path, dataset: &Dataset) -> Result<Entry, Fault> {
     );
     let processes =
         serde_json::from_value(steps(dataset)).map_err(|e| Fault::new(e.to_string()))?;
-    Ok(Entry { origin, processes })
+    Ok(Entry {
+        origin,
+        sheet: dataset.section.clone(),
+        processes,
+    })
 }
 
 fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
@@ -84,7 +88,7 @@ fn locate(base: &Path, origin: &Origin) -> Result<PathBuf, Fault> {
 }
 
 fn load(session: &mut Session, path: &Path, entry: &Entry) -> Result<DatasetId, Fault> {
-    let id = session.open(path)?;
+    let id = session.open_section(path, entry.sheet.as_deref())?;
     let processes =
         decode(serde_json::to_value(&entry.processes).map_err(|e| Fault::new(e.to_string()))?)?;
     if let Some(dataset) = session.dataset_mut(id) {
@@ -130,6 +134,7 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
                     (Some(Err(fault)), _) => fault.to_string(),
                     _ => "not found".to_owned(),
                 },
+                "sheet": entry.sheet,
                 "processes": entry.processes,
             })),
         }

@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+calamine.workspace = true
 inventory.workspace = true
 memchr.workspace = true
 memmap2.workspace = true

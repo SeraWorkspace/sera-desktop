@@ -1,0 +1,37 @@
+.sheets {
+    width: min(420px, 92vw);
+}
+
+.sheets-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: min(360px, 55vh);
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.sheets-list li + li {
+    border-top: 1px solid var(--line);
+}
+
+.sheet {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    cursor: pointer;
+    color: var(--fg-2);
+}
+
+.sheet:hover {
+    background: var(--hover);
+}
+
+.sheet span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

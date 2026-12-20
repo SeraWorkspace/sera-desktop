@@ -6,6 +6,7 @@ import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
 import { history } from "./history.js";
+import { journal } from "./journal.js";
 import { processes } from "./processes.js";
 import { EXTENSION, project } from "./project.js";
 import { toasts } from "../views/toast.js";
@@ -101,6 +102,7 @@ class Actions {
         const size = { width: stage.clientWidth, height: stage.clientHeight, scale: devicePixelRatio || 1 };
         const blob = await new Capture(store.rendered, size).blob();
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        journal.record("chart.copy", store.chart.title || store.chart.family);
         toasts.show(
             `Chart copied · ${Math.round(size.width * size.scale)} × ${Math.round(size.height * size.scale)} px`,
         );
@@ -123,6 +125,12 @@ class Actions {
     restoreTheme() {
         const saved = preferences.get("theme", null);
         saved && this.theme(saved);
+    }
+
+    activity() {
+        layout.reveal("activity");
+        document.querySelector('[data-panel="activity"]')?.scrollIntoView({ block: "nearest" });
+        document.querySelector(".activity-search")?.focus();
     }
 
     resetLayout() {

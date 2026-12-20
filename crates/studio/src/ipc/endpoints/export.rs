@@ -12,6 +12,7 @@ use svg2pdf::{
 
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    journal::{Source, Trace},
     Studio,
 };
 
@@ -88,6 +89,9 @@ fn pdf(_: &Studio, args: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("export.text", text) }
 inventory::submit! { Endpoint("export.bytes", bytes) }
 inventory::submit! { Endpoint("export.pdf", pdf) }
+inventory::submit! { Trace("export.text", "chart.export", Source::Result("/path")) }
+inventory::submit! { Trace("export.bytes", "chart.export", Source::Result("/path")) }
+inventory::submit! { Trace("export.pdf", "chart.export", Source::Result("/path")) }
 
 #[cfg(test)]
 mod tests {

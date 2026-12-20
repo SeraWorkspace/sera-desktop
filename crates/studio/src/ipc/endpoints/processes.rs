@@ -6,6 +6,7 @@ use sera_desktop_core::{process, Dataset, DatasetId, Process, Session};
 use super::summary;
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    journal::{Source, Trace},
     Studio,
 };
 
@@ -149,6 +150,7 @@ fn set(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("processes.catalog", catalog) }
 inventory::submit! { Endpoint("processes.get", get) }
 inventory::submit! { Endpoint("processes.set", set) }
+inventory::submit! { Trace("processes.set", "processes.change", Source::Result("/dataset/name")) }
 
 #[cfg(test)]
 mod tests {

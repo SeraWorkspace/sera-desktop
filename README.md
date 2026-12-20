@@ -29,6 +29,7 @@
 - **Saves projects** as `.sera` files: the open files with paths relative to the project, the bundled samples by name, each file's processes, the chart and the active dataset, in plain versioned JSON that diffs cleanly in git. Open one like any file, or drop it on the window; a file that moved is found again below the project folder, or Sera Desktop asks you to locate it, keeps its processes and updates the project.
 - **Never loses a session**: the open files, their processes and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore everything; a normal exit leaves nothing behind.
 - **Native menus** (File, Edit, Data, Chart, View, Help) are generated from the same command registry as the palette and the shortcuts, and grey out whatever does not apply yet.
+- **Keeps an activity journal**: opening or closing a file, changing processes, saving or opening a project, changing, copying or exporting the chart are appended, with who did it and when, to `activity.jsonl` next to the settings. The **Activity** panel (*View › Activity journal*) lists it newest first, filters it by text, kind and person, follows new entries live and exports the whole journal as CSV, JSON or JSON lines.
 - **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
 
 <p align="center">

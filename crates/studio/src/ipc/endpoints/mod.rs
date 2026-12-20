@@ -2,6 +2,7 @@ mod app;
 mod charts;
 mod datasets;
 mod export;
+mod journal;
 mod menu;
 pub mod processes;
 pub mod project;

@@ -8,6 +8,10 @@ export async function call(endpoint, args = {}) {
 
 export const dialog = () => tauri().dialog;
 
+export function listen(topic, handler) {
+    return tauri().event.listen(topic, (event) => handler(event.payload));
+}
+
 export function onMenu(handler) {
     return tauri().event.listen("menu", (event) => handler(event.payload));
 }

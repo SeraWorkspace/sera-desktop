@@ -1,0 +1,31 @@
+pub struct Kind(pub &'static str, pub &'static str);
+
+impl Kind {
+    pub fn id(&self) -> &'static str {
+        self.0
+    }
+
+    pub fn title(&self) -> &'static str {
+        self.1
+    }
+
+    pub fn all() -> impl Iterator<Item = &'static Kind> {
+        inventory::iter::<Kind>.into_iter()
+    }
+
+    pub fn find(id: &str) -> Option<&'static Kind> {
+        Self::all().find(|k| k.id() == id)
+    }
+}
+
+inventory::collect!(Kind);
+
+inventory::submit! { Kind("dataset.open", "Opened a dataset") }
+inventory::submit! { Kind("dataset.close", "Closed a dataset") }
+inventory::submit! { Kind("processes.change", "Changed processes") }
+inventory::submit! { Kind("project.save", "Saved the project") }
+inventory::submit! { Kind("project.open", "Opened a project") }
+inventory::submit! { Kind("chart.change", "Changed the chart") }
+inventory::submit! { Kind("chart.copy", "Copied the chart") }
+inventory::submit! { Kind("chart.export", "Exported the chart") }
+inventory::submit! { Kind("journal.export", "Exported the journal") }

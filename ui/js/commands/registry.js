@@ -2,6 +2,7 @@ import { Registry } from "../core/registry.js";
 import { toasts } from "../views/toast.js";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const ECHO = 400;
 
 export class Command {
     constructor(id, run, enabled = () => true, { fields = true } = {}) {
@@ -33,6 +34,9 @@ export class Command {
 }
 
 class Commands extends Registry {
+    #pressed = { id: null, at: 0 };
+    #synced = "";
+
     describe(catalog) {
         catalog.forEach((entry) => this.get(entry.id)?.describe(entry));
     }
@@ -75,9 +79,23 @@ class Commands extends Registry {
             const command = this.available().find((c) => c.matches(event) && (c.fields || !typing));
             if (command) {
                 event.preventDefault();
+                this.#pressed = { id: command.id, at: performance.now() };
                 this.run(command.id);
             }
         });
+    }
+
+    picked(id) {
+        const echo = this.#pressed.id === id && performance.now() - this.#pressed.at < ECHO;
+        echo || this.run(id);
+    }
+
+    async sync(send) {
+        const states = Object.fromEntries(this.all().map((c) => [c.id, Boolean(c.enabled())]));
+        const key = JSON.stringify(states);
+        if (key === this.#synced) return;
+        this.#synced = key;
+        await send(states);
     }
 }
 

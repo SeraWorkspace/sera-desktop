@@ -1,6 +1,8 @@
 use serde_json::{json, Value};
 
-use sera_desktop_core::{command, kernel, source};
+use sera_desktop_core::{kernel, source};
+
+use super::shortcuts::catalog;
 
 use crate::{
     ipc::{Endpoint, Fault},
@@ -27,11 +29,8 @@ fn usage(studio: &Studio, _: &Value) -> Result<Value, Fault> {
     }))
 }
 
-fn commands(_: &Studio, _: &Value) -> Result<Value, Fault> {
-    Ok(command::all()
-        .iter()
-        .map(|c| json!({ "id": c.id(), "title": c.title(), "shortcut": c.shortcut() }))
-        .collect())
+fn commands(studio: &Studio, _: &Value) -> Result<Value, Fault> {
+    Ok(catalog(studio))
 }
 
 inventory::submit! { Endpoint("app.info", info) }

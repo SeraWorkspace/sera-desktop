@@ -3,23 +3,95 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
   CARGO_TERM_COLOR: always
+  GH_TOKEN: ${{ github.token }}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build:
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          studio=$(sed -n 's/^  "version": "\(.*\)",/\1/p' crates/studio/tauri.conf.json)
+          [ "$version" = "$studio" ] || { echo "::error::Cargo.toml is $version but tauri.conf.json is $studio"; exit 1; }
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the workspace version $version"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && exit 0
+          pre=$([[ "$TAG" == *-* || "$TAG" == v0.* ]] && echo --prerelease || true)
+          gh release create "$TAG" --draft $pre --generate-notes --title "Sera Desktop $TAG" --target "$GITHUB_SHA"
+
+  installers:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, archive: tar.gz }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, archive: tar.gz }
+          - { os: windows-latest, targets: x86_64-pc-windows-msvc, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
+          - { os: macos-latest, targets: "aarch64-apple-darwin,x86_64-apple-darwin", target: universal-apple-darwin, bundles: "app,dmg" }
+          - { os: ubuntu-22.04, targets: x86_64-unknown-linux-gnu, target: x86_64-unknown-linux-gnu, bundles: "appimage,deb,rpm" }
+          - { os: ubuntu-22.04-arm, targets: aarch64-unknown-linux-gnu, target: aarch64-unknown-linux-gnu, bundles: "appimage,deb,rpm" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: ./.github/actions/studio-prerequisites
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: bundle-${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - shell: bash
+        working-directory: crates/studio
+        run: npx --yes @tauri-apps/cli@2 build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          bundle="target/${{ matrix.target }}/release/bundle"
+          for app in "$bundle"/macos/*.app; do
+            [ -d "$app" ] && tar -czf "$app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+          done
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < <(find "$bundle" -maxdepth 2 -type f \( -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \))
+          [ "${#files[@]}" -gt 0 ] || { echo "::error::no installer was produced"; exit 1; }
+          printf '%s\n' "${files[@]}"
+          gh release upload "$TAG" "${files[@]}" --clobber
+
+  portable:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, archive: tar.gz }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, archive: tar.gz }
           - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
-          - { os: macos-13, target: x86_64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
     runs-on: ${{ matrix.os }}
     steps:
@@ -32,32 +104,30 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
-      - id: pack
-        shell: bash
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
         run: |
-          name="sera-desktop-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          name="sera-desktop-${TAG}-${{ matrix.target }}"
           mkdir "$name"
           cp README.md LICENSE "$name"/
           ext=$([ "${{ runner.os }}" = Windows ] && echo .exe || true)
           cp target/${{ matrix.target }}/release/sera-desktop$ext target/${{ matrix.target }}/release/sera-studio$ext "$name"/
           if [ "${{ matrix.archive }}" = zip ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar czf "$name.tar.gz" "$name"; fi
-          echo "file=$name.${{ matrix.archive }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}
-          path: ${{ steps.pack.outputs.file }}
+          gh release upload "$TAG" "$name.${{ matrix.archive }}" --clobber
 
   publish:
-    needs: build
+    needs: [draft, installers, portable]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - run: cd dist && sha256sum * > SHA256SUMS
-      - uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') || startsWith(github.ref_name, 'v0.') }}
-          files: dist/*
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          mkdir dist && cd dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --skip-existing
+          rm -f SHA256SUMS
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$GITHUB_EVENT_NAME" = push ]; then gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false; fi

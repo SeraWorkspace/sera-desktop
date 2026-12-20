@@ -2,7 +2,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
-use crate::{recovery::Recovery, settings::Settings, shapes::Shapes, Fault};
+use crate::{menu::Menus, recovery::Recovery, settings::Settings, shapes::Shapes, Fault};
 
 #[derive(Default)]
 pub struct Studio {
@@ -10,6 +10,7 @@ pub struct Studio {
     pub settings: Settings,
     pub shapes: Shapes,
     pub recovery: Recovery,
+    pub menus: Menus,
 }
 
 impl Studio {

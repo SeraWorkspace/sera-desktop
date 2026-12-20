@@ -10,6 +10,7 @@ use super::{
 };
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    journal::{Source, Trace},
     project::{relative, resolve, search, Entry, Origin, Project, EXTENSION},
     samples, Studio,
 };
@@ -129,6 +130,8 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
 
 inventory::submit! { Endpoint("project.save", save) }
 inventory::submit! { Endpoint("project.open", open) }
+inventory::submit! { Trace("project.save", "project.save", Source::Result("/path")) }
+inventory::submit! { Trace("project.open", "project.open", Source::Result("/path")) }
 
 #[cfg(test)]
 mod tests {

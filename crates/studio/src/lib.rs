@@ -12,6 +12,7 @@ pub use samples::Sample;
 pub use settings::Settings;
 pub use studio::Studio;
 
+use ipc::endpoints::shortcuts;
 use tauri::{Emitter, Manager};
 
 pub fn run() {
@@ -23,7 +24,11 @@ pub fn run() {
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
             studio.recovery.start(&studio.settings)?;
-            app.set_menu(studio.menus.build(app.handle())?)?;
+            app.set_menu(
+                studio
+                    .menus
+                    .build(app.handle(), &shortcuts::keymap(&studio))?,
+            )?;
             Ok(())
         })
         .on_menu_event(|app, event| {

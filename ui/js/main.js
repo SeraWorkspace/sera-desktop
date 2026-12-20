@@ -12,12 +12,14 @@ import { ChartView } from "./views/chart.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
+import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
+import { TabStrip } from "./views/tabs.js";
 import { toasts } from "./views/toast.js";
 import { Toolbar } from "./views/toolbar.js";
 import { Welcome } from "./views/welcome.js";
@@ -60,6 +62,7 @@ class Shell {
         new Splitter($("split-right"), "right", -1);
         new Toolbar($("toolbar")).mount();
         new StatusBar($("status")).mount();
+        new TabStrip($("tabs")).mount();
     }
 
     async recover() {
@@ -94,6 +97,7 @@ class Shell {
         layout.load();
         store.set({ info, families, samples, processCatalog, suggestions: [] });
         this.workspace();
+        tabs.start(actions);
         await actions.refresh();
         this.layout();
         window.addEventListener("paste", (event) => {

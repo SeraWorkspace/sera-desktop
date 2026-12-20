@@ -1,0 +1,128 @@
+.live-text {
+    margin: 0 0 10px;
+    color: var(--fg-2);
+    line-height: 1.5;
+}
+
+.live-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.live-actions .tool,
+.live-code .tool {
+    border: 1px solid var(--line-strong);
+}
+
+.live-actions .tool.primary {
+    border-color: transparent;
+}
+
+.live-code {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.live-code input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font: 11px var(--mono);
+    outline: none;
+}
+
+.live-people {
+    list-style: none;
+    margin: 4px -6px 0;
+    padding: 0;
+}
+
+.live-people li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: var(--radius);
+}
+
+.live-people li:hover {
+    background: var(--hover);
+}
+
+.live-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--focus);
+}
+
+.live-dot.host {
+    background: var(--ok);
+}
+
+.live-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.live-name small,
+.live-role {
+    color: var(--fg-3);
+    font-size: 11px;
+}
+
+.live-select {
+    height: 24px;
+    padding: 0 4px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-size: 11px;
+}
+
+.live-follow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.live-follow input {
+    margin: 0;
+    accent-color: var(--focus);
+}
+
+.dialog-error {
+    margin: 0;
+    color: var(--bad);
+}
+
+.dialog-error:empty {
+    display: none;
+}
+
+.status .live {
+    color: var(--fg);
+}
+
+.status .live::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--focus);
+    vertical-align: 1px;
+}

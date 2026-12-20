@@ -6,6 +6,7 @@ use super::shortcuts::catalog;
 
 use crate::{
     ipc::{Endpoint, Fault},
+    live::{Grant, Role},
     Studio,
 };
 
@@ -36,3 +37,4 @@ fn commands(studio: &Studio, _: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("app.info", info) }
 inventory::submit! { Endpoint("app.usage", usage) }
 inventory::submit! { Endpoint("app.commands", commands) }
+inventory::submit! { Grant("app.usage", Role::Viewer) }

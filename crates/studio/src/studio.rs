@@ -4,6 +4,7 @@ use sera_desktop_core::{Dataset, DatasetId, Session};
 
 use crate::{
     journal::{Actor, Journal},
+    live::Live,
     menu::Menus,
     recovery::Recovery,
     settings::Settings,
@@ -19,6 +20,7 @@ pub struct Studio {
     pub recovery: Recovery,
     pub menus: Menus,
     pub journal: Journal,
+    pub live: Live,
 }
 
 impl Studio {
@@ -29,7 +31,9 @@ impl Studio {
     }
 
     pub fn actor(&self) -> Actor {
-        Actor::local()
+        Actor::current()
+            .or_else(|| self.live.actor())
+            .unwrap_or_else(Actor::local)
     }
 }
 

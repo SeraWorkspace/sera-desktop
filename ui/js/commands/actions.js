@@ -17,6 +17,20 @@ class Actions {
         store.set({ datasets, usage });
     }
 
+    async reload() {
+        await this.refresh();
+        const id = store.active;
+        if (id === null) return;
+        if (!store.datasets.some((d) => d.id === id)) return this.activate(store.datasets.at(-1)?.id ?? null);
+        const [schema, suggestions] = await Promise.all([
+            call("table.schema", { id }),
+            call("charts.suggest", { id }),
+            processes.load(id),
+        ]);
+        store.set({ schema, suggestions, revision: store.revision + 1, rendered: "" });
+        store.setChart({});
+    }
+
     async open() {
         const picked = await dialog().open({
             multiple: true,

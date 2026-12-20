@@ -3,6 +3,7 @@ mod charts;
 mod datasets;
 mod export;
 mod journal;
+mod live;
 mod menu;
 pub mod processes;
 pub mod project;

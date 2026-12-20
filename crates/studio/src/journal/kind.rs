@@ -29,3 +29,9 @@ inventory::submit! { Kind("chart.change", "Changed the chart") }
 inventory::submit! { Kind("chart.copy", "Copied the chart") }
 inventory::submit! { Kind("chart.export", "Exported the chart") }
 inventory::submit! { Kind("journal.export", "Exported the journal") }
+inventory::submit! { Kind("live.host", "Started hosting") }
+inventory::submit! { Kind("live.stop", "Stopped hosting") }
+inventory::submit! { Kind("live.join", "Joined the session") }
+inventory::submit! { Kind("live.leave", "Left the session") }
+inventory::submit! { Kind("live.kick", "Removed a guest") }
+inventory::submit! { Kind("live.role", "Changed a guest's role") }

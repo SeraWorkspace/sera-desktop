@@ -4,11 +4,16 @@ import { finder } from "./find.js";
 import { processes } from "./processes.js";
 import { project } from "./project.js";
 import { Command, commands } from "./registry.js";
+import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 
 const hasData = () => store.active !== null;
 
-export function registerCommands(palette, exporter, shortcuts) {
+const hosting = () => store.live.mode === "host";
+const solo = () => store.live.mode === "off";
+const shared = () => !solo();
+
+export function registerCommands(palette, exporter, shortcuts, sessions) {
     [
         new Command("file.open", () => actions.open()),
         new Command(
@@ -67,5 +72,10 @@ export function registerCommands(palette, exporter, shortcuts) {
             () => tabs.step(-1),
             () => store.tabs.length > 1,
         ),
+        new Command("live.host", () => sessions.host.open(), solo),
+        new Command("live.join", () => sessions.join.open(), solo),
+        new Command("live.copy", () => live.copy(), hosting),
+        new Command("live.follow", () => live.toggle(), shared),
+        new Command("live.stop", () => live.stop(), shared),
     ].forEach((command) => commands.register(command));
 }

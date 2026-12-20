@@ -8,16 +8,18 @@ pub enum Group {
     Data,
     Chart,
     View,
+    Live,
     Help,
 }
 
 impl Group {
-    pub const ALL: [Group; 6] = [
+    pub const ALL: [Group; 7] = [
         Group::File,
         Group::Edit,
         Group::Data,
         Group::Chart,
         Group::View,
+        Group::Live,
         Group::Help,
     ];
 
@@ -28,6 +30,7 @@ impl Group {
             Group::Data => "Data",
             Group::Chart => "Chart",
             Group::View => "View",
+            Group::Live => "Live",
             Group::Help => "Help",
         }
     }
@@ -140,7 +143,7 @@ mod tests {
         let grouped = grouped();
         assert_eq!(
             grouped.iter().map(|(g, _)| g.title()).collect::<Vec<_>>(),
-            ["File", "Edit", "Data", "Chart", "View", "Help"]
+            ["File", "Edit", "Data", "Chart", "View", "Live", "Help"]
         );
         assert_eq!(
             grouped.iter().map(|(_, c)| c.len()).sum::<usize>(),

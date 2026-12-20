@@ -3,10 +3,11 @@ pub(crate) mod endpoints;
 mod fault;
 
 use serde_json::Value;
-use tauri::State;
+use tauri::{AppHandle, Manager};
 
 use crate::{
     journal::{Actor, Trace},
+    live::Live,
     Studio,
 };
 
@@ -49,16 +50,21 @@ pub fn dispatch_as(
 ) -> Result<Value, Fault> {
     let found =
         find(endpoint).ok_or_else(|| Fault::new(format!("no endpoint named {endpoint}")))?;
-    Trace::follow(studio, actor, endpoint, args, || found.handle(studio, args))
+    let result = actor
+        .acting(|| Trace::follow(studio, actor, endpoint, args, || found.handle(studio, args)))?;
+    if let Some(trace) = Trace::find(endpoint) {
+        studio.live.changed(actor, trace.kind());
+    }
+    Ok(result)
 }
 
 #[tauri::command]
-pub async fn call(
-    studio: State<'_, Studio>,
-    endpoint: String,
-    args: Value,
-) -> Result<Value, Fault> {
-    dispatch(&studio, &endpoint, &args)
+pub async fn call(app: AppHandle, endpoint: String, args: Value) -> Result<Value, Fault> {
+    tauri::async_runtime::spawn_blocking(move || {
+        Live::route(&app.state::<Studio>(), &endpoint, &args)
+    })
+    .await
+    .map_err(|e| Fault::new(e.to_string()))?
 }
 
 #[cfg(test)]

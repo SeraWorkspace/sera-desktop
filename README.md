@@ -25,6 +25,7 @@
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
 - **Filters with processes**: an ordered list of steps per file — keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Each step can be switched off, reordered or copied to another file, and the list is saved and restored with the file. Hide a row or a column straight from the grid. The grid, the profiles and the charts all follow, in about 25 ms on 2 million rows.
 - **Exports** the chart as PNG at any size up to 4× scale, as SVG, as a vector PDF, or as a self-contained interactive HTML file, and copies it to the clipboard as an image.
+- **Saves projects** as `.sera` files: the open files with paths relative to the project, the bundled samples by name, each file's processes, the chart and the active dataset, in plain versioned JSON that diffs cleanly in git. Open one like any file, or drop it on the window; files that moved are reported instead of failing the whole project.
 - **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
 
 <p align="center">
@@ -68,7 +69,9 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 
 | | |
 |---|---|
-| <kbd>Ctrl</kbd> <kbd>O</kbd> | Open a file |
+| <kbd>Ctrl</kbd> <kbd>O</kbd> | Open a file or a project |
+| <kbd>Ctrl</kbd> <kbd>S</kbd> | Save the project |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> | Save the project as… |
 | <kbd>Ctrl</kbd> <kbd>E</kbd> | Export the chart |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> | Copy the chart as an image |
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |

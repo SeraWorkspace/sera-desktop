@@ -7,6 +7,7 @@ mod header;
 mod json;
 mod scan;
 mod sniff;
+mod sqlite;
 
 use std::{fmt, path::Path};
 
@@ -20,12 +21,14 @@ pub use excel::Excel;
 pub use json::Json;
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
+pub use sqlite::Sqlite;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SourceError {
     Empty,
     Unsupported(String),
     Malformed(String),
+    Query(String),
     Io(String),
 }
 
@@ -41,6 +44,7 @@ impl fmt::Display for SourceError {
             SourceError::Empty => f.write_str("the file has no header row"),
             SourceError::Unsupported(ext) => write!(f, "no data source reads .{ext} files yet"),
             SourceError::Malformed(reason) => write!(f, "the file is not valid: {reason}"),
+            SourceError::Query(reason) => write!(f, "the query cannot run: {reason}"),
             SourceError::Io(reason) => f.write_str(reason),
         }
     }
@@ -48,10 +52,27 @@ impl fmt::Display for SourceError {
 
 impl std::error::Error for SourceError {}
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Section(pub &'static str, pub bool);
+
+impl Section {
+    pub fn noun(self) -> &'static str {
+        self.0
+    }
+
+    pub fn queries(self) -> bool {
+        self.1
+    }
+}
+
 pub trait Source: Sync {
     fn id(&self) -> &'static str;
     fn extensions(&self) -> &'static [&'static str];
     fn read(&self, bytes: &[u8]) -> Result<Table, SourceError>;
+
+    fn section(&self) -> Section {
+        Section("sheet", false)
+    }
 
     fn sections(&self, _: &[u8]) -> Result<Vec<String>, SourceError> {
         Ok(Vec::new())
@@ -130,6 +151,7 @@ mod tests {
         assert_eq!(for_extension("txt").map(|s| s.id()), Some("text"));
         assert_eq!(for_extension("jsonl").map(|s| s.id()), Some("ndjson"));
         assert_eq!(for_extension("XLSX").map(|s| s.id()), Some("excel"));
+        assert_eq!(for_extension("db").map(|s| s.id()), Some("sqlite"));
         assert!(for_extension("parquet").is_none());
     }
 

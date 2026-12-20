@@ -9,6 +9,7 @@ rust-version.workspace = true
 
 [dependencies]
 calamine.workspace = true
+rusqlite.workspace = true
 inventory.workspace = true
 memchr.workspace = true
 memmap2.workspace = true

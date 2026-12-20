@@ -16,7 +16,7 @@ import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
-import { SheetsDialog } from "./views/sheets.js";
+import { SectionsDialog } from "./views/sections.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -33,7 +33,7 @@ class Shell {
         this.exporter = new ExportDialog($("export"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
-        actions.sheets = new SheetsDialog($("sheets"));
+        actions.sections = new SectionsDialog($("sections"));
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),

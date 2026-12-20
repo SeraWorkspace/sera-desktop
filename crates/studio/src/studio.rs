@@ -7,6 +7,7 @@ use crate::{
     journal::{Actor, Journal},
     live::Live,
     menu::Menus,
+    pipelines::Pipelines,
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
@@ -23,6 +24,7 @@ pub struct Studio {
     pub journal: Journal,
     pub downloads: Downloads,
     pub live: Live,
+    pub pipelines: Pipelines,
 }
 
 impl Studio {

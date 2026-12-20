@@ -43,10 +43,10 @@ impl Trace {
             .map(|d| d.name().to_owned())
     }
 
-    pub fn detail(&self, result: &Value, before: Option<String>) -> String {
+    pub fn detail(&self, result: &Value, before: Option<String>) -> Option<String> {
         match self.2 {
-            Source::Result(pointer) => text(result.pointer(pointer)),
-            Source::Dataset(_) => before.unwrap_or_default(),
+            Source::Result(pointer) => result.pointer(pointer).map(|value| text(Some(value))),
+            Source::Dataset(_) => Some(before.unwrap_or_default()),
         }
     }
 
@@ -65,8 +65,9 @@ impl Trace {
         };
         let before = trace.before(studio, args);
         let result = run()?;
-        let detail = trace.detail(&result, before);
-        studio.journal.record(actor, trace.kind(), &detail)?;
+        if let Some(detail) = trace.detail(&result, before) {
+            studio.journal.record(actor, trace.kind(), &detail)?;
+        }
         Ok(result)
     }
 }

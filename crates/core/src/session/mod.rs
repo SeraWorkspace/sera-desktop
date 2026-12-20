@@ -55,6 +55,24 @@ impl Session {
         Ok(id)
     }
 
+    pub fn reload(&mut self, id: DatasetId) -> Result<bool, SourceError> {
+        let Some(dataset) = self.dataset(id) else {
+            return Ok(false);
+        };
+        let (path, section) = (dataset.path.clone(), dataset.section.clone());
+        let fingerprint = Fingerprint::of(&(stamp(&path)?, section.as_deref()));
+        if fingerprint == dataset.fingerprint {
+            return Ok(false);
+        }
+        let table = self.cache.get_or_insert_with(fingerprint, || {
+            source::open_section(&path, section.as_deref())
+        })?;
+        if let Some(dataset) = self.dataset_mut(id) {
+            dataset.reload(fingerprint, table);
+        }
+        Ok(true)
+    }
+
     pub fn close(&mut self, id: DatasetId) -> bool {
         let before = self.datasets.len();
         self.datasets.retain(|d| d.id != id);
@@ -118,6 +136,20 @@ mod tests {
         let reopened = session.open(&path).unwrap();
         assert_ne!(first, reopened);
         assert_eq!(session.usage().hits, 1);
+    }
+
+    #[test]
+    fn reloads_a_file_that_changed_on_disk_and_keeps_its_id() {
+        let path = fixture("live.csv", "n\n1\n2\n");
+        let mut session = Session::default();
+        let id = session.open(&path).unwrap();
+        assert!(!session.reload(id).unwrap());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(&path, "n\n1\n2\n3\n").unwrap();
+        assert!(session.reload(id).unwrap());
+        assert_eq!(session.dataset(id).unwrap().source.shape(), (3, 1));
+        assert_eq!(session.open(&path).unwrap(), id);
+        assert!(!session.reload(DatasetId(99)).unwrap());
     }
 
     #[test]

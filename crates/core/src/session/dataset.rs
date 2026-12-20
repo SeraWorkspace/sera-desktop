@@ -6,6 +6,7 @@ use std::{
 use crate::{
     cache::Fingerprint,
     process::{self, Process},
+    script::{self, Script},
     store::Table,
 };
 
@@ -18,10 +19,14 @@ pub struct Dataset {
     pub section: Option<String>,
     pub fingerprint: Fingerprint,
     pub source: Arc<Table>,
+    pub scripted: Arc<Table>,
     pub table: Arc<Table>,
     pub origin: Option<Arc<[u32]>>,
     pub processes: Vec<Process>,
     pub faults: Vec<(usize, String)>,
+    pub scripts: Vec<Script>,
+    pub failures: Vec<script::Fault>,
+    pub logs: Vec<script::Log>,
     pub state: Fingerprint,
 }
 
@@ -48,10 +53,14 @@ impl Dataset {
             section: None,
             fingerprint,
             source: table.clone(),
+            scripted: table.clone(),
             table,
             origin: None,
             processes: Vec::new(),
             faults: Vec::new(),
+            scripts: Vec::new(),
+            failures: Vec::new(),
+            logs: Vec::new(),
             state: fingerprint,
         }
     }
@@ -84,16 +93,45 @@ impl Dataset {
     }
 
     pub fn process(&mut self, processes: Vec<Process>) {
-        let outcome = process::apply(&self.source, &processes);
-        self.table = outcome.table.map_or_else(|| self.source.clone(), Arc::new);
+        let outcome = process::apply(&self.scripted, &processes);
+        self.table = outcome
+            .table
+            .map_or_else(|| self.scripted.clone(), Arc::new);
         self.origin = outcome.origin.map(Arc::from);
         self.faults = outcome.faults;
+        let scripts: Vec<_> = self.scripts.iter().filter(|s| s.enabled).collect();
         let active: Vec<_> = processes.iter().filter(|p| p.enabled).collect();
-        self.state = match active.is_empty() {
+        self.state = match scripts.is_empty() && active.is_empty() {
             true => self.fingerprint,
-            false => self.fingerprint.combine(Fingerprint::of(&active)),
+            false => self
+                .fingerprint
+                .combine(Fingerprint::of(&(&scripts, &active))),
         };
         self.processes = processes;
+    }
+
+    pub fn script(
+        &mut self,
+        scripts: Vec<Script>,
+        outcome: script::Outcome,
+    ) -> Vec<script::Output> {
+        self.scripted = outcome.table.map_or_else(|| self.source.clone(), Arc::new);
+        self.scripts = scripts;
+        self.failures = outcome.faults;
+        self.logs = outcome.logs;
+        let processes = std::mem::take(&mut self.processes);
+        self.process(processes);
+        outcome.outputs
+    }
+
+    pub fn run(&mut self, scripts: Vec<Script>, limits: script::Limits) -> Vec<script::Output> {
+        let outcome = script::run(&self.source, &scripts, limits);
+        self.script(scripts, outcome)
+    }
+
+    pub fn reload(&mut self, fingerprint: Fingerprint, table: Arc<Table>) {
+        self.fingerprint = fingerprint;
+        self.source = table;
     }
 
     pub fn source_row(&self, row: usize) -> usize {
@@ -161,5 +199,49 @@ mod tests {
         dataset.process(Vec::new());
         assert!(Arc::ptr_eq(&dataset.table, &dataset.source));
         assert_eq!((dataset.source_row(1), dataset.state), (1, Fingerprint(7)));
+    }
+
+    #[test]
+    fn scripts_run_before_processes_and_change_the_state() {
+        let mut builder = TableBuilder::new(["n"]);
+        ["1", "2", "3", "4"]
+            .iter()
+            .for_each(|v| builder.push_row([*v]));
+        let mut dataset = Dataset::new(
+            DatasetId(0),
+            Path::new("n.csv"),
+            Fingerprint(7),
+            Arc::new(builder.finish()),
+        );
+        dataset.process(vec![Process {
+            action: "keep_where".into(),
+            enabled: true,
+            column: "twice".into(),
+            operator: "gt".into(),
+            value: "4".into(),
+            ..Process::default()
+        }]);
+        assert_eq!(dataset.faults.len(), 1);
+        let twice = Script {
+            name: "twice".into(),
+            code: "table.add(\"twice\", |row| row.n * 2); table.save(\"out\");".into(),
+            enabled: true,
+        };
+        let outputs = dataset.run(vec![twice.clone()], script::Limits::default());
+        assert_eq!(outputs[0].name, "out.csv");
+        assert!(dataset.faults.is_empty() && dataset.failures.is_empty());
+        assert_eq!(dataset.table.shape(), (2, 2));
+        assert_eq!(dataset.scripted.shape(), (4, 2));
+        assert_eq!(dataset.source.shape(), (4, 1));
+        assert_eq!(dataset.source_row(0), 2);
+        let scripted = dataset.state;
+        let off = Script {
+            enabled: false,
+            ..twice
+        };
+        dataset.run(vec![off], script::Limits::default());
+        assert!(Arc::ptr_eq(&dataset.scripted, &dataset.source));
+        assert_ne!(dataset.state, scripted);
+        assert_eq!(dataset.faults.len(), 1);
     }
 }

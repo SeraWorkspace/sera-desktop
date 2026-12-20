@@ -75,7 +75,7 @@ fn state(dataset: &Dataset) -> Value {
     json!({
         "dataset": summary(dataset),
         "processes": steps(dataset),
-        "columns": dataset.source.names(),
+        "columns": dataset.scripted.names(),
         "faults": dataset.faults.iter().map(|(i, f)| json!({ "index": i, "message": f })).collect::<Vec<_>>(),
     })
 }

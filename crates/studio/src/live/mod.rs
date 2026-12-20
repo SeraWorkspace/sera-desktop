@@ -34,10 +34,13 @@ const SCOPES: [(&str, Ipv4Addr); 2] = [
 const WAIT: Duration = Duration::from_secs(20);
 const WAKE: Duration = Duration::from_secs(1);
 const PROBE: (&str, u16) = ("192.0.2.1", 9);
-const CHANGES: [&str; 4] = [
+const CHANGES: [&str; 7] = [
     "dataset.open",
     "dataset.close",
+    "dataset.reload",
     "processes.change",
+    "scripts.change",
+    "scripts.run",
     "project.open",
 ];
 const OWN: [&str; 6] = [

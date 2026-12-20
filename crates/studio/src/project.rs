@@ -3,7 +3,10 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{ipc::endpoints::processes::Step, Fault};
+use crate::{
+    ipc::endpoints::{processes::Step, scripts::Pipeline},
+    Fault,
+};
 
 pub const EXTENSION: &str = "sera";
 const FORMAT: &str = "sera-project";
@@ -24,6 +27,8 @@ pub struct Entry {
     pub section: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub processes: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Pipeline::is_empty")]
+    pub pipeline: Pipeline,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -203,11 +208,13 @@ mod tests {
                     origin: Origin::File("data/sales.csv".into()),
                     section: None,
                     processes: Vec::new(),
+                    pipeline: Pipeline::default(),
                 },
                 Entry {
                     origin: Origin::Sample("retail".into()),
                     section: None,
                     processes: Vec::new(),
+                    pipeline: Pipeline::default(),
                 },
             ],
             Some(1),
@@ -217,7 +224,7 @@ mod tests {
         assert!(!text.contains("tabs"));
         assert!(text.contains("\"file\": \"data/sales.csv\""));
         assert!(text.contains("\"sample\": \"retail\""));
-        assert!(!text.contains("processes"));
+        assert!(!text.contains("processes") && !text.contains("pipeline"));
         assert_eq!(Project::parse(&text).unwrap(), project);
         let tabbed = project.with_tabs(
             vec![Tab {

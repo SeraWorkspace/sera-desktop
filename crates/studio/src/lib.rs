@@ -3,6 +3,7 @@ mod ipc;
 mod journal;
 mod live;
 mod menu;
+mod pipelines;
 mod project;
 mod recovery;
 mod samples;

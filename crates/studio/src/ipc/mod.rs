@@ -1,5 +1,5 @@
 mod args;
-mod endpoints;
+pub(crate) mod endpoints;
 mod fault;
 
 use serde_json::Value;

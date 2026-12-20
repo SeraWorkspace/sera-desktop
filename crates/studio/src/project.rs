@@ -25,6 +25,15 @@ pub struct Entry {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Tab {
+    pub dataset: usize,
+    #[serde(default)]
+    pub mode: String,
+    #[serde(default)]
+    pub chart: Value,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Project {
     pub format: String,
     pub version: u32,
@@ -34,6 +43,10 @@ pub struct Project {
     pub chart: Value,
     #[serde(default)]
     pub datasets: Vec<Entry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tabs: Vec<Tab>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab: Option<usize>,
 }
 
 impl Project {
@@ -44,7 +57,13 @@ impl Project {
             active,
             chart,
             datasets,
+            tabs: Vec::new(),
+            tab: None,
         }
+    }
+
+    pub fn with_tabs(self, tabs: Vec<Tab>, tab: Option<usize>) -> Self {
+        Self { tabs, tab, ..self }
     }
 
     pub fn parse(text: &str) -> Result<Self, Fault> {
@@ -191,10 +210,20 @@ mod tests {
             json!({ "family": "bar", "title": "Q3" }),
         );
         let text = project.text();
+        assert!(!text.contains("tabs"));
         assert!(text.contains("\"file\": \"data/sales.csv\""));
         assert!(text.contains("\"sample\": \"retail\""));
         assert!(!text.contains("processes"));
         assert_eq!(Project::parse(&text).unwrap(), project);
+        let tabbed = project.with_tabs(
+            vec![Tab {
+                dataset: 1,
+                mode: "chart".into(),
+                chart: json!({ "family": "pie" }),
+            }],
+            Some(0),
+        );
+        assert_eq!(Project::parse(&tabbed.text()).unwrap(), tabbed);
         assert!(Project::parse(r#"{"format":"other","version":1}"#).is_err());
         assert!(Project::parse(r#"{"format":"sera-project","version":99}"#)
             .unwrap_err()

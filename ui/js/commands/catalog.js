@@ -11,6 +11,7 @@ const hasData = () => store.active !== null;
 export function registerCommands(palette, exporter, shortcuts) {
     [
         new Command("file.open", () => actions.open()),
+        new Command("file.open-url", () => actions.openUrl()),
         new Command(
             "file.export",
             () => exporter.open(),

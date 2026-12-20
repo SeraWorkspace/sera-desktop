@@ -36,21 +36,52 @@ class Project {
         toasts.show(`Saved ${store.project.name} · ${saved.datasets} dataset${saved.datasets === 1 ? "" : "s"}`);
     }
 
+    async locate(entry) {
+        const name = String(entry.path ?? "")
+            .split(/[\\/]/)
+            .pop();
+        const extension = name.includes(".") ? name.split(".").pop() : null;
+        const picked = await dialog().open({
+            title: `Locate ${name || "a missing file"}`,
+            multiple: false,
+            directory: false,
+            filters: extension ? [{ name, extensions: [extension] }] : [],
+        });
+        if (!picked) return false;
+        const dataset = await call("datasets.open", { path: picked });
+        entry.processes?.length && (await call("processes.set", { id: dataset.id, processes: entry.processes }));
+        return true;
+    }
+
+    async relink(missing) {
+        let located = 0;
+        for (const entry of missing.filter((m) => m.path)) located += (await this.locate(entry)) ? 1 : 0;
+        return located;
+    }
+
     async open(path, actions) {
         const previous = store.datasets.map((d) => d.id);
         const opened = await call("project.open", { path });
         previous.forEach((id) => history.forget(id));
         this.adopt(opened.path);
+        const located = await this.relink(opened.missing);
         await actions.refresh();
-        await actions.activate(opened.active);
+        await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
-        opened.missing.length
+        const moved = opened.relinked.length + located;
+        moved && (await this.save());
+        const lost = opened.missing.length - located;
+        lost
             ? toasts.show(
-                  `${opened.missing.length} file${opened.missing.length === 1 ? "" : "s"} could not be found: ${opened.missing.map((m) => m.path ?? m.reason).join(", ")}`,
+                  `${lost} file${lost === 1 ? " is" : "s are"} still missing from ${store.project.name}`,
                   "error",
               )
-            : toasts.show(`Opened ${store.project.name}`);
+            : toasts.show(
+                  moved
+                      ? `Opened ${store.project.name} · ${moved} moved file${moved === 1 ? "" : "s"} relinked`
+                      : `Opened ${store.project.name}`,
+              );
     }
 }
 

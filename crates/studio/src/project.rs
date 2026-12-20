@@ -92,6 +92,28 @@ pub fn relative(base: &Path, path: &Path) -> String {
         .join("/")
 }
 
+const DEPTH: usize = 4;
+
+pub fn search(folder: &Path, name: &std::ffi::OsStr) -> Option<PathBuf> {
+    fn walk(folder: &Path, name: &std::ffi::OsStr, depth: usize) -> Option<PathBuf> {
+        let mut entries: Vec<_> = std::fs::read_dir(folder).ok()?.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        let (dirs, files): (Vec<_>, Vec<_>) = entries
+            .into_iter()
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+            .partition(|e| e.file_type().is_ok_and(|t| t.is_dir()));
+        files
+            .iter()
+            .find(|e| e.file_name() == name)
+            .map(|e| e.path())
+            .or_else(|| match depth {
+                0 => None,
+                _ => dirs.iter().find_map(|d| walk(&d.path(), name, depth - 1)),
+            })
+    }
+    walk(folder, name, DEPTH)
+}
+
 pub fn resolve(base: &Path, stored: &str) -> PathBuf {
     let path = Path::new(stored);
     match path.is_absolute() {
@@ -135,6 +157,21 @@ mod tests {
             resolve(Path::new(r"C:\work"), "D:/data/a.csv"),
             PathBuf::from("D:/data/a.csv")
         );
+    }
+
+    #[test]
+    fn finds_a_moved_file_by_name_below_the_project_folder() {
+        let base = std::env::temp_dir().join(format!("sera-search-{}", std::process::id()));
+        let deep = base.join("archive").join("2026");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::create_dir_all(base.join(".git")).unwrap();
+        std::fs::write(base.join(".git").join("sales.csv"), "x").unwrap();
+        std::fs::write(deep.join("sales.csv"), "x").unwrap();
+        assert_eq!(
+            search(&base, "sales.csv".as_ref()),
+            Some(deep.join("sales.csv"))
+        );
+        assert_eq!(search(&base, "absent.csv".as_ref()), None);
     }
 
     #[test]

@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     ipc::{arg, Endpoint, Fault},
-    project::{relative, resolve, Entry, Origin, Project, EXTENSION},
+    project::{relative, resolve, search, Entry, Origin, Project, EXTENSION},
     samples, Studio,
 };
 
@@ -77,14 +77,30 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     });
     let mut opened = Vec::new();
     let mut missing = Vec::new();
+    let mut relinked = Vec::new();
     for (index, entry) in project.datasets.iter().enumerate() {
-        let located = locate(base, &entry.origin);
-        match located.and_then(|file| load(&mut session, &file, entry).map(|id| (file, id))) {
-            Ok((_, id)) => opened.push((index, id)),
-            Err(fault) => missing.push(json!({
+        let expected = locate(base, &entry.origin);
+        let found = expected.as_ref().ok().and_then(|file| match file.exists() {
+            true => Some(file.clone()),
+            false => file.file_name().and_then(|name| search(base, name)),
+        });
+        let loaded = found.map(|file| load(&mut session, &file, entry).map(|id| (file, id)));
+        match loaded {
+            Some(Ok((file, id))) => {
+                if expected.as_ref().is_ok_and(|e| *e != file) {
+                    relinked.push(json!({ "from": expected.as_ref().ok(), "to": file }));
+                }
+                opened.push((index, id));
+            }
+            failed => missing.push(json!({
                 "index": index,
-                "path": locate(base, &entry.origin).ok(),
-                "reason": fault.to_string(),
+                "path": expected.as_ref().ok(),
+                "reason": match (failed, &expected) {
+                    (_, Err(fault)) => fault.to_string(),
+                    (Some(Err(fault)), _) => fault.to_string(),
+                    _ => "not found".to_owned(),
+                },
+                "processes": entry.processes,
             })),
         }
     }
@@ -99,6 +115,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         "active": active,
         "datasets": session.datasets().iter().map(summary).collect::<Vec<_>>(),
         "missing": missing,
+        "relinked": relinked,
     }))
 }
 
@@ -153,10 +170,23 @@ mod tests {
         );
         assert_eq!(opened["active"], datasets[1]["id"]);
 
-        std::fs::remove_file(&csv).unwrap();
+        let moved = dir.join("archive").join("tiny.csv");
+        std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
+        std::fs::rename(&csv, &moved).unwrap();
+        let relinked =
+            dispatch(&Studio::default(), "project.open", &json!({ "path": path })).unwrap();
+        assert_eq!(relinked["relinked"][0]["to"], json!(moved));
+        assert_eq!(relinked["datasets"][0]["processes"], json!(1));
+
+        std::fs::remove_file(&moved).unwrap();
         let reopened =
             dispatch(&Studio::default(), "project.open", &json!({ "path": path })).unwrap();
         assert_eq!(reopened["datasets"].as_array().unwrap().len(), 1);
         assert_eq!(reopened["missing"][0]["index"], json!(0));
+        assert_eq!(reopened["missing"][0]["reason"], json!("not found"));
+        assert_eq!(
+            reopened["missing"][0]["processes"][0]["action"],
+            json!("keep_where")
+        );
     }
 }

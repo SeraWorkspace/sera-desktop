@@ -118,3 +118,42 @@
 .toast.error {
     color: var(--bad);
 }
+
+.dialog {
+    width: min(420px, 90vw);
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.dialog-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dialog-text {
+    margin: 0;
+    color: var(--fg-2);
+    line-height: 1.5;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.tool.primary {
+    background: var(--solid);
+    color: var(--on-solid);
+    border-color: transparent;
+}
+
+.tool.primary:disabled {
+    opacity: 0.6;
+}

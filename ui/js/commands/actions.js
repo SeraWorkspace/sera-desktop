@@ -35,8 +35,8 @@ class Actions {
         const started = performance.now();
         const dataset = await call("datasets.open", { path, section });
         if (dataset.sections) {
-            const picked = await this.sheets.ask(path, dataset.sections);
-            for (const sheet of picked) await this.openPath(path, sheet);
+            const picked = await this.sections.ask(path, dataset);
+            for (const section of picked) await this.openPath(path, section);
             return;
         }
         await this.refresh();

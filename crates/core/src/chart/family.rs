@@ -1,6 +1,6 @@
 use crate::store::{Kind, Table};
 
-use super::ChartSpec;
+use super::{fit, ChartSpec, Shape};
 
 pub struct Role(pub &'static str, pub &'static [Kind], pub bool);
 
@@ -22,7 +22,12 @@ impl Role {
     }
 }
 
-pub struct Family(pub &'static str, pub &'static str, pub &'static [Role]);
+pub struct Family(
+    pub &'static str,
+    pub &'static str,
+    pub &'static [Role],
+    pub fn(&Shape) -> i32,
+);
 
 impl Family {
     pub fn id(&self) -> &'static str {
@@ -37,6 +42,10 @@ impl Family {
         self.2
     }
 
+    pub fn score(&self, shape: &Shape) -> i32 {
+        (self.3)(shape)
+    }
+
     pub fn bind(&'static self, table: &Table) -> Option<ChartSpec> {
         let mut taken: Vec<&str> = Vec::new();
         let bindings = self
@@ -48,7 +57,8 @@ impl Family {
                         .names()
                         .iter()
                         .map(String::as_str)
-                        .find(|c| !taken.contains(c) && table.kind(c) == Some(*kind))
+                        .filter(|c| !taken.contains(c) && table.kind(c) == Some(*kind))
+                        .min_by_key(|c| !fit::readable(table, c))
                 });
                 match (column, role.required()) {
                     (Some(column), _) => {

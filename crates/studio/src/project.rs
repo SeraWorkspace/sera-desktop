@@ -20,6 +20,8 @@ pub enum Origin {
 pub struct Entry {
     #[serde(flatten)]
     pub origin: Origin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub processes: Vec<Step>,
 }
@@ -180,10 +182,12 @@ mod tests {
             vec![
                 Entry {
                     origin: Origin::File("data/sales.csv".into()),
+                    sheet: None,
                     processes: Vec::new(),
                 },
                 Entry {
                     origin: Origin::Sample("retail".into()),
+                    sheet: None,
                     processes: Vec::new(),
                 },
             ],

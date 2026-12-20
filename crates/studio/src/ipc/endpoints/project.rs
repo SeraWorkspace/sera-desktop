@@ -11,7 +11,7 @@ use super::{
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
-    project::{relative, resolve, search, Entry, Origin, Project, EXTENSION},
+    project::{relative, resolve, search, Entry, Origin, Project, Tab, EXTENSION},
     samples, Studio,
 };
 
@@ -37,6 +37,20 @@ fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     write(studio, &path, args)
 }
 
+fn remap(
+    tabs: Vec<Tab>,
+    tab: Option<usize>,
+    to: impl Fn(usize) -> Option<usize>,
+) -> (Vec<Tab>, Option<usize>) {
+    let kept: Vec<(usize, Tab)> = tabs
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, t)| to(t.dataset).map(|dataset| (i, Tab { dataset, ..t })))
+        .collect();
+    let tab = tab.and_then(|wanted| kept.iter().position(|(i, _)| *i == wanted));
+    (kept.into_iter().map(|(_, t)| t).collect(), tab)
+}
+
 pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault> {
     let active: Option<usize> = arg(args, "active").ok();
     let session = studio.session();
@@ -45,10 +59,17 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
         .iter()
         .map(|dataset| entry(folder(path), dataset))
         .collect::<Result<Vec<_>, _>>()?;
-    let active = active.and_then(|id| datasets.iter().position(|d| d.id.0 == id));
+    let index = |id: usize| datasets.iter().position(|d| d.id.0 == id);
+    let active = active.and_then(index);
     let chart = args.get("chart").cloned().unwrap_or(Value::Null);
+    let (tabs, tab) = remap(
+        arg(args, "tabs").unwrap_or_default(),
+        arg(args, "tab").ok().flatten(),
+        index,
+    );
+    let project = Project::new(entries, active, chart).with_tabs(tabs, tab);
     path.parent().map(std::fs::create_dir_all).transpose()?;
-    std::fs::write(path, Project::new(entries, active, chart).text())?;
+    std::fs::write(path, project.text())?;
     Ok(json!({ "path": path, "datasets": datasets.len() }))
 }
 
@@ -118,10 +139,15 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
         .and_then(|index| opened.iter().find(|(i, _)| *i == index))
         .or(opened.first())
         .map(|(_, id)| id.0);
+    let (tabs, tab) = remap(project.tabs, project.tab, |index| {
+        opened.iter().find(|(i, _)| *i == index).map(|(_, id)| id.0)
+    });
     Ok(json!({
         "path": path,
         "chart": project.chart,
         "active": active,
+        "tabs": tabs,
+        "tab": tab,
         "datasets": session.datasets().iter().map(summary).collect::<Vec<_>>(),
         "missing": missing,
         "relinked": relinked,
@@ -154,10 +180,15 @@ mod tests {
         )
         .unwrap();
         let chart = json!({ "family": "bar", "bindings": { "labels": "city" }, "title": "Sales" });
+        let tabs = json!([
+            { "dataset": sample["id"], "mode": "chart", "chart": chart },
+            { "dataset": file["id"], "mode": "table", "chart": null },
+            { "dataset": 999, "mode": "table" },
+        ]);
         let saved = dispatch(
             &studio,
             "project.save",
-            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart }),
+            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1 }),
         )
         .unwrap();
         let path = PathBuf::from(saved["path"].as_str().unwrap());
@@ -180,6 +211,14 @@ mod tests {
             (Some(2), Some(1))
         );
         assert_eq!(opened["active"], datasets[1]["id"]);
+        assert_eq!(opened["tab"], json!(1));
+        assert_eq!(
+            opened["tabs"],
+            json!([
+                { "dataset": datasets[1]["id"], "mode": "chart", "chart": chart },
+                { "dataset": datasets[0]["id"], "mode": "table", "chart": null },
+            ])
+        );
 
         let moved = dir.join("archive").join("tiny.csv");
         std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
@@ -193,6 +232,8 @@ mod tests {
         let reopened =
             dispatch(&Studio::default(), "project.open", &json!({ "path": path })).unwrap();
         assert_eq!(reopened["datasets"].as_array().unwrap().len(), 1);
+        assert_eq!(reopened["tabs"].as_array().unwrap().len(), 1);
+        assert_eq!(reopened["tab"], Value::Null);
         assert_eq!(reopened["missing"][0]["index"], json!(0));
         assert_eq!(reopened["missing"][0]["reason"], json!("not found"));
         assert_eq!(

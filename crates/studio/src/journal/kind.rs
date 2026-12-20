@@ -23,6 +23,11 @@ inventory::collect!(Kind);
 inventory::submit! { Kind("dataset.open", "Opened a dataset") }
 inventory::submit! { Kind("dataset.close", "Closed a dataset") }
 inventory::submit! { Kind("processes.change", "Changed processes") }
+inventory::submit! { Kind("scripts.change", "Changed scripts") }
+inventory::submit! { Kind("scripts.run", "Ran scripts") }
+inventory::submit! { Kind("scripts.output", "Saved a script output") }
+inventory::submit! { Kind("scripts.library", "Changed the script library") }
+inventory::submit! { Kind("dataset.reload", "Reloaded a changed file") }
 inventory::submit! { Kind("project.save", "Saved the project") }
 inventory::submit! { Kind("project.open", "Opened a project") }
 inventory::submit! { Kind("chart.change", "Changed the chart") }

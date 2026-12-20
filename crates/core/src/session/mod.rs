@@ -33,17 +33,25 @@ impl Session {
     }
 
     pub fn open(&mut self, path: &Path) -> Result<DatasetId, SourceError> {
-        let fingerprint = stamp(path)?;
+        self.open_section(path, None)
+    }
+
+    pub fn open_section(
+        &mut self,
+        path: &Path,
+        section: Option<&str>,
+    ) -> Result<DatasetId, SourceError> {
+        let fingerprint = Fingerprint::of(&(stamp(path)?, section));
         if let Some(open) = self.datasets.iter().find(|d| d.fingerprint == fingerprint) {
             return Ok(open.id);
         }
         let table = self
             .cache
-            .get_or_insert_with(fingerprint, || source::open(path))?;
+            .get_or_insert_with(fingerprint, || source::open_section(path, section))?;
         let id = DatasetId(self.next);
         self.next += 1;
         self.datasets
-            .push(Dataset::new(id, path, fingerprint, table));
+            .push(Dataset::new(id, path, fingerprint, table).in_section(section));
         Ok(id)
     }
 
@@ -116,7 +124,7 @@ mod tests {
     fn reports_unsupported_and_missing_files() {
         let mut session = Session::default();
         assert!(matches!(
-            session.open(Path::new("x.xlsx")),
+            session.open(Path::new("x.parquet")),
             Err(SourceError::Unsupported(_))
         ));
         assert!(matches!(

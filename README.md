@@ -20,6 +20,7 @@
 ## What it does today
 
 - **Opens delimited and JSON files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson`, `.jsonl` — with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large ones are parsed on every core: 2 million rows in 150 ms.
+- **Opens spreadsheets** — `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods` — with the header row detected and dates kept as dates. A workbook with several sheets asks which ones to open; each sheet becomes its own dataset, named `book.xlsx › Sheet`, and keeps its sheet in a saved project.
 - **Shows every row** in a virtualized grid that only keeps the visible rows in memory, whatever the file size.
 - **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.

@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Mutex};
 
-use sera_desktop_core::command::{self, Command, Group};
+use sera_desktop_core::command::{self, shortcut::Keymap, Command, Group};
 use tauri::{
     menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     AppHandle, Wry,
@@ -33,8 +33,13 @@ impl Menus {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn item(&self, app: &AppHandle, command: &'static Command) -> tauri::Result<MenuItem<Wry>> {
-        let accelerator = command.shortcut().and_then(accelerator);
+    fn item(
+        &self,
+        app: &AppHandle,
+        command: &'static Command,
+        keymap: &Keymap,
+    ) -> tauri::Result<MenuItem<Wry>> {
+        let accelerator = keymap.get(command.id()).and_then(accelerator);
         let item = MenuItem::with_id(app, command.id(), command.title(), true, accelerator)?;
         self.items().insert(command.id(), item.clone());
         Ok(item)
@@ -45,10 +50,11 @@ impl Menus {
         app: &AppHandle,
         group: Group,
         commands: &[&'static Command],
+        keymap: &Keymap,
     ) -> tauri::Result<Submenu<Wry>> {
         let menu = Submenu::new(app, group.title(), true)?;
         for command in commands {
-            menu.append(&self.item(app, command)?)?;
+            menu.append(&self.item(app, command, keymap)?)?;
         }
         if group == Group::Edit {
             let native: [&dyn IsMenuItem<Wry>; 5] = [
@@ -63,7 +69,7 @@ impl Menus {
         Ok(menu)
     }
 
-    pub fn build(&self, app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    pub fn build(&self, app: &AppHandle, keymap: &Keymap) -> tauri::Result<Menu<Wry>> {
         let menu = Menu::new(app)?;
         #[cfg(target_os = "macos")]
         menu.append(&Submenu::with_items(
@@ -79,10 +85,17 @@ impl Menus {
         )?)?;
         for (group, commands) in command::grouped() {
             if !commands.is_empty() {
-                menu.append(&self.submenu(app, group, &commands)?)?;
+                menu.append(&self.submenu(app, group, &commands, keymap)?)?;
             }
         }
         Ok(menu)
+    }
+
+    pub fn rebind(&self, keymap: &Keymap) -> tauri::Result<()> {
+        for (id, item) in self.items().iter() {
+            item.set_accelerator(keymap.get(id).and_then(accelerator))?;
+        }
+        Ok(())
     }
 
     pub fn enable(&self, states: &HashMap<String, bool>) -> tauri::Result<usize> {

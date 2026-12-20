@@ -14,6 +14,7 @@ import { autosave } from "./commands/autosave.js";
 import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
+import { ShortcutsDialog } from "./views/shortcuts.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { toasts } from "./views/toast.js";
@@ -27,6 +28,7 @@ class Shell {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
         this.recovery = new RecoveryDialog($("recovery"));
+        this.shortcuts = new ShortcutsDialog($("shortcuts"));
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
@@ -71,7 +73,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter);
+        registerCommands(this.palette, this.exporter, this.shortcuts);
         commands.listen(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");

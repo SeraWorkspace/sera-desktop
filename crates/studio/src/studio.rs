@@ -2,13 +2,14 @@ use std::sync::{Mutex, MutexGuard};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
-use crate::{settings::Settings, shapes::Shapes, Fault};
+use crate::{recovery::Recovery, settings::Settings, shapes::Shapes, Fault};
 
 #[derive(Default)]
 pub struct Studio {
     session: Mutex<Session>,
     pub settings: Settings,
     pub shapes: Shapes,
+    pub recovery: Recovery,
 }
 
 impl Studio {

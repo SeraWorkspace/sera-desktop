@@ -10,7 +10,10 @@ import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { Grid } from "./views/grid.js";
+import { autosave } from "./commands/autosave.js";
+import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
+import { RecoveryDialog } from "./views/recovery.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { toasts } from "./views/toast.js";
@@ -23,6 +26,7 @@ class Shell {
     constructor() {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
+        this.recovery = new RecoveryDialog($("recovery"));
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
@@ -53,6 +57,16 @@ class Shell {
         new Splitter($("split-right"), "right", -1);
         new Toolbar($("toolbar")).mount();
         new StatusBar($("status")).mount();
+    }
+
+    async recover() {
+        const found = await call("recovery.check");
+        if (found.available) {
+            (await this.recovery.ask(found))
+                ? await project.recover(actions).catch((error) => toasts.error(error))
+                : await call("recovery.discard");
+        }
+        autosave.start();
     }
 
     async boot() {
@@ -98,6 +112,7 @@ class Shell {
                 toasts.error(error);
             },
         );
+        await this.recover();
     }
 }
 

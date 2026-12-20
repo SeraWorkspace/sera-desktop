@@ -64,23 +64,29 @@ class Project {
         const opened = await call("project.open", { path });
         previous.forEach((id) => history.forget(id));
         this.adopt(opened.path);
+        await this.settle(opened, actions, true);
+    }
+
+    async recover(actions) {
+        const opened = await call("recovery.restore");
+        opened.project ? this.adopt(opened.project) : store.set({ project: null });
+        await this.settle(opened, actions, Boolean(opened.project));
+    }
+
+    async settle(opened, actions, saved) {
         const located = await this.relink(opened.missing);
         await actions.refresh();
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
         const moved = opened.relinked.length + located;
-        moved && (await this.save());
+        moved && saved && (await this.save());
         const lost = opened.missing.length - located;
+        const name = store.project?.name ?? "the last session";
         lost
-            ? toasts.show(
-                  `${lost} file${lost === 1 ? " is" : "s are"} still missing from ${store.project.name}`,
-                  "error",
-              )
+            ? toasts.show(`${lost} file${lost === 1 ? " is" : "s are"} still missing from ${name}`, "error")
             : toasts.show(
-                  moved
-                      ? `Opened ${store.project.name} · ${moved} moved file${moved === 1 ? "" : "s"} relinked`
-                      : `Opened ${store.project.name}`,
+                  moved ? `Opened ${name} · ${moved} moved file${moved === 1 ? "" : "s"} relinked` : `Opened ${name}`,
               );
     }
 }

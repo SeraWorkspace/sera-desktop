@@ -60,6 +60,11 @@ class Actions {
         );
     }
 
+    async openUrl() {
+        const downloaded = await this.urls.ask();
+        downloaded && (await this.openPath(downloaded.path));
+    }
+
     async paste(text) {
         const dataset = await call("datasets.paste", { text });
         await this.refresh();

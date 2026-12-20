@@ -1,9 +1,10 @@
 use super::{Command, Group};
 
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
-inventory::submit! { Command("file.save", Group::File, 2, "Save project", Some("Mod+S")) }
-inventory::submit! { Command("file.save-as", Group::File, 3, "Save project as…", Some("Mod+Shift+S")) }
-inventory::submit! { Command("file.export", Group::File, 4, "Export chart…", Some("Mod+E")) }
+inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
+inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
+inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
+inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
 inventory::submit! { Command("edit.undo", Group::Edit, 1, "Undo the last process change", Some("Mod+Z")) }
 inventory::submit! { Command("edit.redo", Group::Edit, 2, "Redo the last process change", Some("Mod+Shift+Z")) }
 inventory::submit! { Command("data.paste", Group::Data, 1, "Paste table from clipboard", None) }

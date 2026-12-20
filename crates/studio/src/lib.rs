@@ -1,3 +1,4 @@
+mod download;
 mod ipc;
 mod journal;
 mod live;

@@ -3,6 +3,7 @@ use std::sync::{Mutex, MutexGuard};
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
 use crate::{
+    download::Downloads,
     journal::{Actor, Journal},
     live::Live,
     menu::Menus,
@@ -20,6 +21,7 @@ pub struct Studio {
     pub recovery: Recovery,
     pub menus: Menus,
     pub journal: Journal,
+    pub downloads: Downloads,
     pub live: Live,
 }
 

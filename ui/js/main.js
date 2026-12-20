@@ -20,6 +20,7 @@ import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
+import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { TabStrip } from "./views/tabs.js";
@@ -36,6 +37,7 @@ class Shell {
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         actions.sections = new SectionsDialog($("sections"));
+        actions.urls = new UrlDialog($("url"));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),

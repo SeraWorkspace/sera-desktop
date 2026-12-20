@@ -20,6 +20,7 @@
         <link rel="stylesheet" href="styles/export.css" />
         <link rel="stylesheet" href="styles/shortcuts.css" />
         <link rel="stylesheet" href="styles/activity.css" />
+        <link rel="stylesheet" href="styles/tabs.css" />
         <script type="module" src="js/main.js"></script>
     </head>
     <body data-screen="welcome">
@@ -97,9 +98,12 @@
                 <aside id="dock-left" class="dock left" aria-label="Left panels"></aside>
                 <div id="split-left" class="splitter" role="separator" aria-orientation="vertical"></div>
                 <main class="main">
-                    <section id="welcome" class="screen"></section>
-                    <section id="table" class="screen" hidden></section>
-                    <section id="chart" class="screen" hidden></section>
+                    <nav id="tabs" class="tabstrip" aria-label="Tabs" hidden></nav>
+                    <div class="screens">
+                        <section id="welcome" class="screen"></section>
+                        <section id="table" class="screen" hidden></section>
+                        <section id="chart" class="screen" hidden></section>
+                    </div>
                 </main>
                 <div id="split-right" class="splitter" role="separator" aria-orientation="vertical"></div>
                 <aside id="dock-right" class="dock right" aria-label="Right panels"></aside>

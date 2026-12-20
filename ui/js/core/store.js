@@ -1,6 +1,7 @@
 import { Bus } from "./bus.js";
 
 export class Store extends Bus {
+    project = null;
     datasets = [];
     active = null;
     schema = [];

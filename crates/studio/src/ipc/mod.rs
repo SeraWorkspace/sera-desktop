@@ -5,7 +5,10 @@ mod fault;
 use serde_json::Value;
 use tauri::State;
 
-use crate::Studio;
+use crate::{
+    journal::{Actor, Trace},
+    Studio,
+};
 
 pub use args::arg;
 pub use fault::Fault;
@@ -35,9 +38,18 @@ pub fn find(name: &str) -> Option<&'static Endpoint> {
 }
 
 pub fn dispatch(studio: &Studio, endpoint: &str, args: &Value) -> Result<Value, Fault> {
-    find(endpoint)
-        .ok_or_else(|| Fault::new(format!("no endpoint named {endpoint}")))?
-        .handle(studio, args)
+    dispatch_as(studio, &studio.actor(), endpoint, args)
+}
+
+pub fn dispatch_as(
+    studio: &Studio,
+    actor: &Actor,
+    endpoint: &str,
+    args: &Value,
+) -> Result<Value, Fault> {
+    let found =
+        find(endpoint).ok_or_else(|| Fault::new(format!("no endpoint named {endpoint}")))?;
+    Trace::follow(studio, actor, endpoint, args, || found.handle(studio, args))
 }
 
 #[tauri::command]

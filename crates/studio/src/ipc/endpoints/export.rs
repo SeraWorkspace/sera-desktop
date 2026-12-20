@@ -32,12 +32,37 @@ fn bytes(_: &Studio, args: &Value) -> Result<Value, Fault> {
     write(arg(args, "path")?, &decoded)
 }
 
+const SANS: &[&str] = &[
+    "Segoe UI",
+    "Arial",
+    "Helvetica",
+    "Liberation Sans",
+    "DejaVu Sans",
+    "Noto Sans",
+    "Cantarell",
+];
+
+fn installed(fonts: &Database) -> Option<String> {
+    let families = || {
+        fonts
+            .faces()
+            .flat_map(|face| face.families.iter().map(|(name, _)| name))
+    };
+    SANS.iter()
+        .find(|wanted| families().any(|name| name == *wanted))
+        .map(|name| name.to_string())
+        .or_else(|| families().next().cloned())
+}
+
 fn fonts() -> Arc<Database> {
     static FONTS: OnceLock<Arc<Database>> = OnceLock::new();
     FONTS
         .get_or_init(|| {
             let mut fonts = Database::new();
             fonts.load_system_fonts();
+            if let Some(name) = installed(&fonts) {
+                fonts.set_sans_serif_family(name);
+            }
             Arc::new(fonts)
         })
         .clone()
@@ -107,5 +132,14 @@ mod tests {
         assert!(text.contains("/MediaBox [0 0 400 300]"));
         assert!(text.contains("/FontFile2") || text.contains("/FontFile3"));
         assert!(render_pdf("<svg").is_err());
+    }
+
+    #[test]
+    fn maps_sans_serif_to_an_installed_family() {
+        let fonts = fonts();
+        let name = installed(&fonts).unwrap();
+        assert!(fonts
+            .faces()
+            .any(|face| face.families.iter().any(|(family, _)| *family == name)));
     }
 }

@@ -6,6 +6,7 @@ use sera_desktop_core::{Dataset, DatasetId, Session};
 
 use super::{
     processes::{decode, steps},
+    scripts::{install, Pipeline},
     summary,
 };
 use crate::{
@@ -19,17 +20,19 @@ fn folder(path: &Path) -> &Path {
     path.parent().unwrap_or(Path::new("."))
 }
 
-fn entry(base: &Path, dataset: &Dataset) -> Result<Entry, Fault> {
+fn entry(studio: &Studio, base: &Path, dataset: &Dataset) -> Result<Entry, Fault> {
     let origin = samples::at(&dataset.path).map_or_else(
         || Origin::File(relative(base, &dataset.path)),
         |sample| Origin::Sample(sample.id().to_owned()),
     );
     let processes =
         serde_json::from_value(steps(dataset)).map_err(|e| Fault::new(e.to_string()))?;
+    let options = studio.pipelines.get(dataset.id.0);
     Ok(Entry {
         origin,
         section: dataset.section.clone(),
         processes,
+        pipeline: Pipeline::of(dataset, &options, |folder| relative(base, folder)),
     })
 }
 
@@ -61,7 +64,7 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
     let datasets = session.datasets();
     let entries = datasets
         .iter()
-        .map(|dataset| entry(folder(path), dataset))
+        .map(|dataset| entry(studio, folder(path), dataset))
         .collect::<Result<Vec<_>, _>>()?;
     let index = |id: usize| datasets.iter().position(|d| d.id.0 == id);
     let active = active.and_then(index);
@@ -87,11 +90,20 @@ fn locate(base: &Path, origin: &Origin) -> Result<PathBuf, Fault> {
     }
 }
 
-fn load(session: &mut Session, path: &Path, entry: &Entry) -> Result<DatasetId, Fault> {
+fn load(
+    studio: &Studio,
+    session: &mut Session,
+    base: &Path,
+    path: &Path,
+    entry: &Entry,
+) -> Result<DatasetId, Fault> {
     let id = session.open_section(path, entry.section.as_deref())?;
     let processes =
         decode(serde_json::to_value(&entry.processes).map_err(|e| Fault::new(e.to_string()))?)?;
     if let Some(dataset) = session.dataset_mut(id) {
+        install(dataset, studio, &entry.pipeline, |folder| {
+            resolve(base, folder)
+        });
         dataset.process(processes);
     }
     Ok(id)
@@ -118,7 +130,8 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
             true => Some(file.clone()),
             false => file.file_name().and_then(|name| search(base, name)),
         });
-        let loaded = found.map(|file| load(&mut session, &file, entry).map(|id| (file, id)));
+        let loaded =
+            found.map(|file| load(studio, &mut session, base, &file, entry).map(|id| (file, id)));
         match loaded {
             Some(Ok((file, id))) => {
                 if expected.as_ref().is_ok_and(|e| *e != file) {
@@ -136,6 +149,7 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
                 },
                 "section": entry.section,
                 "processes": entry.processes,
+                "pipeline": entry.pipeline,
             })),
         }
     }

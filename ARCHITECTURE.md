@@ -18,6 +18,8 @@ sera-desktop
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
 │   ├── profile/                per-column kind, nulls, stats, histogram and top categories
 │   ├── process/                operator and action registries, row/column masks, parallel conditions, filtered views
+│   ├── script/                 sandboxed Rhai pipelines: the Table type, the verb registry, output requests, faults with lines
+│   ├── sink/                   table writers registry: csv, tsv, json, jsonl
 │   ├── shape/                  chart shapers: parallel group-by, LTTB series, strided points, sampled distributions
 │   ├── chart/                  chart family registry, role binding, suggestions
 │   └── command/                command registry and catalog
@@ -25,7 +27,7 @@ sera-desktop
 │   └── cli/                    verb registry (describe, stats, suggest, bench, formats, commands, engine)
 ├── crates/studio               sera-studio — the Tauri 2 window
 │   ├── ipc/                    endpoint registry behind one `call` command
-│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, journal, live, app
+│   │   └── endpoints/          datasets, table, charts, processes, scripts, samples, settings, export, menu, project, recovery, journal, live, app
 │   ├── journal/                append-only activity journal: actors, activity kinds, traces declared next to endpoints
 │   ├── live/                   hosted sessions: std-only HTTP server and client, routes, roles and endpoint grants, join tokens
 │   ├── menu.rs                 native menus generated from the command registry, synced enabled state
@@ -92,6 +94,14 @@ guest window ── call ──► Live::route ── Grant? ──► POST /cal
 host window ◄── live.poll (long poll) ◄── seq: view · data · participants ◄─────────────────┘
 ```
 
+- **Scripts are data, not programs with rights.** A pipeline step is a name, Rhai source and an on/off flag. `script::run` builds one engine per run with `eval` and modules disabled, no file or network functions, call-depth and string limits and a time budget checked every 4 096 operations; each verb registers itself from the `Verb` registry, which also feeds the editor's reference. `save` only records a request (plain file name, known extension); `scripts.set` and `scripts.run` write those requests into the pipeline's folder, refuse to overwrite the source and skip them for guests. Scripts run outside the session lock on a shared `Arc` of the source and are installed only if the source did not change meanwhile.
+
+```
+source ─► script::run(steps) ─► scripted ─► process::apply ─► table ─► grid · profiles · charts
+              │ save("clean.csv")
+              └─► outputs ─► studio writes ─► folder/clean.csv  (journaled)
+```
+
 - **Tabs are views, not copies.** A tab is a dataset id, a mode and a chart; switching tabs re-activates the dataset and swaps the chart, so ten tabs on one file still hold the table once. Projects store tabs by dataset index and remap them to the ids of the reopened session.
 - **Everything is movable.** Panels can be dragged between the two docks, folded and resized; toolbar items can be reordered. The layout and the theme are saved to `settings.json` and restored on the next launch.
 
@@ -100,8 +110,9 @@ host window ◄── live.poll (long poll) ◄── seq: view · data · parti
 1. A file is opened; `source::open` picks a reader from the registry by extension.
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
-4. Enabled processes run in order over the source table: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
-5. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
+4. Enabled scripts run in order over the source table, each on the previous result; the pipeline's result is what processes see. Save requests come back with the result and are written by the studio, never by the script.
+5. Enabled processes run in order over the pipeline's table: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
+6. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
 
 ## Performance
 

@@ -7,6 +7,7 @@ use super::summary;
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
+    live::{Grant, Role},
     Studio,
 };
 
@@ -150,6 +151,8 @@ fn set(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("processes.catalog", catalog) }
 inventory::submit! { Endpoint("processes.get", get) }
 inventory::submit! { Endpoint("processes.set", set) }
+inventory::submit! { Grant("processes.get", Role::Viewer) }
+inventory::submit! { Grant("processes.set", Role::Editor) }
 inventory::submit! { Trace("processes.set", "processes.change", Source::Result("/dataset/name")) }
 
 #[cfg(test)]

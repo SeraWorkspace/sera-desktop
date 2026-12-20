@@ -10,6 +10,7 @@ pub mod processes;
 pub mod project;
 mod recovery;
 mod samples;
+pub mod scripts;
 mod settings;
 pub mod shortcuts;
 mod table;
@@ -27,7 +28,9 @@ pub fn summary(dataset: &Dataset) -> Value {
         "path": dataset.path,
         "rows": rows,
         "columns": columns,
-        "sourceRows": dataset.source.shape().0,
+        "sourceRows": dataset.scripted.shape().0,
+        "fileRows": dataset.source.shape().0,
+        "scripts": dataset.scripts.iter().filter(|s| s.enabled).count(),
         "processes": dataset.processes.iter().filter(|p| p.enabled).count(),
         "bytes": dataset.table.bytes(),
     })

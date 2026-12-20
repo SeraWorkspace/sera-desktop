@@ -25,7 +25,8 @@ sera-desktop
 │   └── cli/                    verb registry (describe, stats, suggest, bench, formats, commands, engine)
 ├── crates/studio               sera-studio — the Tauri 2 window
 │   ├── ipc/                    endpoint registry behind one `call` command
-│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, app
+│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, journal, app
+│   ├── journal/                append-only activity journal: actors, activity kinds, traces declared next to endpoints
 │   ├── menu.rs                 native menus generated from the command registry, synced enabled state
 │   ├── project.rs              the versioned `.sera` project format and its relative paths
 │   ├── recovery.rs             autosave snapshot and the running marker that detects an unclean exit
@@ -78,6 +79,7 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 ```
 
 - **One command.** `call(endpoint, args)` dispatches to an `Endpoint` found in an inventory registry; adding a backend feature is one function and one `inventory::submit!`.
+- **Traced, not sprinkled.** An endpoint that changes something declares `Trace(endpoint, kind, source)` next to itself; `dispatch` appends the entry to the journal after the call succeeds, with the actor who made it. Actions that only live in the webview, such as editing the chart, are recorded through `journal.record`.
 - **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
 - **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.

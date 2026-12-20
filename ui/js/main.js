@@ -1,4 +1,4 @@
-import { call, desktop, onDrop } from "./core/ipc.js";
+import { call, desktop, onDrop, onMenu } from "./core/ipc.js";
 import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
 import { actions } from "./commands/actions.js";
@@ -99,6 +99,10 @@ class Shell {
             event.preventDefault();
             actions.paste(text).catch((error) => toasts.error(error));
         });
+        onMenu((id) => commands.picked(id));
+        const sync = () => commands.sync((states) => call("menu.enable", { states })).catch(() => {});
+        store.on("change", () => queueMicrotask(sync));
+        sync();
         onDrop((paths) =>
             paths.reduce(
                 (chain, path) => chain.then(() => actions.openPath(path)).catch((error) => toasts.error(error)),

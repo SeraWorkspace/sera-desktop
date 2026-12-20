@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use super::{processes::restore, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    journal::{Source, Trace},
     samples,
     studio::dataset,
     Studio,
@@ -26,6 +27,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 
 inventory::submit! { Endpoint("samples.list", list) }
 inventory::submit! { Endpoint("samples.open", open) }
+inventory::submit! { Trace("samples.open", "dataset.open", Source::Result("/name")) }
 
 #[cfg(test)]
 mod tests {

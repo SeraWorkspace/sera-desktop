@@ -12,6 +12,10 @@ export class Exporter {
         return false;
     }
 
+    get endpoint() {
+        return "export.text";
+    }
+
     async produce() {
         return {};
     }
@@ -34,9 +38,23 @@ export class PngExporter extends Exporter {
         return true;
     }
 
+    get endpoint() {
+        return "export.bytes";
+    }
+
     async produce(html, size) {
         const url = await new Capture(html, { ...size, format: "png" }).run();
         return { base64: url.slice(url.indexOf(",") + 1) };
+    }
+}
+
+export class PdfExporter extends Exporter {
+    get endpoint() {
+        return "export.pdf";
+    }
+
+    async produce(html, size) {
+        return { svg: await new Capture(html, { ...size, scale: 2, format: "pdf" }).run() };
     }
 }
 
@@ -44,4 +62,5 @@ export const exporters = new Registry();
 
 exporters.register(new PngExporter("png", "PNG image", "png"));
 exporters.register(new SvgExporter("svg", "SVG vector", "svg"));
+exporters.register(new PdfExporter("pdf", "PDF document", "pdf"));
 exporters.register(new HtmlExporter("html", "Interactive HTML", "html"));

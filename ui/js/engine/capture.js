@@ -17,9 +17,13 @@ function agent() {
                 }
             })
             .join("\n");
-    const background = () => {
-        const color = getComputedStyle(document.body).backgroundColor;
-        return color === "rgba(0, 0, 0, 0)" || color === "transparent" ? "#ffffff" : color;
+    let fallback = "#ffffff";
+    const background = (node) => {
+        for (let at = node; at; at = at.parentElement) {
+            const color = getComputedStyle(at).backgroundColor;
+            if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") return color;
+        }
+        return fallback;
     };
     const vector = (svg) => {
         const box = svg.getBoundingClientRect();
@@ -29,16 +33,21 @@ function agent() {
         copy.setAttribute("height", String(Math.round(box.height)));
         const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
         style.textContent = styles();
-        copy.insertBefore(style, copy.firstChild);
+        const ground = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        ground.setAttribute("width", "100%");
+        ground.setAttribute("height", "100%");
+        ground.setAttribute("fill", background(svg));
+        copy.prepend(style, ground);
         return { text: new XMLSerializer().serializeToString(copy), width: box.width, height: box.height };
     };
+    const drawn = (svg, canvas) => canvas && (!svg || area(canvas) >= area(svg));
     const raster = async (svg, canvas, scale) => {
         const out = document.createElement("canvas");
         const context = out.getContext("2d");
-        if (canvas && (!svg || area(canvas) >= area(svg))) {
+        if (drawn(svg, canvas)) {
             out.width = canvas.width;
             out.height = canvas.height;
-            context.fillStyle = background();
+            context.fillStyle = background(canvas);
             context.fillRect(0, 0, out.width, out.height);
             context.drawImage(canvas, 0, 0);
             return out.toDataURL("image/png");
@@ -49,18 +58,24 @@ function agent() {
         await image.decode();
         out.width = Math.round(width * scale);
         out.height = Math.round(height * scale);
-        context.fillStyle = background();
-        context.fillRect(0, 0, out.width, out.height);
         context.drawImage(image, 0, 0, out.width, out.height);
         return out.toDataURL("image/png");
     };
+    const page = async (svg, canvas, scale) => {
+        if (!drawn(svg, canvas)) return vector(svg).text;
+        const { width, height } = canvas.getBoundingClientRect();
+        const image = await raster(svg, canvas, scale);
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width)}" height="${Math.round(height)}"><image href="${image}" width="${Math.round(width)}" height="${Math.round(height)}"/></svg>`;
+    };
+    const formats = { png: raster, svg: (svg) => vector(svg).text, pdf: page };
     addEventListener("message", async ({ data }) => {
         if (data?.sera !== "capture") return;
+        fallback = data.background;
         try {
             const svg = largest("svg");
             const canvas = largest("canvas");
             if (data.format === "svg" && !svg) throw new Error("this chart is drawn on a canvas, export it as PNG");
-            const result = data.format === "svg" ? vector(svg).text : await raster(svg, canvas, data.scale);
+            const result = await formats[data.format](svg, canvas, data.scale);
             parent.postMessage({ sera: "captured", data: result }, "*");
         } catch (error) {
             parent.postMessage({ sera: "captured", error: String(error?.message ?? error) }, "*");
@@ -68,6 +83,8 @@ function agent() {
     });
     addEventListener("load", () => parent.postMessage({ sera: "ready" }, "*"));
 }
+
+const stage = () => getComputedStyle(document.querySelector(".chart-stage") ?? document.body).backgroundColor;
 
 const QUIET = "<style>*{animation:none!important;transition:none!important}</style>";
 
@@ -77,8 +94,9 @@ function page(html, scale) {
 }
 
 export class Capture {
-    constructor(html, { width, height, scale = 1, format = "png" }) {
+    constructor(html, { width, height, scale = 1, format = "png", background = stage() }) {
         this.html = html;
+        this.background = background;
         this.width = width;
         this.height = height;
         this.scale = scale;
@@ -118,7 +136,12 @@ export class Capture {
                     setTimeout(
                         () =>
                             frame.contentWindow?.postMessage(
-                                { sera: "capture", format: this.format, scale: this.scale },
+                                {
+                                    sera: "capture",
+                                    format: this.format,
+                                    scale: this.scale,
+                                    background: this.background,
+                                },
                                 "*",
                             ),
                         SETTLE,

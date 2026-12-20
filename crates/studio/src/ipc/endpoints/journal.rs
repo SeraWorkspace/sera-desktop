@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
+    live::{Grant, Role},
     Studio,
 };
 
@@ -117,6 +118,7 @@ inventory::submit! { Endpoint("journal.kinds", kinds) }
 inventory::submit! { Endpoint("journal.list", list) }
 inventory::submit! { Endpoint("journal.record", record) }
 inventory::submit! { Endpoint("journal.export", export) }
+inventory::submit! { Grant("journal.record", Role::Editor) }
 inventory::submit! { Trace("journal.export", "journal.export", Source::Result("/path")) }
 
 #[cfg(test)]

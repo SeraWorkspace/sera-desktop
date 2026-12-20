@@ -16,6 +16,7 @@ name = "sera_studio"
 
 [dependencies]
 base64.workspace = true
+getrandom = "0.3"
 svg2pdf.workspace = true
 ureq.workspace = true
 sera-desktop-core.workspace = true

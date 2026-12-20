@@ -23,6 +23,10 @@ class Journal {
         });
     }
 
+    adopt() {
+        this.#seen = { active: store.active, key: JSON.stringify(store.chart) };
+    }
+
     settle() {
         const chart = store.chart;
         const key = JSON.stringify(chart);

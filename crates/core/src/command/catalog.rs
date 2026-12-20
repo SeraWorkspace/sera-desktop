@@ -24,4 +24,9 @@ inventory::submit! { Command("view.tab-new", Group::View, 6, "New tab", Some("Mo
 inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some("Mod+W")) }
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
+inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
+inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
+inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }
+inventory::submit! { Command("live.follow", Group::Live, 4, "Follow the host", None) }
+inventory::submit! { Command("live.stop", Group::Live, 5, "Stop hosting or leave the session", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }

@@ -10,6 +10,7 @@ use sera_desktop_core::{
 
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    live::{self, Grant},
     studio::dataset,
     Studio,
 };
@@ -89,6 +90,8 @@ fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("charts.families", families) }
 inventory::submit! { Endpoint("charts.shape", shaped) }
 inventory::submit! { Endpoint("charts.suggest", suggest) }
+inventory::submit! { Grant("charts.shape", live::Role::Viewer) }
+inventory::submit! { Grant("charts.suggest", live::Role::Viewer) }
 
 #[cfg(test)]
 mod tests {

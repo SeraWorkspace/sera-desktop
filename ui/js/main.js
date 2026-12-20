@@ -17,6 +17,8 @@ import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
+import { HostDialog, JoinDialog } from "./views/session.js";
+import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
@@ -36,6 +38,7 @@ class Shell {
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
@@ -82,7 +85,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts);
+        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions);
         commands.listen(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
@@ -102,6 +105,7 @@ class Shell {
         store.set({ info, families, samples, processCatalog, suggestions: [] });
         this.workspace();
         tabs.start(actions);
+        await live.start(actions);
         await actions.refresh();
         this.layout();
         window.addEventListener("paste", (event) => {

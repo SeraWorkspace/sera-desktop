@@ -4,6 +4,7 @@ mod datasets;
 mod downloads;
 mod export;
 mod journal;
+mod live;
 mod menu;
 pub mod processes;
 pub mod project;

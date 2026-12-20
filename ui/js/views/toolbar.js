@@ -66,7 +66,7 @@ tools.register(new Tool("theme", () => button("view.theme", "", "contrast")));
 
 export class Toolbar extends View {
     constructor(root) {
-        super(root, ["active", "mode", "rendered"]);
+        super(root, ["active", "mode", "rendered", "keymap"]);
         this.brand = h("div.brand", {}, h("img", { src: "assets/icon.png", alt: "" }), h("span", {}, "Sera Desktop"));
         this.strip = h("div.tools");
         droppable(this.strip, "tool", ".tool-slot", "x", (id, at) => layout.reorder(id, at));

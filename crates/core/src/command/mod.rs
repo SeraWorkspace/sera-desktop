@@ -1,4 +1,5 @@
 mod catalog;
+pub mod shortcut;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Group {

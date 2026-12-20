@@ -79,7 +79,7 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Command palette, including *Reset layout* |
 
-On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
+On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. Every shortcut can be changed or removed in **View › Keyboard shortcuts…**; a key already taken is refused with the name of the command that owns it, and the menus follow at once.
 
 ## Command line
 

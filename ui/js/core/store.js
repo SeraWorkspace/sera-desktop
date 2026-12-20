@@ -21,6 +21,7 @@ export class Store extends Bus {
     processCatalog = { actions: [], operators: [] };
     revision = 0;
     history = { undo: false, redo: false };
+    keymap = 0;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
 
     get dataset() {

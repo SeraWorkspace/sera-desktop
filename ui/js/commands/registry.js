@@ -3,6 +3,22 @@ import { toasts } from "../views/toast.js";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const ECHO = 400;
+const MODIFIERS = new Set(["Control", "Shift", "Alt", "Meta"]);
+const NAMES = { " ": "Space", Esc: "Escape", Up: "ArrowUp", Down: "ArrowDown", Left: "ArrowLeft", Right: "ArrowRight" };
+
+const named = (key) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+
+export function combo(event) {
+    if (MODIFIERS.has(event.key)) return null;
+    return [
+        (MAC ? event.metaKey : event.ctrlKey) && "Mod",
+        event.shiftKey && "Shift",
+        event.altKey && "Alt",
+        named(event.code?.startsWith("Digit") ? event.code.slice(5) : event.key),
+    ]
+        .filter(Boolean)
+        .join("+");
+}
 
 export class Command {
     constructor(id, run, enabled = () => true, { fields = true } = {}) {
@@ -12,33 +28,29 @@ export class Command {
         this.fields = fields;
         this.title = id;
         this.shortcut = null;
+        this.preset = null;
+        this.rank = Infinity;
     }
 
-    describe({ title, shortcut }) {
+    describe({ title, shortcut, default: preset }, rank) {
         this.title = title;
         this.shortcut = shortcut;
+        this.preset = preset ?? null;
+        this.rank = rank;
     }
 
     matches(event) {
-        if (!this.shortcut) return false;
-        const parts = this.shortcut.split("+");
-        const key = parts.pop();
-        const mod = parts.includes("Mod");
-        return (
-            event.key.toLowerCase() === key.toLowerCase() &&
-            (MAC ? event.metaKey : event.ctrlKey) === mod &&
-            event.shiftKey === parts.includes("Shift") &&
-            event.altKey === parts.includes("Alt")
-        );
+        return Boolean(this.shortcut) && combo(event) === this.shortcut;
     }
 }
 
 class Commands extends Registry {
     #pressed = { id: null, at: 0 };
     #synced = "";
+    held = false;
 
     describe(catalog) {
-        catalog.forEach((entry) => this.get(entry.id)?.describe(entry));
+        catalog.forEach((entry, rank) => this.get(entry.id)?.describe(entry, rank));
     }
 
     available() {
@@ -53,7 +65,10 @@ class Commands extends Registry {
     }
 
     keys(id) {
-        const shortcut = this.get(id)?.shortcut;
+        return this.shown(this.get(id)?.shortcut);
+    }
+
+    shown(shortcut) {
         return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").replaceAll("+", MAC ? "" : "+") : "";
     }
 
@@ -87,7 +102,7 @@ class Commands extends Registry {
 
     picked(id) {
         const echo = this.#pressed.id === id && performance.now() - this.#pressed.at < ECHO;
-        echo || this.run(id);
+        echo || this.held || this.run(id);
     }
 
     async sync(send) {

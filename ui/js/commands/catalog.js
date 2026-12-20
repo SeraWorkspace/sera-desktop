@@ -7,7 +7,7 @@ import { Command, commands } from "./registry.js";
 
 const hasData = () => store.active !== null;
 
-export function registerCommands(palette, exporter) {
+export function registerCommands(palette, exporter, shortcuts) {
     [
         new Command("file.open", () => actions.open()),
         new Command(
@@ -46,6 +46,7 @@ export function registerCommands(palette, exporter) {
             () => hasData() && Boolean(store.rendered),
         ),
         new Command("view.palette", () => palette.open()),
+        new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),
     ].forEach((command) => commands.register(command));

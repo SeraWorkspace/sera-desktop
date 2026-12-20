@@ -1,0 +1,63 @@
+.shortcuts {
+    width: min(560px, 92vw);
+}
+
+.shortcuts-filter {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    outline: none;
+}
+
+.shortcuts-filter:focus {
+    border-color: var(--focus);
+}
+
+.shortcuts-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: min(420px, 60vh);
+    overflow: auto;
+}
+
+.shortcuts-list li {
+    display: grid;
+    grid-template-columns: 1fr auto 24px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+    border-bottom: 1px solid var(--line);
+}
+
+.shortcut-title {
+    color: var(--fg-2);
+    min-width: 0;
+}
+
+.shortcut-key {
+    min-width: 120px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font: 11.5px var(--mono);
+    color: var(--fg);
+    text-align: center;
+}
+
+.shortcut-key:hover {
+    border-color: var(--fg-3);
+}
+
+.shortcut-key.unbound {
+    color: var(--fg-3);
+}
+
+.shortcut-key.recording {
+    border-color: var(--focus);
+    color: var(--focus);
+}

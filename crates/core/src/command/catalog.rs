@@ -17,4 +17,5 @@ inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
+inventory::submit! { Command("view.shortcuts", Group::View, 4, "Keyboard shortcuts…", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }

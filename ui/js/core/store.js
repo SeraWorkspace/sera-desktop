@@ -22,6 +22,8 @@ export class Store extends Bus {
     revision = 0;
     history = { undo: false, redo: false };
     keymap = 0;
+    tabs = [];
+    tab = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
 
     get dataset() {

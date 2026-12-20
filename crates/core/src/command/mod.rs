@@ -10,9 +10,32 @@ pub enum Group {
     Help,
 }
 
+impl Group {
+    pub const ALL: [Group; 6] = [
+        Group::File,
+        Group::Edit,
+        Group::Data,
+        Group::Chart,
+        Group::View,
+        Group::Help,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Group::File => "File",
+            Group::Edit => "Edit",
+            Group::Data => "Data",
+            Group::Chart => "Chart",
+            Group::View => "View",
+            Group::Help => "Help",
+        }
+    }
+}
+
 pub struct Command(
     pub &'static str,
     pub Group,
+    pub u8,
     pub &'static str,
     pub Option<&'static str>,
 );
@@ -26,12 +49,16 @@ impl Command {
         self.1
     }
 
-    pub fn title(&self) -> &'static str {
+    pub fn order(&self) -> u8 {
         self.2
     }
 
-    pub fn shortcut(&self) -> Option<&'static str> {
+    pub fn title(&self) -> &'static str {
         self.3
+    }
+
+    pub fn shortcut(&self) -> Option<&'static str> {
+        self.4
     }
 }
 
@@ -39,8 +66,25 @@ inventory::collect!(Command);
 
 pub fn all() -> Vec<&'static Command> {
     let mut commands: Vec<_> = inventory::iter::<Command>.into_iter().collect();
-    commands.sort_by_key(|c| (c.group(), c.id()));
+    commands.sort_by_key(|c| (c.group(), c.order(), c.id()));
     commands
+}
+
+pub fn grouped() -> Vec<(Group, Vec<&'static Command>)> {
+    let commands = all();
+    Group::ALL
+        .into_iter()
+        .map(|group| {
+            (
+                group,
+                commands
+                    .iter()
+                    .copied()
+                    .filter(|c| c.group() == group)
+                    .collect(),
+            )
+        })
+        .collect()
 }
 
 pub fn find(id: &str) -> Option<&'static Command> {
@@ -79,6 +123,31 @@ mod tests {
         assert!(keys
             .iter()
             .all(|k| keys.iter().filter(|o| *o == k).count() == 1));
+    }
+
+    #[test]
+    fn orders_commands_within_their_group() {
+        let file: Vec<_> = grouped()[0].1.iter().map(|c| c.id()).collect();
+        assert_eq!(
+            file,
+            ["file.open", "file.save", "file.save-as", "file.export"]
+        );
+    }
+
+    #[test]
+    fn groups_every_command_once_in_menu_order() {
+        let grouped = grouped();
+        assert_eq!(
+            grouped.iter().map(|(g, _)| g.title()).collect::<Vec<_>>(),
+            ["File", "Edit", "Data", "Chart", "View", "Help"]
+        );
+        assert_eq!(
+            grouped.iter().map(|(_, c)| c.len()).sum::<usize>(),
+            all().len()
+        );
+        assert!(grouped
+            .iter()
+            .all(|(group, commands)| commands.iter().all(|c| c.group() == *group)));
     }
 
     #[test]

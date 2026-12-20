@@ -1,4 +1,5 @@
 mod ipc;
+mod menu;
 mod project;
 mod recovery;
 mod samples;
@@ -11,7 +12,7 @@ pub use samples::Sample;
 pub use settings::Settings;
 pub use studio::Studio;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn run() {
     tauri::Builder::default()
@@ -22,7 +23,11 @@ pub fn run() {
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
             studio.recovery.start(&studio.settings)?;
+            app.set_menu(studio.menus.build(app.handle())?)?;
             Ok(())
+        })
+        .on_menu_event(|app, event| {
+            let _ = app.emit(menu::EVENT, event.id().as_ref());
         })
         .invoke_handler(tauri::generate_handler![ipc::call])
         .build(tauri::generate_context!())

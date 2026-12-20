@@ -16,7 +16,7 @@ export class Welcome extends View {
                 "div.welcome",
                 {},
                 h("h1", {}, "Sera Desktop"),
-                h("p.lede", {}, "Open a delimited file to inspect its columns and chart it with the SeraPlot engine."),
+                h("p.lede", {}, "Open a data file or a spreadsheet to inspect its columns and chart it with the SeraPlot engine."),
                 h(
                     "div.start",
                     {},

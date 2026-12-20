@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 
 use sera_desktop_core::{source, DatasetId, Fingerprint};
 
-use super::{processes::restore, summary};
+use super::{processes::restore, scripts, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
@@ -31,6 +31,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let mut session = studio.session();
     let id = session.open_section(&path, section.as_deref())?;
     restore(studio, &mut session, id)?;
+    scripts::restore(studio, &mut session, id)?;
     Ok(summary(dataset(&session, id.0)?))
 }
 
@@ -66,6 +67,7 @@ inventory::submit! { Endpoint("datasets.open", open) }
 inventory::submit! { Endpoint("datasets.close", close) }
 inventory::submit! { Endpoint("datasets.paste", paste) }
 inventory::submit! { Endpoint("datasets.list", list) }
+inventory::submit! { Endpoint("datasets.reload", scripts::reload) }
 inventory::submit! { Grant("datasets.list", Role::Viewer) }
 inventory::submit! { Trace("datasets.open", "dataset.open", Source::Result("/name")) }
 inventory::submit! { Trace("datasets.paste", "dataset.open", Source::Result("/name")) }

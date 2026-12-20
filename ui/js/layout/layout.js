@@ -6,9 +6,9 @@ const MIN = 200;
 const MAX = 560;
 
 export const DEFAULT = {
-    docks: { left: ["datasets", "processes", "cache"], right: ["inspector"] },
+    docks: { left: ["datasets", "processes", "cache"], right: ["inspector", "activity"] },
     sizes: { left: 248, right: 320 },
-    folded: ["cache"],
+    folded: ["cache", "activity"],
     toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],
 };
 
@@ -80,6 +80,10 @@ export class Layout extends Bus {
         folded.has(panel) ? folded.delete(panel) : folded.add(panel);
         this.state.folded = [...folded];
         this.commit("docks");
+    }
+
+    reveal(panel) {
+        this.folded(panel) && this.fold(panel);
     }
 
     folded(panel) {

@@ -7,6 +7,7 @@ use sera_desktop_core::{source, DatasetId, Fingerprint};
 use super::{processes::restore, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    journal::{Source, Trace},
     studio::dataset,
     Studio,
 };
@@ -51,6 +52,9 @@ inventory::submit! { Endpoint("datasets.open", open) }
 inventory::submit! { Endpoint("datasets.close", close) }
 inventory::submit! { Endpoint("datasets.paste", paste) }
 inventory::submit! { Endpoint("datasets.list", list) }
+inventory::submit! { Trace("datasets.open", "dataset.open", Source::Result("/name")) }
+inventory::submit! { Trace("datasets.paste", "dataset.open", Source::Result("/name")) }
+inventory::submit! { Trace("datasets.close", "dataset.close", Source::Dataset("/id")) }
 
 #[cfg(test)]
 mod tests {

@@ -49,5 +49,6 @@ export function registerCommands(palette, exporter, shortcuts) {
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),
+        new Command("view.activity", () => actions.activity()),
     ].forEach((command) => commands.register(command));
 }

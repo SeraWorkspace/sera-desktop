@@ -18,6 +18,7 @@ import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
+import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { TabStrip } from "./views/tabs.js";
@@ -34,6 +35,7 @@ class Shell {
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         actions.sections = new SectionsDialog($("sections"));
+        actions.urls = new UrlDialog($("url"));
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),

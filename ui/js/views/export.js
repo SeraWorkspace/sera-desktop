@@ -37,7 +37,7 @@ export class ExportDialog {
         this.result = h("p.export-result");
         this.save = h("button.tool.primary", { type: "submit" }, "Export");
         this.dialog = h(
-            "form.export-dialog",
+            "form.dialog",
             {
                 role: "dialog",
                 "aria-modal": "true",
@@ -45,7 +45,7 @@ export class ExportDialog {
                 onsubmit: (e) => (e.preventDefault(), this.run()),
                 onkeydown: (e) => e.key === "Escape" && this.close(),
             },
-            h("h2.export-title", {}, "Export chart"),
+            h("h2.dialog-title", {}, "Export chart"),
             h("label.field", {}, h("span", {}, "format"), this.format),
             h(
                 "div.export-size",
@@ -56,7 +56,7 @@ export class ExportDialog {
             ),
             this.result,
             h(
-                "div.export-actions",
+                "div.dialog-actions",
                 {},
                 h("button.tool", { type: "button", onclick: () => this.close() }, "Cancel"),
                 this.save,

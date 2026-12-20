@@ -8,6 +8,7 @@ use super::{processes::restore, summary};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
+    live::{Grant, Role},
     studio::dataset,
     Studio,
 };
@@ -65,6 +66,7 @@ inventory::submit! { Endpoint("datasets.open", open) }
 inventory::submit! { Endpoint("datasets.close", close) }
 inventory::submit! { Endpoint("datasets.paste", paste) }
 inventory::submit! { Endpoint("datasets.list", list) }
+inventory::submit! { Grant("datasets.list", Role::Viewer) }
 inventory::submit! { Trace("datasets.open", "dataset.open", Source::Result("/name")) }
 inventory::submit! { Trace("datasets.paste", "dataset.open", Source::Result("/name")) }
 inventory::submit! { Trace("datasets.close", "dataset.close", Source::Dataset("/id")) }

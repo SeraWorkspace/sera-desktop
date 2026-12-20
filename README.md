@@ -25,6 +25,7 @@
 - **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
 - **Filters with processes**: an ordered list of steps per file — keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Each step can be switched off, reordered or copied to another file, and the list is saved and restored with the file. Hide a row or a column straight from the grid. The grid, the profiles and the charts all follow, in about 25 ms on 2 million rows.
 - **Exports** the chart as PNG at any size up to 4× scale, as SVG, as a vector PDF, or as a self-contained interactive HTML file, and copies it to the clipboard as an image.
+- **Works in tabs**: every dataset you open gets a tab above the grid and the chart, and *New tab* (<kbd>Ctrl</kbd> <kbd>T</kbd>) opens another view of the same data, so several charts of one file sit side by side. Each tab keeps its own mode and chart; drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctrl</kbd> <kbd>W</kbd>, and cycle with <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>PageUp</kbd>. Tabs are saved with the project and the autosave.
 - **Saves projects** as `.sera` files: the open files with paths relative to the project, the bundled samples by name, each file's processes, the chart and the active dataset, in plain versioned JSON that diffs cleanly in git. Open one like any file, or drop it on the window; a file that moved is found again below the project folder, or Sera Desktop asks you to locate it, keeps its processes and updates the project.
 - **Never loses a session**: the open files, their processes and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore everything; a normal exit leaves nothing behind.
 - **Native menus** (File, Edit, Data, Chart, View, Help) are generated from the same command registry as the palette and the shortcuts, and grey out whatever does not apply yet.
@@ -78,6 +79,9 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 | <kbd>Ctrl</kbd> <kbd>E</kbd> | Export the chart |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> | Copy the chart as an image |
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |
+| <kbd>Ctrl</kbd> <kbd>T</kbd> | New tab on the current dataset |
+| <kbd>Ctrl</kbd> <kbd>W</kbd> | Close the tab |
+| <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>PageUp</kbd> | Next / previous tab |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Command palette, including *Reset layout* |
 
 On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. Every shortcut can be changed or removed in **View › Keyboard shortcuts…**; a key already taken is refused with the name of the command that owns it, and the menus follow at once.

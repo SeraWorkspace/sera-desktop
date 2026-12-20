@@ -28,7 +28,7 @@ sera-desktop
 │   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, journal, app
 │   ├── journal/                append-only activity journal: actors, activity kinds, traces declared next to endpoints
 │   ├── menu.rs                 native menus generated from the command registry, synced enabled state
-│   ├── project.rs              the versioned `.sera` project format and its relative paths
+│   ├── project.rs              the versioned `.sera` project format, its relative paths and its tabs
 │   ├── recovery.rs             autosave snapshot and the running marker that detects an unclean exit
 │   ├── shapes.rs               byte-budgeted cache of shaped chart data
 │   ├── samples/                bundled sample datasets, registered like everything else
@@ -38,7 +38,7 @@ sera-desktop
     ├── js/process/             process forms (condition, columns, rows) and row ranges
     ├── js/engine/              SeraPlot wasm loader, chart families, aggregation, image capture and exporters
     ├── js/layout/              docks, movable panels, reorderable toolbar, splitters, preferences
-    ├── js/views/               view classes: grid, chart, inspector, welcome, palette, status
+    ├── js/views/               view classes: grid, chart, inspector, tabs, activity, welcome, palette, status
     └── js/commands/            command registry bound to the Rust command catalog
 ```
 
@@ -83,6 +83,7 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 - **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
 - **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.
+- **Tabs are views, not copies.** A tab is a dataset id, a mode and a chart; switching tabs re-activates the dataset and swaps the chart, so ten tabs on one file still hold the table once. Projects store tabs by dataset index and remap them to the ids of the reopened session.
 - **Everything is movable.** Panels can be dragged between the two docks, folded and resized; toolbar items can be reordered. The layout and the theme are saved to `settings.json` and restored on the next launch.
 
 ## Data flow

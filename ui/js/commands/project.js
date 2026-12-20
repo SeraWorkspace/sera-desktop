@@ -2,6 +2,7 @@ import { call, dialog } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { toasts } from "../views/toast.js";
 import { history } from "./history.js";
+import { tabs } from "./tabs.js";
 
 export const EXTENSION = "sera";
 
@@ -31,7 +32,12 @@ class Project {
                 filters: FILTERS,
             }));
         if (!path) return;
-        const saved = await call("project.save", { path, active: store.active, chart: store.chart });
+        const saved = await call("project.save", {
+            path,
+            active: store.active,
+            chart: store.chart,
+            ...tabs.saved(),
+        });
         this.adopt(saved.path);
         toasts.show(`Saved ${store.project.name} · ${saved.datasets} dataset${saved.datasets === 1 ? "" : "s"}`);
     }
@@ -79,6 +85,7 @@ class Project {
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
+        await tabs.restore(opened.tabs, opened.tab);
         const moved = opened.relinked.length + located;
         moved && saved && (await this.save());
         const lost = opened.missing.length - located;

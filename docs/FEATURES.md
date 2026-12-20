@@ -1,0 +1,184 @@
+# Sera Desktop feature guide
+
+Everything Sera Desktop can do today, one section per feature, with a screenshot of the real app and the shortcuts that drive it. Shortcuts are written for Windows and Linux; on macOS, <kbd>Ctrl</kbd> is <kbd>Cmd</kbd>. Every action is also in the command palette and the native menus.
+
+- [Start screen](#start-screen)
+- [Opening data](#opening-data)
+  - [Delimited and JSON files](#delimited-and-json-files)
+  - [Spreadsheets](#spreadsheets)
+  - [SQLite databases](#sqlite-databases)
+  - [Data from a URL](#data-from-a-url)
+  - [Pasting a table](#pasting-a-table)
+- [The grid and column profiles](#the-grid-and-column-profiles)
+- [Processes](#processes)
+- [Charts](#charts)
+- [3D charts](#3d-charts)
+- [Export and copy](#export-and-copy)
+- [Tabs](#tabs)
+- [Activity journal](#activity-journal)
+- [Projects](#projects)
+- [Crash recovery](#crash-recovery)
+- [Live sessions](#live-sessions)
+- [Command palette and menus](#command-palette-and-menus)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Workspace and themes](#workspace-and-themes)
+- [Updating this guide](#updating-this-guide)
+
+## Start screen
+
+![The start screen with Open file, Open from URL, the command palette and the bundled samples](screenshots/features/01-welcome.png)
+
+The start screen lists what you can do before any data is open: open a file, open one from a URL, show every command, or try one of the bundled samples (flower measurements, server latency, retail sales). It also lists every file extension the app reads. Dropping files anywhere on the window opens them too.
+
+## Opening data
+
+*File › Open dataset or project…* (<kbd>Ctrl</kbd> <kbd>O</kbd>) opens one or several files at once. Each file becomes a dataset in the **Datasets** panel; opening a file that is already open just selects it.
+
+### Delimited and JSON files
+
+`.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
+
+### Spreadsheets
+
+![The sections dialog listing the Sales, Grid and Empty sheets of a workbook](screenshots/features/09-excel-sheets.png)
+
+`.xlsx`, `.xlsm`, `.xlsb`, `.xls` and `.ods` workbooks are read with the header row detected and dates kept as dates. When a workbook has several sheets, Sera Desktop asks which ones to open: tick one or more and press **Open**. Each sheet becomes its own dataset, named `book.xlsx › Sheet`, with its own processes, and a saved project remembers the sheet.
+
+### SQLite databases
+
+![The sections dialog listing the tables and views of a SQLite database with a SQL query typed below](screenshots/features/10-sqlite-query.png)
+
+`.sqlite`, `.sqlite3`, `.db` and `.db3` files open the same dialog with the database's tables and views, plus a **SQL query** field. Tick tables, type a query, or both; <kbd>Ctrl</kbd> <kbd>Enter</kbd> in the query field opens everything. Each table or query becomes its own dataset; long queries get a short name such as `shop.db › SELECT region, ROUND(SUM(amount)…`.
+
+The database is read from a private in-memory copy and only statements that read data are allowed, so the file on disk is never modified. A query that writes, or that names a missing table, shows *the query cannot run* with SQLite's reason.
+
+### Data from a URL
+
+![The Open from URL dialog with an HTTPS address typed in](screenshots/features/11-open-url.png)
+
+*File › Open from URL…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd>) downloads any file the app can read over HTTPS, using the operating system's certificates. While it downloads, a progress bar shows how much has arrived; **Cancel** stops it at once and removes the partial file. Server errors are shown in the dialog, so you can fix the address and try again. Recent addresses are suggested as you type.
+
+An address without an extension, such as an API endpoint, is named from the server's content type (`text/csv` becomes a `.csv` file). Downloaded workbooks and databases still ask for their sheets or tables. Downloads are kept in the `downloads` folder next to the settings and every download is written to the activity journal.
+
+### Pasting a table
+
+Copy a range in Excel, LibreOffice or Google Sheets and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere outside a text field, or run *Data › Paste table from clipboard*. The table opens as a new dataset.
+
+## The grid and column profiles
+
+![The data grid of the retail sample with the inspector showing a profile for every column](screenshots/features/02-grid-profiles.png)
+
+**Data** mode shows every row in a virtualized grid: only the visible rows are drawn, whatever the size of the file. Click a header to sort, and use *Data › Find in table* (<kbd>Ctrl</kbd> <kbd>F</kbd>) to jump between matches.
+
+The **Inspector** profiles each column: its type (number, text, date), nulls, distinct values, memory, the minimum, mean and maximum with a histogram for numbers, and the most frequent values for text. *Data › Column statistics* and *Data › Show cache usage* open the same information from the palette.
+
+## Processes
+
+![The processes panel keeping rows where region is not North and hiding the margin column, with the grid showing 96 of 120 rows](screenshots/features/03-processes.png)
+
+Processes are an ordered list of steps applied to a dataset without touching the file: keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Add one with **Add a process…**; each step can be switched off with its checkbox, reordered, removed, or copied to another dataset. You can also hide a row or a column straight from the grid.
+
+The counter at the top shows how many rows and columns remain (*96 of 120 rows · 5 of 6 columns*), and the grid, the profiles and the charts all follow at once. *Edit › Undo* (<kbd>Ctrl</kbd> <kbd>Z</kbd>) and *Edit › Redo* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>) step through process changes. Processes are saved with each file and restored when it is opened again.
+
+## Charts
+
+![A bar chart of revenue by region with the inspector listing the chart types and their data bindings](screenshots/features/04-chart-builder.png)
+
+**Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. The **Inspector** lists the chart types and marks the ones that fit the data; pick one, then choose the title, the label and value columns, the aggregation (sum, mean, count…) and the theme. *Chart › Suggest a chart for this data* picks a good starting point from the shape of the data, and *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
+
+Available types: bar, 3D bar, histogram, line, pie, scatter and 3D scatter.
+
+## 3D charts
+
+![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
+
+3D bar and 3D scatter charts are real 3D scenes: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
+
+## Export and copy
+
+![The export dialog set to a PNG image at 870 by 728 pixels and twice the scale](screenshots/features/07-export.png)
+
+*File › Export chart…* (<kbd>Ctrl</kbd> <kbd>E</kbd>) saves the chart as:
+
+| Format | What you get |
+| --- | --- |
+| PNG | A bitmap at any width and height, up to 4× scale for print |
+| SVG | A vector image with its styles inlined |
+| PDF | A vector PDF with selectable text (3D charts are embedded as an image) |
+| HTML | A self-contained interactive page |
+
+The dialog remembers the last format and size. *Chart › Copy chart as image* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd>), or the copy button in the toolbar, puts the chart on the clipboard as an image, ready to paste in a document or a chat.
+
+## Tabs
+
+![Two tabs on the same dataset, one with a 3D bar chart and one with a pie chart, and the activity panel on the right](screenshots/features/08-tabs-activity.png)
+
+Every dataset you open gets a tab above the grid and the chart. *New tab* (<kbd>Ctrl</kbd> <kbd>T</kbd>) opens another view of the same data, so several charts of one file sit side by side; each tab keeps its own mode and chart. Drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctrl</kbd> <kbd>W</kbd>, and cycle with <kbd>Ctrl</kbd> <kbd>PageDown</kbd> and <kbd>Ctrl</kbd> <kbd>PageUp</kbd>. Tabs are saved with the project and the autosave.
+
+## Activity journal
+
+The **Activity** panel (*View › Activity journal*, right of the screenshot above) lists what happened in the session, newest first, with who did it and when: opening and closing files, downloads, process changes, chart changes, copies and exports, project saves, and live-session events. Filter it by text, by kind and by person; it follows new entries live. The whole journal can be exported as CSV, JSON or JSON lines, and it is stored as `activity.jsonl` next to the settings.
+
+## Projects
+
+*File › Save project* (<kbd>Ctrl</kbd> <kbd>S</kbd>) and *Save project as…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd>) write a `.sera` file: the open files with paths relative to the project, bundled samples by name, the sheet or query of each dataset, each dataset's processes, the tabs, the chart and the active dataset. It is plain versioned JSON that diffs cleanly in git.
+
+Open a project like any file, or drop it on the window. A file that moved is searched for below the project folder; if it cannot be found, Sera Desktop asks you to locate it, keeps its processes and updates the project. The status bar shows the name of the open project.
+
+## Crash recovery
+
+![The dialog offering to restore two datasets from sales.sera saved two minutes earlier](screenshots/features/14-recovery.png)
+
+The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
+
+## Live sessions
+
+![The Start hosting dialog with the host name, the guests' role and who can join](screenshots/features/13-live-host.png)
+
+Like Live Share, a live session lets others see and work on your data with you. *Live › Start hosting this session…* asks for your name, what guests can do (read-only, or edit processes and the chart) and who can join (only this computer, or people on your local network), then starts a small server and shows a join code. Nothing listens before that, and *Live › Stop hosting* closes it.
+
+Guests use *Live › Join a session…* with the code. They see your datasets, grid, profiles, processes and chart through you — the files never leave your computer — and follow what you do until they stop following. The **Live session** panel shows who is connected, lets you change a guest's role or remove them (which renews the join code), and *Live › Copy the join code* copies it again. Guests' actions are recorded in your activity journal under their own name. Traffic is plain HTTP guarded by a random token, so host on networks you trust.
+
+## Command palette and menus
+
+![The command palette filtered on the word export](screenshots/features/06-command-palette.png)
+
+*View › Command palette* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>) finds any command by typing part of its name and shows its shortcut. The native menus (File, Edit, Data, Chart, View, Live, Help) are generated from the same command list and grey out whatever does not apply yet. *Help › Open SeraPlot documentation* (<kbd>F1</kbd>) opens the chart library's documentation.
+
+## Keyboard shortcuts
+
+![The keyboard shortcuts dialog listing every command with its key](screenshots/features/12-shortcuts.png)
+
+*View › Keyboard shortcuts…* lists every command. Click a shortcut and press new keys to rebind it, or clear it to leave the command without one. A key already used elsewhere is refused with the name of the command that owns it. Changes apply at once to the palette, the toolbar hints and the native menus, and **Reset** restores the defaults.
+
+| Command | Default |
+| --- | --- |
+| Open dataset or project | <kbd>Ctrl</kbd> <kbd>O</kbd> |
+| Open from URL | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> |
+| Save project / Save as | <kbd>Ctrl</kbd> <kbd>S</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> |
+| Export chart | <kbd>Ctrl</kbd> <kbd>E</kbd> |
+| Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
+| Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
+| Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
+| Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
+| New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
+| Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
+| Documentation | <kbd>F1</kbd> |
+
+## Workspace and themes
+
+![The data grid in the dark theme](screenshots/features/15-dark-theme.png)
+
+Panels can be moved between the left and right docks by dragging their header, folded, and resized; the toolbar can be reordered. *View › Toggle light and dark theme*, or the contrast button at the top right, switches the theme. The layout and theme are saved and restored on the next launch, and *View › Reset layout* puts everything back.
+
+## Updating this guide
+
+Every new feature gets a section here and, when it has a visible part, a screenshot. The screenshots are taken from the real app by a script, so they can all be refreshed at once:
+
+```sh
+cargo build --release -p sera-desktop-studio
+python scripts/screenshots.py
+```
+
+The script needs Python with `playwright` and `pillow`. It starts the release build with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder.

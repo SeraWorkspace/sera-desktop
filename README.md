@@ -19,6 +19,8 @@
 
 ## What it does today
 
+The [feature guide](docs/FEATURES.md) walks through every feature with screenshots and shortcuts.
+
 - **Opens delimited and JSON files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson`, `.jsonl` — with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large ones are parsed on every core: 2 million rows in 150 ms.
 - **Opens spreadsheets** — `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods` — with the header row detected and dates kept as dates. A workbook with several sheets asks which ones to open; each sheet becomes its own dataset, named `book.xlsx › Sheet`, and keeps its sheet in a saved project.
 - **Opens SQLite databases** — `.sqlite`, `.sqlite3`, `.db`, `.db3` — table by table, view by view, or through a SQL query typed in the same picker. The database is read from a private in-memory copy and only queries that read data run, so the file on disk is never touched. Each table or query becomes its own dataset and is kept in a saved project.

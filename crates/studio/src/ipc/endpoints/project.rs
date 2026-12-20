@@ -33,16 +33,21 @@ fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     if path.extension().is_none() {
         path.set_extension(EXTENSION);
     }
+    write(studio, &path, args)
+}
+
+pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault> {
     let active: Option<usize> = arg(args, "active").ok();
     let session = studio.session();
     let datasets = session.datasets();
     let entries = datasets
         .iter()
-        .map(|dataset| entry(folder(&path), dataset))
+        .map(|dataset| entry(folder(path), dataset))
         .collect::<Result<Vec<_>, _>>()?;
     let active = active.and_then(|id| datasets.iter().position(|d| d.id.0 == id));
     let chart = args.get("chart").cloned().unwrap_or(Value::Null);
-    std::fs::write(&path, Project::new(entries, active, chart).text())?;
+    path.parent().map(std::fs::create_dir_all).transpose()?;
+    std::fs::write(path, Project::new(entries, active, chart).text())?;
     Ok(json!({ "path": path, "datasets": datasets.len() }))
 }
 
@@ -67,9 +72,12 @@ fn load(session: &mut Session, path: &Path, entry: &Entry) -> Result<DatasetId, 
 }
 
 fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path: PathBuf = arg(args, "path")?;
-    let project = Project::parse(&std::fs::read_to_string(&path)?)?;
-    let base = folder(&path);
+    reopen(studio, &arg::<PathBuf>(args, "path")?)
+}
+
+pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
+    let project = Project::parse(&std::fs::read_to_string(path)?)?;
+    let base = folder(path);
     let mut session = studio.session();
     let previous: Vec<DatasetId> = session.datasets().iter().map(|d| d.id).collect();
     previous.into_iter().for_each(|id| {

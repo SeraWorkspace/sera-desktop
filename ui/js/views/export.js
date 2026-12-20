@@ -115,7 +115,7 @@ export class ExportDialog {
         this.save.disabled = true;
         try {
             const payload = await exporter.produce(await draw(size.width, size.height), size);
-            const saved = await call(payload.base64 ? "export.bytes" : "export.text", { path, ...payload });
+            const saved = await call(exporter.endpoint, { path, ...payload });
             this.close();
             toasts.show(`Saved ${saved.path} · ${bytes(saved.bytes)}`);
         } catch (error) {

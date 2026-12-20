@@ -131,7 +131,13 @@ mod tests {
         let file: Vec<_> = grouped()[0].1.iter().map(|c| c.id()).collect();
         assert_eq!(
             file,
-            ["file.open", "file.save", "file.save-as", "file.export"]
+            [
+                "file.open",
+                "file.open-url",
+                "file.save",
+                "file.save-as",
+                "file.export"
+            ]
         );
     }
 

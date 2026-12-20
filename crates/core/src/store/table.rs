@@ -7,6 +7,14 @@ pub struct Table {
 }
 
 impl Table {
+    pub fn from_parts(names: Vec<String>, columns: Vec<Column>) -> Table {
+        Table { names, columns }
+    }
+
+    pub fn into_parts(self) -> (Vec<String>, Vec<Column>) {
+        (self.names, self.columns)
+    }
+
     pub fn names(&self) -> &[String] {
         &self.names
     }

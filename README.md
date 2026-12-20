@@ -55,7 +55,15 @@ The [feature guide](docs/FEATURES.md) walks through every feature with screensho
 
 ## Install
 
-Download the archive for your platform from [Releases](https://github.com/SeraWorkspace/sera-desktop/releases) and run `sera-studio`. On Windows the WebView2 runtime is already part of the system; on Linux install `libwebkit2gtk-4.1`.
+Download the installer for your platform from [Releases](https://github.com/SeraWorkspace/sera-desktop/releases):
+
+| Platform | Installer |
+| --- | --- |
+| Windows 10 and 11 (x64) | `…_x64-setup.exe`, or `…_x64_en-US.msi` for managed deployments |
+| macOS 11 or later (Apple silicon and Intel) | `…_universal.dmg` |
+| Linux x64 and ARM64 | `.AppImage`, `.deb` or `.rpm` |
+
+Each release also has portable archives with the `sera-studio` window and the `sera-desktop` command line, and a `SHA256SUMS` file. On Windows the WebView2 runtime is already part of the system; the portable Linux archives need `libwebkit2gtk-4.1`. The installers are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper ask for confirmation the first time.
 
 ## Build from source
 

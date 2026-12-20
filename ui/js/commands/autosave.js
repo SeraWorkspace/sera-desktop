@@ -19,6 +19,7 @@ class Autosave {
     }
 
     save() {
+        if (store.live.mode === "guest") return Promise.resolve();
         return call("recovery.save", {
             active: store.active,
             chart: store.chart,

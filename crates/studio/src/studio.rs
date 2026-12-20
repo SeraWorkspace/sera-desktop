@@ -2,7 +2,14 @@ use std::sync::{Mutex, MutexGuard};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
-use crate::{menu::Menus, recovery::Recovery, settings::Settings, shapes::Shapes, Fault};
+use crate::{
+    journal::{Actor, Journal},
+    menu::Menus,
+    recovery::Recovery,
+    settings::Settings,
+    shapes::Shapes,
+    Fault,
+};
 
 #[derive(Default)]
 pub struct Studio {
@@ -11,6 +18,7 @@ pub struct Studio {
     pub shapes: Shapes,
     pub recovery: Recovery,
     pub menus: Menus,
+    pub journal: Journal,
 }
 
 impl Studio {
@@ -18,6 +26,10 @@ impl Studio {
         self.session
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub fn actor(&self) -> Actor {
+        Actor::local()
     }
 }
 

@@ -5,6 +5,7 @@ use sera_desktop_core::{profile, search, store::date, Profile};
 use super::cell;
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    live::{Grant, Role},
     studio::dataset,
     Studio,
 };
@@ -66,6 +67,9 @@ fn find(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 inventory::submit! { Endpoint("table.search", find) }
 inventory::submit! { Endpoint("table.schema", schema) }
 inventory::submit! { Endpoint("table.rows", rows) }
+inventory::submit! { Grant("table.search", Role::Viewer) }
+inventory::submit! { Grant("table.schema", Role::Viewer) }
+inventory::submit! { Grant("table.rows", Role::Viewer) }
 
 #[cfg(test)]
 mod tests {

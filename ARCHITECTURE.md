@@ -25,7 +25,8 @@ sera-desktop
 │   └── cli/                    verb registry (describe, stats, suggest, bench, formats, commands, engine)
 ├── crates/studio               sera-studio — the Tauri 2 window
 │   ├── ipc/                    endpoint registry behind one `call` command
-│   │   └── endpoints/          datasets, table, charts, samples, settings, export, project, recovery, app
+│   │   └── endpoints/          datasets, table, charts, samples, settings, export, menu, project, recovery, app
+│   ├── menu.rs                 native menus generated from the command registry, synced enabled state
 │   ├── project.rs              the versioned `.sera` project format and its relative paths
 │   ├── recovery.rs             autosave snapshot and the running marker that detects an unclean exit
 │   ├── shapes.rs               byte-budgeted cache of shaped chart data

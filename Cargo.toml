@@ -17,6 +17,7 @@ ureq = { version = "3.6", default-features = false, features = ["native-tls-no-d
 svg2pdf = "0.13"
 inventory = "0.3"
 memchr = "2"
+rhai = { version = "1.27", features = ["no_module"] }
 memmap2 = "0.9"
 serde_json = { version = "1", features = ["preserve_order"] }
 sera-desktop-core = { path = "crates/core" }

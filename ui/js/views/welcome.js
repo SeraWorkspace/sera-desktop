@@ -33,6 +33,13 @@ export class Welcome extends View {
                     ),
                     h(
                         "button.action",
+                        { onclick: () => actions.openUrl() },
+                        icon("link"),
+                        h("span", {}, "Open from URL…"),
+                        h("kbd", {}, commands.keys("file.open-url")),
+                    ),
+                    h(
+                        "button.action",
                         { onclick: () => commands.run("view.palette") },
                         icon("search"),
                         h("span", {}, "Show all commands"),

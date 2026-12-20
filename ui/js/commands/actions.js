@@ -29,10 +29,15 @@ class Actions {
         for (const path of paths) await this.openPath(path);
     }
 
-    async openPath(path) {
+    async openPath(path, section) {
         if (project.is(path)) return project.open(path, this);
         const started = performance.now();
-        const dataset = await call("datasets.open", { path });
+        const dataset = await call("datasets.open", { path, section });
+        if (dataset.sections) {
+            const picked = await this.sheets.ask(path, dataset.sections);
+            for (const sheet of picked) await this.openPath(path, sheet);
+            return;
+        }
         await this.refresh();
         await this.activate(dataset.id);
         toasts.show(

@@ -15,6 +15,7 @@ pub struct DatasetId(pub usize);
 pub struct Dataset {
     pub id: DatasetId,
     pub path: PathBuf,
+    pub section: Option<String>,
     pub fingerprint: Fingerprint,
     pub source: Arc<Table>,
     pub table: Arc<Table>,
@@ -29,6 +30,7 @@ impl Dataset {
         Self {
             id,
             path: path.to_owned(),
+            section: None,
             fingerprint,
             source: table.clone(),
             table,
@@ -39,11 +41,31 @@ impl Dataset {
         }
     }
 
-    pub fn name(&self) -> &str {
+    pub fn in_section(mut self, section: Option<&str>) -> Self {
+        self.section = section.map(str::to_owned);
+        self
+    }
+
+    pub fn file(&self) -> &str {
         self.path
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default()
+    }
+
+    pub fn name(&self) -> String {
+        match &self.section {
+            Some(section) => format!("{} › {section}", self.file()),
+            None => self.file().to_owned(),
+        }
+    }
+
+    pub fn key(&self) -> String {
+        let path = self.path.to_string_lossy();
+        match &self.section {
+            Some(section) => format!("{path}#{section}"),
+            None => path.into_owned(),
+        }
     }
 
     pub fn process(&mut self, processes: Vec<Process>) {

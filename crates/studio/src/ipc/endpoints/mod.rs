@@ -1,6 +1,7 @@
 mod app;
 mod charts;
 mod datasets;
+mod downloads;
 mod export;
 mod journal;
 mod menu;

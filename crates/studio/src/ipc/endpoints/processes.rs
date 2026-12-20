@@ -11,15 +11,20 @@ use crate::{
 
 const KEY: &str = "processes";
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
-struct Step {
+pub struct Step {
     action: String,
     enabled: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
     column: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
     operator: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
     value: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     targets: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     rows: Vec<usize>,
 }
 
@@ -60,7 +65,7 @@ impl From<Step> for Process {
     }
 }
 
-fn steps(dataset: &Dataset) -> Value {
+pub fn steps(dataset: &Dataset) -> Value {
     json!(dataset.processes.iter().map(Step::from).collect::<Vec<_>>())
 }
 
@@ -73,7 +78,7 @@ fn state(dataset: &Dataset) -> Value {
     })
 }
 
-fn decode(value: Value) -> Result<Vec<Process>, Fault> {
+pub fn decode(value: Value) -> Result<Vec<Process>, Fault> {
     serde_json::from_value::<Vec<Step>>(value)
         .map(|steps| steps.into_iter().map(Process::from).collect())
         .map_err(|e| Fault::new(format!("processes: {e}")))

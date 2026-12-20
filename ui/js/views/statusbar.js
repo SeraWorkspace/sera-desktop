@@ -7,13 +7,14 @@ const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Eng
 
 export class StatusBar extends View {
     constructor(root) {
-        super(root, ["active", "datasets", "info", "engine"]);
+        super(root, ["active", "datasets", "info", "engine", "project"]);
     }
 
     render() {
         const dataset = store.dataset;
         const info = store.info;
         this.fill(
+            store.project && h("span", { title: store.project.path }, store.project.name),
             dataset && h("span", {}, dataset.name),
             dataset &&
                 h(

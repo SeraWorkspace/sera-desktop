@@ -1,4 +1,5 @@
 mod ipc;
+mod project;
 mod samples;
 mod settings;
 mod shapes;

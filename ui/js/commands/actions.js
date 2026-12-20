@@ -7,6 +7,7 @@ import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
 import { history } from "./history.js";
 import { processes } from "./processes.js";
+import { EXTENSION, project } from "./project.js";
 import { toasts } from "../views/toast.js";
 
 class Actions {
@@ -19,13 +20,17 @@ class Actions {
         const picked = await dialog().open({
             multiple: true,
             directory: false,
-            filters: [{ name: "Data", extensions: store.info?.extensions ?? ["csv"] }],
+            filters: [
+                { name: "Data or project", extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION] },
+                { name: "Sera project", extensions: [EXTENSION] },
+            ],
         });
         const paths = [picked ?? []].flat();
         for (const path of paths) await this.openPath(path);
     }
 
     async openPath(path) {
+        if (project.is(path)) return project.open(path, this);
         const started = performance.now();
         const dataset = await call("datasets.open", { path });
         await this.refresh();

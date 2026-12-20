@@ -83,7 +83,10 @@ mod tests {
 
     #[test]
     fn finds_and_searches_commands() {
-        assert_eq!(find("file.open").map(Command::title), Some("Open dataset…"));
+        assert_eq!(
+            find("file.open").map(Command::title),
+            Some("Open dataset or project…")
+        );
         assert!(search("chart").iter().any(|c| c.id() == "chart.suggest"));
         assert!(search("nothing-matches").is_empty());
     }

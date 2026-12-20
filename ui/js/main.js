@@ -11,6 +11,7 @@ import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
+import { journal } from "./commands/journal.js";
 import { project } from "./commands/project.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
@@ -69,6 +70,7 @@ class Shell {
                 : await call("recovery.discard");
         }
         autosave.start();
+        journal.start();
     }
 
     async boot() {

@@ -8,6 +8,7 @@ pub mod project;
 mod recovery;
 mod samples;
 mod settings;
+pub mod shortcuts;
 mod table;
 
 use serde_json::{json, Value};

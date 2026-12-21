@@ -63,7 +63,7 @@ class Shell {
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
-            chart: new ChartView($("chart")),
+            chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
         };
         store.on("change", () => this.layout());

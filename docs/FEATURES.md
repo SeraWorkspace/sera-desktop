@@ -204,6 +204,12 @@ A plugin is a folder in the `plugins` folder next to your settings, holding a `p
 
 Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
 
+## Crash reports
+
+![The crash reports dialog at start, showing the full text of a report kept from the last session](screenshots/features/20-crashes.png)
+
+When Sera Desktop hits a problem, whether a panic in the engine or a programming error in the interface, it keeps a report in the `crashes` folder next to your settings: the version, the system, the message, where it happened and the stack. Nothing leaves your computer on its own. At the next start, Sera Desktop shows the reports it kept. **Send report…** opens a new GitHub issue in your browser holding exactly the text shown, which you can still edit or cancel. **Discard** deletes the report. Untick *Ask me when Sera Desktop starts* to stop the prompt; *View › Crash reports…* still lists them. Errors you can act on, such as a file that cannot be read, are shown as messages and are not reports.
+
 ## Live sessions
 
 ![The Start hosting dialog with the host name, the guests' role and who can join](screenshots/features/13-live-host.png)

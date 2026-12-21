@@ -1,0 +1,18 @@
+PackageIdentifier: SeraWorkspace.SeraDesktop
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: SeraWorkspace
+PublisherUrl: https://github.com/SeraWorkspace
+PackageName: Sera Desktop
+PackageUrl: https://github.com/SeraWorkspace/sera-desktop
+License: MIT
+LicenseUrl: https://github.com/SeraWorkspace/sera-desktop/blob/main/LICENSE
+ShortDescription: Open data, build SeraPlot charts, export them
+Description: Desktop studio for SeraPlot that opens CSV, Excel, JSON, Parquet, SQLite and database tables, profiles them and builds charts.
+Moniker: sera-desktop
+Tags:
+  - charts
+  - data
+  - visualization
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -240,8 +240,17 @@ pub fn rerun(
     scripts: Vec<Script>,
     write: bool,
 ) -> Result<Value, Fault> {
-    let source = Arc::clone(&opened(&mut studio.session(), id)?.source);
-    let outcome = script::run(&source, &scripts, Limits::default());
+    let (source, others) = {
+        let mut session = studio.session();
+        let others: Vec<_> = session
+            .datasets()
+            .iter()
+            .filter(|d| d.id.0 != id)
+            .map(|d| (d.name(), d.table.clone()))
+            .collect();
+        (Arc::clone(&opened(&mut session, id)?.source), others)
+    };
+    let outcome = script::run_with(&source, &scripts, Limits::default(), others);
     let mut session = studio.session();
     let dataset = opened(&mut session, id)?;
     let outputs = match Arc::ptr_eq(&dataset.source, &source) {

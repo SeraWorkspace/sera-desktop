@@ -59,6 +59,12 @@ Files are read in the background: the window stays usable while a large file loa
 
 The database is read from a private in-memory copy and only statements that read data are allowed, so the file on disk is never modified. A query that writes, or that names a missing table, shows *the query cannot run* with SQLite's reason.
 
+### Database servers
+
+*File › Connect to a database…* (also on the start screen) connects to PostgreSQL, MySQL or MariaDB, and SQL Server. Fill in the host, port (the default is shown), database, user and password, tick **Encrypt the connection** for TLS, and press **Save and open**. The connection is saved by name and listed at the top of the dialog next time: click it to open it again, the pencil to edit it, the cross to remove it. Passwords never touch the disk: they are kept in the system keychain (Windows Credential Manager, macOS Keychain, the Secret Service on Linux).
+
+Opening a connection shows the same dialog as a SQLite file: tick tables and views, type a query, or both. Queries run in a read-only transaction that is rolled back afterwards, and only statements that read data are accepted. Rows stream into the table as they arrive and the status bar can cancel a long query. A saved project reopens the connection and the query.
+
 ### Data from a URL
 
 ![The Open from URL dialog with an HTTPS address typed in](screenshots/features/11-open-url.png)

@@ -9,6 +9,7 @@ mod export;
 mod journal;
 mod live;
 mod menu;
+mod notebooks;
 mod plugins;
 pub mod processes;
 pub mod project;

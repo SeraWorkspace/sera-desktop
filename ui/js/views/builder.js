@@ -5,6 +5,7 @@ import { accepting, draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
 import { commands } from "../commands/registry.js";
+import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 
 const GLYPH = new Map([
@@ -99,7 +100,7 @@ export function choose(id) {
         : Object.fromEntries(
               family.roles.map((role) => [role.name, role.required ? (candidates(role)[0]?.name ?? "") : ""]),
           );
-    store.setChart({ family: id, bindings, variant: "" });
+    store.setChart({ family: id, bindings, variant: "", window: [0, 1] });
 }
 
 function roles(family) {
@@ -114,6 +115,41 @@ function roles(family) {
             ),
         ),
     );
+}
+
+function bound(label, index) {
+    const window = store.chart.window ?? [0, 1];
+    const percent = Math.round(window[index] * 100);
+    return h(
+        "label.field",
+        {},
+        h("span", {}, `${label} · ${percent}%`),
+        h("input", {
+            type: "range",
+            min: 0,
+            max: 100,
+            value: percent,
+            "aria-label": `Zoom ${label.toLowerCase()} percent of the x axis`,
+            onchange: (e) => {
+                const next = [...window];
+                next[index] = Number(e.target.value) / 100;
+                store.setChart({ window: [Math.min(...next), Math.max(...next)] });
+            },
+        }),
+    );
+}
+
+function detail() {
+    return [
+        select(
+            "Detail",
+            store.chart.reduce ?? "lttb",
+            reducers.all().map((r) => [r.id, r.title]),
+            (reduce) => store.setChart({ reduce }),
+        ),
+        bound("From", 0),
+        bound("To", 1),
+    ];
 }
 
 export function builder() {
@@ -146,6 +182,7 @@ export function builder() {
                         aggregates.all().map((a) => [a.id, a.title]),
                         (aggregate) => store.setChart({ aggregate }),
                     ),
+                engine?.zoomable && detail(),
                 engine?.axes
                     .filter((axis) => axis.keys.length > 1)
                     .map((axis) =>

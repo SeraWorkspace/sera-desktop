@@ -39,9 +39,15 @@ The start screen lists what you can do before any data is open: open a file, ope
 
 Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got with a **Cancel** button that stops it at once.
 
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is saved on disk (up to 4 GiB, oldest first out) and *Data › Clear disk cache* empties it.
+
 ### Delimited and JSON files
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
+
+### Parquet and Arrow
+
+`.parquet` files and Arrow IPC files (`.arrow`, `.feather`, `.ipc`, and `.arrows` for the streaming format) load column by column straight into the columnar store. Numbers, dates and timestamps keep their type, text and booleans become categories, and Snappy, LZ4, Zstandard and gzip compressed files are read as they are.
 
 ### Spreadsheets
 
@@ -127,6 +133,10 @@ Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, 
 
 Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart: titles and subtitles, axis labels, legends, annotations, reference lines and bands, value labels, gridlines, sorting, highlights and more. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. Exports use them too.
 
+### Huge series
+
+Line and area charts never send more than 1 500 points to the chart, whatever the file size. **Detail** picks how they are reduced: *Largest triangle* keeps the visual shape and its peaks, *Min and max per bucket* keeps every bucket's lowest and highest value. **From** and **To** zoom into part of the x axis: the zoomed range is reduced again from the full data, so the closer you zoom the more detail appears, down to every single row.
+
 ## Theme studio
 
 ![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](screenshots/features/31-theme-studio.png)
@@ -190,6 +200,33 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 ![The dialog offering to restore two datasets from sales.sera saved two minutes earlier](screenshots/features/14-recovery.png)
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
+
+## Python
+
+![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)
+
+*Data › Run Python script…* runs a script with your own Python against the current table, after its scripts and processes. The script gets the rows as `rows` (a list of dicts, numbers already converted), `df` (a pandas DataFrame when pandas is installed and the script uses it) and `table_path` (a CSV copy of the table). Pass SeraPlot charts to `show(chart, "title")`, or leave them in variables, and they appear next to the script; printed text and errors, with their line in your script, show below them. <kbd>Ctrl</kbd> <kbd>Enter</kbd> runs, <kbd>Tab</kbd> indents.
+
+The script runs in the file's folder with your Python and its packages, so it can read and write files: it is your code, run on your computer. The interpreter can be any path, such as a virtual environment's `python`; the last one used is remembered, and so is the script. A run stops after two minutes. In a live session only the host can run Python. Every run is journaled.
+
+## Plugins
+
+![The plugins dialog listing an installed plugin with what it adds, and a broken one with its error line](screenshots/features/18-plugins.png)
+
+A plugin is a folder in the `plugins` folder next to your settings, holding a `plugin.json` that lists what it adds and a `main.rhai` with the functions. Plugins use the same registries as the app itself:
+
+- **sources** open new file formats: `fn read(text)` returns a table built with `table_of(names, rows)`, and the extension joins the open dialog and drag and drop;
+- **transforms** add verbs to scripts: `fn zscore(name)` changes `this`, and scripts call it as `table.zscore("Sales")`; the editor's reference lists it;
+- **exporters** add formats to `table.save`: `fn markdown(table)` returns the text of the file;
+- **commands** appear in the palette and the Data menu: running one adds a step calling the function to the current file's pipeline, so it is reproducible and can be switched off.
+
+Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
+
+## Crash reports
+
+![The crash reports dialog at start, showing the full text of a report kept from the last session](screenshots/features/20-crashes.png)
+
+When Sera Desktop hits a problem, whether a panic in the engine or a programming error in the interface, it keeps a report in the `crashes` folder next to your settings: the version, the system, the message, where it happened and the stack. Nothing leaves your computer on its own. At the next start, Sera Desktop shows the reports it kept. **Send report…** opens a new GitHub issue in your browser holding exactly the text shown, which you can still edit or cancel. **Discard** deletes the report. Untick *Ask me when Sera Desktop starts* to stop the prompt; *View › Crash reports…* still lists them. Errors you can act on, such as a file that cannot be read, are shown as messages and are not reports.
 
 ## Live sessions
 

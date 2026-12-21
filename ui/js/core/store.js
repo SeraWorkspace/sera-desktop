@@ -26,6 +26,7 @@ export class Store extends Bus {
     scriptFolder = "";
     library = [];
     scriptCatalog = { verbs: [], formats: [], example: "" };
+    plugins = { folder: "", plugins: [], failures: [] };
     revision = 0;
     history = { undo: false, redo: false };
     keymap = 0;

@@ -135,9 +135,13 @@ class ScriptActions {
         await this.list([...this.steps, { name: saved.name, code: saved.code, enabled: true }]);
     }
 
+    append({ name, code }) {
+        return this.list([...this.steps, { name, code, enabled: true }]);
+    }
+
     insert(id) {
         const kept = store.library.find((k) => k.id === id);
-        return kept && this.list([...this.steps, { name: kept.name, code: kept.code, enabled: true }]);
+        return kept && this.append(kept);
     }
 
     async keep(script) {

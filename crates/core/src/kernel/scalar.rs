@@ -16,4 +16,11 @@ pub fn min_max(values: &[f64]) -> (f64, f64) {
         })
 }
 
-inventory::submit! { Kernel("scalar", 0, always, sum, min_max) }
+pub fn bin(values: &[f64], min: f64, scale: f64, counts: &mut [u32]) {
+    let last = (counts.len() - 1) as f64;
+    values
+        .iter()
+        .for_each(|v| counts[((v - min) * scale).clamp(0.0, last) as usize] += 1);
+}
+
+inventory::submit! { Kernel("scalar", 0, always, sum, min_max, bin) }

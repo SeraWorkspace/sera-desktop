@@ -36,6 +36,9 @@ inventory::submit! { Command("notebook.move-down", Group::Notebook, 9, "Move cel
 inventory::submit! { Command("notebook.restart", Group::Notebook, 10, "Restart kernel", None) }
 inventory::submit! { Command("notebook.interrupt", Group::Notebook, 11, "Interrupt running cell", None) }
 inventory::submit! { Command("notebook.rerun", Group::Notebook, 12, "Toggle re-running dependent cells", None) }
+inventory::submit! { Command("notebook.kernel", Group::Notebook, 13, "Choose Python…", None) }
+inventory::submit! { Command("notebook.install", Group::Notebook, 14, "Install packages…", None) }
+inventory::submit! { Command("notebook.variables", Group::Notebook, 15, "Show variables", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }

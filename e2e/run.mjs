@@ -102,7 +102,51 @@ const steps = [
             if (saved.nbformat !== 4 || saved.cells.length < 5) throw new Error("the saved notebook is not complete");
         },
     ],
+    [
+        "changing a cell re-runs the cells that read its variables",
+        async (page) => {
+            await rewrite(page, 3, ['totals = {"north": 1}', "totals"].join("\n"));
+            await page.waitForFunction(
+                () =>
+                    document.querySelector("#notebook .notebook-cell:nth-child(5) .output-text")?.textContent.trim() ===
+                    "1",
+                null,
+                { timeout: 30000 },
+            );
+        },
+    ],
+    [
+        "cells that read changed variables are flagged as stale",
+        async (page) => {
+            await page.click("#notebook .notebook-rerun input");
+            await rewrite(page, 3, ['totals = {"north": 2}', "totals"].join("\n"));
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(5) .cell-stale", { timeout: 30000 });
+            const flagged = await page.locator("#notebook .notebook-cell.stale").count();
+            const facts = await page.textContent("#notebook .notebook-cell:nth-child(3) .cell-facts");
+            if (flagged !== 2) throw new Error(`expected 2 stale cells, found ${flagged}`);
+            if (!/ms/.test(facts) || !/iB/.test(facts)) throw new Error(`missing run facts: ${facts}`);
+        },
+    ],
+    [
+        "a running cell can be interrupted",
+        async (page) => {
+            await rewrite(page, 6, ["import time", "while True:", "    time.sleep(0.05)"].join("\n"));
+            await page.waitForSelector("#notebook .notebook-cell.running", { timeout: 30000 });
+            await page.click("#notebook .notebook-head button:has-text('Interrupt')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(6) .output-text.error", { timeout: 30000 });
+            const error = await page.textContent("#notebook .notebook-cell:nth-child(6) .output-text.error");
+            if (!error.includes("KeyboardInterrupt")) throw new Error(`unexpected error ${error}`);
+        },
+    ],
 ];
+
+async function rewrite(page, nth, code) {
+    const area = page.locator(`#notebook .notebook-cell:nth-child(${nth}) textarea`);
+    await area.click();
+    await page.waitForSelector(`#notebook .notebook-cell.selected:nth-child(${nth})`);
+    await area.fill(code);
+    await area.press("Control+Enter");
+}
 
 let failed = false;
 const browser = await chromium.launch();

@@ -14,7 +14,7 @@ sera-desktop
 │   │   ├── neon.rs             aarch64 NEON
 │   │   └── stats.rs            count / min / max / sum / mean, histograms
 │   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
-│   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks
+│   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks, Parquet and Arrow IPC batches
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
 │   ├── profile/                per-column kind, nulls, stats, histogram and top categories
 │   ├── process/                operator and action registries, row/column masks, parallel conditions, filtered views

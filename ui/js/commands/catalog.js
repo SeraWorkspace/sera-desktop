@@ -7,6 +7,7 @@ import { scripts } from "./scripts.js";
 import { Command, commands } from "./registry.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
+import { windows } from "./windows.js";
 
 const hasData = () => store.active !== null;
 
@@ -23,6 +24,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => exporter.open(),
             () => hasData() && Boolean(store.rendered),
         ),
+        new Command("file.window", () => windows.create()),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
         new Command("data.paste", () => actions.pasteClipboard()),
@@ -70,6 +72,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             "chart.copy",
             () => actions.copyChart(),
             () => hasData() && Boolean(store.rendered),
+        ),
+        new Command(
+            "chart.detach",
+            () => windows.detach(),
+            () => hasData() && Boolean(tabs.current?.chart),
         ),
         new Command("view.palette", () => palette.open()),
         new Command("view.shortcuts", () => shortcuts.open()),

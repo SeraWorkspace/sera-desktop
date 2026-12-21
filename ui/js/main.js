@@ -16,6 +16,7 @@ import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
 import { scripts } from "./commands/scripts.js";
+import { windows } from "./commands/windows.js";
 import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
@@ -111,6 +112,7 @@ class Shell {
         tabs.start(actions);
         await live.start(actions);
         await scripts.start();
+        const launch = await windows.start();
         await actions.refresh();
         this.layout();
         window.addEventListener("paste", (event) => {
@@ -141,6 +143,7 @@ class Shell {
                 },
             );
         await this.recover();
+        launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));
     }
 }
 

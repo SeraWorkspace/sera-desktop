@@ -43,6 +43,10 @@ Files of 1 MiB or more are also saved in a parsed form in the cache folder, so r
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
 
+### Parquet and Arrow
+
+`.parquet` files and Arrow IPC files (`.arrow`, `.feather`, `.ipc`, and `.arrows` for the streaming format) load column by column straight into the columnar store. Numbers, dates and timestamps keep their type, text and booleans become categories, and Snappy, LZ4, Zstandard and gzip compressed files are read as they are.
+
 ### Spreadsheets
 
 ![The sections dialog listing the Sales, Grid and Empty sheets of a workbook](screenshots/features/09-excel-sheets.png)
@@ -148,6 +152,14 @@ The dialog remembers the last format and size. *Chart › Copy chart as image* (
 
 Every dataset you open gets a tab above the grid and the chart. *New tab* (<kbd>Ctrl</kbd> <kbd>T</kbd>) opens another view of the same data, so several charts of one file sit side by side; each tab keeps its own mode and chart. Drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctrl</kbd> <kbd>W</kbd>, and cycle with <kbd>Ctrl</kbd> <kbd>PageDown</kbd> and <kbd>Ctrl</kbd> <kbd>PageUp</kbd>. Tabs are saved with the project and the autosave.
 
+## Windows
+
+![A bar chart opened in its own window, retitled from the main window a moment before](screenshots/features/17-windows.png)
+
+*Chart › Open chart in its own window* moves the current tab's chart into a window of its own, to put it on a second screen. It stays in sync: change the chart in its tab, edit the data, or let a script pipeline rerun when the file changes, and the window redraws at its own size. Running it again on the same tab brings the window to the front.
+
+*File › New window* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd>) starts another Sera Desktop window with its own project, files and undo history, so two projects can be open at once. Both windows share your settings, library and shortcuts, and each one has its own autosave, so a crash in one never touches the other. Starting the app with a `.sera` file as its argument opens that project directly.
+
 ## Activity journal
 
 The **Activity** panel (*View › Activity journal*, right of the screenshot above) lists what happened in the session, newest first, with who did it and when: opening and closing files, downloads, process changes, chart changes, copies and exports, project saves, and live-session events. Filter it by text, by kind and by person; it follows new entries live. The whole journal can be exported as CSV, JSON or JSON lines, and it is stored as `activity.jsonl` next to the settings.
@@ -190,6 +202,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Open from URL | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> |
 | Save project / Save as | <kbd>Ctrl</kbd> <kbd>S</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> |
 | Export chart | <kbd>Ctrl</kbd> <kbd>E</kbd> |
+| New window | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> |
 | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |

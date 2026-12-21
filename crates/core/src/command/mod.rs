@@ -139,7 +139,8 @@ mod tests {
                 "file.open-url",
                 "file.save",
                 "file.save-as",
-                "file.export"
+                "file.export",
+                "file.window"
             ]
         );
     }

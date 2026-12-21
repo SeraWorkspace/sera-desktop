@@ -5,7 +5,6 @@ use serde_json::{json, Value};
 use super::project::{reopen, write};
 use crate::{
     ipc::{Endpoint, Fault},
-    recovery::Recovery,
     Studio,
 };
 
@@ -16,7 +15,7 @@ fn now() -> u128 {
 }
 
 fn state(studio: &Studio) -> Value {
-    std::fs::read_to_string(Recovery::state(&studio.settings))
+    std::fs::read_to_string(studio.recovery.state(&studio.settings))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or_else(|| json!({}))
@@ -30,25 +29,26 @@ fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         studio.recovery.discard(&studio.settings);
         return Ok(json!({ "cleared": true }));
     }
-    let saved = write(studio, &Recovery::snapshot(&studio.settings), args)?;
+    let saved = write(studio, &studio.recovery.snapshot(&studio.settings), args)?;
     let state = json!({
         "project": args.get("project").cloned().unwrap_or(Value::Null),
         "datasets": saved["datasets"],
         "saved": now(),
     });
-    std::fs::write(Recovery::state(&studio.settings), state.to_string())?;
+    std::fs::write(studio.recovery.state(&studio.settings), state.to_string())?;
     Ok(state)
 }
 
 fn check(studio: &Studio, _: &Value) -> Result<Value, Fault> {
-    let available = studio.recovery.pending() && Recovery::snapshot(&studio.settings).exists();
+    let available =
+        studio.recovery.pending() && studio.recovery.snapshot(&studio.settings).exists();
     let mut found = state(studio);
     found["available"] = json!(available);
     Ok(found)
 }
 
 fn restore(studio: &Studio, _: &Value) -> Result<Value, Fault> {
-    let mut opened = reopen(studio, &Recovery::snapshot(&studio.settings))?;
+    let mut opened = reopen(studio, &studio.recovery.snapshot(&studio.settings))?;
     opened["project"] = state(studio)["project"].clone();
     studio.recovery.settle();
     Ok(opened)

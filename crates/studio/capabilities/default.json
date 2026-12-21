@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions of the main studio window",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save", "dialog:allow-message"]
+  "permissions": ["core:default", "core:webview:allow-create-webview-window", "dialog:allow-open", "dialog:allow-save", "dialog:allow-message"]
 }

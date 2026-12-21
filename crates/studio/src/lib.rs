@@ -11,6 +11,7 @@ mod samples;
 mod settings;
 mod shapes;
 mod studio;
+mod windows;
 
 pub use ipc::{Endpoint, Fault};
 pub use samples::Sample;
@@ -43,6 +44,9 @@ pub fn run() {
             studio
                 .session()
                 .attach(Disk::new(cache.join(TABLES), DEFAULT_DISK_BUDGET));
+            let launch = windows::Launch::parse(std::env::args());
+            launch.detached.then(|| studio.recovery.detach());
+            let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
             let handle = app.handle().clone();

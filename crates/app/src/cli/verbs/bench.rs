@@ -91,6 +91,7 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
             bindings,
             aggregate: "sum",
             budget: 0,
+            detail: Default::default(),
         };
         let (took, shaped) = best(|| shape::shape(shaper, &request)).map_err(|e| e.to_string())?;
         rows.push([

@@ -4,31 +4,8 @@ use super::operator::{Needle, Operator};
 
 pub const PARALLEL_ROWS: usize = 1 << 18;
 
-fn parallel(len: usize, test: impl Fn(usize) -> bool + Sync) -> Vec<bool> {
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    match len >= PARALLEL_ROWS && threads > 1 {
-        false => (0..len).map(&test).collect(),
-        true => {
-            let size = len.div_ceil(threads);
-            std::thread::scope(|scope| {
-                let test = &test;
-                let handles: Vec<_> = (0..len)
-                    .step_by(size)
-                    .map(|start| {
-                        scope.spawn(move || {
-                            (start..(start + size).min(len))
-                                .map(test)
-                                .collect::<Vec<_>>()
-                        })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .flat_map(|h| h.join().expect("a filter thread panicked"))
-                    .collect()
-            })
-        }
-    }
+fn parallel(len: usize, test: impl Fn(usize) -> bool + Sync + Send) -> Vec<bool> {
+    crate::pool::mask(len, PARALLEL_ROWS, test)
 }
 
 pub fn evaluate(column: &Column, operator: &Operator, needle: &Needle) -> Vec<bool> {

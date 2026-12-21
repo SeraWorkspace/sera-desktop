@@ -46,21 +46,9 @@ impl Table {
     }
 
     pub fn select(&self, rows: Option<&[u32]>, picked: &[usize]) -> Table {
-        let columns = std::thread::scope(|scope| {
-            let handles: Vec<_> = picked
-                .iter()
-                .map(|&index| {
-                    let column = &self.columns[index];
-                    scope.spawn(move || match rows {
-                        Some(rows) => column.gather(rows),
-                        None => column.clone(),
-                    })
-                })
-                .collect();
-            handles
-                .into_iter()
-                .map(|h| h.join().expect("a gather thread panicked"))
-                .collect::<Vec<_>>()
+        let columns = crate::pool::map(picked, |&index| match rows {
+            Some(rows) => self.columns[index].gather(rows),
+            None => self.columns[index].clone(),
         });
         Table {
             names: picked
@@ -72,9 +60,11 @@ impl Table {
     }
 
     pub fn cast(mut self, casts: &[(usize, Kind)]) -> Table {
-        casts
-            .iter()
-            .for_each(|(index, kind)| self.columns[*index] = self.columns[*index].cast(*kind));
+        let cast = crate::pool::map(casts, |(index, kind)| {
+            (*index, self.columns[*index].cast(*kind))
+        });
+        cast.into_iter()
+            .for_each(|(index, column)| self.columns[index] = column);
         self
     }
 

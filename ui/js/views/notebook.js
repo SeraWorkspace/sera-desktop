@@ -1,10 +1,13 @@
+import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
 import { store } from "../core/store.js";
+import { actions } from "../commands/actions.js";
 import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
+import { chart } from "../notebook/charts.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -66,7 +69,27 @@ const VARIABLE_COLUMNS = [
     ["Shape", (row) => row.shape ?? ""],
     ["Size", (row) => bytes(row.size ?? 0)],
     ["Value", (row) => row.preview],
+    [
+        "",
+        (row) =>
+            row.table &&
+            h(
+                "button.tool.variable-open",
+                {
+                    type: "button",
+                    title: `Open ${row.name} in the data grid`,
+                    onclick: () => openFrame(row.name).catch((error) => toasts.error(error)),
+                },
+                icon("table"),
+                "Open",
+            ),
+    ],
 ];
+
+async function openFrame(name) {
+    const { file } = await call("notebooks.dataset", { path: store.notebook.path, name });
+    await actions.openPath(file);
+}
 
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
@@ -250,6 +273,12 @@ export class NotebookView extends View {
                         icon("table"),
                         "Variables",
                     ),
+                    h(
+                        "button.tool",
+                        { type: "button", onclick: () => commands.run("notebook.charts") },
+                        icon("chart"),
+                        "Charts",
+                    ),
                 ),
             ),
         );
@@ -292,7 +321,7 @@ export class NotebookView extends View {
                 "div.cell-main",
                 {},
                 editing ? this.editor(cell, index) : this.preview(cell, index),
-                code && this.outputs(cell),
+                code && this.outputs(cell, index),
                 code && this.facts(cell, outdated),
                 h(
                     "div.cell-tools",
@@ -350,12 +379,12 @@ export class NotebookView extends View {
         return node;
     }
 
-    outputs(cell) {
+    outputs(cell, index) {
         const missing = [...new Set((cell.outputs ?? []).map((output) => notebooks.missing(output)).filter(Boolean))];
         return h(
             "div.cell-outputs",
             { "aria-live": "polite" },
-            ...(cell.outputs ?? []).map(render).filter(Boolean),
+            ...(cell.outputs ?? []).map((output, at) => this.output(output, index, at)).filter(Boolean),
             ...missing.map((name) =>
                 h(
                     "button.tool.cell-install",
@@ -366,6 +395,29 @@ export class NotebookView extends View {
                     icon("download"),
                     `Install ${name}`,
                 ),
+            ),
+        );
+    }
+
+    output(output, index, at) {
+        const node = render(output);
+        if (!node || !chart(output)) return node;
+        return h(
+            "div.output-chart",
+            {},
+            node,
+            h(
+                "button.tool.output-open",
+                {
+                    type: "button",
+                    title: "Open in the charts panel to view it large or save it",
+                    onclick: (event) => {
+                        event.stopPropagation();
+                        actions.figures.open(index, at);
+                    },
+                },
+                icon("chart"),
+                "Open",
             ),
         );
     }

@@ -22,6 +22,7 @@ import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
 import { CrashDialog } from "./views/crashes.js";
+import { KernelDialog } from "./views/kernel.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
@@ -52,6 +53,7 @@ class Shell {
         actions.plugins = new PluginsDialog($("plugins"));
         actions.python = new PythonDialog($("python"));
         actions.crashes = new CrashDialog($("crashes"));
+        actions.kernel = new KernelDialog($("kernel"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {

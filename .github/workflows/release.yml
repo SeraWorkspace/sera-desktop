@@ -210,14 +210,60 @@ jobs:
             Write-Output "::notice::manifests attached to the release; set WINGET_TOKEN to submit them to winget-pkgs on tagged releases"
           }
 
+  flatpak-sources:
+    needs: [draft, installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern '*_amd64.deb' --dir flatpak
+          deb=$(ls flatpak/*_amd64.deb | head -1)
+          [ -n "$deb" ] || { echo "::error::no amd64 deb in $TAG"; exit 1; }
+          cp packaging/flatpak/*.desktop packaging/flatpak/*.xml flatpak/
+          sed -i -e "s/@VERSION@/${TAG#v}/g" -e "s/@DATE@/$(date -u +%Y-%m-%d)/g" flatpak/*.xml
+          manifest=flatpak/io.github.seraworkspace.desktop.yml
+          sed -e "s/@VERSION@/${TAG#v}/g" -e "s/@SHA256@/$(sha256sum "$deb" | cut -d' ' -f1)/g" -e "s/@DEB@/$(basename "$deb")/g" \
+            packaging/flatpak/io.github.seraworkspace.desktop.yml > "$manifest"
+          tar -czf flathub-manifest.tar.gz -C flatpak "$(basename "$manifest")" io.github.seraworkspace.desktop.desktop io.github.seraworkspace.desktop.metainfo.xml
+          gh release upload "$TAG" flathub-manifest.tar.gz --clobber
+          mv "$deb" flatpak/sera-desktop.deb
+          sed -i -e "s|url: .*|path: sera-desktop.deb|" -e "/sha256:/d" -e "/dest-filename:/d" "$manifest"
+          cat "$manifest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-sources
+          path: flatpak
+
+  flatpak:
+    needs: flatpak-sources
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
+      options: --privileged
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak-sources
+          path: flatpak
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: sera-desktop.flatpak
+          manifest-path: flatpak/io.github.seraworkspace.desktop.yml
+          cache: false
+
   publish:
-    needs: [draft, installers, portable, homebrew, winget]
+    needs: [draft, installers, portable, homebrew, winget, flatpak]
     runs-on: ubuntu-latest
     steps:
       - shell: bash
         env:
           TAG: ${{ needs.draft.outputs.tag }}
         run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop.flatpak*' --dir bundles
+          find bundles -name '*.flatpak' -exec gh release upload "$TAG" {} --repo "$GITHUB_REPOSITORY" --clobber \;
           mkdir dist && cd dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --skip-existing
           rm -f SHA256SUMS

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.seraworkspace.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Sera Desktop</name>
+  <summary>Open data, build SeraPlot charts, export them</summary>
+  <developer id="io.github.seraworkspace">
+    <name>SeraWorkspace</name>
+  </developer>
+  <description>
+    <p>Sera Desktop opens CSV, Excel, JSON, Parquet, Arrow, SQLite files and database tables, profiles every column, filters and reshapes the data, and builds SeraPlot charts that export to PNG, SVG and PDF.</p>
+  </description>
+  <launchable type="desktop-id">io.github.seraworkspace.desktop.desktop</launchable>
+  <url type="homepage">https://github.com/SeraWorkspace/sera-desktop</url>
+  <url type="bugtracker">https://github.com/SeraWorkspace/sera-desktop/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

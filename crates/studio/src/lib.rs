@@ -1,3 +1,4 @@
+mod database;
 mod download;
 mod ipc;
 mod journal;

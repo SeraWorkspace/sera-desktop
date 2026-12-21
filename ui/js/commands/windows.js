@@ -44,7 +44,7 @@ class Detached {
         if (!tab?.chart) return this.send({ title: "Chart", message: "This tab no longer has a chart" });
         const title = store.datasets.find((d) => d.id === tab.dataset)?.name ?? "Chart";
         try {
-            const html = await draw(this.width, this.height, tab.dataset, tab.chart);
+            const html = await draw(this.width, this.height, tab.chart, tab.dataset);
             ticket === this.ticket && (await this.send({ title, html }));
         } catch (error) {
             ticket === this.ticket && (await this.send({ title, message: String(error?.message ?? error) }));

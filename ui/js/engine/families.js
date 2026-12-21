@@ -30,11 +30,12 @@ export class Family {
     }
 }
 
-export async function draw(width, height) {
-    const family = families.get(store.chart.family);
-    if (!family || store.active === null) throw new Error("pick a chart first");
-    const chart = { ...store.chart, title: store.chart.title || store.dataset.name.replace(/\.\w+$/, "") };
-    const kwargs = { ...(await family.kwargs(store.active, chart)), width, height };
+export async function draw(width, height, dataset = store.active, chart = store.chart) {
+    const family = families.get(chart.family);
+    if (!family || dataset === null) throw new Error("pick a chart first");
+    const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
+    const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
+    const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
     return engine.render(family.builder, kwargs);
 }
 

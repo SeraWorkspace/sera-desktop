@@ -6,6 +6,7 @@ mod export;
 mod journal;
 mod live;
 mod menu;
+mod plugins;
 pub mod processes;
 pub mod project;
 mod recovery;

@@ -20,8 +20,8 @@ static PANDAS: Grammar = Grammar {
     first: "0",
     describe: "print(df[{name}].describe())",
     outliers: "outliers = df[(df[{name}] < {low}) | (df[{name}] > {high})]\nprint(len(outliers), \"outliers\")",
-    histogram: "sp.histogram({name}, values=df[{name}].dropna().tolist()).save(\"chart.html\")",
-    counts: "counts = df[{name}].value_counts().head(30)\nsp.bar({name}, labels=counts.index.astype(str).tolist(), values=counts.tolist()).save(\"chart.html\")",
+    histogram: "chart = sp.histogram({name}, values=df[{name}].dropna().tolist())",
+    counts: "counts = df[{name}].value_counts().head(30)\nchart = sp.bar({name}, labels=counts.index.astype(str).tolist(), values=counts.tolist())",
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

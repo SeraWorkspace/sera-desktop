@@ -1,5 +1,6 @@
 import { call, dialog } from "../core/ipc.js";
 import { store } from "../core/store.js";
+import { dependents } from "../notebook/graph.js";
 import { toasts } from "../views/toast.js";
 
 export const EXTENSION = "ipynb";
@@ -35,6 +36,7 @@ class NotebookActions {
             cell: 0,
             picked: [],
             running: [],
+            queued: [],
             mode: "notebook",
         });
     }
@@ -131,7 +133,29 @@ class NotebookActions {
         this.publish(cells);
     }
 
-    async run(index = store.cell) {
+    get rerun() {
+        return store.notebook?.notebook.metadata?.sera?.rerun !== false;
+    }
+
+    toggleRerun() {
+        const notebook = store.notebook;
+        if (!notebook) return;
+        const metadata = notebook.notebook.metadata ?? {};
+        const sera = { ...metadata.sera, rerun: !this.rerun };
+        store.set({ notebook: { ...notebook, notebook: { ...notebook.notebook, metadata: { ...metadata, sera } } } });
+        this.schedule();
+        toasts.show(sera.rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+    }
+
+    async interrupt() {
+        const notebook = store.notebook;
+        if (!notebook) return;
+        const { interrupted } = await call("notebooks.interrupt", { path: notebook.path });
+        store.set({ queued: [] });
+        toasts.show(interrupted ? "Interrupting the running cell" : "No cell is running");
+    }
+
+    async run(index = store.cell, follow = true) {
         const cell = this.cells[index];
         if (!cell) return true;
         if (cell.cell_type !== "code") {
@@ -146,11 +170,13 @@ class NotebookActions {
                 code: this.source(cell),
             });
             const cells = [...store.notebook.notebook.cells];
+            const { elapsed, memory, reads, writes, ok } = reply;
             cells[index] = { ...cells[index], outputs: reply.outputs, execution_count: reply.count };
-            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed: reply.elapsed } };
+            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
             store.set({ notebook: { ...store.notebook, kernel } });
             this.publish(cells);
-            return reply.ok;
+            const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];
+            return next.length ? this.runAll(next) : ok;
         } catch (error) {
             toasts.error(error);
             store.set({ notebook: { ...store.notebook, kernel: { ...store.notebook.kernel, running: false } } });
@@ -161,11 +187,16 @@ class NotebookActions {
     }
 
     async runAll(indices = this.cells.map((_, i) => i)) {
-        for (const index of indices) {
-            store.set({ cell: index });
-            if (!(await this.run(index))) return false;
+        try {
+            for (const [step, index] of indices.entries()) {
+                store.set({ cell: index, queued: indices.slice(step + 1) });
+                if (!(await this.run(index, false))) return false;
+                if (!store.queued.length && step < indices.length - 1) return false;
+            }
+            return true;
+        } finally {
+            store.set({ queued: [] });
         }
-        return true;
     }
 
     runSelected() {

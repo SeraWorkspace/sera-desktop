@@ -56,6 +56,7 @@ inventory::submit! { Family("histogram", "Histogram", "distribution", &[VALUE], 
 inventory::submit! { Family("scatter_3d", "3D scatter", "points", &[X, Y, Z], Score(points, -DEPTH)) }
 inventory::submit! { Family("bar_3d", "3D bar", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH)) }
 inventory::submit! { Family("area", "Area", "series", &[TIME, Y], Score(trend, -10)) }
+inventory::submit! { Family("pulse", "Pulse", "series", &[TIME, Y], Score(trend, -20)) }
 inventory::submit! { Family("lollipop", "Lollipop", "category", &[CATEGORY, VALUE], Score(bars, -10)) }
 inventory::submit! { Family("treemap", "Treemap", "category", &[CATEGORY, VALUE], Score(bars, -20)) }
 inventory::submit! { Family("waterfall", "Waterfall", "category", &[CATEGORY, VALUE], Score(bars, -25)) }

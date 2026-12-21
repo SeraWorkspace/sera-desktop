@@ -151,6 +151,22 @@ def appearance(studio, page):
     page.click("#appearance button:text-is('Cancel')")
 
 
+def chart_tools(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart(
+        {
+            "bindings": {"labels": "region", "values": "revenue", "group": "channel"},
+            "methods": [{"name": "callout", "args": {"index": 2, "text": "Online leads", "color": "#e11d48"}, "enabled": True}],
+        }
+    )
+    page.click(".chart-tool.annotate")
+    studio.shot("35-chart-tools", 2500)
+    page.click(".chart-tool.annotate")
+    studio.store_chart({"bindings": {"labels": "region", "values": "revenue", "group": ""}, "methods": []})
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -211,6 +227,7 @@ def tour(studio, page, db):
     studio.shot("16-scripts", 1500)
     studio.close()
     appearance(studio, page)
+    chart_tools(studio, page)
 
 
 def main(exe, out):

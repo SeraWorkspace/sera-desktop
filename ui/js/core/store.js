@@ -26,6 +26,7 @@ export class Store extends Bus {
     live = { mode: "off", participants: [], follow: true };
     tab = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
+    loading = null;
 
     get dataset() {
         return this.datasets.find((d) => d.id === this.active) ?? null;

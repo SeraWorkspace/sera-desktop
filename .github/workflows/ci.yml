@@ -67,6 +67,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install pandas
       - run: cargo build --example harness --locked
       - run: npm install --no-save --no-package-lock --prefix e2e playwright@1.49.1
       - run: npx --prefix e2e playwright install --with-deps chromium

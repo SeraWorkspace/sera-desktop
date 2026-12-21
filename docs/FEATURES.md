@@ -36,6 +36,8 @@ The start screen lists what you can do before any data is open: open a file, ope
 
 *File › Open dataset or project…* (<kbd>Ctrl</kbd> <kbd>O</kbd>) opens one or several files at once. Each file becomes a dataset in the **Datasets** panel; opening a file that is already open just selects it.
 
+Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got with a **Cancel** button that stops it at once.
+
 ### Delimited and JSON files
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
@@ -99,12 +101,13 @@ table.keep_where("Sales", ">", 100);
 table.save("clean.csv");
 ```
 
-The editor lists every verb with an example — rename, drop, keep, filter, keep_where, drop_where, map, add, set, column, fill, trim, replace, lower, upper, cast, sort, dedupe, drop_empty, head, save, export, print — and the dataset's columns; click one to insert it. Scripts are written in [Rhai](https://rhai.rs), built into the app, so there is nothing to install.
+The editor lists every verb with an example — rename, drop, keep, filter, keep_where, drop_where, group, pivot, melt, join, map, add, set, column, fill, trim, replace, lower, upper, cast, sort, dedupe, drop_empty, head, save, export, print — and the dataset's columns; click one to insert it. Scripts are written in [Rhai](https://rhai.rs), built into the app, so there is nothing to install.
 
 - **Errors point at the line.** A broken script is marked in the panel with its line and message, and the editor highlights that line. The other scripts still run on the last good table. A script that runs longer than 30 seconds is stopped.
 - **Saving the result.** `table.save("clean.csv")` or `table.export("clean", "json")` asks the app to write the table, as CSV, TSV, JSON or JSON lines, into the pipeline's output folder: by default the folder of the file, or the one picked with **Change…**. An output never replaces the file it was read from. Each write is listed under the pipeline and recorded in the activity journal.
 - **Live.** With **Re-run when the file changes** ticked, the pipeline runs again, and saves its outputs again, whenever the file changes on disk.
 - **Safe by design.** Scripts cannot read or write files, reach the network or start programs: they can only change the table and ask the app to save it.
+- **Reshaping.** `table.group(["region"], #{ revenue: "sum", orders: "count revenue" })` groups rows and aggregates them (sum, mean, min, max, count, distinct, first, last), `table.pivot("region", "month", "revenue", "sum")` makes one column per month, `table.melt(["region"], "month", "revenue")` turns columns back into rows, and `table.join("managers.csv", "region")` adds the columns of another open dataset where the keys match (`"inner"` keeps only matching rows). Computed columns come from `table.add`.
 - **Your library.** **Save to library** keeps a script in your personal library, stored with your settings; add it to any other dataset with **From library…**, edit or remove it under **Your library**. A pipeline keeps its own copy of each script, so a project opens the same on another computer.
 
 Pipelines are saved with each file and restored when it is opened again, and stored in projects with their output folder. In a live session, scripts run on the host: read-only guests can read them, guests who can edit can change and run them, and only the host's own runs write output files.
@@ -150,6 +153,14 @@ The dialog remembers the last format and size. *Chart › Copy chart as image* (
 
 Every dataset you open gets a tab above the grid and the chart. *New tab* (<kbd>Ctrl</kbd> <kbd>T</kbd>) opens another view of the same data, so several charts of one file sit side by side; each tab keeps its own mode and chart. Drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctrl</kbd> <kbd>W</kbd>, and cycle with <kbd>Ctrl</kbd> <kbd>PageDown</kbd> and <kbd>Ctrl</kbd> <kbd>PageUp</kbd>. Tabs are saved with the project and the autosave.
 
+## Windows
+
+![A bar chart opened in its own window, retitled from the main window a moment before](screenshots/features/17-windows.png)
+
+*Chart › Open chart in its own window* moves the current tab's chart into a window of its own, to put it on a second screen. It stays in sync: change the chart in its tab, edit the data, or let a script pipeline rerun when the file changes, and the window redraws at its own size. Running it again on the same tab brings the window to the front.
+
+*File › New window* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd>) starts another Sera Desktop window with its own project, files and undo history, so two projects can be open at once. Both windows share your settings, library and shortcuts, and each one has its own autosave, so a crash in one never touches the other. Starting the app with a `.sera` file as its argument opens that project directly.
+
 ## Activity journal
 
 The **Activity** panel (*View › Activity journal*, right of the screenshot above) lists what happened in the session, newest first, with who did it and when: opening and closing files, downloads, process changes, chart changes, copies and exports, project saves, and live-session events. Filter it by text, by kind and by person; it follows new entries live. The whole journal can be exported as CSV, JSON or JSON lines, and it is stored as `activity.jsonl` next to the settings.
@@ -192,6 +203,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Open from URL | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> |
 | Save project / Save as | <kbd>Ctrl</kbd> <kbd>S</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> |
 | Export chart | <kbd>Ctrl</kbd> <kbd>E</kbd> |
+| New window | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> |
 | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |

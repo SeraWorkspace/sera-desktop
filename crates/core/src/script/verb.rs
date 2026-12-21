@@ -48,7 +48,7 @@ fn fail<T>(message: impl Into<String>) -> Fallible<T> {
     Err(message.into().into())
 }
 
-fn text(value: &Dynamic) -> String {
+pub(super) fn text(value: &Dynamic) -> String {
     match value.is_unit() {
         true => String::new(),
         false => value.to_string(),
@@ -62,14 +62,14 @@ fn names(which: Dynamic) -> Vec<String> {
     }
 }
 
-fn listed(which: Dynamic) -> Vec<String> {
+pub(super) fn listed(which: Dynamic) -> Vec<String> {
     match which.is_array() {
         true => names(which),
         false => vec![text(&which)],
     }
 }
 
-fn indices(frame: &Frame, wanted: &[String]) -> Fallible<Vec<usize>> {
+pub(super) fn indices(frame: &Frame, wanted: &[String]) -> Fallible<Vec<usize>> {
     wanted.iter().map(|name| frame.index(name)).collect()
 }
 

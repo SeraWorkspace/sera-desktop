@@ -107,7 +107,7 @@ source ─► script::run(steps) ─► scripted ─► process::apply ─► ta
 
 ## Data flow
 
-1. A file is opened; `source::open` picks a reader from the registry by extension.
+1. A file is opened; `Session::lookup` returns an open dataset or a cached table, otherwise a `Pending` read that runs outside the session lock through a `Watch`: readers report bytes read every 64 KiB, stop as soon as the watch is cancelled and keep only the first rows when it carries a row budget. `source::open` picks a reader from the registry by extension.
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
 4. Enabled scripts run in order over the source table, each on the previous result; the pipeline's result is what processes see. Save requests come back with the result and are written by the studio, never by the script.

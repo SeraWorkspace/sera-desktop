@@ -2,6 +2,7 @@ mod download;
 mod ipc;
 mod journal;
 mod live;
+mod loads;
 mod menu;
 mod pipelines;
 mod project;
@@ -10,6 +11,7 @@ mod samples;
 mod settings;
 mod shapes;
 mod studio;
+mod windows;
 
 pub use ipc::{Endpoint, Fault};
 pub use samples::Sample;
@@ -34,6 +36,9 @@ pub fn run() {
             let file = folder.join("settings.json");
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
+            let launch = windows::Launch::parse(std::env::args());
+            launch.detached.then(|| studio.recovery.detach());
+            let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
             let handle = app.handle().clone();

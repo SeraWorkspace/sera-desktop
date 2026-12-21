@@ -6,7 +6,7 @@ use super::{
     chunk::chunks,
     encoding, header,
     scan::{Fields, Records},
-    Source, SourceEntry, SourceError,
+    Source, SourceEntry, SourceError, Watch, STEP,
 };
 
 pub struct Delimited(pub &'static str, pub u8, pub &'static [&'static str]);
@@ -15,15 +15,44 @@ pub fn split(line: &str, delimiter: u8) -> Vec<String> {
     Fields::new(line, delimiter).map(Cow::into_owned).collect()
 }
 
-fn rows(text: &str, delimiter: u8, width: usize) -> TableBuilder {
+fn rows(
+    text: &str,
+    delimiter: u8,
+    width: usize,
+    watch: &Watch,
+) -> Result<TableBuilder, SourceError> {
     let mut builder = TableBuilder::with_width(width);
-    Records::new(text)
+    let mut pending = 0;
+    for line in Records::new(text) {
+        pending += line.len() + 1;
+        if pending >= STEP {
+            watch.advance(std::mem::take(&mut pending))?;
+        }
+        if !line.trim().is_empty() {
+            builder.push_row(Fields::new(line, delimiter));
+        }
+    }
+    watch.advance(pending)?;
+    Ok(builder)
+}
+
+fn budgeted(body: &str, rows: usize) -> &str {
+    let end = Records::new(body)
         .filter(|line| !line.trim().is_empty())
-        .for_each(|line| builder.push_row(Fields::new(line, delimiter)));
-    builder
+        .take(rows)
+        .last()
+        .map_or(0, |line| {
+            line.as_ptr() as usize - body.as_ptr() as usize + line.len()
+        });
+    &body[..end]
 }
 
 pub fn parse(text: &str, delimiter: u8) -> Result<Table, SourceError> {
+    parse_watched(text, delimiter, &Watch::default())
+}
+
+pub fn parse_watched(text: &str, delimiter: u8, watch: &Watch) -> Result<Table, SourceError> {
+    watch.begin(text.len());
     let text = text.trim_start_matches('\u{feff}');
     let mut records = Records::new(text).filter(|record| !record.trim().is_empty());
     let first = records.next().ok_or(SourceError::Empty)?;
@@ -42,24 +71,30 @@ pub fn parse(text: &str, delimiter: u8) -> Result<Table, SourceError> {
             &text[start..],
         ),
     };
+    let body = match watch.budgeted() {
+        true => budgeted(body, watch.rows()),
+        false => body,
+    };
+    watch.advance(text.len() - body.len())?;
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let parts = chunks(body, threads);
     let mut builders = std::thread::scope(|scope| {
         let width = names.len();
         let handles: Vec<_> = parts
             .iter()
-            .map(|part| scope.spawn(move || rows(part, delimiter, width)))
+            .map(|part| scope.spawn(move || rows(part, delimiter, width, watch)))
             .collect();
         handles
             .into_iter()
             .map(|h| h.join().expect("a parser thread panicked"))
-            .collect::<Vec<_>>()
-            .into_iter()
-    });
+            .collect::<Result<Vec<_>, _>>()
+    })?
+    .into_iter();
     let mut table = builders
         .next()
         .unwrap_or_else(|| TableBuilder::with_width(names.len()));
     builders.for_each(|part| table.append(part));
+    watch.finish();
     Ok(table.named(names).finish())
 }
 
@@ -74,6 +109,10 @@ impl Source for Delimited {
 
     fn read(&self, bytes: &[u8]) -> Result<Table, SourceError> {
         parse(&encoding::decode(bytes).1, self.1)
+    }
+
+    fn stream(&self, bytes: &[u8], watch: &Watch) -> Result<Table, SourceError> {
+        parse_watched(&encoding::decode(bytes).1, self.1, watch)
     }
 }
 
@@ -141,6 +180,30 @@ mod tests {
         let table = parse("\"unit\nprice\",qty\n2.5,3\n", b',').unwrap();
         assert_eq!(table.names(), ["unit\nprice", "qty"]);
         assert_eq!(table.shape(), (1, 2));
+    }
+
+    #[test]
+    fn stops_at_the_row_budget_and_on_cancel() {
+        let text: String = std::iter::once("n,label\n".to_owned())
+            .chain((0..50_000).map(|i| format!("{i},\"row\n{i}\"\n")))
+            .collect();
+        let watch = Watch::new(3);
+        let head = parse_watched(&text, b',', &watch).unwrap();
+        assert_eq!(head.shape(), (3, 2));
+        assert_eq!(head.row(2).nth(1).unwrap().to_string(), "row\n2");
+        assert_eq!(watch.fraction(), 1.0);
+        let all = Watch::default();
+        assert_eq!(
+            parse_watched(&text, b',', &all).unwrap().shape(),
+            (50_000, 2)
+        );
+        assert_eq!(all.progress().0, text.len());
+        let cancelled = Watch::default();
+        cancelled.cancel();
+        assert_eq!(
+            parse_watched(&text, b',', &cancelled).unwrap_err(),
+            SourceError::Cancelled
+        );
     }
 
     #[test]

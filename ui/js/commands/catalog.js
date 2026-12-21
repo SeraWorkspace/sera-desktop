@@ -97,6 +97,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),
         new Command("view.plugins", () => actions.plugins.open()),
+        new Command("view.crashes", () => actions.crashes.open()),
         new Command(
             "data.python",
             () => actions.python.open(),

@@ -160,6 +160,8 @@ Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kb
 | SVG | A vector image with its styles inlined |
 | PDF | A vector PDF with selectable text (3D charts are embedded as an image) |
 | HTML | A self-contained interactive page |
+| Animated GIF | Four seconds at 12 frames per second: the chart's entrance animation, a Pulse chart running, or a 3D chart turning on its automatic rotation |
+| MP4 video | Six seconds of the same at 30 frames per second, encoded as H.264 |
 | Python, JavaScript, C#, C++ or Java code | The SeraPlot call that draws the same chart in that language: the family, the shaped data, the variant and options, then every enabled method, ready to run against the `seraplot` package of that language |
 
 The dialog remembers the last format and size. *Chart › Copy chart as image* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd>), or the copy button in the toolbar, puts the chart on the clipboard as an image, ready to paste in a document or a chat.
@@ -214,6 +216,12 @@ A plugin is a folder in the `plugins` folder next to your settings, holding a `p
 - **commands** appear in the palette and the Data menu: running one adds a step calling the function to the current file's pipeline, so it is reproducible and can be switched off.
 
 Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
+
+## Crash reports
+
+![The crash reports dialog at start, showing the full text of a report kept from the last session](screenshots/features/20-crashes.png)
+
+When Sera Desktop hits a problem, whether a panic in the engine or a programming error in the interface, it keeps a report in the `crashes` folder next to your settings: the version, the system, the message, where it happened and the stack. Nothing leaves your computer on its own. At the next start, Sera Desktop shows the reports it kept. **Send report…** opens a new GitHub issue in your browser holding exactly the text shown, which you can still edit or cancel. **Discard** deletes the report. Untick *Ask me when Sera Desktop starts* to stop the prompt; *View › Crash reports…* still lists them. Errors you can act on, such as a file that cannot be read, are shown as messages and are not reports.
 
 ## Live sessions
 

@@ -1,0 +1,58 @@
+.dialog.crashes {
+    width: min(900px, 94vw);
+}
+
+.crash-body {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 10px;
+    height: min(420px, 56vh);
+}
+
+.crash-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    display: grid;
+    gap: 4px;
+    align-content: start;
+}
+
+.crash-item {
+    display: grid;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.crash-item[aria-selected="true"] {
+    border-color: var(--focus);
+    background: var(--bg);
+}
+
+.crash-item span {
+    color: var(--fg-3);
+    font-size: 12px;
+}
+
+.crash-text {
+    margin: 0;
+    overflow: auto;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+}
+
+.crash-ask {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+    color: var(--fg-3);
+}

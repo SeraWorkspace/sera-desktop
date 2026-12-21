@@ -35,6 +35,7 @@ inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
+inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

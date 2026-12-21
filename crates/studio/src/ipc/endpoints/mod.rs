@@ -1,6 +1,7 @@
 mod app;
 mod charts;
 mod connections;
+mod crashes;
 mod datasets;
 mod downloads;
 mod export;

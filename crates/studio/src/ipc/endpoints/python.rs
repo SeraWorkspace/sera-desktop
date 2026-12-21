@@ -7,24 +7,9 @@ use sera_desktop_core::DatasetId;
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
-    python::Bridge,
+    python::{self, Bridge},
     Studio,
 };
-
-const SETTING: &str = "python";
-
-fn interpreter(studio: &Studio, args: &Value) -> Option<String> {
-    args.get("interpreter")
-        .and_then(Value::as_str)
-        .or(studio
-            .settings
-            .get(SETTING)
-            .as_ref()
-            .and_then(Value::as_str))
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .map(str::to_owned)
-}
 
 fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: usize = arg(args, "id")?;
@@ -40,19 +25,19 @@ fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             dataset.name(),
         )
     };
-    let bridge = interpreter(studio, args).map_or_else(Bridge::default, |interpreter| Bridge {
-        interpreter,
+    let bridge = Bridge {
+        interpreter: python::chosen(&studio.settings, args["interpreter"].as_str()),
         ..Bridge::default()
-    });
+    };
     let run = bridge.run(&table, &code, folder.as_deref())?;
-    studio.settings.set(SETTING, json!(bridge.interpreter))?;
+    studio
+        .settings
+        .set(python::SETTING, json!(bridge.interpreter))?;
     Ok(json!({ "dataset": { "name": name }, "interpreter": bridge.interpreter, "run": run }))
 }
 
 fn setup(studio: &Studio, _: &Value) -> Result<Value, Fault> {
-    Ok(
-        json!({ "interpreter": interpreter(studio, &Value::Null).unwrap_or_else(|| crate::python::interpreter().to_owned()) }),
-    )
+    Ok(json!({ "interpreter": python::chosen(&studio.settings, None) }))
 }
 
 inventory::submit! { Endpoint("python.run", run) }

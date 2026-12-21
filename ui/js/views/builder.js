@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { accepting, draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
+import { commands } from "../commands/registry.js";
 import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 
@@ -192,6 +193,14 @@ export function builder() {
                             (value) => store.setChart({ [axis.name]: value }),
                         ),
                     ),
+            ),
+        family && h("div.section-title", {}, "Style"),
+        family &&
+            h(
+                "button.link",
+                { onclick: () => commands.run("chart.theme-studio") },
+                icon("contrast"),
+                Object.keys(store.chart.style ?? {}).length ? "Edit the chart theme…" : "Open the theme studio…",
             ),
         ...(family ? methodPanel() : []),
     ];

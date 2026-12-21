@@ -6,6 +6,7 @@ mod journal;
 mod live;
 mod loads;
 mod menu;
+mod notebook;
 mod pipelines;
 mod plugins;
 mod project;

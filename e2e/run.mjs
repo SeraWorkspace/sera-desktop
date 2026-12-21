@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
@@ -10,6 +10,7 @@ const harness =
     process.env.HARNESS ??
     resolve(root, "target", "debug", "examples", process.platform === "win32" ? "harness.exe" : "harness");
 const fixture = resolve(root, "e2e", "fixtures", "sales.csv");
+const notebook = resolve(out, "review.ipynb");
 const exports = [
     ["png", 1000],
     ["svg", 500],
@@ -19,6 +20,8 @@ const exports = [
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+copyFileSync(resolve(root, "e2e", "fixtures", "review.ipynb"), notebook);
+copyFileSync(fixture, resolve(out, "sales.csv"));
 
 const server = spawn(
     harness,
@@ -102,6 +105,32 @@ const steps = [
             await until(async () => existsSync(target) && statSync(target).size > least, `chart.${format}`, 60000);
         },
     ]),
+    [
+        "a notebook opens and runs every cell",
+        async (page) => {
+            await page.evaluate((path) => window.harness.answers.open.push(path), notebook);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("#notebook .notebook-cell");
+            await page.click("#notebook button:has-text('Run all')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(4) .output-frame", { timeout: 60000 });
+            const printed = await page.textContent("#notebook .notebook-cell:nth-child(2) .output-text");
+            if (!printed.includes("6 rows")) throw new Error(`unexpected output ${printed}`);
+            const result = await page.textContent("#notebook .notebook-cell:nth-child(3) .output-text");
+            if (!result.includes("'west': 380")) throw new Error(`unexpected result ${result}`);
+        },
+    ],
+    [
+        "a new cell runs with Shift+Enter and the notebook saves itself",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await page.keyboard.type("sum(totals.values())");
+            await page.keyboard.press("Shift+Enter");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(5) .output-text");
+            await until(() => readFileSync(notebook, "utf8").includes('"text/plain": "815"'), "the autosave");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            if (saved.nbformat !== 4 || saved.cells.length < 5) throw new Error("the saved notebook is not complete");
+        },
+    ],
 ];
 
 let failed = false;

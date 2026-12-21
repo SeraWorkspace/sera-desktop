@@ -1,6 +1,7 @@
 mod crashes;
 mod database;
 mod download;
+pub mod harness;
 mod ipc;
 mod journal;
 mod live;

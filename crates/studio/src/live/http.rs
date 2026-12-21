@@ -23,6 +23,7 @@ const REASONS: &[(u16, &str)] = &[
 ];
 
 pub struct Request {
+    pub method: String,
     pub path: String,
     pub secret: Option<String>,
     pub body: Value,
@@ -75,26 +76,36 @@ fn content(reader: &mut impl Read, lines: &[String], limit: usize) -> io::Result
     }
 }
 
-pub fn read(stream: &TcpStream) -> io::Result<Request> {
+pub fn parse(stream: &TcpStream) -> io::Result<Request> {
     let mut reader = BufReader::new(stream);
     let lines = lines(&mut reader)?;
     let mut first = lines
         .first()
         .ok_or_else(|| invalid("empty request"))?
         .split(' ');
-    if first.next() != Some("POST") {
-        return Err(invalid("only POST is served"));
-    }
+    let method = first.next().unwrap_or_default().to_owned();
     let path = first.next().unwrap_or_default().to_owned();
     let secret = header(&lines, "authorization")
         .and_then(|value| value.strip_prefix(BEARER))
         .map(str::to_owned);
     let body = content(&mut reader, &lines, ASKED)?;
-    Ok(Request { path, secret, body })
+    Ok(Request {
+        method,
+        path,
+        secret,
+        body,
+    })
 }
 
-pub fn reply(stream: &TcpStream, status: u16, body: &Value) -> io::Result<()> {
-    let text = body.to_string();
+pub fn read(stream: &TcpStream) -> io::Result<Request> {
+    let request = parse(stream)?;
+    match request.method.as_str() {
+        "POST" => Ok(request),
+        _ => Err(invalid("only POST is served")),
+    }
+}
+
+pub fn send(stream: &TcpStream, status: u16, kind: &str, bytes: &[u8]) -> io::Result<()> {
     let reason = REASONS
         .iter()
         .find(|(code, _)| *code == status)
@@ -102,10 +113,20 @@ pub fn reply(stream: &TcpStream, status: u16, body: &Value) -> io::Result<()> {
     let mut stream = stream;
     write!(
         stream,
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
-        text.len()
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        bytes.len()
     )?;
+    stream.write_all(bytes)?;
     stream.flush()
+}
+
+pub fn reply(stream: &TcpStream, status: u16, body: &Value) -> io::Result<()> {
+    send(
+        stream,
+        status,
+        "application/json",
+        body.to_string().as_bytes(),
+    )
 }
 
 pub fn post(

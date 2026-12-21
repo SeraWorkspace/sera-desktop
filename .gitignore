@@ -3,3 +3,4 @@
 .DS_Store
 /crates/studio/gen
 /ui/vendor
+/e2e/node_modules

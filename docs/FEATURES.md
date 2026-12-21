@@ -11,6 +11,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
   - [Pasting a table](#pasting-a-table)
 - [The grid and column profiles](#the-grid-and-column-profiles)
 - [Data Explorer](#data-explorer)
+- [Column menu](#column-menu)
 - [Processes](#processes)
 - [Scripts](#scripts)
 - [Charts](#charts)
@@ -97,6 +98,24 @@ The **Explorer** panel, under the Inspector, sums up the open dataset as it stan
 Search, filters and multi-column sorts come from [Find in table](#the-grid-and-column-profiles) and [Processes](#processes); the distribution and histogram of each column are in the Inspector. *Data › Explore data* opens the panel.
 
 *Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet (compressed with Zstandard), or to any format a plugin adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
+
+## Column menu
+
+![The column menu opened by a right click on the revenue header, listing Visualize distribution, Statistics, Find anomalies, Chart this column and Python code](screenshots/features/32-column-menu.png)
+
+Right-click a column header in the grid, or a column card in the Inspector, to act on that column. The arrow keys move through the menu and <kbd>Esc</kbd> closes it; actions that do not apply to the column, such as statistics on text, are greyed out.
+
+| Action | What it does |
+| --- | --- |
+| Visualize distribution | Shows the column's histogram or most frequent values, with its range, nulls and memory |
+| Statistics | Count, missing values, mean, standard deviation, minimum, quartiles, median and maximum. Dates are shown as days. On more than a million values the quartiles come from an evenly spaced sample, and the dialog says so |
+| Find anomalies | Flags values more than one and a half interquartile ranges outside the middle half (Tukey's fences), counts all of them in parallel, and lists the first rows. Click a row number to jump to it in the grid |
+| Chart this column | Switches to Chart mode with a histogram of a numeric column, or a bar chart counting the values of a text or date column |
+| Python code | Writes a pandas or Polars script that reads the file, describes the column, selects its outliers and draws the same chart with SeraPlot. **Copy** puts it on the clipboard and **Run in Python…** opens it in the [Python](#python) dialog |
+
+![The anomalies of the revenue column: the two fences, three outliers and their row numbers](screenshots/features/33-column-anomalies.png)
+
+![The pandas script written for the revenue column, with the library picker, Copy and Run in Python buttons](screenshots/features/34-column-code.png)
 
 ## Processes
 

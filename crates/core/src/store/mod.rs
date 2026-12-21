@@ -1,4 +1,5 @@
 mod cell;
+pub mod codec;
 mod column;
 pub mod date;
 mod dictionary;

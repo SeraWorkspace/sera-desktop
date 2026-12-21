@@ -14,6 +14,7 @@ inventory::submit! { Command("data.preview", Group::Data, 3, "Preview table", No
 inventory::submit! { Command("data.stats", Group::Data, 4, "Column statistics", None) }
 inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", None) }
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
+inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
@@ -31,6 +32,7 @@ inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
+inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

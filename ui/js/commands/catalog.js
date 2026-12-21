@@ -62,6 +62,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => actions.cache(),
             () => Boolean(store.usage),
         ),
+        new Command(
+            "data.cache-clear",
+            () => actions.clearCache(),
+            () => Boolean(store.usage?.disk?.files),
+        ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command(
@@ -90,6 +95,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),
+        new Command("view.plugins", () => actions.plugins.open()),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

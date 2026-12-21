@@ -38,9 +38,15 @@ The start screen lists what you can do before any data is open: open a file, ope
 
 Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got with a **Cancel** button that stops it at once.
 
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is saved on disk (up to 4 GiB, oldest first out) and *Data › Clear disk cache* empties it.
+
 ### Delimited and JSON files
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
+
+### Parquet and Arrow
+
+`.parquet` files and Arrow IPC files (`.arrow`, `.feather`, `.ipc`, and `.arrows` for the streaming format) load column by column straight into the columnar store. Numbers, dates and timestamps keep their type, text and booleans become categories, and Snappy, LZ4, Zstandard and gzip compressed files are read as they are.
 
 ### Spreadsheets
 
@@ -176,6 +182,19 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 ![The dialog offering to restore two datasets from sales.sera saved two minutes earlier](screenshots/features/14-recovery.png)
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
+
+## Plugins
+
+![The plugins dialog listing an installed plugin with what it adds, and a broken one with its error line](screenshots/features/18-plugins.png)
+
+A plugin is a folder in the `plugins` folder next to your settings, holding a `plugin.json` that lists what it adds and a `main.rhai` with the functions. Plugins use the same registries as the app itself:
+
+- **sources** open new file formats: `fn read(text)` returns a table built with `table_of(names, rows)`, and the extension joins the open dialog and drag and drop;
+- **transforms** add verbs to scripts: `fn zscore(name)` changes `this`, and scripts call it as `table.zscore("Sales")`; the editor's reference lists it;
+- **exporters** add formats to `table.save`: `fn markdown(table)` returns the text of the file;
+- **commands** appear in the palette and the Data menu: running one adds a step calling the function to the current file's pipeline, so it is reproducible and can be switched off.
+
+Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
 
 ## Live sessions
 

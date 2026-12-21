@@ -9,6 +9,7 @@ use crate::{
     loads::Loads,
     menu::Menus,
     pipelines::Pipelines,
+    plugins::Plugins,
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
@@ -28,6 +29,7 @@ pub struct Studio {
     pub live: Live,
     pub pipelines: Pipelines,
     pub launch: OnceLock<Launch>,
+    pub plugins: Plugins,
     pub loads: Loads,
 }
 

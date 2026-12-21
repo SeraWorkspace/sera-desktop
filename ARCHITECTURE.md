@@ -14,12 +14,13 @@ sera-desktop
 │   │   ├── neon.rs             aarch64 NEON
 │   │   └── stats.rs            count / min / max / sum / mean, histograms
 │   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
-│   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks
+│   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks, Parquet and Arrow IPC batches
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
 │   ├── profile/                per-column kind, nulls, stats, histogram and top categories
 │   ├── process/                operator and action registries, row/column masks, parallel conditions, filtered views
 │   ├── script/                 sandboxed Rhai pipelines: the Table type, the verb registry, output requests, faults with lines
 │   ├── sink/                   table writers registry: csv, tsv, json, jsonl
+│   ├── plugin/                 Rhai plugins installed at runtime into the source, sink, command and script verb lookups
 │   ├── shape/                  chart shapers: parallel group-by, LTTB series, strided points, sampled distributions
 │   ├── chart/                  chart family registry, role binding, suggestions
 │   └── command/                command registry and catalog
@@ -59,7 +60,7 @@ file ──► Bytes::load ──► Source::read ──► chunks ──► Tab
 
 - **Memory**: numbers are stored as contiguous `f64` slices, text as `u32` codes into a per-column dictionary, nulls as one bit per row. A 600 000-row, 3-column CSV takes 11.7 MiB in memory.
 - **Speed**: aggregations run on contiguous slices through the best kernel the CPU supports, detected once at startup. Kernels are cross-checked against the scalar implementation in tests.
-- **Reuse**: reopening an unchanged file is a cache hit; the fingerprint changes as soon as the file's size or modification time does.
+- **Reuse**: reopening an unchanged file is a cache hit; the fingerprint changes as soon as the file's size or modification time does. Tables parsed from files of 1 MiB or more are also written by `store::codec` to `cache::Disk` (`<fingerprint>.seratable` in the cache folder, 4 GiB, least recently used out), so the next launch maps the file back instead of parsing it.
 
 ## Principles
 
@@ -94,6 +95,8 @@ guest window ── call ──► Live::route ── Grant? ──► POST /cal
 host window ◄── live.poll (long poll) ◄── seq: view · data · participants ◄─────────────────┘
 ```
 
+- **Python runs outside, on purpose.** `python::Bridge` writes the current table as CSV, the script and a small runner to a fresh temporary folder, starts the chosen interpreter in the file's folder with output sent to files, polls it against a two-minute limit and kills it past that, then reads the charts the runner wrote (`show` or any variable with an `html` string) and removes the folder. `python.run` has no live grant, so only the host can run it.
+- **Plugins extend the same registries.** `plugin::install` leaks each loaded plugin once at start and adds its readers, writers and commands next to the `inventory` entries, so `source::all`, `sink::all` and `command::all` need no special case; its functions are merged into every script run as verbs. A plugin is checked on load (manifest, syntax, every listed function with its arity) and failures are listed, never fatal.
 - **Scripts are data, not programs with rights.** A pipeline step is a name, Rhai source and an on/off flag. `script::run` builds one engine per run with `eval` and modules disabled, no file or network functions, call-depth and string limits and a time budget checked every 4 096 operations; each verb registers itself from the `Verb` registry, which also feeds the editor's reference. `save` only records a request (plain file name, known extension); `scripts.set` and `scripts.run` write those requests into the pipeline's folder, refuse to overwrite the source and skip them for guests. Scripts run outside the session lock on a shared `Arc` of the source and are installed only if the source did not change meanwhile.
 
 ```

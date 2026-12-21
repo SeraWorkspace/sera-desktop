@@ -25,6 +25,7 @@ import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { UrlDialog } from "./views/url.js";
+import { ConnectDialog } from "./views/connect.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { TabStrip } from "./views/tabs.js";
@@ -42,6 +43,7 @@ class Shell {
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        actions.connections = new ConnectDialog($("connect"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {

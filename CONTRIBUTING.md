@@ -26,6 +26,11 @@ Every secret below is optional: without it the release still builds, unsigned, a
 | `APPLE_CERTIFICATE` | Base64 of the *Developer ID Application* certificate exported as `.p12` (`base64 -i cert.p12`) |
 | `APPLE_CERTIFICATE_PASSWORD` | Password of that `.p12` |
 | `APPLE_SIGNING_IDENTITY` | Its name, such as `Developer ID Application: Name (TEAMID)` |
+| `WINDOWS_CERTIFICATE` | Base64 of the code-signing certificate as `.pfx` (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`); the MSI and the NSIS installer are signed and timestamped |
+| `WINDOWS_CERTIFICATE_PASSWORD` | Password of that `.pfx` |
+| `WINGET_TOKEN` | A classic personal access token with `public_repo`; tagged releases submit the winget manifests to `microsoft/winget-pkgs` with `wingetcreate` |
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Notarization: the Apple ID, an app-specific password and the team id; the DMG is notarized and stapled when all three are set with the certificate |
 
 Each release also carries `sera-desktop.rb`, a Homebrew cask filled with the version and the SHA-256 of the universal DMG. Copy it to `Casks/sera-desktop.rb` in a tap repository (for example `SeraWorkspace/homebrew-tap`) so that `brew install --cask seraworkspace/tap/sera-desktop` works, or open a pull request to `Homebrew/homebrew-cask` once the app is notarized.
+
+Each release also carries `winget-manifests.zip`, the three winget manifests of `SeraWorkspace.SeraDesktop` filled with the MSI address and its SHA-256 (templates in `packaging/winget`). Without `WINGET_TOKEN` they can be submitted by hand with `wingetcreate submit <folder>`; once accepted, `winget install SeraWorkspace.SeraDesktop` installs the app.

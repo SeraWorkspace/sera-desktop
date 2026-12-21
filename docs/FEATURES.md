@@ -286,6 +286,14 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 
 Panels can be moved between the left and right docks by dragging their header, folded, and resized; the toolbar can be reordered. *View › Toggle light and dark theme*, or the contrast button at the top right, switches the theme. The layout and theme are saved and restored on the next launch, and *View › Reset layout* puts everything back.
 
+### Appearance
+
+![The appearance dialog over the data grid, with a gradient background behind the workspace and Georgia headings](screenshots/features/34-appearance.png)
+
+*View › Appearance…* dresses the app itself. Pick a background image or animated GIF to show behind the workspace, then choose how it fits (fill, fit, tile or center), its opacity and its blur. The opacity is capped so that text stays readable. Each text role (interface, headings, table and code) gets its own font, size and weight. Every change shows on the app as you edit; *Cancel* puts back what was there and *Apply* keeps it for the next launches. The background fades into the light or dark theme's own colors, so both modes stay legible.
+
+The bar at the top saves the look as a named app theme. You can rename, duplicate or delete it, and *Import…* and *Export…* share it as a `.json` file. App themes are stored next to chart themes but are listed apart from them.
+
 ## Updating this guide
 
 Every new feature gets a section here and, when it has a visible part, a screenshot. The screenshots are taken from the real app by a script, so they can all be refreshed at once:

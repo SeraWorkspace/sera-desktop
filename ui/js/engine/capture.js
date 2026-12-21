@@ -25,14 +25,13 @@ function agent() {
         }
         return fallback;
     };
-    const vector = (svg) => {
+    const vector = (svg, copy = svg.cloneNode(true), extra = "") => {
         const box = svg.getBoundingClientRect();
-        const copy = svg.cloneNode(true);
         copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
         copy.setAttribute("width", String(Math.round(box.width)));
         copy.setAttribute("height", String(Math.round(box.height)));
         const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
-        style.textContent = styles();
+        style.textContent = styles() + extra;
         const ground = document.createElementNS("http://www.w3.org/2000/svg", "rect");
         ground.setAttribute("width", "100%");
         ground.setAttribute("height", "100%");
@@ -67,7 +66,62 @@ function agent() {
         const image = await raster(svg, canvas, scale);
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width)}" height="${Math.round(height)}"><image href="${image}" width="${Math.round(width)}" height="${Math.round(height)}"/></svg>`;
     };
-    const formats = { png: raster, svg: (svg) => vector(svg).text, pdf: page };
+    const MOTION = [
+        "opacity",
+        "transform",
+        "transform-origin",
+        "transform-box",
+        "fill",
+        "fill-opacity",
+        "stroke",
+        "stroke-opacity",
+        "stroke-dasharray",
+        "stroke-dashoffset",
+        "visibility",
+    ];
+    const still = (svg) => {
+        const copy = svg.cloneNode(true);
+        const targets = [copy, ...copy.querySelectorAll("*")];
+        [svg, ...svg.querySelectorAll("*")].forEach((node, at) => {
+            const style = getComputedStyle(node);
+            MOTION.forEach((name) => targets[at].style?.setProperty(name, style.getPropertyValue(name)));
+        });
+        return vector(svg, copy, "*{animation:none!important;transition:none!important}");
+    };
+    const grab = (canvas) => {
+        const out = document.createElement("canvas");
+        out.width = canvas.width;
+        out.height = canvas.height;
+        const context = out.getContext("2d");
+        context.fillStyle = background(canvas);
+        context.fillRect(0, 0, out.width, out.height);
+        context.drawImage(canvas, 0, 0);
+        return context.getImageData(0, 0, out.width, out.height);
+    };
+    const pixels = async ({ text, width, height }) => {
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+        await image.decode();
+        const out = document.createElement("canvas");
+        out.width = Math.round(width);
+        out.height = Math.round(height);
+        const context = out.getContext("2d");
+        context.drawImage(image, 0, 0, out.width, out.height);
+        return context.getImageData(0, 0, out.width, out.height);
+    };
+    const frames = async (svg, canvas, scale, { count, fps, spin }) => {
+        const painted = drawn(svg, canvas);
+        spin && painted && document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        const shots = [];
+        for (let at = 0; at < count; at++) {
+            shots.push(painted ? grab(canvas) : still(svg));
+            await new Promise((resolve) => setTimeout(resolve, 1000 / fps));
+        }
+        const out = [];
+        for (const shot of shots) out.push(painted ? shot : await pixels(shot));
+        return out;
+    };
+    const formats = { png: raster, svg: (svg) => vector(svg).text, pdf: page, frames };
     addEventListener("message", async ({ data }) => {
         if (data?.sera !== "capture") return;
         fallback = data.background;
@@ -75,7 +129,7 @@ function agent() {
             const svg = largest("svg");
             const canvas = largest("canvas");
             if (data.format === "svg" && !svg) throw new Error("this chart is drawn on a canvas, export it as PNG");
-            const result = await formats[data.format](svg, canvas, data.scale);
+            const result = await formats[data.format](svg, canvas, data.scale, data.motion);
             parent.postMessage({ sera: "captured", data: result }, "*");
         } catch (error) {
             parent.postMessage({ sera: "captured", error: String(error?.message ?? error) }, "*");
@@ -86,15 +140,18 @@ function agent() {
 
 const stage = () => getComputedStyle(document.querySelector(".chart-stage") ?? document.body).backgroundColor;
 
+const UNTHROTTLED = { left: "0", zIndex: "-1", opacity: "0", pointerEvents: "none" };
+
 const QUIET = "<style>*{animation:none!important;transition:none!important}</style>";
 
-function page(html, scale) {
-    const head = `<script>Object.defineProperty(window,"devicePixelRatio",{get:()=>${scale}});</script>${QUIET}<script>(${agent})()</script>`;
+function page(html, scale, quiet) {
+    const head = `<script>Object.defineProperty(window,"devicePixelRatio",{get:()=>${scale}});</script>${quiet ? QUIET : ""}<script>(${agent})()</script>`;
     return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (open) => open + head) : head + html;
 }
 
 export class Capture {
-    constructor(html, { width, height, scale = 1, format = "png", background = stage() }) {
+    constructor(html, { width, height, scale = 1, format = "png", background = stage(), motion = null }) {
+        this.motion = motion;
         this.html = html;
         this.background = background;
         this.width = width;
@@ -110,7 +167,7 @@ export class Capture {
     }
 
     run() {
-        const url = URL.createObjectURL(new Blob([page(this.html, this.scale)], { type: "text/html" }));
+        const url = URL.createObjectURL(new Blob([page(this.html, this.scale, !this.motion)], { type: "text/html" }));
         const frame = document.createElement("iframe");
         frame.sandbox = "allow-scripts";
         Object.assign(frame.style, {
@@ -120,6 +177,7 @@ export class Capture {
             width: `${this.width}px`,
             height: `${this.height}px`,
             border: "0",
+            ...(this.motion ? UNTHROTTLED : {}),
         });
         return new Promise((resolve, reject) => {
             const done = (finish) => {
@@ -129,7 +187,10 @@ export class Capture {
                 URL.revokeObjectURL(url);
                 finish();
             };
-            const timer = setTimeout(() => done(() => reject(new Error("the chart took too long to render"))), TIMEOUT);
+            const timer = setTimeout(
+                () => done(() => reject(new Error("the chart took too long to render"))),
+                TIMEOUT + (this.motion ? (this.motion.count * 1000) / this.motion.fps : 0) * 3,
+            );
             const listen = ({ source, data }) => {
                 if (source !== frame.contentWindow) return;
                 if (data?.sera === "ready") {
@@ -141,10 +202,11 @@ export class Capture {
                                     format: this.format,
                                     scale: this.scale,
                                     background: this.background,
+                                    motion: this.motion,
                                 },
                                 "*",
                             ),
-                        SETTLE,
+                        this.motion ? 0 : SETTLE,
                     );
                 } else if (data?.sera === "captured") {
                     done(() => (data.error ? reject(new Error(data.error)) : resolve(data.data)));

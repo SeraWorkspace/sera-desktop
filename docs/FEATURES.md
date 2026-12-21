@@ -154,6 +154,8 @@ Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kb
 | SVG | A vector image with its styles inlined |
 | PDF | A vector PDF with selectable text (3D charts are embedded as an image) |
 | HTML | A self-contained interactive page |
+| Animated GIF | Four seconds at 12 frames per second: the chart's entrance animation, a Pulse chart running, or a 3D chart turning on its automatic rotation |
+| MP4 video | Six seconds of the same at 30 frames per second, encoded as H.264 |
 | Python, JavaScript, C#, C++ or Java code | The SeraPlot call that draws the same chart in that language: the family, the shaped data, the variant and options, then every enabled method, ready to run against the `seraplot` package of that language |
 
 The dialog remembers the last format and size. *Chart › Copy chart as image* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd>), or the copy button in the toolbar, puts the chart on the clipboard as an image, ready to paste in a document or a chat.

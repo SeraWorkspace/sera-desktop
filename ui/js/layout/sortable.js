@@ -19,15 +19,18 @@ function marker(container, items, index, axis) {
 
 export function clear() {
     document.querySelectorAll(".drop-marker").forEach((m) => m.remove());
+    document
+        .querySelectorAll(".drop-accept, .drop-reject")
+        .forEach((n) => n.classList.remove("drop-accept", "drop-reject"));
     document.body.classList.remove("dragging");
     document.body.removeAttribute("data-dragging");
 }
 
-export function draggable(node, group, id, handle = node) {
+export function draggable(node, group, id, handle = node, effect = "move") {
     handle.draggable = true;
     handle.addEventListener("dragstart", (event) => {
         dragging = { group, id };
-        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.effectAllowed = effect;
         event.dataTransfer.setData("text/plain", id);
         event.dataTransfer.setDragImage(node, 16, 16);
         requestAnimationFrame(() => {
@@ -61,5 +64,28 @@ export function droppable(container, group, selector, axis, onDrop) {
         const id = dragging.id;
         clear();
         onDrop(id, at);
+    });
+}
+
+export function accepting(node, group, accepts, onDrop) {
+    const mark = (state) => {
+        node.classList.toggle("drop-accept", state === true);
+        node.classList.toggle("drop-reject", state === false);
+    };
+    node.addEventListener("dragover", (event) => {
+        if (dragging?.group !== group) return;
+        const ok = accepts(dragging.id);
+        mark(ok);
+        if (!ok) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+    });
+    node.addEventListener("dragleave", (event) => node.contains(event.relatedTarget) || mark(null));
+    node.addEventListener("drop", (event) => {
+        if (dragging?.group !== group) return;
+        event.preventDefault();
+        const id = dragging.id;
+        clear();
+        onDrop(id);
     });
 }

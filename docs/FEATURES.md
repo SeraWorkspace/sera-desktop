@@ -11,6 +11,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
   - [Pasting a table](#pasting-a-table)
 - [The grid and column profiles](#the-grid-and-column-profiles)
 - [Processes](#processes)
+- [Scripts](#scripts)
 - [Charts](#charts)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
@@ -79,6 +80,33 @@ The **Inspector** profiles each column: its type (number, text, date), nulls, di
 Processes are an ordered list of steps applied to a dataset without touching the file: keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Add one with **Add a process…**; each step can be switched off with its checkbox, reordered, removed, or copied to another dataset. You can also hide a row or a column straight from the grid.
 
 The counter at the top shows how many rows and columns remain (*96 of 120 rows · 5 of 6 columns*), and the grid, the profiles and the charts all follow at once. *Edit › Undo* (<kbd>Ctrl</kbd> <kbd>Z</kbd>) and *Edit › Redo* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>) step through process changes. Processes are saved with each file and restored when it is opened again.
+
+## Scripts
+
+![The script editor with line numbers and the verb reference, over the Scripts panel holding a two-step pipeline](screenshots/features/16-scripts.png)
+
+Scripts clean and reshape a dataset with a few lines of code, and run before its processes. The **Scripts** panel (*View › Scripts*) holds the dataset's pipeline: an ordered list of scripts, each with an on/off checkbox, a drag handle to reorder it and a button to remove it. *Data › New script…* or **New script…** opens the editor; **Save and run** (<kbd>Ctrl</kbd> <kbd>Enter</kbd>) adds the script and runs the whole pipeline, and *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs it again on demand.
+
+A script receives the data as `table` and changes it in place:
+
+```rust
+table.rename("Region", "region");
+table.drop_empty();
+table.fill("Sales", 0);
+table.add("tax", |row| row.Sales * 0.2);
+table.keep_where("Sales", ">", 100);
+table.save("clean.csv");
+```
+
+The editor lists every verb with an example — rename, drop, keep, filter, keep_where, drop_where, map, add, set, column, fill, trim, replace, lower, upper, cast, sort, dedupe, drop_empty, head, save, export, print — and the dataset's columns; click one to insert it. Scripts are written in [Rhai](https://rhai.rs), built into the app, so there is nothing to install.
+
+- **Errors point at the line.** A broken script is marked in the panel with its line and message, and the editor highlights that line. The other scripts still run on the last good table. A script that runs longer than 30 seconds is stopped.
+- **Saving the result.** `table.save("clean.csv")` or `table.export("clean", "json")` asks the app to write the table, as CSV, TSV, JSON or JSON lines, into the pipeline's output folder: by default the folder of the file, or the one picked with **Change…**. An output never replaces the file it was read from. Each write is listed under the pipeline and recorded in the activity journal.
+- **Live.** With **Re-run when the file changes** ticked, the pipeline runs again, and saves its outputs again, whenever the file changes on disk.
+- **Safe by design.** Scripts cannot read or write files, reach the network or start programs: they can only change the table and ask the app to save it.
+- **Your library.** **Save to library** keeps a script in your personal library, stored with your settings; add it to any other dataset with **From library…**, edit or remove it under **Your library**. A pipeline keeps its own copy of each script, so a project opens the same on another computer.
+
+Pipelines are saved with each file and restored when it is opened again, and stored in projects with their output folder. In a live session, scripts run on the host: read-only guests can read them, guests who can edit can change and run them, and only the host's own runs write output files.
 
 ## Charts
 
@@ -160,6 +188,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
 | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |

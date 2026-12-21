@@ -20,6 +20,7 @@ import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
+import { PythonDialog } from "./views/python.js";
 import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
@@ -46,6 +47,7 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
+        actions.python = new PythonDialog($("python"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {

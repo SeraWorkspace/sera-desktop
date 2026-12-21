@@ -16,6 +16,7 @@ inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", N
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
+inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }

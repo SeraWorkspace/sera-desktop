@@ -37,6 +37,8 @@ The start screen lists what you can do before any data is open: open a file, ope
 
 Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got with a **Cancel** button that stops it at once.
 
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is saved on disk (up to 4 GiB, oldest first out) and *Data › Clear disk cache* empties it.
+
 ### Delimited and JSON files
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.

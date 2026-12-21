@@ -145,6 +145,12 @@ class Actions {
         );
     }
 
+    async clearCache() {
+        const removed = await call("app.clear");
+        await this.refresh();
+        toasts.show(`Removed ${removed} cached table${removed === 1 ? "" : "s"} from the disk`);
+    }
+
     cache() {
         const u = store.usage;
         toasts.show(

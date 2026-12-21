@@ -54,6 +54,8 @@ pub struct Project {
     pub tabs: Vec<Tab>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tab: Option<usize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub themes: Vec<Value>,
 }
 
 impl Project {
@@ -66,11 +68,16 @@ impl Project {
             datasets,
             tabs: Vec::new(),
             tab: None,
+            themes: Vec::new(),
         }
     }
 
     pub fn with_tabs(self, tabs: Vec<Tab>, tab: Option<usize>) -> Self {
         Self { tabs, tab, ..self }
+    }
+
+    pub fn with_themes(self, themes: Vec<Value>) -> Self {
+        Self { themes, ..self }
     }
 
     pub fn parse(text: &str) -> Result<Self, Fault> {

@@ -22,11 +22,20 @@ impl Role {
     }
 }
 
+pub struct Score(pub fn(&Shape) -> i32, pub i32);
+
+impl Score {
+    pub fn of(&self, shape: &Shape) -> i32 {
+        (self.0)(shape) + self.1
+    }
+}
+
 pub struct Family(
     pub &'static str,
     pub &'static str,
+    pub &'static str,
     pub &'static [Role],
-    pub fn(&Shape) -> i32,
+    pub Score,
 );
 
 impl Family {
@@ -38,12 +47,16 @@ impl Family {
         self.1
     }
 
-    pub fn roles(&self) -> &'static [Role] {
+    pub fn shaper(&self) -> &'static str {
         self.2
     }
 
+    pub fn roles(&self) -> &'static [Role] {
+        self.3
+    }
+
     pub fn score(&self, shape: &Shape) -> i32 {
-        (self.3)(shape)
+        self.4.of(shape)
     }
 
     pub fn bind(&'static self, table: &Table) -> Option<ChartSpec> {

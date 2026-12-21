@@ -9,6 +9,7 @@ import { history } from "./history.js";
 import { journal } from "./journal.js";
 import { loading } from "./loading.js";
 import { processes } from "./processes.js";
+import { scripts } from "./scripts.js";
 import { EXTENSION, project } from "./project.js";
 import { toasts } from "../views/toast.js";
 
@@ -27,6 +28,7 @@ class Actions {
             call("table.schema", { id }),
             call("charts.suggest", { id }),
             processes.load(id),
+            scripts.load(id),
         ]);
         store.set({ schema, suggestions, revision: store.revision + 1, rendered: "" });
         store.setChart({});
@@ -106,12 +108,14 @@ class Actions {
                 faults: [],
                 sourceColumns: [],
             });
+            scripts.clear();
             return;
         }
         const [schema, suggestions] = await Promise.all([
             call("table.schema", { id }),
             call("charts.suggest", { id }),
             processes.load(id),
+            scripts.load(id),
         ]);
         store.set({ active: id, schema, suggestions, column: schema[0]?.name ?? null, rendered: "" });
         const first = suggestions[0]?.family ?? store.families.find((f) => f.id === "histogram")?.id;
@@ -155,10 +159,14 @@ class Actions {
         saved && this.theme(saved);
     }
 
+    reveal(panel, focus) {
+        layout.reveal(panel);
+        document.querySelector(`[data-panel="${panel}"]`)?.scrollIntoView({ block: "nearest" });
+        focus && document.querySelector(focus)?.focus();
+    }
+
     activity() {
-        layout.reveal("activity");
-        document.querySelector('[data-panel="activity"]')?.scrollIntoView({ block: "nearest" });
-        document.querySelector(".activity-search")?.focus();
+        this.reveal("activity", ".activity-search");
     }
 
     resetLayout() {

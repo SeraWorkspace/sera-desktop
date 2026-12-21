@@ -6,6 +6,7 @@ use crate::{
     download::Downloads,
     journal::{Actor, Journal},
     live::Live,
+    loads::Loads,
     menu::Menus,
     pipelines::Pipelines,
     recovery::Recovery,
@@ -25,6 +26,7 @@ pub struct Studio {
     pub downloads: Downloads,
     pub live: Live,
     pub pipelines: Pipelines,
+    pub loads: Loads,
 }
 
 impl Studio {

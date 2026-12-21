@@ -2,6 +2,7 @@ mod download;
 mod ipc;
 mod journal;
 mod live;
+mod loads;
 mod menu;
 mod pipelines;
 mod project;

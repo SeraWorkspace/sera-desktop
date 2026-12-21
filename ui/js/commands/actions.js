@@ -7,6 +7,7 @@ import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
 import { history } from "./history.js";
 import { journal } from "./journal.js";
+import { loading } from "./loading.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
 import { EXTENSION, project } from "./project.js";
@@ -49,7 +50,15 @@ class Actions {
     async openPath(path, section) {
         if (project.is(path)) return project.open(path, this);
         const started = performance.now();
-        const dataset = await call("datasets.open", { path, section });
+        const name = [path.split(/[\\/]/).pop(), section].filter(Boolean).join(" › ");
+        const dataset = await loading
+            .run(name, (ticket) => call("datasets.open", { path, section, ticket }))
+            .catch((error) => {
+                if (!loading.cancelled(error)) throw error;
+                toasts.show(`Stopped opening ${name}`);
+                return null;
+            });
+        if (!dataset) return;
         if (dataset.sections) {
             const picked = await this.sections.ask(path, dataset);
             for (const section of picked) await this.openPath(path, section);

@@ -35,6 +35,8 @@ The start screen lists what you can do before any data is open: open a file, ope
 
 *File › Open dataset or project…* (<kbd>Ctrl</kbd> <kbd>O</kbd>) opens one or several files at once. Each file becomes a dataset in the **Datasets** panel; opening a file that is already open just selects it.
 
+Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got with a **Cancel** button that stops it at once.
+
 ### Delimited and JSON files
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.

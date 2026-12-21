@@ -17,6 +17,6 @@ pub use chart::{ChartSpec, Family};
 pub use command::Command;
 pub use process::Process;
 pub use profile::{profile, Profile};
-pub use session::{Dataset, DatasetId, Session};
+pub use session::{Dataset, DatasetId, Pending, Session};
 pub use source::{Source, SourceError};
 pub use store::{Cell, Column, Kind, Table, TableBuilder};

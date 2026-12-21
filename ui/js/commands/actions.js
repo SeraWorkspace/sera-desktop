@@ -11,6 +11,7 @@ import { loading } from "./loading.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
 import { EXTENSION, project } from "./project.js";
+import { EXTENSION as NOTEBOOK, notebooks } from "./notebooks.js";
 import { toasts } from "../views/toast.js";
 
 class Actions {
@@ -39,8 +40,12 @@ class Actions {
             multiple: true,
             directory: false,
             filters: [
-                { name: "Data or project", extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION] },
+                {
+                    name: "Data, project or notebook",
+                    extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION, NOTEBOOK],
+                },
                 { name: "Sera project", extensions: [EXTENSION] },
+                { name: "Jupyter notebook", extensions: [NOTEBOOK] },
             ],
         });
         const paths = [picked ?? []].flat();
@@ -49,6 +54,7 @@ class Actions {
 
     async openPath(path, section) {
         if (project.is(path)) return project.open(path, this);
+        if (notebooks.is(path)) return notebooks.open(path);
         const started = performance.now();
         const name = [path.split(/[\\/]/).pop(), section].filter(Boolean).join(" › ");
         const dataset = await loading
@@ -66,6 +72,7 @@ class Actions {
         }
         await this.refresh();
         await this.activate(dataset.id);
+        store.mode === "notebook" && store.set({ mode: "table" });
         toasts.show(
             `${dataset.name} · ${dataset.rows.toLocaleString()} rows in ${Math.round(performance.now() - started)} ms`,
         );

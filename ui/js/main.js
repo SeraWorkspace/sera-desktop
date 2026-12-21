@@ -110,7 +110,7 @@ class Shell {
         commands.describe(catalog);
         actions.restoreTheme();
         layout.load();
-        store.set({ info, families, samples, processCatalog, suggestions: [] });
+        store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();
         tabs.start(actions);
         await live.start(actions);

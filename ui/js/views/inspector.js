@@ -6,7 +6,7 @@ import { View } from "./view.js";
 
 export class Inspector extends View {
     constructor(root) {
-        super(root, ["active", "schema", "column", "mode", "chart", "suggestions", "families"]);
+        super(root, ["active", "schema", "column", "mode", "chart", "suggestions", "families", "engine"]);
     }
 
     render() {

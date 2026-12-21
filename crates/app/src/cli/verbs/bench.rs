@@ -1,7 +1,7 @@
 use std::{path::Path, time::Instant};
 
 use sera_desktop_core::{
-    profile,
+    kernel, profile,
     shape::{self, Request, Series},
     source, Kind, Session, Table,
 };
@@ -70,6 +70,42 @@ fn points(shaped: &shape::Shaped) -> usize {
     })
 }
 
+const BINS: usize = 64;
+
+fn kernels(table: &Table) -> Vec<[String; 3]> {
+    let Some(values) = columns(table, Kind::Numeric)
+        .into_iter()
+        .filter_map(|name| table.column(name))
+        .find(|column| column.validity().is_dense())
+        .and_then(|column| column.numbers())
+    else {
+        return Vec::new();
+    };
+    let rate = |ms: f64| format!("{:.1} GB/s", (values.len() * 8) as f64 / 1e6 / ms);
+    kernel::all()
+        .filter(|k| k.available())
+        .flat_map(|k| {
+            let (sum, _) = best(|| Ok::<_, ()>(k.sum(values))).expect("kernels cannot fail");
+            let (span, (min, max)) =
+                best(|| Ok::<_, ()>(k.min_max(values))).expect("kernels cannot fail");
+            let scale = BINS as f64 / (max - min).max(f64::MIN_POSITIVE);
+            let (bin, _) = best(|| {
+                let mut counts = [0u32; BINS];
+                k.bin(values, min, scale, &mut counts);
+                Ok::<_, ()>(counts)
+            })
+            .expect("kernels cannot fail");
+            [("sum", sum), ("min/max", span), ("histogram", bin)].map(|(stage, ms)| {
+                [
+                    format!("{stage} · {}", k.name()),
+                    format!("{ms:.2} ms"),
+                    rate(ms),
+                ]
+            })
+        })
+        .collect()
+}
+
 fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
     let path = Path::new(args.first().ok_or("missing <dataset> argument")?);
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len() as f64;
@@ -85,6 +121,7 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
         format!("{took:.1} ms"),
         format!("{profiled} columns"),
     ]);
+    rows.extend(kernels(&table));
     for (shaper, bindings) in plans(&table) {
         let request = Request {
             table: &table,
@@ -127,6 +164,8 @@ mod tests {
             "series",
             "points",
             "distribution",
+            "sum · scalar",
+            "histogram · scalar",
         ]
         .iter()
         .for_each(|stage| assert!(report.contains(stage), "{stage} missing from\n{report}"));

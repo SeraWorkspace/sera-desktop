@@ -133,6 +133,8 @@ Below the data bindings, **Methods** adds SeraPlot's chainable methods to the ch
 
 *Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
 
+Themes can be kept and shared. Name the theme in the bar at the top of the studio, then *Save* keeps it for you as a JSON file in the `themes` folder next to your settings, available in every project, and *Save in project* stores it inside the current `.sera` project so it travels with it. *Saved themes…* lists both and loads one into the editor; *Export…* writes the theme to any JSON file to send to someone, *Import…* adds such a file to your themes, and *Delete* removes the selected one.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)

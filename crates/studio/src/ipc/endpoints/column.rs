@@ -1,12 +1,11 @@
 use serde_json::{json, Value};
 
-use sera_desktop_core::{
-    code::{self, script},
-    profile::spread,
-    Column,
-};
+use sera_desktop_core::{code, profile::spread, Column};
 
-use super::explore::Snapshot;
+use super::{
+    code::{dialect, Recipe},
+    explore::Snapshot,
+};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     live::{Grant, Role},
@@ -51,16 +50,18 @@ fn dialects(_: &Studio, _: &Value) -> Result<Value, Fault> {
 }
 
 fn write(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let wanted: String = arg(args, "dialect")?;
-    let dialect =
-        code::find(&wanted).ok_or_else(|| Fault::new(format!("unknown dialect {wanted}")))?;
+    let dialect = dialect(args)?;
     let name: String = arg(args, "name")?;
     let snapshot = Snapshot::take(studio, args)?;
     let column = pick(&snapshot, &name)?;
-    let body = dialect
-        .grammar()
-        .column(&name, column.kind(), spread(column).as_ref());
-    Ok(json!({ "code": script(dialect, &snapshot.2, snapshot.3.as_deref(), body) }))
+    let recipe = Recipe::take(studio, args)?;
+    let grammar = dialect.grammar();
+    let body = [
+        recipe.steps(grammar),
+        grammar.column(&name, column.kind(), spread(column).as_ref()),
+    ]
+    .concat();
+    Ok(json!({ "code": recipe.write(dialect, body) }))
 }
 
 inventory::submit! { Endpoint("column.spread", measure) }

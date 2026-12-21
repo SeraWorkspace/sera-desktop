@@ -84,15 +84,15 @@ The counter at the top shows how many rows and columns remain (*96 of 120 rows �
 
 ![A bar chart of revenue by region with the inspector listing the chart types and their data bindings](screenshots/features/04-chart-builder.png)
 
-**Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. The **Inspector** lists the chart types and marks the ones that fit the data; pick one, then choose the title, the label and value columns, the aggregation (sum, mean, count…) and the theme. *Chart › Suggest a chart for this data* picks a good starting point from the shape of the data, and *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
+**Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. The **Inspector** lists the chart types and marks the ones that fit the data; pick one, then choose the title, the label and value columns, the aggregation (sum, mean, count…) and, when the type has them, its variant and 3D options. *Chart › Suggest a chart for this data* picks a good starting point from the shape of the data, and *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
 
-Available types: bar, 3D bar, histogram, line, pie, scatter and 3D scatter.
+Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, each with its 3D twin. The variants (horizontal, stacked, donut, stepped…) and the 3D options (orientation, scene, theme) are read from the SeraPlot engine's own registry, so a SeraPlot update brings its new variants to the picker without a change to the app.
 
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
 
-3D bar and 3D scatter charts are real 3D scenes: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
+Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
 
 ## Export and copy
 

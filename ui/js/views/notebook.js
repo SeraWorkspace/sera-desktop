@@ -3,6 +3,7 @@ import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
 import { store } from "../core/store.js";
 import { notebooks } from "../commands/notebooks.js";
+import { commands } from "../commands/registry.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -41,6 +42,14 @@ const STATES = [
     ["queued", "[…]", "Queued"],
 ];
 
+const VARIABLE_COLUMNS = [
+    ["Name", (row) => row.name],
+    ["Type", (row) => row.type],
+    ["Shape", (row) => row.shape ?? ""],
+    ["Size", (row) => bytes(row.size ?? 0)],
+    ["Value", (row) => row.preview],
+];
+
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
 const FACTS = [
@@ -59,7 +68,7 @@ function grow(area) {
 
 export class NotebookView extends View {
     constructor(root) {
-        super(root, ["notebook", "cell", "picked", "running", "queued", "editing"]);
+        super(root, ["notebook", "cell", "picked", "running", "queued", "editing", "variables", "inspecting"]);
     }
 
     render() {
@@ -70,32 +79,8 @@ export class NotebookView extends View {
         const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
         const outdated = stale(notebook.notebook.cells);
         this.fill(
-            h(
-                "div.notebook",
-                {},
-                this.header(notebook),
-                h(
-                    "ol.notebook-cells",
-                    { role: "list", "aria-label": "Cells" },
-                    notebook.notebook.cells.map((cell, index) => this.cell(cell, index, outdated.get(index))),
-                ),
-                h(
-                    "div.notebook-add",
-                    {},
-                    h(
-                        "button.tool",
-                        { type: "button", onclick: () => notebooks.add("code", notebooks.cells.length) },
-                        icon("plus"),
-                        "Code",
-                    ),
-                    h(
-                        "button.tool",
-                        { type: "button", onclick: () => notebooks.add("markdown", notebooks.cells.length) },
-                        icon("plus"),
-                        "Markdown",
-                    ),
-                ),
-            ),
+            h("div.notebook-top", {}, this.header(notebook), store.inspecting && this.variables()),
+            this.page(notebook, outdated),
         );
         const target = store.focus ?? (focused === undefined ? null : Number(focused));
         const kept = store.focus === null && caret;
@@ -106,6 +91,34 @@ export class NotebookView extends View {
         area && kept && area.setSelectionRange(...kept);
     }
 
+    page(notebook, outdated) {
+        return h(
+            "div.notebook",
+            {},
+            h(
+                "ol.notebook-cells",
+                { role: "list", "aria-label": "Cells" },
+                notebook.notebook.cells.map((cell, index) => this.cell(cell, index, outdated.get(index))),
+            ),
+            h(
+                "div.notebook-add",
+                {},
+                h(
+                    "button.tool",
+                    { type: "button", onclick: () => notebooks.add("code", notebooks.cells.length) },
+                    icon("plus"),
+                    "Code",
+                ),
+                h(
+                    "button.tool",
+                    { type: "button", onclick: () => notebooks.add("markdown", notebooks.cells.length) },
+                    icon("plus"),
+                    "Markdown",
+                ),
+            ),
+        );
+    }
+
     header(notebook) {
         const kernel = notebook.kernel ?? {};
         return h(
@@ -113,8 +126,13 @@ export class NotebookView extends View {
             {},
             h("strong.notebook-name", { title: notebook.path }, notebook.name),
             h(
-                "span.notebook-kernel",
-                { className: `notebook-kernel${kernel.running ? " on" : ""}` },
+                "button.notebook-kernel",
+                {
+                    type: "button",
+                    className: `notebook-kernel${kernel.running ? " on" : ""}`,
+                    title: "Choose the Python that runs this notebook",
+                    onclick: () => commands.run("notebook.kernel"),
+                },
                 `${kernel.running ? "Kernel running" : "Kernel idle"} · ${kernel.interpreter ?? "python"}`,
             ),
             h(
@@ -148,6 +166,15 @@ export class NotebookView extends View {
                     "Interrupt",
                 ),
                 h("button.tool", { type: "button", onclick: () => notebooks.restart() }, icon("reset"), "Restart"),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        "aria-pressed": String(store.inspecting),
+                        onclick: () => notebooks.toggleVariables().catch((error) => toasts.error(error)),
+                    },
+                    "Variables",
+                ),
             ),
         );
     }
@@ -246,7 +273,58 @@ export class NotebookView extends View {
     }
 
     outputs(cell) {
-        return h("div.cell-outputs", { "aria-live": "polite" }, ...(cell.outputs ?? []).map(render).filter(Boolean));
+        const missing = [...new Set((cell.outputs ?? []).map((output) => notebooks.missing(output)).filter(Boolean))];
+        return h(
+            "div.cell-outputs",
+            { "aria-live": "polite" },
+            ...(cell.outputs ?? []).map(render).filter(Boolean),
+            ...missing.map((name) =>
+                h(
+                    "button.tool.cell-install",
+                    {
+                        type: "button",
+                        onclick: () => notebooks.install([name]).catch((error) => toasts.error(error)),
+                    },
+                    icon("download"),
+                    `Install ${name}`,
+                ),
+            ),
+        );
+    }
+
+    variables() {
+        const rows = store.variables;
+        return h(
+            "aside.notebook-variables",
+            { "aria-label": "Variables" },
+            h("h3.variables-title", {}, "Variables", h("span", {}, String(rows.length))),
+            rows.length
+                ? h(
+                      "table.variables-table",
+                      {},
+                      h(
+                          "thead",
+                          {},
+                          h(
+                              "tr",
+                              {},
+                              VARIABLE_COLUMNS.map(([title]) => h("th", { scope: "col" }, title)),
+                          ),
+                      ),
+                      h(
+                          "tbody",
+                          {},
+                          rows.map((row) =>
+                              h(
+                                  "tr",
+                                  { title: row.preview },
+                                  VARIABLE_COLUMNS.map(([, value]) => h("td", {}, value(row))),
+                              ),
+                          ),
+                      ),
+                  )
+                : h("p.variables-empty", {}, "Run a cell to see the variables it creates."),
+        );
     }
 
     facts(cell, outdated) {

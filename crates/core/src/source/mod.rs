@@ -8,6 +8,7 @@ mod json;
 mod scan;
 mod sniff;
 mod sqlite;
+mod watch;
 
 use std::{fmt, path::Path};
 
@@ -22,6 +23,7 @@ pub use json::Json;
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};
 pub use sqlite::Sqlite;
+pub use watch::{Watch, STEP};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SourceError {
@@ -30,6 +32,7 @@ pub enum SourceError {
     Malformed(String),
     Query(String),
     Io(String),
+    Cancelled,
 }
 
 impl SourceError {
@@ -46,6 +49,7 @@ impl fmt::Display for SourceError {
             SourceError::Malformed(reason) => write!(f, "the file is not valid: {reason}"),
             SourceError::Query(reason) => write!(f, "the query cannot run: {reason}"),
             SourceError::Io(reason) => f.write_str(reason),
+            SourceError::Cancelled => f.write_str("opening was cancelled"),
         }
     }
 }
@@ -80,6 +84,14 @@ pub trait Source: Sync {
 
     fn read_section(&self, bytes: &[u8], _: &str) -> Result<Table, SourceError> {
         self.read(bytes)
+    }
+
+    fn stream(&self, bytes: &[u8], watch: &Watch) -> Result<Table, SourceError> {
+        watch.begin(bytes.len());
+        watch.check()?;
+        let table = self.read(bytes)?;
+        watch.finish();
+        Ok(watch.head(table))
     }
 }
 
@@ -117,11 +129,24 @@ pub fn open(path: &Path) -> Result<Table, SourceError> {
 }
 
 pub fn open_section(path: &Path, section: Option<&str>) -> Result<Table, SourceError> {
+    open_watched(path, section, &Watch::default())
+}
+
+pub fn open_watched(
+    path: &Path,
+    section: Option<&str>,
+    watch: &Watch,
+) -> Result<Table, SourceError> {
     let source = for_path(path)?;
     let bytes = Bytes::load(path)?;
     match section {
-        Some(section) => source.read_section(&bytes, section),
-        None => source.read(&bytes),
+        Some(section) => {
+            watch.begin(bytes.len());
+            let table = source.read_section(&bytes, section)?;
+            watch.finish();
+            Ok(watch.head(table))
+        }
+        None => source.stream(&bytes, watch),
     }
 }
 

@@ -14,6 +14,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Scripts](#scripts)
 - [Charts](#charts)
 - [Chart methods](#chart-methods)
+- [Theme studio](#theme-studio)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -125,6 +126,12 @@ Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, 
 ![A bar chart with a subtitle, a target line and value labels, and the Methods section of the inspector](screenshots/features/30-chart-methods.png)
 
 Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart: titles and subtitles, axis labels, legends, annotations, reference lines and bands, value labels, gridlines, sorting, highlights and more. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. Exports use them too.
+
+## Theme studio
+
+![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](screenshots/features/31-theme-studio.png)
+
+*Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
 
 ## 3D charts
 

@@ -19,6 +19,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
+        new Command("file.connect", () => actions.connect()),
         new Command(
             "file.export",
             () => exporter.open(),

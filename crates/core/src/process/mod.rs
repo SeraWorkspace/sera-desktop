@@ -31,8 +31,27 @@ pub struct Outcome {
     pub faults: Vec<(usize, String)>,
 }
 
+fn prepare(table: &Table, processes: &[Process], selection: &mut Selection) {
+    let conditions: Vec<&Process> = processes
+        .iter()
+        .filter(|p| p.enabled)
+        .filter(|p| action(&p.action).is_some_and(|a| a.form() == Form::Condition))
+        .collect();
+    if conditions.len() < 2 {
+        return;
+    }
+    let shared: &Selection = selection;
+    let masks = crate::pool::map(&conditions, |process| {
+        action::matches(table, process, shared)
+            .ok()
+            .map(|hits| (action::condition(process), hits))
+    });
+    selection.prepared.extend(masks.into_iter().flatten());
+}
+
 pub fn apply(table: &Table, processes: &[Process]) -> Outcome {
     let mut selection = Selection::all(table);
+    prepare(table, processes, &mut selection);
     let faults = processes
         .iter()
         .enumerate()
@@ -113,6 +132,26 @@ mod tests {
             targets: names.iter().map(|n| n.to_string()).collect(),
             ..step(action)
         }
+    }
+
+    #[test]
+    fn independent_conditions_prepared_together_match_the_plain_order() {
+        let mut builder = TableBuilder::new(["n", "region"]);
+        (0..5_000).for_each(|i| builder.push_row([i.to_string(), ["a", "b"][i % 2].to_owned()]));
+        let table = builder.finish();
+        let steps = [
+            condition("keep_where", "n", "ge", "100"),
+            condition("drop_where", "n", "gt", "4000"),
+            condition("keep_where", "region", "eq", "a"),
+            condition("keep_where", "missing", "eq", "a"),
+        ];
+        let outcome = apply(&table, &steps);
+        let expected: Vec<u32> = (100..=4000).filter(|i| i % 2 == 0).collect();
+        assert_eq!(outcome.origin, Some(expected));
+        assert_eq!(outcome.faults, [(3, "no column named missing".to_owned())]);
+        let mut selection = Selection::all(&table);
+        prepare(&table, &steps, &mut selection);
+        assert_eq!(selection.prepared.len(), 3);
     }
 
     #[test]

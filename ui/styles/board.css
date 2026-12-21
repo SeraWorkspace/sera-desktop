@@ -1,0 +1,112 @@
+#board {
+    overflow: auto;
+    padding: 16px;
+}
+
+.board-canvas {
+    position: relative;
+    min-height: 100%;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: calc((100% + 10px) / 12) 52px;
+}
+
+.board-hint {
+    margin: 0 0 12px;
+}
+
+.tile {
+    position: absolute;
+    display: grid;
+    grid-template-rows: 30px 1fr;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+    overflow: hidden;
+}
+
+.tile.moving {
+    z-index: 2;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+    opacity: 0.92;
+}
+
+.tile.moving .tile-frame {
+    pointer-events: none;
+}
+
+.tile-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px 0 10px;
+    border-bottom: 1px solid var(--line);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.tile-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.tile-head .close {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    color: var(--fg-3);
+}
+
+.tile-head .close:hover {
+    color: var(--fg);
+    background: var(--active);
+}
+
+.tile-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.tile-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background: linear-gradient(135deg, transparent 50%, var(--line-strong) 50%);
+}
+
+.board-guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.guide {
+    position: absolute;
+    background: var(--focus);
+}
+
+.guide.vertical {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+}
+
+.guide.horizontal {
+    left: 0;
+    right: 0;
+    height: 1px;
+}

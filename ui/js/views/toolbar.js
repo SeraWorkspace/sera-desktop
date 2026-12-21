@@ -26,11 +26,17 @@ const button = (id, label, glyph) =>
         label && h("span", {}, label),
     );
 
+const MODES = [
+    ["table", "Data"],
+    ["chart", "Chart"],
+    ["board", "Dashboard"],
+];
+
 const modes = () =>
     h(
         "div.segmented",
         { role: "tablist" },
-        ["table", "chart"].map((mode) =>
+        MODES.map(([mode, label]) =>
             h(
                 "button",
                 {
@@ -40,7 +46,7 @@ const modes = () =>
                     disabled: store.active === null,
                     onclick: () => store.set({ mode }),
                 },
-                mode === "table" ? "Data" : "Chart",
+                label,
             ),
         ),
     );

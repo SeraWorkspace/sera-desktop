@@ -39,7 +39,16 @@ const steps = [
     [
         "the shell starts",
         async (page) => {
-            await page.goto(`http://127.0.0.1:${port}/index.html`);
+            const home = `http://127.0.0.1:${port}/index.html`;
+            await until(
+                () =>
+                    fetch(home).then(
+                        (r) => r.ok,
+                        () => false,
+                    ),
+                "the harness to listen",
+            );
+            await page.goto(home);
             await page.waitForFunction(() => document.querySelector("#toolbar")?.childElementCount > 0);
         },
     ],

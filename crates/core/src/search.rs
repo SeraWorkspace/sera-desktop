@@ -52,19 +52,12 @@ pub fn search(table: &Table, query: &str, limit: usize) -> Found {
         Cell::Number(n) => Some(n),
         _ => None,
     };
-    let masks: Vec<Vec<bool>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = table
-            .columns()
-            .map(|(_, column)| {
-                let needle = needle.as_str();
-                scope.spawn(move || matches(column, needle, number))
-            })
-            .collect();
-        handles
+    let columns: Vec<_> = table.columns().map(|(_, column)| column).collect();
+    let masks: Vec<Vec<bool>> =
+        crate::pool::map(&columns, |column| matches(column, &needle, number))
             .into_iter()
-            .filter_map(|h| h.join().expect("a search thread panicked"))
-            .collect()
-    });
+            .flatten()
+            .collect();
     let hits = (0..rows).filter(|row| masks.iter().any(|mask| mask[*row]));
     let mut found = Found {
         count: 0,

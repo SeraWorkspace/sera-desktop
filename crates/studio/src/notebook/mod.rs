@@ -1,3 +1,4 @@
+pub mod interpreters;
 mod kernel;
 
 use std::{
@@ -50,6 +51,13 @@ impl Kernels {
             .is_some_and(|(_, signal)| signal.alive())
     }
 
+    pub fn existing(&self, path: &Path) -> Option<Shared> {
+        lock(&self.0)
+            .get(path)
+            .filter(|(_, signal)| signal.alive())
+            .map(|(kernel, _)| kernel.clone())
+    }
+
     pub fn interrupt(&self, path: &Path) -> io::Result<bool> {
         let signal = lock(&self.0).get(path).map(|(_, signal)| signal.clone());
         signal.map_or(Ok(false), |signal| signal.interrupt())
@@ -62,6 +70,10 @@ impl Kernels {
 
 pub fn run(kernel: &Shared, code: &str) -> io::Result<Value> {
     lock(kernel).execute(code)
+}
+
+pub fn variables(kernel: &Shared) -> io::Result<Value> {
+    lock(kernel).inspect()
 }
 
 pub fn blank() -> Value {
@@ -162,6 +174,13 @@ mod tests {
         assert!(first["memory"]["resident"]
             .as_u64()
             .is_some_and(|bytes| bytes > 0));
+        let seen = variables(&kernel).unwrap();
+        assert_eq!(seen.as_array().map(Vec::len), Some(2));
+        assert_eq!(
+            (seen[0]["name"].as_str(), seen[0]["type"].as_str()),
+            (Some("x"), Some("int"))
+        );
+        assert_eq!(seen[1]["preview"], "40");
         assert!(run(&kernel, "exit()").is_ok());
         assert!(kernels.running(&path));
         assert!(kernels.stop(&path) && !kernels.running(&path));

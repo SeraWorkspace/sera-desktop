@@ -123,7 +123,7 @@ export class ExplorerPanel extends View {
             h(
                 "div.explore-rows",
                 {},
-                found.sample.slice(0, SHOWN).map((at, index) =>
+                found.origin.slice(0, SHOWN).map((at, index) =>
                     h(
                         "button.chip",
                         {

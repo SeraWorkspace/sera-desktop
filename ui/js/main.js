@@ -1,6 +1,7 @@
 import { call, desktop, onDrop, onMenu } from "./core/ipc.js";
 import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
+import { discover } from "./engine/families.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
@@ -129,13 +130,16 @@ class Shell {
                 Promise.resolve(),
             ),
         );
-        engine.load().then(
-            () => store.set({ engine: "ready" }),
-            (error) => {
-                store.set({ engine: "missing" });
-                toasts.error(error);
-            },
-        );
+        engine
+            .load()
+            .then(() => discover(store.families))
+            .then(
+                () => store.set({ engine: "ready" }),
+                (error) => {
+                    store.set({ engine: "missing" });
+                    toasts.error(error);
+                },
+            );
         await this.recover();
     }
 }

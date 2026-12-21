@@ -1,13 +1,14 @@
 import { h } from "../core/dom.js";
 import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
+import { loading } from "../commands/loading.js";
 import { View } from "./view.js";
 
 const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Engine missing" };
 
 export class StatusBar extends View {
     constructor(root) {
-        super(root, ["active", "datasets", "info", "engine", "project", "live"]);
+        super(root, ["active", "datasets", "info", "engine", "project", "live", "loading"]);
     }
 
     live() {
@@ -16,6 +17,19 @@ export class StatusBar extends View {
         if (live.mode === "host")
             return h("span.live", { title: live.code }, `Hosting · ${guests} guest${guests === 1 ? "" : "s"}`);
         return live.mode === "guest" && h("span.live", { title: live.address }, `In ${live.host}'s session`);
+    }
+
+    progress() {
+        const state = store.loading;
+        if (!state) return null;
+        const percent = state.total ? Math.floor((100 * state.read) / state.total) : 0;
+        return h(
+            "span.loading",
+            { role: "status", "aria-live": "polite" },
+            h("progress", { max: 100, value: percent, "aria-label": `Opening ${state.name}` }),
+            `Opening ${state.name} · ${percent}%${state.total ? ` of ${bytes(state.total)}` : ""}`,
+            h("button.link", { type: "button", onclick: () => loading.cancel() }, "Cancel"),
+        );
     }
 
     render() {
@@ -32,6 +46,7 @@ export class StatusBar extends View {
                 ),
             dataset?.processes > 0 &&
                 h("span.dim", {}, `${dataset.processes} active process${dataset.processes > 1 ? "es" : ""}`),
+            this.progress(),
             h("div.spacer"),
             this.live(),
             info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),

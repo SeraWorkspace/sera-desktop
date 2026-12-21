@@ -65,10 +65,11 @@ export class ExportDialog {
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
     }
 
-    open() {
+    open(format) {
         const stage = document.querySelector(".chart-stage");
         const last = preferences.get("export", {});
-        this.format.value = exporters.has(last.format) ? last.format : "png";
+        const wanted = format ?? last.format;
+        this.format.value = exporters.has(wanted) ? wanted : "png";
         this.width.value = clamp(last.width, stage?.clientWidth || 960);
         this.height.value = clamp(last.height, stage?.clientHeight || 600);
         this.scale.value = SCALES.includes(last.scale) ? last.scale : 2;

@@ -177,3 +177,63 @@
 .field select:focus {
     border-color: var(--focus);
 }
+
+.column-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.column-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--fg-2);
+    font-size: 12px;
+    cursor: grab;
+    user-select: none;
+}
+
+.column-chip:hover {
+    border-color: var(--focus);
+    color: var(--fg);
+}
+
+.column-chip .kind {
+    font: 10px var(--mono);
+    color: var(--fg-3);
+}
+
+.column-chip .label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body[data-dragging="column"] .well select {
+    border-style: dashed;
+}
+
+.well.drop-accept select {
+    border-color: var(--focus);
+    border-style: solid;
+    background: var(--hover);
+}
+
+.well.drop-reject select {
+    border-color: var(--bad);
+    border-style: solid;
+}
+
+.well.drop-reject::after {
+    content: attr(data-hint);
+    font-size: 11px;
+    color: var(--bad);
+}

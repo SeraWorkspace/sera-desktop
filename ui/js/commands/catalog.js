@@ -3,6 +3,7 @@ import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
 import { project } from "./project.js";
+import { scripts } from "./scripts.js";
 import { Command, commands } from "./registry.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
@@ -38,6 +39,19 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => store.history.redo,
             { fields: false },
         ),
+        new Command(
+            "data.script-new",
+            async () => {
+                actions.reveal("scripts");
+                await scripts.create();
+            },
+            () => hasData() && scripts.editable,
+        ),
+        new Command(
+            "data.scripts-run",
+            () => scripts.run(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(
@@ -57,6 +71,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
+        new Command("view.scripts", () => actions.reveal("scripts")),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

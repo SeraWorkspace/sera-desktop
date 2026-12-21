@@ -5,6 +5,7 @@ mod live;
 mod loads;
 mod menu;
 mod pipelines;
+mod plugins;
 mod project;
 mod recovery;
 mod samples;
@@ -41,6 +42,9 @@ pub fn run() {
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
+            studio
+                .plugins
+                .load(&plugins::Plugins::folder(&studio.settings));
             let handle = app.handle().clone();
             studio
                 .journal

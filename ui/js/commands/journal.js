@@ -9,7 +9,10 @@ const described = (chart) => {
         .filter(([, column]) => column)
         .map(([role, column]) => `${role}=${column}`)
         .join(", ");
-    return [family, chart.title && `“${chart.title}”`, bound].filter(Boolean).join(" · ");
+    const methods = (chart.methods ?? []).filter((call) => call.enabled !== false).length;
+    return [family, chart.title && `“${chart.title}”`, bound, methods && `${methods} methods`]
+        .filter(Boolean)
+        .join(" · ");
 };
 
 class Journal {

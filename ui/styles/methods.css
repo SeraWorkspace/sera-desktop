@@ -1,0 +1,89 @@
+.methods {
+    list-style: none;
+    margin: 0 -6px 8px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.method {
+    padding: 4px 6px 8px;
+    border-radius: var(--radius);
+    background: var(--hover);
+}
+
+.method.off {
+    opacity: 0.55;
+}
+
+.method-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+}
+
+.method-head input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--fg-2);
+}
+
+.method-head strong {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.method-head .close {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    color: var(--fg-3);
+}
+
+.method-head .close:hover {
+    color: var(--fg);
+    background: var(--active);
+}
+
+.method .fields {
+    margin-top: 6px;
+}
+
+.field.flag {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+}
+
+.field.flag input {
+    height: auto;
+    accent-color: var(--fg-2);
+}
+
+.method-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-3);
+}
+
+.method-add input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    outline: none;
+}
+
+.method-add input:focus {
+    border-color: var(--focus);
+}

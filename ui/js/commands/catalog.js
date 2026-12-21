@@ -79,6 +79,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),
+        new Command("view.plugins", () => actions.plugins.open()),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

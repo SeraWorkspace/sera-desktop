@@ -27,6 +27,10 @@ class Engine {
         return this.table("chartVariants");
     }
 
+    apply(html, name, args) {
+        return window.SeraplotWASM.applyChartMethod(html, name, JSON.stringify(args));
+    }
+
     async render(id, kwargs) {
         await this.load();
         const html = window.SeraplotWASM.call(id, JSON.stringify(kwargs));

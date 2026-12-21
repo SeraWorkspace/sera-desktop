@@ -3,7 +3,7 @@ mod http;
 mod link;
 mod role;
 mod server;
-mod token;
+pub(crate) mod token;
 
 use std::{
     net::{IpAddr, Ipv4Addr, TcpListener, TcpStream, UdpSocket},

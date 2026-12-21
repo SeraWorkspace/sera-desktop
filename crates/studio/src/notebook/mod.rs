@@ -5,7 +5,10 @@ use std::{
     collections::HashMap,
     fs, io,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex, MutexGuard,
+    },
 };
 
 use serde::Serialize;
@@ -74,6 +77,28 @@ pub fn run(kernel: &Shared, code: &str) -> io::Result<Value> {
 
 pub fn variables(kernel: &Shared) -> io::Result<Value> {
     lock(kernel).inspect()
+}
+
+static SAVED: AtomicU64 = AtomicU64::new(0);
+
+pub fn identifier(name: &str) -> bool {
+    name.chars()
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+pub fn dataset(kernel: &Shared, name: &str) -> io::Result<PathBuf> {
+    if !identifier(name) {
+        return Err(io::Error::other(format!("{name} is not a variable name")));
+    }
+    let folder = std::env::temp_dir().join("sera-notebooks").join(format!(
+        "{}-{}",
+        std::process::id(),
+        SAVED.fetch_add(1, Ordering::SeqCst)
+    ));
+    fs::create_dir_all(&folder)?;
+    lock(kernel).save(name, &folder.join(format!("{name}.csv")))
 }
 
 pub fn blank() -> Value {
@@ -181,9 +206,35 @@ mod tests {
             (Some("x"), Some("int"))
         );
         assert_eq!(seen[1]["preview"], "40");
+        assert!(dataset(&kernel, "x")
+            .unwrap_err()
+            .to_string()
+            .contains("not a data frame"));
+        assert!(dataset(&kernel, "x; y").is_err());
         assert!(run(&kernel, "exit()").is_ok());
         assert!(kernels.running(&path));
         assert!(kernels.stop(&path) && !kernels.running(&path));
+    }
+
+    #[test]
+    fn previews_and_saves_data_frames() {
+        let Some(python) = python() else { return };
+        let kernels = Kernels::default();
+        let path = std::env::temp_dir().join("sera-frames-test.ipynb");
+        let kernel = kernels.get(&path, python).unwrap();
+        let shown = run(&kernel, "import pandas as pd\nframe = pd.DataFrame({'a': [1.5, float('nan')], 'b': ['x', 'y']})\nframe").unwrap();
+        if !shown["ok"].as_bool().unwrap_or_default() {
+            kernels.stop(&path);
+            return;
+        }
+        let table = &shown["outputs"][0]["data"]["application/vnd.sera.table+json"];
+        assert_eq!(table["columns"], json!(["a", "b"]));
+        assert_eq!(table["rows"], json!([[1.5, "x"], [null, "y"]]));
+        assert_eq!(table["total"], 2);
+        let saved = dataset(&kernel, "frame").unwrap();
+        assert!(fs::read_to_string(&saved).unwrap().starts_with("a,b"));
+        assert_eq!(variables(&kernel).unwrap()[0]["table"], true);
+        kernels.stop(&path);
     }
 
     #[test]

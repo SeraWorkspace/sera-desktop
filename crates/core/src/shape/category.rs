@@ -137,6 +137,7 @@ mod tests {
             bindings: vec![("labels", "group"), ("values", values)],
             aggregate,
             budget: 0,
+            detail: Default::default(),
         };
         shape(&request).unwrap()
     }

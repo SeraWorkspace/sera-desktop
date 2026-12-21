@@ -9,8 +9,23 @@ import { Command, commands } from "./registry.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
+import { notebooks } from "./notebooks.js";
 
 const hasData = () => store.active !== null;
+const inNotebook = () => store.notebook !== null && store.mode === "notebook";
+
+const NOTEBOOK_COMMANDS = [
+    ["notebook.run", () => notebooks.run()],
+    ["notebook.run-all", () => notebooks.runAll()],
+    ["notebook.run-selected", () => notebooks.runSelected()],
+    ["notebook.add-code", () => notebooks.add("code")],
+    ["notebook.add-markdown", () => notebooks.add("markdown")],
+    ["notebook.duplicate", () => notebooks.duplicate()],
+    ["notebook.delete", () => notebooks.remove()],
+    ["notebook.move-up", () => notebooks.move(store.cell, -1)],
+    ["notebook.move-down", () => notebooks.move(store.cell, 1)],
+    ["notebook.restart", () => notebooks.restart()],
+];
 
 const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
@@ -26,6 +41,8 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => hasData() && Boolean(store.rendered),
         ),
         new Command("file.window", () => windows.create()),
+        new Command("file.notebook", () => notebooks.create()),
+        ...NOTEBOOK_COMMANDS.map(([id, run]) => new Command(id, run, inNotebook)),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
         new Command("data.paste", () => actions.pasteClipboard()),

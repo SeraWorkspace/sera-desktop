@@ -1,17 +1,23 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { aggregates } from "../engine/aggregate.js";
-import { families, THEMES } from "../engine/families.js";
+import { families } from "../engine/families.js";
 
-const GLYPH = {
-    bar: "bars",
-    bar_3d: "cube",
-    pie: "pie",
-    line: "pulse",
-    scatter: "scatter",
-    scatter_3d: "cube",
-    histogram: "bars",
-};
+const GLYPH = new Map([
+    ["category", "bars"],
+    ["series", "pulse"],
+    ["points", "scatter"],
+    ["distribution", "bars"],
+]);
+
+const AXIS = new Map([["orientation3d", "Orientation"]]);
+
+const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+function glyph(family) {
+    if (families.get(family.id)?.spatial) return "cube";
+    return family.id.startsWith("pie") ? "pie" : (GLYPH.get(family.shaper) ?? "chart");
+}
 
 function candidates(role) {
     return store.schema.filter((c) => role.kinds.includes(c.kind));
@@ -45,7 +51,7 @@ function familyCard(family) {
             title: enabled ? family.title : "This dataset has no columns of the kind this chart needs",
             onclick: () => choose(family.id),
         },
-        icon(GLYPH[family.id] ?? "chart"),
+        icon(glyph(family)),
         h("span", {}, family.title),
         suggested && h("small", {}, "fits"),
     );
@@ -59,7 +65,7 @@ export function choose(id) {
         : Object.fromEntries(
               family.roles.map((role) => [role.name, role.required ? (candidates(role)[0]?.name ?? "") : ""]),
           );
-    store.setChart({ family: id, bindings });
+    store.setChart({ family: id, bindings, variant: "" });
 }
 
 function roles(family) {
@@ -102,12 +108,15 @@ export function builder() {
                         aggregates.all().map((a) => [a.id, a.title]),
                         (aggregate) => store.setChart({ aggregate }),
                     ),
-                engine?.themed &&
-                    select(
-                        "Theme",
-                        store.chart.theme,
-                        THEMES.map((t) => [t, t[0].toUpperCase() + t.slice(1)]),
-                        (theme) => store.setChart({ theme }),
+                engine?.axes
+                    .filter((axis) => axis.keys.length > 1)
+                    .map((axis) =>
+                        select(
+                            AXIS.get(axis.name) ?? words(axis.name),
+                            axis.pick(store.chart),
+                            axis.keys.map((key) => [key, words(key)]),
+                            (value) => store.setChart({ [axis.name]: value }),
+                        ),
                     ),
             ),
     ];

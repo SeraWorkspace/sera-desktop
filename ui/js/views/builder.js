@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { accepting, draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
+import { methodPanel } from "./methods.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -155,5 +156,6 @@ export function builder() {
                         ),
                     ),
             ),
+        ...(family ? methodPanel() : []),
     ];
 }

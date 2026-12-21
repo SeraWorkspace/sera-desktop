@@ -18,6 +18,8 @@ inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", 
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
+inventory::submit! { Command("chart.camera-reset", Group::Chart, 5, "Reset the 3D camera", Some("Mod+0")) }
+inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D auto-rotation", None) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }

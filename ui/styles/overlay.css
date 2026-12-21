@@ -157,3 +157,16 @@
 .tool.primary:disabled {
     opacity: 0.6;
 }
+
+.status .loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fg);
+}
+
+.status .loading progress {
+    width: 90px;
+    height: 6px;
+    accent-color: var(--focus);
+}

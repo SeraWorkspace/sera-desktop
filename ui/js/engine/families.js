@@ -105,7 +105,11 @@ export async function recipe(width, height, chart = store.chart, dataset = store
         }),
     );
     const focus = chart.focus === undefined ? -1 : (kwargs.labels ?? []).indexOf(chart.focus);
-    focus >= 0 && methods.push({ name: "dim_others", args: { keep: [focus], opacity: 0.25 } });
+    focus >= 0 &&
+        methods.push(
+            { name: "dim_others", args: { keep: [focus], opacity: 0.25 } },
+            { name: "highlight", args: { index: focus } },
+        );
     return { family: family.id, kwargs, methods };
 }
 

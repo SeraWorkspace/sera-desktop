@@ -124,6 +124,17 @@ def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def dashboard(studio, page):
+    for family in ["Bar", "Pie", "Line"]:
+        page.click(f"button.family:has(span:text-is('{family}'))")
+        page.wait_for_timeout(600)
+        studio.run("chart.pin")
+    studio.store({"mode": "board"})
+    studio.shot("32-dashboard", 3500)
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -139,6 +150,7 @@ def tour(studio, page, db):
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
     theme_studio(studio, page)
+    dashboard(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")

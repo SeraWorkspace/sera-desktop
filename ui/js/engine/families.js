@@ -33,6 +33,14 @@ export class Family {
         return false;
     }
 
+    get zoomable() {
+        return false;
+    }
+
+    detail() {
+        return {};
+    }
+
     get spatial() {
         return this.kind === "3d";
     }
@@ -49,6 +57,7 @@ export class Family {
             shaper: this.shaper,
             bindings: Object.fromEntries(Object.entries(chart.bindings).filter(([, column]) => column)),
             aggregate: chart.aggregate,
+            ...this.detail(chart),
         });
         return { title: chart.title, ...data, ...this.options(chart) };
     }
@@ -63,6 +72,14 @@ export class CategoryFamily extends Family {
 export class SeriesFamily extends Family {
     get aggregated() {
         return true;
+    }
+
+    get zoomable() {
+        return true;
+    }
+
+    detail(chart) {
+        return { reduce: chart.reduce ?? "lttb", window: chart.window ?? [0, 1] };
     }
 }
 
@@ -86,11 +103,19 @@ export async function discover(specs) {
         .forEach((spec) => families.register(new (SHAPERS.get(spec.shaper) ?? Family)(spec, catalog[spec.id])));
 }
 
-export async function draw(width, height, chart = store.chart, dataset = store.active) {
+export async function recipe(width, height, chart = store.chart, dataset = store.active) {
     const family = families.get(chart.family);
     if (!family || dataset === null) throw new Error("pick a chart first");
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    return decorate(await engine.render(family.id, kwargs), chart.methods);
+    const methods = (chart.methods ?? [])
+        .filter((call) => call.enabled !== false)
+        .map(({ name, args }) => ({ name, args: args ?? {} }));
+    return { family: family.id, kwargs, methods };
+}
+
+export async function draw(width, height, chart = store.chart, dataset = store.active) {
+    const { family, kwargs, methods } = await recipe(width, height, chart, dataset);
+    return decorate(await engine.render(family, kwargs), methods);
 }

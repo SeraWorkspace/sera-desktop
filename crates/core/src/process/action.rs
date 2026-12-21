@@ -65,7 +65,19 @@ pub fn find(id: &str) -> Option<&'static Action> {
     all().find(|action| action.id() == id)
 }
 
-fn matches(table: &Table, process: &Process, selection: &Selection) -> Result<Vec<bool>, String> {
+pub fn condition(process: &Process) -> super::selection::Condition {
+    (
+        process.column.clone(),
+        process.operator.clone(),
+        process.value.clone(),
+    )
+}
+
+pub fn matches(
+    table: &Table,
+    process: &Process,
+    selection: &Selection,
+) -> Result<Vec<bool>, String> {
     let index = selection.column(&process.column)?;
     let operator = operator::find(&process.operator)
         .ok_or_else(|| format!("no operator named {}", process.operator))?;
@@ -80,8 +92,19 @@ fn matches(table: &Table, process: &Process, selection: &Selection) -> Result<Ve
     ))
 }
 
+fn prepared(
+    table: &Table,
+    process: &Process,
+    selection: &mut Selection,
+) -> Result<Vec<bool>, String> {
+    match selection.prepared.remove(&condition(process)) {
+        Some(hits) => Ok(hits),
+        None => matches(table, process, selection),
+    }
+}
+
 fn keep_where(table: &Table, process: &Process, selection: &mut Selection) -> Result<(), String> {
-    let hits = matches(table, process, selection)?;
+    let hits = prepared(table, process, selection)?;
     selection
         .rows
         .iter_mut()
@@ -91,7 +114,7 @@ fn keep_where(table: &Table, process: &Process, selection: &mut Selection) -> Re
 }
 
 fn drop_where(table: &Table, process: &Process, selection: &mut Selection) -> Result<(), String> {
-    let hits = matches(table, process, selection)?;
+    let hits = prepared(table, process, selection)?;
     selection
         .rows
         .iter_mut()

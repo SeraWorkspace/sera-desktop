@@ -8,6 +8,7 @@ sera-desktop
 │   │   ├── dictionary.rs       string interning, each distinct value stored once
 │   │   ├── column.rs           typed columns (f64 / dictionary codes) and the promoting builder
 │   │   └── table.rs            named columns, row views, memory footprint
+│   ├── pool.rs                 work-stealing thread pool (rayon): map, masks and splits shared by every parallel stage
 │   ├── kernel/                 compute kernels picked at runtime from a registry
 │   │   ├── scalar.rs           portable fallback
 │   │   ├── avx.rs              x86_64 AVX, 4 lanes × 2 accumulators
@@ -87,7 +88,7 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 - **Traced, not sprinkled.** An endpoint that changes something declares `Trace(endpoint, kind, source)` next to itself; `dispatch` appends the entry to the journal after the call succeeds, with the actor who made it. Actions that only live in the webview, such as editing the chart, are recorded through `journal.record`.
 - **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
-- **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.
+- **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced by a `Reducer` from a registry (largest-triangle-three-buckets or min/max buckets) inside a `Detail` window, so zooming re-reduces the visible range from the full data, and point clouds are strided.
 - **A guest is a remote caller of the same registry.** Hosting binds a listener only after *Start hosting*. A guest's window keeps calling `call(endpoint, args)`; endpoints that declare a `Grant(endpoint, role)` are forwarded to the host, which checks the guest's secret and role and runs them through `dispatch_as` under the guest's name, so tracing and attribution are the same code path as local calls. Endpoints without a grant (settings, export, shortcuts) stay on the guest's machine, and the ones that would open the guest's own files are refused while joined. The shared view (active dataset, mode, chart), data changes and presence are versioned on the host and delivered by long polling; followers apply the newest view, editors publish theirs.
 
 ```
@@ -115,7 +116,7 @@ source ─► script::run(steps) ─► scripted ─► process::apply ─► ta
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
 4. Enabled scripts run in order over the source table, each on the previous result; the pipeline's result is what processes see. Save requests come back with the result and are written by the studio, never by the script.
-5. Enabled processes run in order over the pipeline's table: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
+5. Enabled processes run in order over the pipeline's table; the row masks of their conditions do not depend on each other, so they are evaluated together on the thread pool first: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
 6. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
 
 ## Performance

@@ -41,6 +41,10 @@ Files are read in the background: the window stays usable while a large file loa
 
 `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson` and `.jsonl` are read with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large files are parsed on every core.
 
+### Parquet and Arrow
+
+`.parquet` files and Arrow IPC files (`.arrow`, `.feather`, `.ipc`, and `.arrows` for the streaming format) load column by column straight into the columnar store. Numbers, dates and timestamps keep their type, text and booleans become categories, and Snappy, LZ4, Zstandard and gzip compressed files are read as they are.
+
 ### Spreadsheets
 
 ![The sections dialog listing the Sales, Grid and Empty sheets of a workbook](screenshots/features/09-excel-sheets.png)

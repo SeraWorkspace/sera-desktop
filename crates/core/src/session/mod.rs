@@ -235,7 +235,7 @@ mod tests {
     fn reports_unsupported_and_missing_files() {
         let mut session = Session::default();
         assert!(matches!(
-            session.open(Path::new("x.parquet")),
+            session.open(Path::new("x.orc")),
             Err(SourceError::Unsupported(_))
         ));
         assert!(matches!(

@@ -1,3 +1,4 @@
+mod crashes;
 mod download;
 mod ipc;
 mod journal;
@@ -40,6 +41,7 @@ pub fn run() {
             let file = folder.join("settings.json");
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
+            studio.crashes.attach(&studio.settings);
             let cache = std::env::var_os(CONFIG)
                 .map(|folder| std::path::PathBuf::from(folder).join("cache"))
                 .map_or_else(|| app.path().app_cache_dir(), Ok)?;

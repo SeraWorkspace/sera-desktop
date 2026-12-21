@@ -80,7 +80,7 @@ impl Disk {
 
     pub fn prune(&self) {
         let mut entries = self.entries();
-        entries.sort_by(|a, b| b.2.cmp(&a.2));
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.2));
         let mut kept = 0;
         entries.into_iter().for_each(|(path, len, _)| {
             kept += len;

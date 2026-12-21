@@ -140,7 +140,8 @@ mod tests {
                 "file.save",
                 "file.save-as",
                 "file.export",
-                "file.window"
+                "file.window",
+                "file.connect"
             ]
         );
     }

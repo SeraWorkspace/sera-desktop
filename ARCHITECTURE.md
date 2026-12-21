@@ -10,10 +10,11 @@ sera-desktop
 │   │   └── table.rs            named columns, row views, memory footprint
 │   ├── pool.rs                 work-stealing thread pool (rayon): map, masks and splits shared by every parallel stage
 │   ├── kernel/                 compute kernels picked at runtime from a registry
+│   │   ├── parse.rs            SWAR number parsing, eight digits per step, exact up to 15 significant digits
 │   │   ├── scalar.rs           portable fallback
 │   │   ├── avx.rs              x86_64 AVX, 4 lanes × 2 accumulators
 │   │   ├── neon.rs             aarch64 NEON
-│   │   └── stats.rs            count / min / max / sum / mean, histograms
+│   │   └── stats.rs            count / min / max / sum / mean, histograms binned by the kernel
 │   ├── cache/                  stable FNV-1a fingerprints and a byte-budgeted LRU
 │   ├── source/                 reader registry, delimiter sniffing, mmap ≥ 1 MiB, memchr scanner, quote-safe parallel chunks, Parquet and Arrow IPC batches
 │   ├── session/                open datasets keyed by (path, size, mtime), served from the cache
@@ -87,7 +88,7 @@ The window is **Tauri 2**: the Rust backend owns the session and the cache, and 
 - **Traced, not sprinkled.** An endpoint that changes something declares `Trace(endpoint, kind, source)` next to itself; `dispatch` appends the entry to the journal after the call succeeds, with the actor who made it. Actions that only live in the webview, such as editing the chart, are recorded through `journal.record`.
 - **Only chart-sized data crosses.** `charts.shape` reduces columns in Rust before anything reaches the webview: at most 24 categories, 1 500 series points, 4 000 points or 50 000 distribution samples, whatever the file size. Results are cached by dataset fingerprint, shaper, bindings, aggregate and budget.
 - **The grid never holds the table.** Rows are fetched in pages of 256 and only the visible ones are in the DOM.
-- **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced with largest-triangle-three-buckets so peaks survive, and point clouds are strided.
+- **Big data stays fast in charts.** Categories are grouped across threads from dictionary codes, series are reduced by a `Reducer` from a registry (largest-triangle-three-buckets or min/max buckets) inside a `Detail` window, so zooming re-reduces the visible range from the full data, and point clouds are strided.
 - **A guest is a remote caller of the same registry.** Hosting binds a listener only after *Start hosting*. A guest's window keeps calling `call(endpoint, args)`; endpoints that declare a `Grant(endpoint, role)` are forwarded to the host, which checks the guest's secret and role and runs them through `dispatch_as` under the guest's name, so tracing and attribution are the same code path as local calls. Endpoints without a grant (settings, export, shortcuts) stay on the guest's machine, and the ones that would open the guest's own files are refused while joined. The shared view (active dataset, mode, chart), data changes and presence are versioned on the host and delivered by long polling; followers apply the newest view, editors publish theirs.
 
 ```
@@ -131,4 +132,4 @@ source ─► script::run(steps) ─► scripted ─► process::apply ─► ta
 | points | < 0.1 ms | 4 000 points |
 | distribution | 0.3 ms | 50 000 values |
 
-A repeated chart request is served from the shape cache in about 2 ms.
+A repeated chart request is served from the shape cache in about 2 ms. The same command times every available kernel (`sum`, `min/max`, `histogram`) on the first dense numeric column: on 4 000 000 values AVX sums at 40 GB/s against 16 GB/s for the scalar fallback, finds the extremes at 31 against 15 GB/s and bins 25 % faster.

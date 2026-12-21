@@ -14,7 +14,7 @@ export class ChartView extends View {
     #url = null;
 
     constructor(root) {
-        super(root, ["chart", "active", "engine"]);
+        super(root, ["chart", "active", "engine", "brand"]);
         this.frame = h("iframe.chart-frame", { title: "Chart preview", sandbox: "allow-scripts" });
         this.overlay = h("div.chart-overlay");
         this.pad = this.camera();

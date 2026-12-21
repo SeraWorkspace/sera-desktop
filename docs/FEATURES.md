@@ -16,6 +16,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Chart methods](#chart-methods)
 - [Theme studio](#theme-studio)
 - [3D charts](#3d-charts)
+- [Dashboard](#dashboard)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
 - [Activity journal](#activity-journal)
@@ -143,6 +144,12 @@ A **brand kit** is a theme with a logo. Switch the kind at the top of the studio
 
 Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls. The camera pad in the bottom-left corner of every 3D chart does the same with buttons: orbit left, right, up and down, zoom in and out, pan in four directions, toggle the automatic rotation and reset the camera. *Chart › Reset the 3D camera* (<kbd>Ctrl</kbd> <kbd>0</kbd>) and *Chart › Toggle 3D auto-rotation* are also in the menus and the command palette.
 
+## Dashboard
+
+![A dashboard with a bar, a pie and a line chart arranged on the grid](screenshots/features/32-dashboard.png)
+
+*Chart › Pin chart to the dashboard* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>) copies the current chart, with its data, variant, theme and methods, onto the **Dashboard**, the third mode next to Data and Chart (*View › Dashboard*). Charts sit on a twelve-column grid: drag a title bar to move a chart and the bottom-right corner to resize it; positions and sizes snap to the grid, blue alignment guides show when an edge lines up with another chart's edge, and charts that would overlap are pushed down. Each chart is redrawn at its own size, the × in its title bar removes it, and the dashboard is saved in the project.
+
 ## Export and copy
 
 ![The export dialog set to a PNG image at 870 by 728 pixels and twice the scale](screenshots/features/07-export.png)
@@ -224,6 +231,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
 | Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |
+| Pin chart to the dashboard | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> |
 | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |

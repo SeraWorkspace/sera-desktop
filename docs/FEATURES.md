@@ -13,6 +13,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Processes](#processes)
 - [Scripts](#scripts)
 - [Charts](#charts)
+- [Chart methods](#chart-methods)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -115,6 +116,12 @@ Pipelines are saved with each file and restored when it is opened again, and sto
 **Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. The **Inspector** lists the chart types and marks the ones that fit the data; pick one, then choose the title, the label and value columns, the aggregation (sum, mean, count…) and, when the type has them, its variant and 3D options. *Chart › Suggest a chart for this data* picks a good starting point from the shape of the data, and *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
 
 Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, each with its 3D twin. The variants (horizontal, stacked, donut, stepped…) and the 3D options (orientation, scene, theme) are read from the SeraPlot engine's own registry, so a SeraPlot update brings its new variants to the picker without a change to the app.
+
+## Chart methods
+
+![A bar chart with a subtitle, a target line and value labels, and the Methods section of the inspector](screenshots/features/30-chart-methods.png)
+
+Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart: titles and subtitles, axis labels, legends, annotations, reference lines and bands, value labels, gridlines, sorting, highlights and more. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. Exports use them too.
 
 ## 3D charts
 

@@ -1,5 +1,6 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { BRIDGE, camera, moves } from "../engine/camera.js";
 import { draw, families } from "../engine/families.js";
 import { View } from "./view.js";
 
@@ -16,9 +17,35 @@ export class ChartView extends View {
         super(root, ["chart", "active", "engine"]);
         this.frame = h("iframe.chart-frame", { title: "Chart preview", sandbox: "allow-scripts" });
         this.overlay = h("div.chart-overlay");
-        this.stage = h("div.chart-stage", {}, this.frame, this.overlay);
+        this.pad = this.camera();
+        this.stage = h("div.chart-stage", {}, this.frame, this.overlay, this.pad);
         this.size = "";
         new ResizeObserver(() => this.resized()).observe(this.stage);
+    }
+
+    camera() {
+        const groups = Map.groupBy(moves.all(), (move) => move.group);
+        return h(
+            "div.camera-pad",
+            { hidden: true, role: "toolbar", "aria-label": "3D camera" },
+            [...groups.entries()].map(([group, list]) =>
+                h(
+                    `div.camera-${group}`,
+                    {},
+                    list.map((move) =>
+                        h(
+                            `button.camera-move.${move.id}`,
+                            {
+                                title: move.title,
+                                "aria-label": move.title,
+                                onclick: () => camera.move(move.id, this.frame),
+                            },
+                            icon(move.glyph),
+                        ),
+                    ),
+                ),
+            ),
+        );
     }
 
     render() {
@@ -53,16 +80,18 @@ export class ChartView extends View {
         try {
             const html = await draw(Math.max(320, this.stage.clientWidth), Math.max(240, this.stage.clientHeight));
             if (ticket !== this.#ticket) return;
-            this.show(html);
+            this.show(html, family.spatial);
             this.state("ready");
         } catch (error) {
             if (ticket === this.#ticket) this.state("error", String(error?.message ?? error));
         }
     }
 
-    show(html) {
+    show(html, spatial = false) {
         store.set({ rendered: html });
-        const page = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${FRAME_STYLE}</head>`) : FRAME_STYLE + html;
+        this.pad.hidden = !spatial;
+        const styled = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${FRAME_STYLE}</head>`) : FRAME_STYLE + html;
+        const page = spatial ? styled + BRIDGE : styled;
         const previous = this.#url;
         this.#url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
         this.frame.src = this.#url;

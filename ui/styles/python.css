@@ -1,0 +1,105 @@
+.dialog.python {
+    width: min(1100px, 94vw);
+}
+
+.python code {
+    font-family: var(--mono);
+}
+
+.python-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 10px;
+    height: min(560px, 62vh);
+}
+
+.python-code {
+    resize: none;
+    height: 100%;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    tab-size: 4;
+    outline: none;
+}
+
+.python-code:focus {
+    border-color: var(--focus);
+}
+
+.python-output {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 0;
+}
+
+.python-charts {
+    overflow: auto;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+}
+
+.python-chart {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.python-chart figcaption {
+    padding: 4px 8px;
+    color: var(--fg-3);
+    font-size: 12px;
+}
+
+.python-chart iframe {
+    display: block;
+    width: 100%;
+    height: 340px;
+    border: 0;
+    background: #fff;
+}
+
+.python-log {
+    margin: 0;
+    max-height: 140px;
+    overflow: auto;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+}
+
+.python-log.failed {
+    color: var(--bad);
+}
+
+.python-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-3);
+    margin-right: auto;
+}
+
+.python-interpreter {
+    height: 28px;
+    width: 220px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-family: var(--mono);
+}
+
+.python-status {
+    color: var(--fg-3);
+}

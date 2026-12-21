@@ -7,6 +7,7 @@ mod menu;
 mod pipelines;
 mod plugins;
 mod project;
+mod python;
 mod recovery;
 mod samples;
 mod settings;

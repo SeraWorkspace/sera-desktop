@@ -1,0 +1,209 @@
+use std::{
+    fs, io,
+    path::Path,
+    process::{Command, Stdio},
+    sync::atomic::{AtomicUsize, Ordering},
+    thread,
+    time::{Duration, Instant},
+};
+
+use serde::Serialize;
+use serde_json::Value;
+
+use sera_desktop_core::{sink, store::Table};
+
+const BRIDGE: &str = include_str!("bridge.py");
+const LIMIT: usize = 1 << 16;
+const POLL: Duration = Duration::from_millis(40);
+const FILES: [&str; 3] = ["bridge.py", "script.py", "table.csv"];
+
+static RUNS: AtomicUsize = AtomicUsize::new(0);
+
+#[derive(Debug, Serialize)]
+pub struct Chart {
+    pub title: String,
+    pub html: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Run {
+    pub ok: bool,
+    pub status: Option<i32>,
+    pub stdout: String,
+    pub stderr: String,
+    pub charts: Vec<Chart>,
+    pub elapsed: f64,
+    pub stopped: bool,
+}
+
+pub struct Bridge {
+    pub interpreter: String,
+    pub timeout: Duration,
+}
+
+pub fn interpreter() -> &'static str {
+    match cfg!(windows) {
+        true => "python",
+        false => "python3",
+    }
+}
+
+fn clip(text: String) -> String {
+    let from = text.len().saturating_sub(LIMIT);
+    let from = (from..=text.len())
+        .find(|at| text.is_char_boundary(*at))
+        .unwrap_or_default();
+    text[from..].to_owned()
+}
+
+fn charts(output: &Path) -> Vec<Chart> {
+    fs::read_to_string(output.join("charts.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Vec<Value>>(&text).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|chart| {
+            Some(Chart {
+                title: chart["title"].as_str()?.to_owned(),
+                html: fs::read_to_string(output.join(chart["file"].as_str()?)).ok()?,
+            })
+        })
+        .collect()
+}
+
+impl Default for Bridge {
+    fn default() -> Self {
+        Self {
+            interpreter: interpreter().to_owned(),
+            timeout: Duration::from_secs(120),
+        }
+    }
+}
+
+impl Bridge {
+    pub fn run(&self, table: &Table, code: &str, working: Option<&Path>) -> io::Result<Run> {
+        let folder = std::env::temp_dir().join(format!(
+            "sera-python-{}-{}",
+            std::process::id(),
+            RUNS.fetch_add(1, Ordering::SeqCst)
+        ));
+        fs::create_dir_all(folder.join("output"))?;
+        let result = self.within(&folder, table, code, working);
+        let _ = fs::remove_dir_all(&folder);
+        result
+    }
+
+    fn within(
+        &self,
+        folder: &Path,
+        table: &Table,
+        code: &str,
+        working: Option<&Path>,
+    ) -> io::Result<Run> {
+        let csv = sink::find("csv")
+            .ok_or_else(|| io::Error::other("no csv writer"))?
+            .bytes(table)?;
+        let contents: [&[u8]; 3] = [BRIDGE.as_bytes(), code.as_bytes(), &csv];
+        FILES
+            .iter()
+            .zip(contents)
+            .try_for_each(|(name, bytes)| fs::write(folder.join(name), bytes))?;
+        let output = folder.join("output");
+        let started = Instant::now();
+        let mut child = Command::new(&self.interpreter)
+            .args(FILES.iter().map(|name| folder.join(name)))
+            .arg(&output)
+            .current_dir(working.filter(|w| w.is_dir()).unwrap_or(folder))
+            .env("PYTHONIOENCODING", "utf-8")
+            .stdin(Stdio::null())
+            .stdout(fs::File::create(folder.join("stdout.txt"))?)
+            .stderr(fs::File::create(folder.join("stderr.txt"))?)
+            .spawn()
+            .map_err(|error| {
+                io::Error::new(
+                    error.kind(),
+                    format!("could not start {}: {error}", self.interpreter),
+                )
+            })?;
+        let status = loop {
+            if let Some(status) = child.try_wait()? {
+                break Some(status);
+            }
+            if started.elapsed() > self.timeout {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            thread::sleep(POLL);
+        };
+        let read = |name: &str| clip(fs::read_to_string(folder.join(name)).unwrap_or_default());
+        Ok(Run {
+            ok: status.is_some_and(|s| s.success()),
+            status: status.and_then(|s| s.code()),
+            stdout: read("stdout.txt"),
+            stderr: read("stderr.txt"),
+            charts: charts(&output),
+            elapsed: started.elapsed().as_secs_f64(),
+            stopped: status.is_none(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sera_desktop_core::store::TableBuilder;
+
+    fn available() -> bool {
+        Command::new(interpreter())
+            .arg("--version")
+            .output()
+            .is_ok_and(|out| out.status.success())
+    }
+
+    fn table() -> Table {
+        let mut builder = TableBuilder::new(["region", "sales"]);
+        builder.push_row(["north", "120"]);
+        builder.push_row(["south", "80"]);
+        builder.finish()
+    }
+
+    #[test]
+    fn runs_a_script_on_the_table_and_returns_its_charts() {
+        if !available() {
+            return;
+        }
+        let code = "class Chart:\n    def __init__(self, html):\n        self.html = html\n\nprint(len(rows), sum(r['sales'] for r in rows))\nshow(Chart('<p>one</p>'), 'First')\n";
+        let run = Bridge::default().run(&table(), code, None).unwrap();
+        assert!(run.ok, "{}", run.stderr);
+        assert_eq!(run.stdout.trim(), "2 200.0");
+        assert_eq!(run.charts[0].title, "First");
+        assert_eq!(run.charts[0].html, "<p>one</p>");
+    }
+
+    #[test]
+    fn errors_and_endless_scripts_are_reported() {
+        if !available() {
+            return;
+        }
+        let failed = Bridge::default()
+            .run(&table(), "x = 1\nraise ValueError('bad sales')\n", None)
+            .unwrap();
+        assert!(
+            !failed.ok && failed.stderr.contains("bad sales") && failed.stderr.contains("line 2")
+        );
+        let endless = Bridge {
+            timeout: Duration::from_millis(600),
+            ..Bridge::default()
+        };
+        let stopped = endless
+            .run(&table(), "while True:\n    pass\n", None)
+            .unwrap();
+        assert!(stopped.stopped && !stopped.ok);
+        let missing = Bridge {
+            interpreter: "sera-no-such-python".into(),
+            ..Bridge::default()
+        };
+        assert!(missing.run(&table(), "", None).is_err());
+    }
+}

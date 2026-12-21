@@ -140,7 +140,7 @@ Line and area charts never send more than 1 500 points to the chart, whatever th
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
 
-Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
+Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls. The camera pad in the bottom-left corner of every 3D chart does the same with buttons: orbit left, right, up and down, zoom in and out, pan in four directions, toggle the automatic rotation and reset the camera. *Chart › Reset the 3D camera* (<kbd>Ctrl</kbd> <kbd>0</kbd>) and *Chart › Toggle 3D auto-rotation* are also in the menus and the command palette.
 
 ## Export and copy
 
@@ -187,6 +187,14 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
 
+## Python
+
+![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)
+
+*Data › Run Python script…* runs a script with your own Python against the current table, after its scripts and processes. The script gets the rows as `rows` (a list of dicts, numbers already converted), `df` (a pandas DataFrame when pandas is installed and the script uses it) and `table_path` (a CSV copy of the table). Pass SeraPlot charts to `show(chart, "title")`, or leave them in variables, and they appear next to the script; printed text and errors, with their line in your script, show below them. <kbd>Ctrl</kbd> <kbd>Enter</kbd> runs, <kbd>Tab</kbd> indents.
+
+The script runs in the file's folder with your Python and its packages, so it can read and write files: it is your code, run on your computer. The interpreter can be any path, such as a virtual environment's `python`; the last one used is remembered, and so is the script. A run stops after two minutes. In a live session only the host can run Python. Every run is journaled.
+
 ## Plugins
 
 ![The plugins dialog listing an installed plugin with what it adds, and a broken one with its error line](screenshots/features/18-plugins.png)
@@ -232,6 +240,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
+| Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |
 | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |

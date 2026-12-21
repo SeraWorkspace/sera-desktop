@@ -24,7 +24,7 @@ export class StatusBar extends View {
         if (!state) return null;
         const percent = state.total ? Math.floor((100 * state.read) / state.total) : 0;
         return h(
-            "span.loading",
+            "span.opening",
             { role: "status", "aria-live": "polite" },
             h("progress", { max: 100, value: percent, "aria-label": `Opening ${state.name}` }),
             `Opening ${state.name} · ${percent}%${state.total ? ` of ${bytes(state.total)}` : ""}`,

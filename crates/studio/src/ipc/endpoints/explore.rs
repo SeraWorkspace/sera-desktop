@@ -15,30 +15,38 @@ use crate::{
     Studio,
 };
 
-fn snapshot(studio: &Studio, args: &Value) -> Result<(Arc<Table>, Option<Arc<[u32]>>), Fault> {
-    let session = studio.session();
-    let dataset = dataset(&session, arg(args, "id")?)?;
-    Ok((dataset.table.clone(), dataset.origin.clone()))
+struct Snapshot(Arc<Table>, Option<Arc<[u32]>>);
+
+impl Snapshot {
+    fn take(studio: &Studio, args: &Value) -> Result<Self, Fault> {
+        let session = studio.session();
+        let dataset = dataset(&session, arg(args, "id")?)?;
+        Ok(Self(dataset.table.clone(), dataset.origin.clone()))
+    }
+
+    fn source(&self, row: u32) -> u32 {
+        self.1.as_ref().map_or(row, |origin| origin[row as usize])
+    }
 }
 
 fn repeated(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let (table, origin) = snapshot(studio, args)?;
-    let found = duplicates(&table);
-    let source: Vec<u32> = found
+    let snapshot = Snapshot::take(studio, args)?;
+    let found = duplicates(&snapshot.0);
+    let origin: Vec<u32> = found
         .sample
         .iter()
-        .map(|&row| origin.as_ref().map_or(row, |o| o[row as usize]))
+        .map(|&row| snapshot.source(row))
         .collect();
     Ok(json!({
         "rows": found.rows,
         "groups": found.groups,
         "sample": found.sample,
-        "origin": source,
+        "origin": origin,
     }))
 }
 
 fn related(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let (table, _) = snapshot(studio, args)?;
+    let Snapshot(table, _) = Snapshot::take(studio, args)?;
     let found = correlations(&table);
     Ok(json!({
         "names": found.names,
@@ -61,7 +69,7 @@ fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         .unwrap_or_default();
     let writer = sink::find(extension)
         .ok_or_else(|| Fault::new(format!("no writer for .{extension} files")))?;
-    let (table, _) = snapshot(studio, args)?;
+    let Snapshot(table, _) = Snapshot::take(studio, args)?;
     let mut out = BufWriter::new(File::create(&path)?);
     writer.write(&table, &mut out)?;
     drop(out);

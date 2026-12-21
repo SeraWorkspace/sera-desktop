@@ -65,6 +65,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do
+              { echo "$name<<SECRET"; printenv "$name"; echo "SECRET"; } >> "$GITHUB_ENV"
+            done
+            echo "::notice::the app and the DMG are signed with $APPLE_SIGNING_IDENTITY"
+          else
+            echo "::warning::APPLE_CERTIFICATE or APPLE_SIGNING_IDENTITY is not set, the macOS build is not signed"
+          fi
+          if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_CERTIFICATE" ]; then
+            for name in APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              { echo "$name<<SECRET"; printenv "$name"; echo "SECRET"; } >> "$GITHUB_ENV"
+            done
+            echo "::notice::the DMG is notarized and stapled"
+          else
+            echo "::warning::APPLE_ID, APPLE_PASSWORD or APPLE_TEAM_ID is not set, the DMG is not notarized"
+          fi
       - shell: bash
         working-directory: crates/studio
         run: npx --yes @tauri-apps/cli@2 build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
@@ -116,8 +142,26 @@ jobs:
           if [ "${{ matrix.archive }}" = zip ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar czf "$name.tar.gz" "$name"; fi
           gh release upload "$TAG" "$name.${{ matrix.archive }}" --clobber
 
+  homebrew:
+    needs: [draft, installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --pattern '*universal.dmg' --dir dist
+          dmg=$(ls dist/*.dmg | head -1)
+          [ -n "$dmg" ] || { echo "::error::no universal DMG in $TAG"; exit 1; }
+          sed -e "s/@VERSION@/${TAG#v}/g" -e "s/@SHA256@/$(sha256sum "$dmg" | cut -d' ' -f1)/g" -e "s/@DMG@/$(basename "$dmg")/g" \
+            packaging/homebrew/sera-desktop.rb > sera-desktop.rb
+          cat sera-desktop.rb
+          gh release upload "$TAG" sera-desktop.rb --clobber
+
   publish:
-    needs: [draft, installers, portable]
+    needs: [draft, installers, portable, homebrew]
     runs-on: ubuntu-latest
     steps:
       - shell: bash

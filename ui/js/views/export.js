@@ -3,7 +3,6 @@ import { bytes } from "../core/format.js";
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { exporters } from "../engine/exporters.js";
-import { draw } from "../engine/families.js";
 import { preferences } from "../layout/preferences.js";
 import { toasts } from "./toast.js";
 
@@ -114,7 +113,7 @@ export class ExportDialog {
         if (!path) return;
         this.save.disabled = true;
         try {
-            const payload = await exporter.produce(await draw(size.width, size.height), size);
+            const payload = await exporter.payload(size);
             const saved = await call(exporter.endpoint, { path, ...payload });
             this.close();
             toasts.show(`Saved ${saved.path} · ${bytes(saved.bytes)}`);

@@ -116,7 +116,6 @@
     display: grid;
     gap: 1px;
     margin: 4px 0 6px;
-    max-width: 240px;
 }
 
 .explore-cell {

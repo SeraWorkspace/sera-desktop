@@ -53,6 +53,17 @@ const steps = [
         },
     ],
     [
+        "the explorer scans the data and exports it as parquet",
+        async (page) => {
+            const panel = page.locator("[data-panel=explorer]");
+            await until(async () => /duplicate rows/i.test(await panel.innerText()), "the duplicate scan");
+            const target = resolve(out, "data.parquet");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await panel.locator(".explore-export").click();
+            await until(async () => existsSync(target) && statSync(target).size > 200, "data.parquet");
+        },
+    ],
+    [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");

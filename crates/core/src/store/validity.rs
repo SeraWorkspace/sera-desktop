@@ -14,6 +14,23 @@ impl Validity {
         }
     }
 
+    pub fn from_words(mut words: Vec<u64>, len: usize) -> Self {
+        words.truncate(len.div_ceil(64));
+        if let (Some(last), 1..) = (words.last_mut(), len % 64) {
+            *last &= (1 << (len % 64)) - 1;
+        }
+        let valid: usize = words.iter().map(|w| w.count_ones() as usize).sum();
+        Self {
+            words,
+            len,
+            nulls: len - valid.min(len),
+        }
+    }
+
+    pub fn words(&self) -> &[u64] {
+        &self.words
+    }
+
     pub fn push(&mut self, valid: bool) {
         let (word, bit) = (self.len / 64, self.len % 64);
         if word == self.words.len() {

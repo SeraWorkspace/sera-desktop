@@ -1,5 +1,6 @@
 mod bytes;
 mod chunk;
+mod columnar;
 mod delimited;
 mod encoding;
 mod excel;
@@ -16,6 +17,7 @@ use crate::store::Table;
 
 pub use bytes::{Bytes, MAP_THRESHOLD};
 pub use chunk::{chunks, PARALLEL_THRESHOLD};
+pub use columnar::Columnar;
 pub use delimited::Delimited;
 pub use encoding::{decode, Encoding, ENCODINGS};
 pub use excel::Excel;
@@ -103,6 +105,7 @@ pub fn all() -> impl Iterator<Item = &'static dyn Source> {
     inventory::iter::<SourceEntry>
         .into_iter()
         .map(|entry| entry.0)
+        .chain(crate::plugin::sources())
 }
 
 pub fn extensions() -> Vec<&'static str> {
@@ -177,14 +180,16 @@ mod tests {
         assert_eq!(for_extension("jsonl").map(|s| s.id()), Some("ndjson"));
         assert_eq!(for_extension("XLSX").map(|s| s.id()), Some("excel"));
         assert_eq!(for_extension("db").map(|s| s.id()), Some("sqlite"));
-        assert!(for_extension("parquet").is_none());
+        assert_eq!(for_extension("PARQUET").map(|s| s.id()), Some("parquet"));
+        assert_eq!(for_extension("feather").map(|s| s.id()), Some("arrow"));
+        assert!(for_extension("orc").is_none());
     }
 
     #[test]
     fn refuses_unknown_extensions_before_touching_the_disk() {
         assert_eq!(
-            open(Path::new("missing.parquet")).err(),
-            Some(SourceError::Unsupported("parquet".into()))
+            open(Path::new("missing.orc")).err(),
+            Some(SourceError::Unsupported("orc".into()))
         );
         assert!(matches!(
             open(Path::new("missing.csv")),

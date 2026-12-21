@@ -1,10 +1,15 @@
+use std::collections::HashMap;
+
 use crate::store::{Kind, Table};
+
+pub type Condition = (String, String, String);
 
 pub struct Selection {
     pub rows: Vec<bool>,
     pub columns: Vec<bool>,
     pub kinds: Vec<Option<Kind>>,
     pub order: Vec<(usize, bool)>,
+    pub prepared: HashMap<Condition, Vec<bool>>,
     names: Vec<String>,
 }
 
@@ -16,6 +21,7 @@ impl Selection {
             columns: vec![true; width],
             kinds: vec![None; width],
             order: Vec::new(),
+            prepared: HashMap::new(),
             names: table.names().to_vec(),
         }
     }

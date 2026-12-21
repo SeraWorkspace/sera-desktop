@@ -41,10 +41,8 @@ impl<'a> Profile<'a> {
 }
 
 pub fn profile(table: &Table) -> Vec<Profile<'_>> {
-    table
-        .columns()
-        .map(|(name, column)| Profile::of(name, column))
-        .collect()
+    let columns: Vec<_> = table.columns().collect();
+    crate::pool::map(&columns, |(name, column)| Profile::of(name, column))
 }
 
 #[cfg(test)]

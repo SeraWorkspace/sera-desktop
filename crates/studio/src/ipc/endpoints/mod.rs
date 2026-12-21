@@ -1,13 +1,16 @@
 mod app;
 mod charts;
+mod crashes;
 mod datasets;
 mod downloads;
 mod export;
 mod journal;
 mod live;
 mod menu;
+mod plugins;
 pub mod processes;
 pub mod project;
+mod python;
 mod recovery;
 mod samples;
 pub mod scripts;

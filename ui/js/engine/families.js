@@ -34,6 +34,14 @@ export class Family {
         return false;
     }
 
+    get zoomable() {
+        return false;
+    }
+
+    detail() {
+        return {};
+    }
+
     get spatial() {
         return this.kind === "3d";
     }
@@ -50,6 +58,7 @@ export class Family {
             shaper: this.shaper,
             bindings: Object.fromEntries(Object.entries(chart.bindings).filter(([, column]) => column)),
             aggregate: chart.aggregate,
+            ...this.detail(chart),
         });
         return { title: chart.title, ...data, ...this.options(chart) };
     }
@@ -64,6 +73,14 @@ export class CategoryFamily extends Family {
 export class SeriesFamily extends Family {
     get aggregated() {
         return true;
+    }
+
+    get zoomable() {
+        return true;
+    }
+
+    detail(chart) {
+        return { reduce: chart.reduce ?? "lttb", window: chart.window ?? [0, 1] };
     }
 }
 

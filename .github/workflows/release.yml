@@ -91,6 +91,25 @@ jobs:
           else
             echo "::warning::APPLE_ID, APPLE_PASSWORD or APPLE_TEAM_ID is not set, the DMG is not notarized"
           fi
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) {
+            Write-Output "::warning::WINDOWS_CERTIFICATE is not set, the Windows installers are not signed"
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          $windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" }
+          $config = @{ bundle = @{ windows = $windows } } | ConvertTo-Json -Compress -Depth 5
+          "TAURI_CONFIG=$config" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Output "::notice::the MSI and the NSIS installer are signed by $($cert.Subject)"
       - shell: bash
         working-directory: crates/studio
         run: npx --yes @tauri-apps/cli@2 build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
@@ -160,8 +179,39 @@ jobs:
           cat sera-desktop.rb
           gh release upload "$TAG" sera-desktop.rb --clobber
 
+  winget:
+    needs: [draft, installers]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          gh release download $env:TAG --pattern '*_x64_en-US.msi' --dir dist
+          $msi = Get-ChildItem dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { Write-Output "::error::no x64 MSI in $env:TAG"; exit 1 }
+          $version = $env:TAG.TrimStart("v")
+          $sha = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash
+          $out = Join-Path "manifests" $version
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Get-ChildItem packaging/winget -Filter *.yaml | ForEach-Object {
+            (Get-Content $_.FullName -Raw).Replace("@VERSION@", $version).Replace("@SHA256@", $sha).Replace("@MSI@", $msi.Name) |
+              Set-Content -Path (Join-Path $out $_.Name) -Encoding utf8 -NoNewline
+          }
+          Get-ChildItem $out | ForEach-Object { Get-Content $_.FullName }
+          Compress-Archive -Path "$out/*" -DestinationPath winget-manifests.zip -Force
+          gh release upload $env:TAG winget-manifests.zip --clobber
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:WINGET_TOKEN) {
+            Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+            ./wingetcreate.exe submit --token $env:WINGET_TOKEN $out
+          } else {
+            Write-Output "::notice::manifests attached to the release; set WINGET_TOKEN to submit them to winget-pkgs on tagged releases"
+          }
+
   publish:
-    needs: [draft, installers, portable, homebrew]
+    needs: [draft, installers, portable, homebrew, winget]
     runs-on: ubuntu-latest
     steps:
       - shell: bash

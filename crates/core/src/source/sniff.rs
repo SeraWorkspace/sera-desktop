@@ -1,6 +1,6 @@
 use crate::store::Table;
 
-use super::{delimited, encoding, Source, SourceEntry, SourceError};
+use super::{delimited, encoding, Source, SourceEntry, SourceError, Watch};
 
 const CANDIDATES: &[u8; 4] = b",\t;|";
 const SAMPLE_LINES: usize = 20;
@@ -48,6 +48,11 @@ impl Source for Sniffed {
     fn read(&self, bytes: &[u8]) -> Result<Table, SourceError> {
         let text = encoding::decode(bytes).1;
         delimited::parse(&text, delimiter(&text))
+    }
+
+    fn stream(&self, bytes: &[u8], watch: &Watch) -> Result<Table, SourceError> {
+        let text = encoding::decode(bytes).1;
+        delimited::parse_watched(&text, delimiter(&text), watch)
     }
 }
 

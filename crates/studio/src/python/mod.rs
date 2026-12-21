@@ -59,7 +59,7 @@ pub fn interpreter() -> &'static str {
     }
 }
 
-fn clip(text: String) -> String {
+pub(crate) fn clip(text: String) -> String {
     let from = text.len().saturating_sub(LIMIT);
     let from = (from..=text.len())
         .find(|at| text.is_char_boundary(*at))

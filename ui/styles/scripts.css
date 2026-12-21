@@ -1,0 +1,302 @@
+.script-line {
+    font-family: var(--mono);
+}
+
+.script-add {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg-2);
+}
+
+.script-add .link {
+    margin-top: 0;
+}
+
+.script-add select {
+    flex: 1;
+    height: 26px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.script-outputs {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--fg-2);
+}
+
+.script-outputs li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.script-outputs li.bad {
+    color: var(--bad);
+}
+
+.script-outputs .icon,
+.script-folder .icon {
+    width: 13px;
+    height: 13px;
+    flex: none;
+}
+
+.script-log,
+.script-library {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--fg-2);
+}
+
+.script-log summary,
+.script-library summary {
+    cursor: pointer;
+}
+
+.script-log pre {
+    max-height: 140px;
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    overflow: auto;
+    border-radius: var(--radius);
+    background: var(--bg);
+    font: 11px/1.5 var(--mono);
+    white-space: pre-wrap;
+}
+
+.script-footer {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.script-auto {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--fg-2);
+}
+
+.script-auto input {
+    margin: 0;
+    accent-color: var(--fg-2);
+}
+
+.script-folder {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--fg-2);
+}
+
+.script-folder span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.script-folder .link {
+    margin: 0 0 0 auto;
+}
+
+.script-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.script-library ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.script-library li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.script-kept {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 4px;
+    border-radius: 4px;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.script-kept:hover {
+    background: var(--hover);
+}
+
+.dialog.script-editor {
+    width: min(980px, 94vw);
+}
+
+.script-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.script-name {
+    flex: 1;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--fg);
+    outline: none;
+}
+
+.script-name:focus,
+.script-code:focus {
+    border-color: var(--focus);
+}
+
+.script-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 12px;
+    height: min(440px, 56vh);
+}
+
+.script-area {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 0;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.script-gutter {
+    margin: 0;
+    padding: 8px 8px 8px 10px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    color: var(--fg-3);
+    font: 12px/18px var(--mono);
+    text-align: right;
+    user-select: none;
+}
+
+.script-gutter .bad {
+    color: var(--bad);
+    font-weight: 600;
+}
+
+.script-field {
+    position: relative;
+    min-height: 0;
+}
+
+.script-mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 18px;
+    background: color-mix(in srgb, var(--bad) 18%, transparent);
+    pointer-events: none;
+}
+
+.script-code {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font: 12px/18px var(--mono);
+    tab-size: 4;
+    resize: none;
+    outline: none;
+}
+
+.script-help {
+    min-height: 0;
+    overflow: auto;
+    font-size: 11.5px;
+}
+
+.script-help h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.script-columns {
+    margin-bottom: 12px;
+}
+
+.script-verbs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.script-verbs button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 4px;
+    text-align: left;
+}
+
+.script-verbs button:hover {
+    background: var(--hover);
+}
+
+.script-verbs code {
+    font: 11px var(--mono);
+    color: var(--fg);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.script-verbs span {
+    color: var(--fg-2);
+}
+
+.script-fault {
+    margin: 0;
+    color: var(--bad);
+    font: 12px var(--mono);
+}
+
+.script-hint {
+    font-size: 11.5px;
+}
+
+.script-editor .dialog-actions .spacer {
+    flex: 1;
+}

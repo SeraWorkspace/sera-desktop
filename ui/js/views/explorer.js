@@ -15,6 +15,7 @@ const MISSING = 6;
 const MATRIX = 12;
 
 const percent = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : "0%");
+const fixed = (r) => (Math.abs(r) < 0.005 ? 0 : r).toFixed(2);
 const tint = (r) => `hsla(${r >= 0 ? 217 : 4}, 80%, 55%, ${Math.abs(r).toFixed(2)})`;
 
 function row(label, value) {
@@ -69,12 +70,12 @@ function matrix(found) {
     const names = found.names;
     return h(
         "div.explore-matrix",
-        { style: { gridTemplateColumns: `repeat(${names.length}, 1fr)` } },
+        { style: { gridTemplateColumns: `repeat(${names.length}, minmax(0, 22px))` } },
         names.flatMap((a, i) =>
             names.map((b, j) => {
                 const r = found.matrix[i][j];
                 return h("span.explore-cell", {
-                    title: `${a} × ${b}: ${r === null ? "n/a" : r.toFixed(2)}`,
+                    title: `${a} × ${b}: ${r === null ? "n/a" : fixed(r)}`,
                     style: { background: r === null ? "transparent" : tint(r) },
                 });
             }),
@@ -152,7 +153,7 @@ export class ExplorerPanel extends View {
                         {},
                         h("span.swatch", { style: { background: tint(r) } }),
                         h("span.label", {}, `${a} × ${b}`),
-                        h("strong", {}, r.toFixed(2)),
+                        h("strong", {}, fixed(r)),
                     ),
                 ),
             ),

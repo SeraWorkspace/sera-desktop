@@ -5,6 +5,7 @@ inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…"
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
+inventory::submit! { Command("file.window", Group::File, 6, "New window", Some("Mod+Shift+N")) }
 inventory::submit! { Command("edit.undo", Group::Edit, 1, "Undo the last process change", Some("Mod+Z")) }
 inventory::submit! { Command("edit.redo", Group::Edit, 2, "Redo the last process change", Some("Mod+Shift+Z")) }
 inventory::submit! { Command("data.paste", Group::Data, 1, "Paste table from clipboard", None) }
@@ -17,6 +18,7 @@ inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", 
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
+inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }

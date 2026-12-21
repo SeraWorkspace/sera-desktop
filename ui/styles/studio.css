@@ -1,0 +1,98 @@
+.dialog.studio {
+    width: min(980px, 94vw);
+}
+
+.studio-body {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+    min-height: 400px;
+}
+
+.studio-editors {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    max-height: 60vh;
+    overflow: auto;
+    padding-right: 4px;
+}
+
+.studio-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius);
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+.studio-preview {
+    width: 560px;
+    height: 380px;
+    max-width: 100%;
+    border: 0;
+}
+
+.studio-status {
+    position: absolute;
+    bottom: 8px;
+    margin: 0;
+    font-size: 11px;
+    color: var(--fg-3);
+}
+
+.studio-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+}
+
+.studio-palette .swatch {
+    position: relative;
+    display: inline-grid;
+}
+
+.studio-palette .swatch .close {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: none;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--fg-2);
+    box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.studio-palette .swatch:hover .close {
+    display: grid;
+}
+
+.studio-palette .swatch .close .icon {
+    width: 10px;
+    height: 10px;
+}
+
+.studio-palette input[type="color"],
+.studio-color input[type="color"] {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: none;
+}
+
+.studio-color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dialog.studio .spacer {
+    flex: 1;
+}

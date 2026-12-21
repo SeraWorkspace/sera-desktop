@@ -3,7 +3,12 @@ use std::{
     io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Mutex,
+    },
+    thread,
+    time::Duration,
 };
 
 use serde_json::{json, Value};
@@ -15,11 +20,57 @@ const ENVIRONMENT: [(&str, &str); 3] = [
     ("MPLBACKEND", "Agg"),
 ];
 
+const GRACE: Duration = Duration::from_secs(3);
+const ENDED: &str = "the kernel stopped, restart it to run cells again";
+const KILLED: &str =
+    "the cell did not stop, so the kernel was restarted and its variables are cleared";
+
 static ISSUED: AtomicU64 = AtomicU64::new(0);
 
-pub struct Kernel {
+#[derive(Default)]
+struct State {
+    runs: AtomicU64,
+    busy: AtomicBool,
+    killed: AtomicBool,
+}
+
+#[derive(Clone)]
+pub struct Signal {
     pub interpreter: String,
-    child: Child,
+    flag: PathBuf,
+    child: Arc<Mutex<Child>>,
+    state: Arc<State>,
+}
+
+impl Signal {
+    pub fn alive(&self) -> bool {
+        matches!(super::lock(&self.child).try_wait(), Ok(None))
+    }
+
+    pub fn busy(&self) -> bool {
+        self.state.busy.load(Ordering::SeqCst)
+    }
+
+    pub fn interrupt(&self) -> io::Result<bool> {
+        if !self.busy() {
+            return Ok(false);
+        }
+        fs::write(&self.flag, b"")?;
+        let run = self.state.runs.load(Ordering::SeqCst);
+        let signal = self.clone();
+        thread::spawn(move || {
+            thread::sleep(GRACE);
+            if signal.busy() && signal.state.runs.load(Ordering::SeqCst) == run {
+                signal.state.killed.store(true, Ordering::SeqCst);
+                let _ = super::lock(&signal.child).kill();
+            }
+        });
+        Ok(true)
+    }
+}
+
+pub struct Kernel {
+    signal: Signal,
     input: ChildStdin,
     output: BufReader<ChildStdout>,
     script: PathBuf,
@@ -37,8 +88,10 @@ impl Kernel {
             ISSUED.fetch_add(1, Ordering::SeqCst)
         ));
         fs::write(&script, SOURCE)?;
+        let flag = script.with_extension("stop");
         let mut child = Command::new(interpreter)
             .arg(&script)
+            .arg(&flag)
             .current_dir(
                 Some(folder)
                     .filter(|f| f.is_dir())
@@ -64,25 +117,39 @@ impl Kernel {
             .take()
             .ok_or_else(|| stopped("no kernel output"))?;
         Ok(Self {
-            interpreter: interpreter.to_owned(),
-            child,
+            signal: Signal {
+                interpreter: interpreter.to_owned(),
+                flag,
+                child: Arc::new(Mutex::new(child)),
+                state: Arc::default(),
+            },
             input,
             output: BufReader::new(output),
             script,
         })
     }
 
-    pub fn alive(&mut self) -> bool {
-        matches!(self.child.try_wait(), Ok(None))
+    pub fn signal(&self) -> Signal {
+        self.signal.clone()
     }
 
     pub fn execute(&mut self, code: &str) -> io::Result<Value> {
+        let state = self.signal.state.clone();
+        state.runs.fetch_add(1, Ordering::SeqCst);
+        state.busy.store(true, Ordering::SeqCst);
+        let reply = self.exchange(code);
+        state.busy.store(false, Ordering::SeqCst);
+        reply
+    }
+
+    fn exchange(&mut self, code: &str) -> io::Result<Value> {
         let id = ISSUED.fetch_add(1, Ordering::SeqCst);
         writeln!(self.input, "{}", json!({ "id": id, "code": code }))?;
         self.input.flush()?;
         let mut line = String::new();
         match self.output.read_line(&mut line)? {
-            0 => Err(stopped("the kernel stopped, restart it to run cells again")),
+            0 if self.signal.state.killed.load(Ordering::SeqCst) => Err(stopped(KILLED)),
+            0 => Err(stopped(ENDED)),
             _ => serde_json::from_str(&line).map_err(|error| io::Error::other(error.to_string())),
         }
     }
@@ -90,8 +157,10 @@ impl Kernel {
 
 impl Drop for Kernel {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let mut child = super::lock(&self.signal.child);
+        let _ = child.kill();
+        let _ = child.wait();
         let _ = fs::remove_file(&self.script);
+        let _ = fs::remove_file(&self.signal.flag);
     }
 }

@@ -1,10 +1,12 @@
 mod frame;
 mod output;
+mod transform;
 mod verb;
 
 use std::{
     cell::RefCell,
     rc::Rc,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -71,9 +73,24 @@ pub struct Collected {
     limit: usize,
     outputs: Vec<Output>,
     logs: Vec<Log>,
+    tables: Vec<(String, Arc<Table>)>,
 }
 
 impl Collected {
+    pub fn table(&self, name: &str) -> Result<Arc<Table>, String> {
+        self.tables
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, t)| t.clone())
+            .ok_or_else(|| {
+                let open: Vec<_> = self.tables.iter().map(|(n, _)| n.as_str()).collect();
+                format!(
+                    "no open dataset named {name}, open ones are: {}",
+                    open.join(", ")
+                )
+            })
+    }
+
     fn log(&mut self, text: &str) {
         if self.logs.len() < self.limit {
             self.logs.push(Log {
@@ -181,6 +198,15 @@ fn step(
 }
 
 pub fn run(table: &Table, scripts: &[Script], limits: Limits) -> Outcome {
+    run_with(table, scripts, limits, Vec::new())
+}
+
+pub fn run_with(
+    table: &Table,
+    scripts: &[Script],
+    limits: Limits,
+    tables: Vec<(String, Arc<Table>)>,
+) -> Outcome {
     let enabled: Vec<_> = scripts
         .iter()
         .enumerate()
@@ -192,6 +218,7 @@ pub fn run(table: &Table, scripts: &[Script], limits: Limits) -> Outcome {
     let started = Instant::now();
     let shared = Shared::new(RefCell::new(Collected {
         limit: limits.logs,
+        tables,
         ..Collected::default()
     }));
     let engine = engine(&shared, started + limits.time);

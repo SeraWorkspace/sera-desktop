@@ -9,6 +9,7 @@ mod menu;
 mod plugins;
 pub mod processes;
 pub mod project;
+mod python;
 mod recovery;
 mod samples;
 pub mod scripts;

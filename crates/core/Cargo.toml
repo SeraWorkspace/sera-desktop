@@ -8,6 +8,12 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+arrow-array.workspace = true
+arrow-cast.workspace = true
+arrow-ipc.workspace = true
+arrow-schema.workspace = true
+bytes.workspace = true
+parquet.workspace = true
 calamine.workspace = true
 rusqlite.workspace = true
 inventory.workspace = true

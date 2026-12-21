@@ -1,4 +1,4 @@
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
@@ -11,6 +11,7 @@ use crate::{
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
+    windows::Launch,
     Fault,
 };
 
@@ -25,6 +26,7 @@ pub struct Studio {
     pub downloads: Downloads,
     pub live: Live,
     pub pipelines: Pipelines,
+    pub launch: OnceLock<Launch>,
 }
 
 impl Studio {

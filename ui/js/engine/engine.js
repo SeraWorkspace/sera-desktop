@@ -3,6 +3,7 @@ const BINARY = "vendor/seraplot_bg.wasm";
 
 class Engine {
     #ready = null;
+    #tables = new Map();
 
     load() {
         this.#ready ??= new Promise((resolve, reject) => {
@@ -15,13 +16,22 @@ class Engine {
         return this.#ready;
     }
 
-    async render(builder, kwargs) {
+    async table(name, ...args) {
         await this.load();
-        const build = window.SeraplotWASM[builder];
-        if (typeof build !== "function") {
-            throw new Error(`the engine has no ${builder}`);
-        }
-        return build(JSON.stringify(kwargs));
+        const key = [name, ...args].join("\u0000");
+        this.#tables.has(key) || this.#tables.set(key, JSON.parse(window.SeraplotWASM[name](...args)));
+        return this.#tables.get(key);
+    }
+
+    catalog() {
+        return this.table("chartVariants");
+    }
+
+    async render(id, kwargs) {
+        await this.load();
+        const html = window.SeraplotWASM.call(id, JSON.stringify(kwargs));
+        if (!html) throw new Error(`${id} needs more data than this chart provides`);
+        return html;
     }
 }
 

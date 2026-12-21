@@ -33,6 +33,8 @@ import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { ThemeStudio } from "./views/studio.js";
+import { AppearanceStudio } from "./views/appearance.js";
+import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -53,6 +55,7 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
+        actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         actions.crashes = new CrashDialog($("crashes"));
         scripts.attach(new ScriptEditor($("script-editor")));
@@ -121,6 +124,7 @@ class Shell {
         ]);
         commands.describe(catalog);
         actions.restoreTheme();
+        wardrobe.restore();
         layout.load();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();

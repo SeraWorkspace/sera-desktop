@@ -42,7 +42,10 @@ fn measure(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn dialects(_: &Studio, _: &Value) -> Result<Value, Fault> {
-    Ok(code::all()
+    let mut all: Vec<_> = code::all().collect();
+    all.sort_by_key(|d| d.id());
+    Ok(all
+        .iter()
         .map(|d| json!({ "id": d.id(), "title": d.title() }))
         .collect())
 }
@@ -117,7 +120,7 @@ mod tests {
     fn writes_code_in_every_dialect() {
         let (studio, id) = studio();
         let listed = dispatch(&studio, "column.dialects", &json!({})).unwrap();
-        assert!(listed.as_array().unwrap().len() >= 2);
+        assert_eq!(listed[0]["id"], json!("pandas"));
         let pandas = dispatch(
             &studio,
             "column.code",

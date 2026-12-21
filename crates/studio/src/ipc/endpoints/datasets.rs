@@ -28,11 +28,39 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             }));
         }
     }
+    let rows: usize = arg(args, "rows").ok().flatten().unwrap_or(usize::MAX);
+    let ticket: Option<String> = arg(args, "ticket").ok().flatten();
+    let lookup = studio.session().lookup(&path, section.as_deref(), rows)?;
+    let id = match lookup {
+        Ok(id) => id,
+        Err(pending) => {
+            let table = studio
+                .loads
+                .run(ticket, pending.watch(), |watch| pending.read(watch))?;
+            studio.session().admit(pending, table)
+        }
+    };
     let mut session = studio.session();
-    let id = session.open_section(&path, section.as_deref())?;
     restore(studio, &mut session, id)?;
     scripts::restore(studio, &mut session, id)?;
     Ok(summary(dataset(&session, id.0)?))
+}
+
+fn progress(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let ticket: String = arg(args, "ticket")?;
+    Ok(studio.loads.get(&ticket).map_or(Value::Null, |watch| {
+        let (read, total) = watch.progress();
+        json!({ "read": read, "total": total })
+    }))
+}
+
+fn cancel(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let ticket: String = arg(args, "ticket")?;
+    Ok(json!(studio
+        .loads
+        .get(&ticket)
+        .map(|watch| watch.cancel())
+        .is_some()))
 }
 
 const PASTED: &str = "pasted";
@@ -67,6 +95,8 @@ inventory::submit! { Endpoint("datasets.open", open) }
 inventory::submit! { Endpoint("datasets.close", close) }
 inventory::submit! { Endpoint("datasets.paste", paste) }
 inventory::submit! { Endpoint("datasets.list", list) }
+inventory::submit! { Endpoint("datasets.progress", progress) }
+inventory::submit! { Endpoint("datasets.cancel", cancel) }
 inventory::submit! { Endpoint("datasets.reload", scripts::reload) }
 inventory::submit! { Grant("datasets.list", Role::Viewer) }
 inventory::submit! { Trace("datasets.open", "dataset.open", Source::Result("/name")) }
@@ -111,6 +141,32 @@ mod tests {
             &json!({ "path": dir.join("x.xlsx") })
         )
         .is_err());
+    }
+
+    #[test]
+    fn opens_a_preview_and_reports_an_unknown_ticket() {
+        let dir = std::env::temp_dir().join(format!("sera-preview-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("rows.csv");
+        std::fs::write(&path, "n\n1\n2\n3\n").unwrap();
+        let studio = Studio::default();
+        let preview = dispatch(
+            &studio,
+            "datasets.open",
+            &json!({ "path": path, "rows": 2, "ticket": "t1" }),
+        )
+        .unwrap();
+        assert_eq!(preview["rows"].as_u64(), Some(2));
+        let full = dispatch(&studio, "datasets.open", &json!({ "path": path })).unwrap();
+        assert_eq!(full["rows"].as_u64(), Some(3));
+        assert_eq!(
+            dispatch(&studio, "datasets.progress", &json!({ "ticket": "t1" })).unwrap(),
+            Value::Null
+        );
+        assert_eq!(
+            dispatch(&studio, "datasets.cancel", &json!({ "ticket": "t1" })).unwrap(),
+            json!(false)
+        );
     }
 
     #[test]

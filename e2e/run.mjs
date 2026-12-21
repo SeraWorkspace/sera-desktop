@@ -1,0 +1,100 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+const root = resolve(import.meta.dirname, "..");
+const out = resolve(root, "target", "e2e");
+const port = Number(process.env.E2E_PORT ?? 4173);
+const harness =
+    process.env.HARNESS ??
+    resolve(root, "target", "debug", "examples", process.platform === "win32" ? "harness.exe" : "harness");
+const fixture = resolve(root, "e2e", "fixtures", "sales.csv");
+const exports = [
+    ["png", 1000],
+    ["svg", 500],
+    ["pdf", 500],
+    ["html", 500],
+];
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+const server = spawn(
+    harness,
+    ["--port", String(port), "--ui", "ui", "--shim", "e2e/harness.js", "--config", resolve(out, "config")],
+    { cwd: root, stdio: "inherit" },
+);
+
+const until = async (check, what, timeout = 30000) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+        if (await check()) return;
+        await new Promise((done) => setTimeout(done, 200));
+    }
+    throw new Error(`timed out waiting for ${what}`);
+};
+
+const steps = [
+    [
+        "the shell starts",
+        async (page) => {
+            await page.goto(`http://127.0.0.1:${port}/index.html`);
+            await page.waitForFunction(() => document.querySelector("#toolbar")?.childElementCount > 0);
+        },
+    ],
+    [
+        "a file opens from the Open button",
+        async (page) => {
+            await page.evaluate((path) => window.harness.answers.open.push(path), fixture);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=sales.csv");
+            await until(async () => (await page.locator("#table .grid-row").count()) > 3, "the grid rows");
+        },
+    ],
+    [
+        "a bar chart is built",
+        async (page) => {
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+            await page.click("button.family:has-text('Bar')");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const frame = page.frameLocator(".chart-frame");
+            await frame.locator("svg, canvas").first().waitFor({ timeout: 30000 });
+        },
+    ],
+    ...exports.map(([format, least]) => [
+        `the chart exports as ${format}`,
+        async (page) => {
+            const target = resolve(out, `chart.${format}`);
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.click("#toolbar button:has-text('Export')");
+            await page.selectOption("#export select >> nth=0", format);
+            await page.click("#export button[type='submit']");
+            await until(async () => existsSync(target) && statSync(target).size > least, `chart.${format}`, 60000);
+        },
+    ]),
+];
+
+let failed = false;
+const browser = await chromium.launch();
+try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
+    for (const [name, step] of steps) {
+        const started = Date.now();
+        try {
+            await step(page);
+            console.log(`ok   ${name} (${Date.now() - started} ms)`);
+        } catch (error) {
+            failed = true;
+            console.error(`FAIL ${name}: ${error.message}`);
+            break;
+        } finally {
+            await page.screenshot({ path: resolve(out, `${steps.findIndex(([n]) => n === name)}.png`) });
+        }
+    }
+} finally {
+    await browser.close();
+    server.kill();
+}
+process.exit(failed ? 1 : 0);

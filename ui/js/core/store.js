@@ -32,6 +32,8 @@ export class Store extends Bus {
     picked = [];
     running = [];
     queued = [];
+    variables = [];
+    inspecting = false;
     editing = null;
     focus = null;
     revision = 0;

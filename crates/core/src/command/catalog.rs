@@ -6,6 +6,7 @@ inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
 inventory::submit! { Command("file.window", Group::File, 6, "New window", Some("Mod+Shift+N")) }
+inventory::submit! { Command("file.notebook", Group::File, 7, "New notebook…", None) }
 inventory::submit! { Command("edit.undo", Group::Edit, 1, "Undo the last process change", Some("Mod+Z")) }
 inventory::submit! { Command("edit.redo", Group::Edit, 2, "Redo the last process change", Some("Mod+Shift+Z")) }
 inventory::submit! { Command("data.paste", Group::Data, 1, "Paste table from clipboard", None) }
@@ -23,6 +24,16 @@ inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image
 inventory::submit! { Command("chart.camera-reset", Group::Chart, 5, "Reset the 3D camera", Some("Mod+0")) }
 inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D auto-rotation", None) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
+inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
+inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
+inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
+inventory::submit! { Command("notebook.add-code", Group::Notebook, 4, "Add a code cell", None) }
+inventory::submit! { Command("notebook.add-markdown", Group::Notebook, 5, "Add a Markdown cell", None) }
+inventory::submit! { Command("notebook.duplicate", Group::Notebook, 6, "Duplicate cell", None) }
+inventory::submit! { Command("notebook.delete", Group::Notebook, 7, "Delete cell", None) }
+inventory::submit! { Command("notebook.move-up", Group::Notebook, 8, "Move cell up", None) }
+inventory::submit! { Command("notebook.move-down", Group::Notebook, 9, "Move cell down", None) }
+inventory::submit! { Command("notebook.restart", Group::Notebook, 10, "Restart kernel", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }

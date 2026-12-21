@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use base64::Engine;
+
 use serde_json::{json, Value};
 
 use crate::{
@@ -101,6 +103,48 @@ fn install(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     )
 }
 
+fn dataset(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let path = path(args)?;
+    let name: String = arg(args, "name")?;
+    let kernel = studio
+        .kernels
+        .existing(&path)
+        .ok_or_else(|| Fault::new("the kernel is not running, run the notebook first"))?;
+    let file = notebook::dataset(&kernel, &name)?;
+    Ok(json!({ "file": file, "name": name }))
+}
+
+const EXPORTS: [(&str, bool); 5] = [
+    ("png", true),
+    ("jpg", true),
+    ("jpeg", true),
+    ("svg", false),
+    ("html", false),
+];
+
+fn export(_: &Studio, args: &Value) -> Result<Value, Fault> {
+    let target: PathBuf = arg(args, "target")?;
+    let content: String = arg(args, "content")?;
+    let extension = target
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let binary = EXPORTS
+        .iter()
+        .find(|(known, _)| *known == extension)
+        .map(|(_, binary)| *binary)
+        .ok_or_else(|| Fault::new(format!("charts cannot be saved as .{extension}")))?;
+    let bytes = match binary {
+        true => base64::engine::general_purpose::STANDARD
+            .decode(content.trim())
+            .map_err(|error| Fault::new(format!("the chart image is damaged: {error}")))?,
+        false => content.into_bytes(),
+    };
+    std::fs::write(&target, &bytes)?;
+    Ok(json!({ "target": target, "bytes": bytes.len(), "name": name(&target) }))
+}
+
 fn variables(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path = path(args)?;
     let found = studio
@@ -121,8 +165,11 @@ inventory::submit! { Endpoint("notebooks.interpreters", interpreters) }
 inventory::submit! { Endpoint("notebooks.choose", choose) }
 inventory::submit! { Endpoint("notebooks.install", install) }
 inventory::submit! { Endpoint("notebooks.variables", variables) }
+inventory::submit! { Endpoint("notebooks.dataset", dataset) }
+inventory::submit! { Endpoint("notebooks.export", export) }
 inventory::submit! { Trace("notebooks.open", "notebook.open", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.create", "notebook.open", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.restart", "notebook.restart", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.choose", "notebook.kernel", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.install", "notebook.install", Source::Result("/packages")) }
+inventory::submit! { Trace("notebooks.export", "notebook.export", Source::Result("/name")) }

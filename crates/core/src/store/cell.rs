@@ -24,7 +24,11 @@ impl<'a> Cell<'a> {
 fn fast_float(text: &str) -> Option<f64> {
     let first = *text.as_bytes().first()?;
     matches!(first, b'0'..=b'9' | b'-' | b'+' | b'.')
-        .then(|| text.parse::<f64>().ok().filter(|n| n.is_finite()))
+        .then(|| {
+            crate::kernel::parse::number(text)
+                .or_else(|| text.parse::<f64>().ok())
+                .filter(|n| n.is_finite())
+        })
         .flatten()
 }
 

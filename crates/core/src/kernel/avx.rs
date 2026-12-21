@@ -1,6 +1,7 @@
 use std::arch::x86_64::{
-    __m256d, _mm256_add_pd, _mm256_loadu_pd, _mm256_max_pd, _mm256_min_pd, _mm256_set1_pd,
-    _mm256_setzero_pd, _mm256_storeu_pd,
+    __m128i, __m256d, _mm256_add_pd, _mm256_cvttpd_epi32, _mm256_loadu_pd, _mm256_max_pd,
+    _mm256_min_pd, _mm256_mul_pd, _mm256_set1_pd, _mm256_setzero_pd, _mm256_storeu_pd,
+    _mm256_sub_pd, _mm_storeu_si128,
 };
 
 use super::{scalar, Kernel};
@@ -46,6 +47,28 @@ unsafe fn min_max_avx(values: &[f64]) -> (f64, f64) {
     (lo.min(tail_lo), hi.max(tail_hi))
 }
 
+#[target_feature(enable = "avx")]
+unsafe fn bin_avx(values: &[f64], min: f64, scale: f64, counts: &mut [u32]) {
+    let chunks = values.chunks_exact(LANES);
+    scalar::bin(chunks.remainder(), min, scale, counts);
+    let (low, factor, zero, top) = (
+        _mm256_set1_pd(min),
+        _mm256_set1_pd(scale),
+        _mm256_setzero_pd(),
+        _mm256_set1_pd((counts.len() - 1) as f64),
+    );
+    let mut slots = [0i32; LANES];
+    for chunk in chunks {
+        let scaled = _mm256_mul_pd(_mm256_sub_pd(_mm256_loadu_pd(chunk.as_ptr()), low), factor);
+        let clamped = _mm256_min_pd(_mm256_max_pd(scaled, zero), top);
+        _mm_storeu_si128(
+            slots.as_mut_ptr().cast::<__m128i>(),
+            _mm256_cvttpd_epi32(clamped),
+        );
+        slots.iter().for_each(|slot| counts[*slot as usize] += 1);
+    }
+}
+
 fn sum(values: &[f64]) -> f64 {
     unsafe { sum_avx(values) }
 }
@@ -54,4 +77,8 @@ fn min_max(values: &[f64]) -> (f64, f64) {
     unsafe { min_max_avx(values) }
 }
 
-inventory::submit! { Kernel("avx", 2, detected, sum, min_max) }
+fn bin(values: &[f64], min: f64, scale: f64, counts: &mut [u32]) {
+    unsafe { bin_avx(values, min, scale, counts) }
+}
+
+inventory::submit! { Kernel("avx", 2, detected, sum, min_max, bin) }

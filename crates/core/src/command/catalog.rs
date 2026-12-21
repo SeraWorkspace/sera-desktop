@@ -23,6 +23,7 @@ inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart 
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
 inventory::submit! { Command("chart.camera-reset", Group::Chart, 5, "Reset the 3D camera", Some("Mod+0")) }
 inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D auto-rotation", None) }
+inventory::submit! { Command("chart.theme-studio", Group::Chart, 7, "Theme studio…", None) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }

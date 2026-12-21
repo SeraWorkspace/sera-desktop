@@ -14,6 +14,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Scripts](#scripts)
 - [Charts](#charts)
 - [Chart methods](#chart-methods)
+- [Theme studio](#theme-studio)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -135,6 +136,12 @@ Below the data bindings, **Methods** adds SeraPlot's chainable methods to the ch
 ### Huge series
 
 Line and area charts never send more than 1 500 points to the chart, whatever the file size. **Detail** picks how they are reduced: *Largest triangle* keeps the visual shape and its peaks, *Min and max per bucket* keeps every bucket's lowest and highest value. **From** and **To** zoom into part of the x axis: the zoomed range is reduced again from the full data, so the closer you zoom the more detail appears, down to every single row.
+
+## Theme studio
+
+![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](screenshots/features/31-theme-studio.png)
+
+*Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
 
 ## 3D charts
 

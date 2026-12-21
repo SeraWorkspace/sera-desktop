@@ -21,11 +21,14 @@ impl Settings {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    pub fn attach(&self, file: &Path) {
-        let values = std::fs::read_to_string(file)
+    fn read(file: &Path) -> Option<Map<String, Value>> {
+        std::fs::read_to_string(file)
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default();
+    }
+
+    pub fn attach(&self, file: &Path) {
+        let values = Self::read(file).unwrap_or_default();
         *self.saved() = Saved {
             file: Some(file.to_owned()),
             values,
@@ -50,6 +53,9 @@ impl Settings {
 
     pub fn set(&self, key: &str, value: Value) -> std::io::Result<()> {
         let mut saved = self.saved();
+        if let Some(values) = saved.file.as_deref().and_then(Self::read) {
+            saved.values = values;
+        }
         match value {
             Value::Null => saved.values.remove(key),
             value => saved.values.insert(key.to_owned(), value),
@@ -59,7 +65,7 @@ impl Settings {
         };
         let text = serde_json::to_string_pretty(&saved.values)?;
         file.parent().map(std::fs::create_dir_all).transpose()?;
-        let staging = file.with_extension("json.tmp");
+        let staging = file.with_extension(format!("{}.tmp", std::process::id()));
         std::fs::write(&staging, text)?;
         std::fs::rename(staging, file)
     }
@@ -85,6 +91,19 @@ mod tests {
         let second = Settings::default();
         second.attach(&file);
         assert_eq!(second.all(), json!({ "layout": { "left": ["datasets"] } }));
+    }
+
+    #[test]
+    fn two_windows_keep_each_others_keys() {
+        let file = std::env::temp_dir()
+            .join(format!("sera-settings-windows-{}", std::process::id()))
+            .join("settings.json");
+        let (left, right) = (Settings::default(), Settings::default());
+        left.attach(&file);
+        right.attach(&file);
+        left.set("theme", json!("dark")).unwrap();
+        right.set("layout", json!("wide")).unwrap();
+        assert_eq!(right.all(), json!({ "theme": "dark", "layout": "wide" }));
     }
 
     #[test]

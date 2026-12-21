@@ -7,7 +7,7 @@ use std::cmp::Reverse;
 
 use crate::store::Table;
 
-pub use family::{Family, Role};
+pub use family::{Family, Role, Score};
 pub use fit::Shape;
 pub use spec::ChartSpec;
 
@@ -114,7 +114,7 @@ mod tests {
         let rows: Vec<&[&str]> = rows.iter().map(Vec::as_slice).collect();
         let order = ranked(&table(&["city", "sales"], &rows));
         assert_eq!(order.first(), Some(&"bar"));
-        assert_eq!(order.last(), Some(&"pie"));
+        assert!(order.iter().rev().take(2).all(|id| id.starts_with("pie")));
     }
 
     #[test]

@@ -5,6 +5,7 @@ import { CachePanel } from "../views/cache.js";
 import { Inspector } from "../views/inspector.js";
 import { LivePanel } from "../views/live.js";
 import { ProcessPanel } from "../views/processes.js";
+import { ScriptPanel } from "../views/scripts.js";
 import { Sidebar } from "../views/sidebar.js";
 import { layout } from "./layout.js";
 import { draggable } from "./sortable.js";
@@ -44,6 +45,7 @@ export const panels = new Registry();
 
 panels.register(new Panel("datasets", "Datasets", Sidebar));
 panels.register(new Panel("processes", "Processes", ProcessPanel));
+panels.register(new Panel("scripts", "Scripts", ScriptPanel));
 panels.register(new Panel("cache", "Cache", CachePanel));
 panels.register(new Panel("inspector", "Inspector", Inspector));
 panels.register(new Panel("activity", "Activity", ActivityPanel));

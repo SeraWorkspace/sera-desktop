@@ -26,12 +26,16 @@ class ProcessActions {
         if (id === null) return;
         record && history.record(store.processes);
         const state = await call("processes.set", { id, processes });
+        await this.settle(id, state.dataset, () => this.adopt(state));
+    }
+
+    async settle(id, dataset, adopt = () => {}) {
         const [schema, suggestions] = await Promise.all([call("table.schema", { id }), call("charts.suggest", { id })]);
         if (id !== store.active) return;
         const names = new Set(schema.map((c) => c.name));
-        this.adopt(state);
+        adopt();
         store.set({
-            datasets: store.datasets.map((d) => (d.id === id ? state.dataset : d)),
+            datasets: store.datasets.map((d) => (d.id === id ? dataset : d)),
             schema,
             suggestions,
             column: names.has(store.column) ? store.column : (schema[0]?.name ?? null),

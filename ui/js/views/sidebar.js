@@ -21,6 +21,8 @@ export class Sidebar extends View {
                     "span.meta",
                     {},
                     `${count(dataset.rows)} × ${dataset.columns}`,
+                    dataset.scripts > 0 &&
+                        h("span.filtered", { title: `${dataset.scripts} active scripts` }, icon("code")),
                     dataset.processes > 0 &&
                         h("span.filtered", { title: `${dataset.processes} active processes` }, icon("filter")),
                 ),

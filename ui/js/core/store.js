@@ -19,6 +19,13 @@ export class Store extends Bus {
     faults = [];
     sourceColumns = [];
     processCatalog = { actions: [], operators: [] };
+    pipeline = { steps: [] };
+    scriptFaults = [];
+    scriptLogs = [];
+    scriptOutputs = [];
+    scriptFolder = "";
+    library = [];
+    scriptCatalog = { verbs: [], formats: [], example: "" };
     revision = 0;
     history = { undo: false, redo: false };
     keymap = 0;

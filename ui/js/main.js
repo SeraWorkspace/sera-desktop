@@ -15,6 +15,8 @@ import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
+import { scripts } from "./commands/scripts.js";
+import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
@@ -39,6 +41,7 @@ class Shell {
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),
@@ -107,6 +110,7 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         await live.start(actions);
+        await scripts.start();
         await actions.refresh();
         this.layout();
         window.addEventListener("paste", (event) => {

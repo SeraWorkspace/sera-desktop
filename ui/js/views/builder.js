@@ -1,5 +1,7 @@
 import { h, icon } from "../core/dom.js";
+import { KINDS } from "../core/format.js";
 import { store } from "../core/store.js";
+import { accepting, draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
 
@@ -25,6 +27,36 @@ function candidates(role) {
 
 function usable(family) {
     return family.roles.filter((r) => r.required).every((r) => candidates(r).length > 0);
+}
+
+const COLUMN = "column";
+
+function kindOf(name) {
+    return store.schema.find((c) => c.name === name)?.kind;
+}
+
+function chip(column) {
+    const node = h(
+        "span.column-chip",
+        { title: `Drag ${column.name} onto a role`, "aria-label": `${column.name}, ${KINDS[column.kind]?.label}` },
+        h("span.kind", {}, KINDS[column.kind]?.glyph ?? "?"),
+        h("span.label", {}, column.name),
+    );
+    draggable(node, COLUMN, column.name, node, "copy");
+    return node;
+}
+
+function well(role, field) {
+    const needs = role.kinds.map((kind) => KINDS[kind]?.label ?? kind).join(" or ");
+    field.classList.add("well");
+    field.dataset.hint = `${role.name} needs a ${needs} column`;
+    accepting(
+        field,
+        COLUMN,
+        (name) => role.kinds.includes(kindOf(name)),
+        (name) => store.setChart({ bindings: { ...store.chart.bindings, [role.name]: name } }),
+    );
+    return field;
 }
 
 function select(label, value, options, onchange) {
@@ -70,11 +102,14 @@ export function choose(id) {
 
 function roles(family) {
     return family.roles.map((role) =>
-        select(
-            `${role.name}${role.required ? "" : " (optional)"}`,
-            store.chart.bindings[role.name] ?? "",
-            [...(role.required ? [] : [["", "None"]]), ...candidates(role).map((c) => [c.name, c.name])],
-            (name) => store.setChart({ bindings: { ...store.chart.bindings, [role.name]: name } }),
+        well(
+            role,
+            select(
+                `${role.name}${role.required ? "" : " (optional)"}`,
+                store.chart.bindings[role.name] ?? "",
+                [...(role.required ? [] : [["", "None"]]), ...candidates(role).map((c) => [c.name, c.name])],
+                (name) => store.setChart({ bindings: { ...store.chart.bindings, [role.name]: name } }),
+            ),
         ),
     );
 }
@@ -86,6 +121,7 @@ export function builder() {
         h("div.section-title", {}, "Type"),
         h("div.families", {}, store.families.map(familyCard)),
         family && h("div.section-title", {}, "Data"),
+        family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&
             h(
                 "div.fields",

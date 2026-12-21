@@ -79,7 +79,7 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
     let (tabs, tab) = remap(
         arg(args, "tabs").unwrap_or_default(),
         arg(args, "tab").ok().flatten(),
-        &index,
+        index,
     );
     let project = Project::new(entries, active, chart)
         .with_tabs(tabs, tab)

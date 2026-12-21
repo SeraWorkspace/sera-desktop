@@ -27,6 +27,7 @@ fn family(family: &Family) -> Value {
     json!({
         "id": family.id(),
         "title": family.title(),
+        "shaper": family.shaper(),
         "roles": family.roles().iter().map(role).collect::<Vec<_>>(),
     })
 }

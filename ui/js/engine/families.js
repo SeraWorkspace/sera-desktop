@@ -3,16 +3,43 @@ import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { engine } from "./engine.js";
 
+export class Axis {
+    constructor(name, { keys = [], default: fallback = keys[0] } = {}) {
+        this.name = name;
+        this.keys = keys;
+        this.fallback = fallback;
+    }
+
+    pick(chart) {
+        const value = chart[this.name];
+        return this.keys.includes(value) ? value : this.fallback;
+    }
+}
+
 export class Family {
-    constructor(id, builder, shaper, { themed = false } = {}) {
+    constructor({ id, title, roles, shaper }, { kind = "2d", variants = [], default: variant, axes = {} } = {}) {
         this.id = id;
-        this.builder = builder;
+        this.title = title;
+        this.roles = roles;
         this.shaper = shaper;
-        this.themed = themed;
+        this.kind = kind;
+        this.variants = variants.map((v) => v.key);
+        this.axes = Object.entries(axes).map(([name, axis]) => new Axis(name, axis));
+        this.variants.length && this.axes.unshift(new Axis("variant", { keys: this.variants, default: variant }));
     }
 
     get aggregated() {
         return false;
+    }
+
+    get spatial() {
+        return this.kind === "3d";
+    }
+
+    options(chart) {
+        return Object.fromEntries(
+            this.axes.map((axis) => [axis.name, axis.pick(chart)]).filter(([, value]) => value && value !== "none"),
+        );
     }
 
     async kwargs(dataset, chart) {
@@ -22,63 +49,47 @@ export class Family {
             bindings: Object.fromEntries(Object.entries(chart.bindings).filter(([, column]) => column)),
             aggregate: chart.aggregate,
         });
-        return {
-            title: chart.title,
-            ...data,
-            ...(this.themed && chart.theme ? { theme: chart.theme } : {}),
-        };
+        return { title: chart.title, ...data, ...this.options(chart) };
     }
-}
-
-export async function draw(width, height, dataset = store.active, chart = store.chart) {
-    const family = families.get(chart.family);
-    if (!family || dataset === null) throw new Error("pick a chart first");
-    const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
-    const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
-    const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    return engine.render(family.builder, kwargs);
 }
 
 export class CategoryFamily extends Family {
-    constructor(id, builder, options) {
-        super(id, builder, "category", options);
-    }
-
     get aggregated() {
         return true;
     }
 }
 
 export class SeriesFamily extends Family {
-    constructor(id, builder, options) {
-        super(id, builder, "series", options);
-    }
-
     get aggregated() {
         return true;
     }
 }
 
-export class PointFamily extends Family {
-    constructor(id, builder, options) {
-        super(id, builder, "points", options);
-    }
-}
+export class PointFamily extends Family {}
 
-export class DistributionFamily extends Family {
-    constructor(id, builder, options) {
-        super(id, builder, "distribution", options);
-    }
-}
+export class DistributionFamily extends Family {}
+
+const SHAPERS = new Map([
+    ["category", CategoryFamily],
+    ["series", SeriesFamily],
+    ["points", PointFamily],
+    ["distribution", DistributionFamily],
+]);
 
 export const families = new Registry();
 
-families.register(new CategoryFamily("bar", "buildBarChart"));
-families.register(new CategoryFamily("pie", "buildPieChart"));
-families.register(new CategoryFamily("bar_3d", "buildBar3dChart", { themed: true }));
-families.register(new SeriesFamily("line", "buildLineChart"));
-families.register(new PointFamily("scatter", "buildScatterChart"));
-families.register(new PointFamily("scatter_3d", "buildScatter3dChart", { themed: true }));
-families.register(new DistributionFamily("histogram", "buildHistogram"));
+export async function discover(specs) {
+    const catalog = await engine.catalog();
+    specs
+        .filter((spec) => !families.has(spec.id))
+        .forEach((spec) => families.register(new (SHAPERS.get(spec.shaper) ?? Family)(spec, catalog[spec.id])));
+}
 
-export const THEMES = ["deluxe", "prism", "aurora", "glow"];
+export async function draw(width, height, chart = store.chart, dataset = store.active) {
+    const family = families.get(chart.family);
+    if (!family || dataset === null) throw new Error("pick a chart first");
+    const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
+    const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
+    const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
+    return engine.render(family.id, kwargs);
+}

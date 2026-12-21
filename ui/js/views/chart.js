@@ -13,7 +13,7 @@ export class ChartView extends View {
     #url = null;
 
     constructor(root) {
-        super(root, ["chart", "active"]);
+        super(root, ["chart", "active", "engine"]);
         this.frame = h("iframe.chart-frame", { title: "Chart preview", sandbox: "allow-scripts" });
         this.overlay = h("div.chart-overlay");
         this.stage = h("div.chart-stage", {}, this.frame, this.overlay);

@@ -16,3 +16,16 @@
 7. Use [Conventional Commits](https://www.conventionalcommits.org) and keep commits small.
 
 Releases are cut by pushing a `v<version>` tag that matches the version in `Cargo.toml` and `crates/studio/tauri.conf.json`. The release workflow creates a draft release, builds the installers (MSI and NSIS on Windows, a universal DMG on macOS, AppImage, deb and rpm on Linux x64 and ARM64) and the portable archives, attaches a `SHA256SUMS` file and publishes the release. Running the workflow by hand (*Actions › Release › Run workflow*) builds the same files into a draft release that stays unpublished, to check a release before tagging it.
+
+### Signing and store secrets
+
+Every secret below is optional: without it the release still builds, unsigned, and the workflow says so in a warning. Add them in *Settings › Secrets and variables › Actions*.
+
+| Secret | Used for |
+|---|---|
+| `APPLE_CERTIFICATE` | Base64 of the *Developer ID Application* certificate exported as `.p12` (`base64 -i cert.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | Password of that `.p12` |
+| `APPLE_SIGNING_IDENTITY` | Its name, such as `Developer ID Application: Name (TEAMID)` |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Notarization: the Apple ID, an app-specific password and the team id; the DMG is notarized and stapled when all three are set with the certificate |
+
+Each release also carries `sera-desktop.rb`, a Homebrew cask filled with the version and the SHA-256 of the universal DMG. Copy it to `Casks/sera-desktop.rb` in a tap repository (for example `SeraWorkspace/homebrew-tap`) so that `brew install --cask seraworkspace/tap/sera-desktop` works, or open a pull request to `Homebrew/homebrew-cask` once the app is notarized.

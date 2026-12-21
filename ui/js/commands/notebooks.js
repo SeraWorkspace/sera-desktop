@@ -20,6 +20,7 @@ const PACKAGES = new Map([
 ]);
 
 const MISSING = /No module named '([^'.]+)/;
+const MANAGED = /externally-managed-environment/;
 
 const BLANKS = new Map([
     ["code", () => ({ cell_type: "code", execution_count: null, metadata: {}, outputs: [], source: [] })],
@@ -189,9 +190,10 @@ class NotebookActions {
         const names = packages.filter(Boolean);
         toasts.show(`Installing ${names.join(", ")}…`);
         const { installed } = await call("notebooks.install", { path: store.notebook.path, packages: names });
-        installed.ok
-            ? toasts.show(`Installed ${names.join(", ")}, run the cell again`)
-            : toasts.error(installed.output.trim().split("\n").slice(-3).join("\n"));
+        const failure = MANAGED.test(installed.output)
+            ? "This Python is managed by the system and refuses pip installs. Choose a virtual environment in Notebook › Choose Python…, then install there."
+            : installed.output.trim().split("\n").slice(-3).join("\n");
+        installed.ok ? toasts.show(`Installed ${names.join(", ")}, run the cell again`) : toasts.error(failure);
         return installed;
     }
 

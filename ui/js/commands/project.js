@@ -55,6 +55,7 @@ class Project {
         });
         if (!picked) return false;
         const dataset = await call("datasets.open", { path: picked, section: entry.section });
+        entry.pipeline?.steps?.length && (await call("scripts.set", { id: dataset.id, pipeline: entry.pipeline }));
         entry.processes?.length && (await call("processes.set", { id: dataset.id, processes: entry.processes }));
         return true;
     }

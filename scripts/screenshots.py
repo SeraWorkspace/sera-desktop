@@ -17,6 +17,9 @@ BOOK = os.path.join(ROOT, "crates", "core", "fixtures", "book.xlsx")
 ORDERS = "CREATE TABLE orders(region TEXT, day TEXT, amount REAL, units INTEGER); CREATE TABLE customers(name TEXT, city TEXT); CREATE VIEW big AS SELECT * FROM orders WHERE amount > 50;"
 QUERY = "SELECT region, ROUND(SUM(amount), 2) AS revenue FROM orders GROUP BY region"
 REGION = {"action": "keep_where", "enabled": True, "column": "region", "operator": "ne", "value": "North", "targets": [], "rows": []}
+TIDY = 'table.rename(#{ revenue: "Revenue", units: "Units" });\ntable.lower("channel");\ntable.add("price", |row| row.Revenue / row.Units);\n'
+BIG = 'table.keep_where("Revenue", ">", 40000);\ntable.sort("Revenue", "desc");\ntable.save("big-months.csv");\n'
+PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
 
 
@@ -136,6 +139,11 @@ def tour(studio, page, db):
     studio.store({"mode": "table"})
     studio.shot("15-dark-theme", 1500)
     studio.run("view.theme")
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", PIPELINE)
+    studio.run("view.scripts")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => { m.scripts.edit(0); })")
+    studio.shot("16-scripts", 1500)
+    studio.close()
 
 
 def main(exe, out):

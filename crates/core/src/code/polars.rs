@@ -20,8 +20,8 @@ static POLARS: Grammar = Grammar {
     first: "None",
     describe: "print(df[{name}].describe())",
     outliers: "outliers = df.filter((pl.col({name}) < {low}) | (pl.col({name}) > {high}))\nprint(outliers.height, \"outliers\")",
-    histogram: "sp.histogram({name}, values=df[{name}].drop_nulls().to_list()).save(\"chart.html\")",
-    counts: "counts = df[{name}].cast(pl.Utf8).value_counts(sort=True).head(30)\nsp.bar({name}, labels=counts[{name}].to_list(), values=counts[\"count\"].to_list()).save(\"chart.html\")",
+    histogram: "chart = sp.histogram({name}, values=df[{name}].drop_nulls().to_list())",
+    counts: "counts = df[{name}].cast(pl.Utf8).value_counts(sort=True).head(30)\nchart = sp.bar({name}, labels=counts[{name}].to_list(), values=counts[\"count\"].to_list())",
 };
 
 inventory::submit! { Dialect("polars", "Polars", &POLARS) }

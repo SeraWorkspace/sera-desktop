@@ -176,6 +176,19 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
 
+## Plugins
+
+![The plugins dialog listing an installed plugin with what it adds, and a broken one with its error line](screenshots/features/18-plugins.png)
+
+A plugin is a folder in the `plugins` folder next to your settings, holding a `plugin.json` that lists what it adds and a `main.rhai` with the functions. Plugins use the same registries as the app itself:
+
+- **sources** open new file formats: `fn read(text)` returns a table built with `table_of(names, rows)`, and the extension joins the open dialog and drag and drop;
+- **transforms** add verbs to scripts: `fn zscore(name)` changes `this`, and scripts call it as `table.zscore("Sales")`; the editor's reference lists it;
+- **exporters** add formats to `table.save`: `fn markdown(table)` returns the text of the file;
+- **commands** appear in the palette and the Data menu: running one adds a step calling the function to the current file's pipeline, so it is reproducible and can be switched off.
+
+Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
+
 ## Live sessions
 
 ![The Start hosting dialog with the host name, the guests' role and who can join](screenshots/features/13-live-host.png)

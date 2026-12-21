@@ -1,0 +1,9 @@
+{
+  "name": "Pipe tables",
+  "version": "1.0.0",
+  "description": "Opens and saves pipe separated text, adds a z-score verb and a command that lowercases names.",
+  "sources": [{ "extensions": ["pipes"], "function": "read" }],
+  "transforms": [{ "function": "zscore", "title": "table.zscore(\"column\")", "description": "Replaces a numeric column by its z-score" }],
+  "exporters": [{ "extension": "md", "title": "Markdown table", "function": "markdown" }],
+  "commands": [{ "function": "tidy", "title": "Lowercase every text column" }]
+}

@@ -105,6 +105,7 @@ pub fn all() -> impl Iterator<Item = &'static dyn Source> {
     inventory::iter::<SourceEntry>
         .into_iter()
         .map(|entry| entry.0)
+        .chain(crate::plugin::sources())
 }
 
 pub fn extensions() -> Vec<&'static str> {

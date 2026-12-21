@@ -136,7 +136,7 @@ Below the data bindings, **Methods** adds SeraPlot's chainable methods to the ch
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
 
-Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
+Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls. The camera pad in the bottom-left corner of every 3D chart does the same with buttons: orbit left, right, up and down, zoom in and out, pan in four directions, toggle the automatic rotation and reset the camera. *Chart › Reset the 3D camera* (<kbd>Ctrl</kbd> <kbd>0</kbd>) and *Chart › Toggle 3D auto-rotation* are also in the menus and the command palette.
 
 ## Export and copy
 
@@ -236,6 +236,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
+| Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |
 | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |

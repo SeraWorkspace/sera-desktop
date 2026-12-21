@@ -138,6 +138,42 @@ const steps = [
             if (!error.includes("KeyboardInterrupt")) throw new Error(`unexpected error ${error}`);
         },
     ],
+    [
+        "a missing module offers to install it",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 7, "import sera_missing_module");
+            await page.waitForSelector("#notebook .cell-install:has-text('Install sera_missing_module')", {
+                timeout: 30000,
+            });
+        },
+    ],
+    [
+        "the variable inspector lists what the kernel holds",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Variables')");
+            await page.waitForSelector("#notebook .variables-table td:text-is('totals')", { timeout: 30000 });
+            const names = await page.locator("#notebook .variables-table tbody td:first-child").allTextContents();
+            if (!names.includes("rows") || names.includes("time")) throw new Error(`unexpected variables ${names}`);
+        },
+    ],
+    [
+        "the kernel dialog lists Python installs and installs packages",
+        async (page) => {
+            await page.click("#notebook .notebook-kernel");
+            await page.waitForSelector("#kernel .kernel-item", { timeout: 60000 });
+            await page.fill("#kernel .kernel-packages", "pip");
+            await page.click("#kernel button:has-text('Install')");
+            await page.waitForFunction(
+                () =>
+                    /already satisfied|Successfully installed/.test(
+                        document.querySelector("#kernel .kernel-output")?.textContent,
+                    ),
+                null,
+                { timeout: 120000 },
+            );
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

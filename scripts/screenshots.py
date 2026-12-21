@@ -79,6 +79,9 @@ class Studio:
     def store(self, patch):
         self.page.evaluate("(patch) => import('./js/core/store.js').then(m => m.store.set(patch))", patch)
 
+    def store_chart(self, patch):
+        self.page.evaluate("(patch) => import('./js/core/store.js').then(m => m.store.setChart(patch))", patch)
+
     def open(self, path):
         self.page.evaluate("(p) => import('./js/commands/actions.js').then(m => { m.actions.openPath(p); })", path)
         self.page.wait_for_selector("#sections:not([hidden])")
@@ -86,6 +89,23 @@ class Studio:
     def close(self):
         self.page.keyboard.press("Escape")
         self.page.wait_for_timeout(400)
+
+
+def chart_methods(studio, page):
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.store_chart(
+        {
+            "methods": [
+                {"name": "subtitle", "enabled": True, "args": {"text": "Revenue by region"}},
+                {"name": "hline", "enabled": True, "args": {"value": 900000, "label": "Target"}},
+                {"name": "value_labels", "enabled": True, "args": {}},
+            ]
+        }
+    )
+    page.click(".section-title:text-is('Methods')")
+    studio.shot("30-chart-methods", 2500)
+    studio.store_chart({"methods": []})
+    page.click("button.family:has(span:text-is('3D bar'))")
 
 
 def tour(studio, page, db):
@@ -101,6 +121,7 @@ def tour(studio, page, db):
     studio.shot("04-chart-builder", 2500)
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
+    chart_methods(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")

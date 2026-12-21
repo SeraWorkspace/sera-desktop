@@ -69,7 +69,10 @@ impl Command {
 inventory::collect!(Command);
 
 pub fn all() -> Vec<&'static Command> {
-    let mut commands: Vec<_> = inventory::iter::<Command>.into_iter().collect();
+    let mut commands: Vec<_> = inventory::iter::<Command>
+        .into_iter()
+        .chain(crate::plugin::commands())
+        .collect();
     commands.sort_by_key(|c| (c.group(), c.order(), c.id()));
     commands
 }
@@ -92,9 +95,7 @@ pub fn grouped() -> Vec<(Group, Vec<&'static Command>)> {
 }
 
 pub fn find(id: &str) -> Option<&'static Command> {
-    inventory::iter::<Command>
-        .into_iter()
-        .find(|c| c.id() == id)
+    all().into_iter().find(|c| c.id() == id)
 }
 
 pub fn search(query: &str) -> Vec<&'static Command> {

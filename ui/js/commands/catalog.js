@@ -1,4 +1,5 @@
 import { store } from "../core/store.js";
+import { camera } from "../engine/camera.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
@@ -79,12 +80,28 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => windows.detach(),
             () => hasData() && Boolean(tabs.current?.chart),
         ),
+        new Command(
+            "chart.camera-reset",
+            () => camera.move("reset"),
+            () => camera.available,
+        ),
+        new Command(
+            "chart.camera-spin",
+            () => camera.move("spin"),
+            () => camera.available,
+        ),
         new Command("view.palette", () => palette.open()),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),
+        new Command("view.plugins", () => actions.plugins.open()),
+        new Command(
+            "data.python",
+            () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

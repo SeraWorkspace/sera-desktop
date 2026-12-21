@@ -13,6 +13,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Processes](#processes)
 - [Scripts](#scripts)
 - [Charts](#charts)
+- [Chart methods](#chart-methods)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -131,11 +132,17 @@ Pipelines are saved with each file and restored when it is opened again, and sto
 
 Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, each with its 3D twin. The variants (horizontal, stacked, donut, stepped…) and the 3D options (orientation, scene, theme) are read from the SeraPlot engine's own registry, so a SeraPlot update brings its new variants to the picker without a change to the app.
 
+## Chart methods
+
+![A bar chart with a subtitle, a target line and value labels, and the Methods section of the inspector](screenshots/features/30-chart-methods.png)
+
+Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart: titles and subtitles, axis labels, legends, annotations, reference lines and bands, value labels, gridlines, sorting, highlights and more. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. Exports use them too.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
 
-Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls.
+Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kbd>-drag to pan, double-click to reset the camera, <kbd>Space</kbd> to toggle the automatic rotation. The hint at the bottom of the chart lists the controls. The camera pad in the bottom-left corner of every 3D chart does the same with buttons: orbit left, right, up and down, zoom in and out, pan in four directions, toggle the automatic rotation and reset the camera. *Chart › Reset the 3D camera* (<kbd>Ctrl</kbd> <kbd>0</kbd>) and *Chart › Toggle 3D auto-rotation* are also in the menus and the command palette.
 
 ## Export and copy
 
@@ -182,6 +189,27 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
 
+## Python
+
+![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)
+
+*Data › Run Python script…* runs a script with your own Python against the current table, after its scripts and processes. The script gets the rows as `rows` (a list of dicts, numbers already converted), `df` (a pandas DataFrame when pandas is installed and the script uses it) and `table_path` (a CSV copy of the table). Pass SeraPlot charts to `show(chart, "title")`, or leave them in variables, and they appear next to the script; printed text and errors, with their line in your script, show below them. <kbd>Ctrl</kbd> <kbd>Enter</kbd> runs, <kbd>Tab</kbd> indents.
+
+The script runs in the file's folder with your Python and its packages, so it can read and write files: it is your code, run on your computer. The interpreter can be any path, such as a virtual environment's `python`; the last one used is remembered, and so is the script. A run stops after two minutes. In a live session only the host can run Python. Every run is journaled.
+
+## Plugins
+
+![The plugins dialog listing an installed plugin with what it adds, and a broken one with its error line](screenshots/features/18-plugins.png)
+
+A plugin is a folder in the `plugins` folder next to your settings, holding a `plugin.json` that lists what it adds and a `main.rhai` with the functions. Plugins use the same registries as the app itself:
+
+- **sources** open new file formats: `fn read(text)` returns a table built with `table_of(names, rows)`, and the extension joins the open dialog and drag and drop;
+- **transforms** add verbs to scripts: `fn zscore(name)` changes `this`, and scripts call it as `table.zscore("Sales")`; the editor's reference lists it;
+- **exporters** add formats to `table.save`: `fn markdown(table)` returns the text of the file;
+- **commands** appear in the palette and the Data menu: running one adds a step calling the function to the current file's pipeline, so it is reproducible and can be switched off.
+
+Plugins run in the same sandbox as scripts, with no access to files, the network or other programs. *View › Plugins…* lists what each one adds and why a broken one did not load, with its line. Plugins load when Sera Desktop starts. [docs/plugins/pipe-tables](plugins/pipe-tables) is a complete example.
+
 ## Live sessions
 
 ![The Start hosting dialog with the host name, the guests' role and who can join](screenshots/features/13-live-host.png)
@@ -214,6 +242,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
+| Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |
 | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |

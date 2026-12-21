@@ -44,7 +44,7 @@ pub fn all() -> impl Iterator<Item = &'static Verb> {
     inventory::iter::<Verb>.into_iter()
 }
 
-fn fail<T>(message: impl Into<String>) -> Fallible<T> {
+pub(super) fn fail<T>(message: impl Into<String>) -> Fallible<T> {
     Err(message.into().into())
 }
 

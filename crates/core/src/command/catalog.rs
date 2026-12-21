@@ -20,6 +20,7 @@ inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", 
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
 inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
+inventory::submit! { Command("data.code", Group::Data, 11, "Show the filters as pandas or Polars code", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }

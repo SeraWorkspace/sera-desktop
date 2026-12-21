@@ -126,6 +126,19 @@ Pipelines are saved with each file and restored when it is opened again, and sto
 
 **Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. The **Inspector** lists the chart types and marks the ones that fit the data; pick one, then choose the title, the label and value columns, the aggregation (sum, mean, count…) and, when the type has them, its variant and 3D options. *Chart › Suggest a chart for this data* picks a good starting point from the shape of the data, and *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
 
+### Color, group by and chart tools
+
+![Revenue by region grouped by channel, with a note on one bar and the chart tools at the top right](screenshots/features/35-chart-tools.png)
+
+Some chart types take an extra column. Drop a text column on **group** for bar and line charts: bars are drawn side by side for each group, and lines become one line per group, with the largest 8 groups kept. Drop a text or number column on **color** for scatter plots to color the points by category or along a scale. These roles are never filled in automatically, so a chart only changes when you ask for it.
+
+The tools at the top right of the preview work on the chart itself:
+
+- **Zoom** turns on wheel zoom and drag to pan.
+- **Select** highlights the bar, slice or point you click; click it again to clear it.
+- **Annotate** asks for a note on the element you click and pins it there as a callout. Notes are listed under **Methods**, where you can edit, hide or remove them.
+- **SVG**, **PNG** and **HTML** open the export dialog on that format.
+
 Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, each with its 3D twin. The variants (horizontal, stacked, donut, stepped…) and the 3D options (orientation, scene, theme) are read from the SeraPlot engine's own registry, so a SeraPlot update brings its new variants to the picker without a change to the app.
 
 ## Chart methods

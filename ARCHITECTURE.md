@@ -8,6 +8,7 @@ sera-desktop
 │   │   ├── dictionary.rs       string interning, each distinct value stored once
 │   │   ├── column.rs           typed columns (f64 / dictionary codes) and the promoting builder
 │   │   └── table.rs            named columns, row views, memory footprint
+│   ├── pool.rs                 work-stealing thread pool (rayon): map, masks and splits shared by every parallel stage
 │   ├── kernel/                 compute kernels picked at runtime from a registry
 │   │   ├── scalar.rs           portable fallback
 │   │   ├── avx.rs              x86_64 AVX, 4 lanes × 2 accumulators
@@ -111,7 +112,7 @@ source ─► script::run(steps) ─► scripted ─► process::apply ─► ta
 2. The reader produces a `Table`; column kinds are inferred.
 3. `chart::suggest` binds columns to each family's roles and ranks the results.
 4. Enabled scripts run in order over the source table, each on the previous result; the pipeline's result is what processes see. Save requests come back with the result and are written by the studio, never by the script.
-5. Enabled processes run in order over the pipeline's table: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
+5. Enabled processes run in order over the pipeline's table; the row masks of their conditions do not depend on each other, so they are evaluated together on the thread pool first: each one narrows or widens a row mask and a column mask, conditions on text columns are evaluated once per distinct value, and the kept rows are gathered into a compact view. The grid, the profiles and the shapers read that view; the source stays in the cache.
 6. The chosen family asks `charts.shape` for its reduced series and calls the matching SeraPlot builder in the webview.
 
 ## Performance

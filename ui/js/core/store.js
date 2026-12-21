@@ -32,6 +32,7 @@ export class Store extends Bus {
     tabs = [];
     themes = [];
     board = [];
+    link = { mode: "off", pick: null };
     brand = null;
     live = { mode: "off", participants: [], follow: true };
     tab = null;

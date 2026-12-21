@@ -20,6 +20,11 @@ import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
+import { plugins } from "./commands/plugins.js";
+import { PluginsDialog } from "./views/plugins.js";
+import { PythonDialog } from "./views/python.js";
+import { CrashDialog } from "./views/crashes.js";
+import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
@@ -47,6 +52,9 @@ class Shell {
         this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        actions.plugins = new PluginsDialog($("plugins"));
+        actions.python = new PythonDialog($("python"));
+        actions.crashes = new CrashDialog($("crashes"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
@@ -108,6 +116,7 @@ class Shell {
             call("samples.list"),
             call("app.commands"),
             call("processes.catalog"),
+            plugins.start(),
             preferences.load(),
         ]);
         commands.describe(catalog);
@@ -150,9 +159,11 @@ class Shell {
                 },
             );
         await this.recover();
+        (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));
     }
 }
 
 window.addEventListener("unhandledrejection", (event) => toasts.error(event.reason));
+crashes.watch();
 new Shell().boot().catch((error) => toasts.error(error));

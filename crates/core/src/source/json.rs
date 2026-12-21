@@ -143,19 +143,10 @@ fn parts(text: &str, count: usize) -> Vec<(usize, &str)> {
 
 fn delimited(text: &str) -> Result<Table, SourceError> {
     let threads = match text.len() >= PARALLEL_THRESHOLD {
-        true => std::thread::available_parallelism().map_or(1, |n| n.get()),
+        true => crate::pool::threads(),
         false => 1,
     };
-    let parsed: Vec<Result<Columns, SourceError>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = parts(text, threads)
-            .into_iter()
-            .map(|(first, part)| scope.spawn(move || lines(part, first)))
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("a json thread panicked"))
-            .collect()
-    });
+    let parsed = crate::pool::map(&parts(text, threads), |(first, part)| lines(part, *first));
     let mut parsed = parsed.into_iter();
     let mut columns = parsed.next().transpose()?.unwrap_or_default();
     for part in parsed {

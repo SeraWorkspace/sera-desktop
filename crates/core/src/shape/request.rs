@@ -2,6 +2,8 @@ use std::fmt;
 
 use crate::store::{Column, Table};
 
+use super::Detail;
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct ShapeError(pub String);
 
@@ -18,6 +20,7 @@ pub struct Request<'a> {
     pub bindings: Vec<(&'a str, &'a str)>,
     pub aggregate: &'a str,
     pub budget: usize,
+    pub detail: Detail,
 }
 
 impl<'a> Request<'a> {

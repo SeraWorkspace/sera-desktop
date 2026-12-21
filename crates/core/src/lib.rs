@@ -2,6 +2,8 @@ pub mod cache;
 pub mod chart;
 pub mod command;
 pub mod kernel;
+pub mod plugin;
+pub mod pool;
 pub mod process;
 pub mod profile;
 pub mod script;

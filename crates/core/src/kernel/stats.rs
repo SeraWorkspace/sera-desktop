@@ -47,20 +47,24 @@ pub fn stats(column: &Column) -> Option<Stats> {
 pub fn histogram(column: &Column, bins: usize) -> Option<Vec<u32>> {
     let Stats { min, max, .. } = stats(column)?;
     let bins = bins.max(1);
-    let width = (max - min) / bins as f64;
+    let scale = match max > min {
+        true => bins as f64 / (max - min),
+        false => 0.0,
+    };
     let mut counts = vec![0u32; bins];
-    column
-        .ordinals()?
-        .iter()
-        .zip(column.validity().iter())
-        .filter(|(_, ok)| *ok)
-        .for_each(|(v, _)| {
-            let bin = match width > 0.0 {
-                true => (((v - min) / width) as usize).min(bins - 1),
-                false => 0,
-            };
-            counts[bin] += 1;
-        });
+    let values = column.ordinals()?;
+    let validity = column.validity();
+    match validity.is_dense() {
+        true => best().bin(values, min, scale, &mut counts),
+        false => {
+            let present: Vec<f64> = values
+                .iter()
+                .zip(validity.iter())
+                .filter_map(|(v, ok)| ok.then_some(*v))
+                .collect();
+            best().bin(&present, min, scale, &mut counts);
+        }
+    }
     Some(counts)
 }
 

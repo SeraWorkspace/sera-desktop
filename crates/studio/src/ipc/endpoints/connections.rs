@@ -47,7 +47,7 @@ fn all(studio: &Studio) -> Vec<(PathBuf, Link)> {
         .filter(|path| path.extension().is_some_and(|e| e == EXTENSION))
         .filter_map(|path| saved(&path))
         .collect();
-    found.sort_by(|a, b| a.1.name.to_lowercase().cmp(&b.1.name.to_lowercase()));
+    found.sort_by_key(|entry| entry.1.name.to_lowercase());
     found
 }
 

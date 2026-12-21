@@ -1,3 +1,4 @@
+import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 
 export class Property {
@@ -127,3 +128,28 @@ export class Theme {
         return { id: this.id, name: this.name, kind: this.kind, values: this.values };
     }
 }
+
+class Library {
+    async list() {
+        return (await call("themes.list")).map((theme) => new Theme(theme));
+    }
+
+    async save(theme) {
+        const saved = await call("themes.save", { theme });
+        return new Theme(saved.theme);
+    }
+
+    remove(id) {
+        return call("themes.remove", { id });
+    }
+
+    async import(path) {
+        return new Theme((await call("themes.import", { path })).theme);
+    }
+
+    export(theme, path) {
+        return call("themes.export", { theme, path });
+    }
+}
+
+export const library = new Library();

@@ -63,23 +63,12 @@ fn groups(labels: &Column, values: Option<&Column>) -> Result<Groups, ShapeError
         return Err(ShapeError("labels needs a text column".into()));
     };
     let width = dictionary.len();
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    if codes.len() < PARALLEL_ROWS || threads < 2 {
-        return Ok(Groups::new(width).fill(codes, labels, values, 0));
-    }
-    let size = codes.len().div_ceil(threads);
-    Ok(std::thread::scope(|scope| {
-        codes
-            .chunks(size)
-            .enumerate()
-            .map(|(i, part)| {
-                scope.spawn(move || Groups::new(width).fill(part, labels, values, i * size))
-            })
-            .collect::<Vec<_>>()
-            .into_iter()
-            .map(|h| h.join().expect("a grouping thread panicked"))
-            .fold(Groups::new(width), Groups::merge)
-    }))
+    Ok(crate::pool::map(
+        &crate::pool::split(codes, PARALLEL_ROWS),
+        |(start, part)| Groups::new(width).fill(part, labels, values, *start),
+    )
+    .into_iter()
+    .fold(Groups::new(width), Groups::merge))
 }
 
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {

@@ -21,6 +21,7 @@ inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image
 inventory::submit! { Command("chart.camera-reset", Group::Chart, 5, "Reset the 3D camera", Some("Mod+0")) }
 inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D auto-rotation", None) }
 inventory::submit! { Command("chart.theme-studio", Group::Chart, 7, "Theme studio…", None) }
+inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the dashboard", Some("Mod+Shift+D")) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
@@ -32,6 +33,7 @@ inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
+inventory::submit! { Command("view.board", Group::View, 11, "Dashboard", None) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

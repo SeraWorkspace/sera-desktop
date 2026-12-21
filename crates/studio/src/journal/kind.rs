@@ -28,6 +28,7 @@ inventory::submit! { Kind("scripts.run", "Ran scripts") }
 inventory::submit! { Kind("scripts.output", "Saved a script output") }
 inventory::submit! { Kind("scripts.library", "Changed the script library") }
 inventory::submit! { Kind("dataset.reload", "Reloaded a changed file") }
+inventory::submit! { Kind("python.run", "Ran a Python script") }
 inventory::submit! { Kind("project.save", "Saved the project") }
 inventory::submit! { Kind("project.open", "Opened a project") }
 inventory::submit! { Kind("chart.change", "Changed the chart") }

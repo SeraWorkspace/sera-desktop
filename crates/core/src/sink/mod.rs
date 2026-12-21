@@ -2,7 +2,7 @@ use std::io::{self, Write};
 
 use crate::store::{Cell, Table};
 
-pub type Writer = fn(&Table, &mut dyn Write) -> io::Result<()>;
+pub type Writer = &'static (dyn Fn(&Table, &mut dyn Write) -> io::Result<()> + Sync);
 
 pub struct Sink(pub &'static str, pub &'static str, pub Writer);
 
@@ -29,7 +29,9 @@ impl Sink {
 inventory::collect!(Sink);
 
 pub fn all() -> impl Iterator<Item = &'static Sink> {
-    inventory::iter::<Sink>.into_iter()
+    inventory::iter::<Sink>
+        .into_iter()
+        .chain(crate::plugin::sinks())
 }
 
 pub fn find(extension: &str) -> Option<&'static Sink> {
@@ -102,10 +104,10 @@ fn lines(table: &Table, out: &mut dyn Write) -> io::Result<()> {
     out.flush()
 }
 
-inventory::submit! { Sink("csv", "Comma-separated values", csv) }
-inventory::submit! { Sink("tsv", "Tab-separated values", tsv) }
-inventory::submit! { Sink("json", "JSON array of records", json) }
-inventory::submit! { Sink("jsonl", "JSON lines", lines) }
+inventory::submit! { Sink("csv", "Comma-separated values", &csv) }
+inventory::submit! { Sink("tsv", "Tab-separated values", &tsv) }
+inventory::submit! { Sink("json", "JSON array of records", &json) }
+inventory::submit! { Sink("jsonl", "JSON lines", &lines) }
 
 #[cfg(test)]
 mod tests {

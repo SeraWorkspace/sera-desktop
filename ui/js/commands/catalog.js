@@ -63,6 +63,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => actions.cache(),
             () => Boolean(store.usage),
         ),
+        new Command(
+            "data.cache-clear",
+            () => actions.clearCache(),
+            () => Boolean(store.usage?.disk?.files),
+        ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command(
@@ -102,6 +107,13 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),
+        new Command("view.plugins", () => actions.plugins.open()),
+        new Command("view.crashes", () => actions.crashes.open()),
+        new Command(
+            "data.python",
+            () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

@@ -3,11 +3,13 @@ mod category;
 mod distribution;
 mod lttb;
 mod points;
+mod reduce;
 mod request;
 mod series;
 
 pub use aggregate::Aggregate;
 pub use lttb::lttb;
+pub use reduce::{minmax, reducer, reducers, Detail, Reducer};
 pub use request::{Request, ShapeError};
 
 #[derive(Clone, Debug, PartialEq)]

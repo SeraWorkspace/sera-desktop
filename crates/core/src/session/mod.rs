@@ -3,8 +3,8 @@ mod dataset;
 use std::path::{Path, PathBuf};
 
 use crate::{
-    cache::{Cache, Fingerprint, Usage},
-    source::{self, SourceError, Watch},
+    cache::{Cache, Disk, Fingerprint, Usage},
+    source::{self, SourceError, Watch, MAP_THRESHOLD},
     store::Table,
 };
 
@@ -12,7 +12,7 @@ pub use dataset::{Dataset, DatasetId};
 
 pub const DEFAULT_BUDGET: usize = 512 << 20;
 
-pub struct Pending(PathBuf, Option<String>, usize, Fingerprint);
+pub struct Pending(PathBuf, Option<String>, usize, Fingerprint, Option<Disk>);
 
 impl Pending {
     pub fn path(&self) -> &Path {
@@ -24,12 +24,30 @@ impl Pending {
     }
 
     pub fn read(&self, watch: &Watch) -> Result<Table, SourceError> {
-        source::open_watched(&self.0, self.1.as_deref(), watch)
+        let disk = self
+            .4
+            .as_ref()
+            .filter(|_| self.2 == usize::MAX && self.large());
+        if let Some(table) = disk.and_then(|disk| disk.load(self.3)) {
+            watch.begin(1);
+            watch.finish();
+            return Ok(table);
+        }
+        let table = source::open_watched(&self.0, self.1.as_deref(), watch)?;
+        if let Some(disk) = disk {
+            drop(disk.store(self.3, &table));
+        }
+        Ok(table)
+    }
+
+    fn large(&self) -> bool {
+        std::fs::metadata(&self.0).is_ok_and(|meta| meta.len() >= MAP_THRESHOLD)
     }
 }
 
 pub struct Session {
     cache: Cache<crate::store::Table>,
+    disk: Option<Disk>,
     datasets: Vec<Dataset>,
     next: usize,
 }
@@ -44,9 +62,18 @@ impl Session {
     pub fn with_budget(budget: usize) -> Self {
         Self {
             cache: Cache::with_budget(budget),
+            disk: None,
             datasets: Vec::new(),
             next: 0,
         }
+    }
+
+    pub fn attach(&mut self, disk: Disk) {
+        self.disk = Some(disk);
+    }
+
+    pub fn disk(&self) -> Option<&Disk> {
+        self.disk.as_ref()
     }
 
     pub fn open(&mut self, path: &Path) -> Result<DatasetId, SourceError> {
@@ -86,6 +113,7 @@ impl Session {
             section.map(str::to_owned),
             rows,
             fingerprint,
+            self.disk.clone(),
         );
         Ok(match self.cache.get(fingerprint) {
             Some(table) => Ok(self.insert(pending, table)),
@@ -229,6 +257,29 @@ mod tests {
         watch.cancel();
         assert_eq!(again.read(&watch).unwrap_err(), SourceError::Cancelled);
         assert_eq!(again.path(), path);
+    }
+
+    #[test]
+    fn a_second_session_reads_a_large_file_from_the_disk_cache() {
+        let rows: String = (0..150_000).map(|i| format!("{i},r{}\n", i % 9)).collect();
+        let path = fixture("large.csv", &format!("n,region\n{rows}"));
+        let dir = std::env::temp_dir().join(format!("sera-session-disk-{}", std::process::id()));
+        drop(std::fs::remove_dir_all(&dir));
+        let open = || {
+            let mut session = Session::default();
+            session.attach(Disk::new(&dir, 1 << 30));
+            let id = session.open(&path).unwrap();
+            let shape = session.dataset(id).unwrap().source.shape();
+            (shape, session.disk().unwrap().usage().0)
+        };
+        assert_eq!(open(), ((150_000, 2), 1));
+        assert_eq!(open(), ((150_000, 2), 1));
+        let small = fixture("small.csv", "n\n1\n");
+        let mut session = Session::default();
+        session.attach(Disk::new(&dir, 1 << 30));
+        session.open(&small).unwrap();
+        assert_eq!(session.disk().unwrap().usage().0, 1);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

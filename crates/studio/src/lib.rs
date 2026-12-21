@@ -23,9 +23,11 @@ pub use studio::Studio;
 use ipc::endpoints::shortcuts;
 use std::sync::Arc;
 
+use sera_desktop_core::cache::{Disk, DEFAULT_DISK_BUDGET};
 use tauri::{Emitter, Manager};
 
 const CONFIG: &str = "SERA_DESKTOP_CONFIG";
+const TABLES: &str = "tables";
 
 pub fn run() {
     tauri::Builder::default()
@@ -38,6 +40,12 @@ pub fn run() {
             let file = folder.join("settings.json");
             let studio = app.state::<Studio>();
             studio.settings.attach(&file);
+            let cache = std::env::var_os(CONFIG)
+                .map(|folder| std::path::PathBuf::from(folder).join("cache"))
+                .map_or_else(|| app.path().app_cache_dir(), Ok)?;
+            studio
+                .session()
+                .attach(Disk::new(cache.join(TABLES), DEFAULT_DISK_BUDGET));
             let launch = windows::Launch::parse(std::env::args());
             launch.detached.then(|| studio.recovery.detach());
             let _ = studio.launch.set(launch);

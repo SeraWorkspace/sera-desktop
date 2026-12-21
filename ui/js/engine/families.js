@@ -2,6 +2,7 @@ import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { engine } from "./engine.js";
+import { decorate } from "./methods.js";
 
 export class Axis {
     constructor(name, { keys = [], default: fallback = keys[0] } = {}) {
@@ -91,5 +92,5 @@ export async function draw(width, height, chart = store.chart, dataset = store.a
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    return engine.render(family.id, kwargs);
+    return decorate(await engine.render(family.id, kwargs), chart.methods);
 }

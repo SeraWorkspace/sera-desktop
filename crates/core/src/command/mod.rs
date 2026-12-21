@@ -7,17 +7,19 @@ pub enum Group {
     Edit,
     Data,
     Chart,
+    Notebook,
     View,
     Live,
     Help,
 }
 
 impl Group {
-    pub const ALL: [Group; 7] = [
+    pub const ALL: [Group; 8] = [
         Group::File,
         Group::Edit,
         Group::Data,
         Group::Chart,
+        Group::Notebook,
         Group::View,
         Group::Live,
         Group::Help,
@@ -29,6 +31,7 @@ impl Group {
             Group::Edit => "Edit",
             Group::Data => "Data",
             Group::Chart => "Chart",
+            Group::Notebook => "Notebook",
             Group::View => "View",
             Group::Live => "Live",
             Group::Help => "Help",
@@ -141,7 +144,8 @@ mod tests {
                 "file.save",
                 "file.save-as",
                 "file.export",
-                "file.window"
+                "file.window",
+                "file.notebook"
             ]
         );
     }
@@ -151,7 +155,7 @@ mod tests {
         let grouped = grouped();
         assert_eq!(
             grouped.iter().map(|(g, _)| g.title()).collect::<Vec<_>>(),
-            ["File", "Edit", "Data", "Chart", "View", "Live", "Help"]
+            ["File", "Edit", "Data", "Chart", "Notebook", "View", "Live", "Help"]
         );
         assert_eq!(
             grouped.iter().map(|(_, c)| c.len()).sum::<usize>(),

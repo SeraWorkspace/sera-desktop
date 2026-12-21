@@ -22,6 +22,7 @@ import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
 import { CrashDialog } from "./views/crashes.js";
+import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
@@ -30,6 +31,7 @@ import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
+import { ThemeStudio } from "./views/studio.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -46,6 +48,7 @@ class Shell {
         this.exporter = new ExportDialog($("export"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
+        this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
@@ -57,13 +60,15 @@ class Shell {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
             chart: new ChartView($("chart")),
+            notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
         store.on("chart", () => store.rendered && store.set({ rendered: "" }));
     }
 
     layout() {
-        const screen = store.active === null ? "welcome" : store.mode;
+        const screen =
+            store.mode === "notebook" && store.notebook ? "notebook" : store.active === null ? "welcome" : store.mode;
         document.body.dataset.screen = screen;
         Object.entries(this.screens).forEach(([name, view]) => {
             const visible = name === screen;
@@ -99,7 +104,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions);
+        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");

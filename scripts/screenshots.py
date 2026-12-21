@@ -116,6 +116,22 @@ def explorer(studio, page):
     page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
 
 
+def theme_studio(studio, page):
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.run("chart.theme-studio")
+    for _ in range(3):
+        page.click(".studio-palette button.tool")
+    page.eval_on_selector_all(
+        ".studio-palette input[type=color]",
+        "(inputs) => ['#0f766e', '#f59e0b', '#be123c'].forEach((color, at) => { inputs[at].value = color; inputs[at].dispatchEvent(new Event('input', { bubbles: true })); })",
+    )
+    page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
+    page.select_option("#theme-studio label:has-text('Gridlines') select", "on")
+    studio.shot("31-theme-studio", 2500)
+    studio.close()
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -131,6 +147,7 @@ def tour(studio, page, db):
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
+    theme_studio(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")

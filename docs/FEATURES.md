@@ -15,6 +15,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
 - [Scripts](#scripts)
 - [Charts](#charts)
 - [Chart methods](#chart-methods)
+- [Theme studio](#theme-studio)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -152,6 +153,12 @@ Below the data bindings, **Methods** adds SeraPlot's chainable methods to the ch
 
 Line and area charts never send more than 1 500 points to the chart, whatever the file size. **Detail** picks how they are reduced: *Largest triangle* keeps the visual shape and its peaks, *Min and max per bucket* keeps every bucket's lowest and highest value. **From** and **To** zoom into part of the x axis: the zoomed range is reduced again from the full data, so the closer you zoom the more detail appears, down to every single row.
 
+## Theme studio
+
+![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](screenshots/features/31-theme-studio.png)
+
+*Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
@@ -205,6 +212,20 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 ![The dialog offering to restore two datasets from sales.sera saved two minutes earlier](screenshots/features/14-recovery.png)
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
+
+## Notebooks
+
+![A Jupyter notebook open in Sera Desktop: a Markdown heading, three code cells with their execution counts, printed output, a dictionary result and an HTML output, and a new cell run with Shift+Enter](screenshots/features/21-notebook.png)
+
+Open a `.ipynb` file like any other file (*Open*, drag and drop) or create one with *File › New notebook…*. It opens in the **Notebook** view and stays a standard Jupyter notebook: Sera Desktop reads and writes nbformat 4 as Jupyter does, so the file opens unchanged in Jupyter, VS Code or GitHub.
+
+- **Run** a cell with <kbd>Shift</kbd> <kbd>Enter</kbd>, which moves to the next cell or adds one at the end, or with <kbd>Ctrl</kbd> <kbd>Enter</kbd>, which stays put. **Run all** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd>) runs every cell in order and stops at the first error. <kbd>Shift</kbd>- or <kbd>Ctrl</kbd>-click cells and **Run selected** runs only those.
+- **Edit** code cells in place, with <kbd>Tab</kbd> to indent. Markdown cells show rendered; double-click one, or press <kbd>Enter</kbd> on it, to edit it again.
+- **Add, delete, move and duplicate** cells from the buttons beside the selected cell or from the *Notebook* menu, and switch a cell between code and Markdown.
+- **Outputs** show under each cell: printed text, warnings, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables), SVG, PNG and matplotlib figures, Markdown, and errors with a traceback that starts in your cell. Each cell shows how long it took.
+- **Autosave**: every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
+
+The cells run in one Python process per notebook, started on the first run in the notebook's folder with the interpreter chosen for Python scripts. Variables live as long as that process, and *Restart kernel* clears them. Only the computer that opens the notebook runs it.
 
 ## Python
 

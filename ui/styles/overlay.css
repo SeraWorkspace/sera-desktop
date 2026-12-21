@@ -158,14 +158,14 @@
     opacity: 0.6;
 }
 
-.status .loading {
+.status .opening {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     color: var(--fg);
 }
 
-.status .loading progress {
+.status .opening progress {
     width: 90px;
     height: 6px;
     accent-color: var(--focus);

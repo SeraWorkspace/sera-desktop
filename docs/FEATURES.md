@@ -204,6 +204,16 @@ Open a `.ipynb` file like any other file (*Open*, drag and drop) or create one w
 
 The cells run in one Python process per notebook, started on the first run in the notebook's folder with the interpreter chosen for Python scripts. Variables live as long as that process, and *Restart kernel* clears them. Only the computer that opens the notebook runs it.
 
+### Smart execution
+
+![A notebook after a cell was changed with re-running turned off: the two cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](screenshots/features/22-notebook-execution.png)
+
+- **Run state**: the gutter shows `[*]` with a pulse while a cell runs, `[…]` for cells waiting their turn in *Run all*, and a red edge on a cell whose last run failed.
+- **Run time and memory**: under each cell, how long its last run took, how much the kernel's memory grew or shrank during it, and the kernel's total memory.
+- **Interrupt** (header button, the stop button on a running cell, or *Notebook › Interrupt running cell*) stops the cell and keeps every variable. Code stuck in a call that cannot be interrupted is given three seconds; then the kernel is restarted and you are told its variables are cleared.
+- **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, and so on down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
+- **Stale cells**: a cell that read a variable another cell has changed since is flagged *Stale* with the variable names, so you know its output no longer matches.
+
 ## Python
 
 ![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)

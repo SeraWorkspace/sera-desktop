@@ -3,12 +3,14 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
 use crate::{
+    crashes::Crashes,
     download::Downloads,
     journal::{Actor, Journal},
     live::Live,
     loads::Loads,
     menu::Menus,
     pipelines::Pipelines,
+    plugins::Plugins,
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
@@ -28,6 +30,8 @@ pub struct Studio {
     pub live: Live,
     pub pipelines: Pipelines,
     pub launch: OnceLock<Launch>,
+    pub plugins: Plugins,
+    pub crashes: Crashes,
     pub loads: Loads,
 }
 

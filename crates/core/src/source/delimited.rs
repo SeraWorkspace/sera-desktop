@@ -76,20 +76,12 @@ pub fn parse_watched(text: &str, delimiter: u8, watch: &Watch) -> Result<Table, 
         false => body,
     };
     watch.advance(text.len() - body.len())?;
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let parts = chunks(body, threads);
-    let mut builders = std::thread::scope(|scope| {
-        let width = names.len();
-        let handles: Vec<_> = parts
-            .iter()
-            .map(|part| scope.spawn(move || rows(part, delimiter, width, watch)))
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("a parser thread panicked"))
-            .collect::<Result<Vec<_>, _>>()
-    })?
-    .into_iter();
+    let parts = chunks(body, crate::pool::threads());
+    let width = names.len();
+    let mut builders = crate::pool::map(&parts, |part| rows(part, delimiter, width, watch))
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter();
     let mut table = builders
         .next()
         .unwrap_or_else(|| TableBuilder::with_width(names.len()));

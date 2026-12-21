@@ -1,3 +1,4 @@
+pub mod parse;
 mod scalar;
 mod stats;
 
@@ -17,7 +18,10 @@ pub struct Kernel(
     pub fn() -> bool,
     pub fn(&[f64]) -> f64,
     pub fn(&[f64]) -> (f64, f64),
+    pub Bin,
 );
+
+pub type Bin = fn(&[f64], f64, f64, &mut [u32]);
 
 impl Kernel {
     pub fn name(&self) -> &'static str {
@@ -38,6 +42,12 @@ impl Kernel {
 
     pub fn min_max(&self, values: &[f64]) -> (f64, f64) {
         (self.4)(values)
+    }
+
+    pub fn bin(&self, values: &[f64], min: f64, scale: f64, counts: &mut [u32]) {
+        if !counts.is_empty() {
+            (self.5)(values, min, scale, counts)
+        }
     }
 }
 
@@ -81,6 +91,26 @@ mod tests {
                     "{} {len}",
                     kernel.name()
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn every_available_kernel_bins_like_scalar() {
+        let scalar = all().find(|k| k.name() == "scalar").unwrap();
+        for len in [0, 1, 3, 4, 5, 9, 1000, 4099] {
+            let values = sample(len);
+            let (min, max) = scalar.min_max(&values);
+            for bins in [1, 7, 64] {
+                let scale = bins as f64 / (max - min).max(f64::MIN_POSITIVE);
+                let mut expected = vec![0u32; bins];
+                scalar.bin(&values, min, scale, &mut expected);
+                assert_eq!(expected.iter().sum::<u32>() as usize, len);
+                for kernel in all().filter(|k| k.available()) {
+                    let mut got = vec![0u32; bins];
+                    kernel.bin(&values, min, scale, &mut got);
+                    assert_eq!(got, expected, "{} {len} {bins}", kernel.name());
+                }
             }
         }
     }

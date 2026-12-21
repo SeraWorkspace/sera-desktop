@@ -1,6 +1,6 @@
 use crate::store::{date, Column};
 
-use super::{lttb, Aggregate, Request, Series, ShapeError, Shaped, Shaper};
+use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const BUDGET: usize = 1_500;
 
@@ -45,7 +45,7 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     } else {
         request.budget
     };
-    let reduced = lttb(&points, budget);
+    let reduced = request.detail.reduce(&points, budget);
     Ok(vec![
         (
             "labels".into(),
@@ -81,6 +81,7 @@ mod tests {
             bindings: vec![("x", "day"), ("y", "v")],
             aggregate: "sum",
             budget: 0,
+            detail: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(
@@ -112,6 +113,7 @@ mod tests {
                 bindings: vec![("x", "month"), ("y", "v")],
                 aggregate,
                 budget: 0,
+                detail: Default::default(),
             })
             .unwrap()
         };
@@ -135,6 +137,7 @@ mod tests {
             bindings: vec![("x", "t"), ("y", "v")],
             aggregate: "sum",
             budget: 0,
+            detail: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(

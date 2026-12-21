@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use sera_desktop_core::{
+    plugin,
     script::{self, Limits, Output, Script},
     sink, Dataset, DatasetId, Fingerprint, Session,
 };
@@ -266,13 +267,20 @@ pub fn rerun(
 }
 
 fn catalog(_: &Studio, _: &Value) -> Result<Value, Fault> {
-    let mut verbs: Vec<_> = script::verbs().collect();
-    verbs.sort_by_key(|v| (v.name(), v.signature()));
+    let mut verbs: Vec<_> = script::verbs()
+        .map(|v| json!({ "name": v.name(), "signature": v.signature(), "description": v.description() }))
+        .chain(plugin::installed().into_iter().flat_map(|p| {
+            p.manifest.transforms.iter().map(|t| {
+                json!({ "name": t.function, "signature": t.title, "description": t.description, "plugin": p.manifest.name })
+            })
+        }))
+        .collect();
+    verbs.sort_by(|a, b| {
+        (a["name"].as_str(), a["signature"].as_str())
+            .cmp(&(b["name"].as_str(), b["signature"].as_str()))
+    });
     Ok(json!({
-        "verbs": verbs
-            .iter()
-            .map(|v| json!({ "name": v.name(), "signature": v.signature(), "description": v.description() }))
-            .collect::<Vec<_>>(),
+        "verbs": verbs,
         "formats": sink::all()
             .map(|s| json!({ "extension": s.extension(), "title": s.title() }))
             .collect::<Vec<_>>(),

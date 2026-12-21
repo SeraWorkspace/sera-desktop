@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
-use rhai::{Dynamic, Engine, Map};
+use rhai::{Array, Dynamic, Engine, Map};
 
 use super::{
     frame::{column, value, Fallible, Frame},
-    verb::{indices, listed, text, Verb},
+    verb::{fail, indices, listed, text, Verb},
     Shared,
 };
 use crate::store::{Cell, Column, Table};
@@ -290,6 +290,28 @@ fn register_pivot(engine: &mut Engine, _: &Shared) {
     engine.register_fn("pivot", pivot);
 }
 
+fn table_of(names: Dynamic, rows: Array) -> Fallible<Frame> {
+    let names = listed(names);
+    if names.is_empty() {
+        return fail("a table needs at least one column name");
+    }
+    let rows: Vec<Array> = rows
+        .into_iter()
+        .map(|row| match row.is_array() {
+            true => row.into_array().unwrap_or_default(),
+            false => vec![row],
+        })
+        .collect();
+    let columns = (0..names.len())
+        .map(|at| column(rows.iter().map(|row| row.get(at).unwrap_or(&Dynamic::UNIT))))
+        .collect();
+    Ok(Frame::new(Table::from_parts(names, columns)))
+}
+
+fn register_table_of(engine: &mut Engine, _: &Shared) {
+    engine.register_fn("table_of", table_of);
+}
+
 fn register_melt(engine: &mut Engine, _: &Shared) {
     engine.register_fn("melt", melt);
 }
@@ -314,6 +336,7 @@ fn register_join(engine: &mut Engine, shared: &Shared) {
 inventory::submit! { Verb("group", "table.group([\"region\"], #{ revenue: \"sum\", orders: \"count revenue\" })", "Groups rows by columns and aggregates: sum, mean, min, max, count, distinct, first, last", register_group) }
 inventory::submit! { Verb("pivot", "table.pivot(\"region\", \"month\", \"revenue\", \"sum\")", "One row per index value and one column per value of another column", register_pivot) }
 inventory::submit! { Verb("melt", "table.melt([\"region\"], \"month\", \"revenue\")", "Turns every other column into name and value rows", register_melt) }
+inventory::submit! { Verb("table_of", "table_of([\"region\", \"revenue\"], [[\"north\", 120], [\"south\", 80]])", "Builds a new table from column names and rows, for plugins that read their own formats", register_table_of) }
 inventory::submit! { Verb("join", "table.join(\"other.csv\", \"id\") or table.join(\"other.csv\", [\"a\", \"b\"], \"inner\")", "Adds the columns of another open dataset where the keys match (left or inner)", register_join) }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use rhai::{Dynamic, Engine, EvalAltResult, ParseError, Position, Scope};
+use rhai::{Dynamic, Engine, EvalAltResult, FuncArgs, ParseError, Position, Scope, AST};
 
 use crate::store::Table;
 
@@ -35,6 +35,15 @@ pub struct Fault {
     pub line: Option<usize>,
     pub column: Option<usize>,
     pub message: String,
+}
+
+impl std::fmt::Display for Fault {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.line {
+            Some(line) => write!(f, "line {line}: {}", self.message),
+            None => f.write_str(&self.message),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -124,6 +133,34 @@ fn engine(shared: &Shared, deadline: Instant) -> Engine {
     engine
 }
 
+fn library(engine: &Engine) -> AST {
+    crate::plugin::installed()
+        .iter()
+        .filter_map(|plugin| engine.compile(&plugin.code).ok())
+        .fold(AST::empty(), |all, ast| {
+            all.merge(&ast.clone_functions_only())
+        })
+}
+
+pub fn compile(code: &str) -> Result<AST, Fault> {
+    engine(&Shared::default(), Instant::now())
+        .compile(code)
+        .map_err(|error| parsed(0, error))
+}
+
+pub fn call(
+    code: &str,
+    function: &str,
+    args: impl FuncArgs,
+    limits: Limits,
+) -> Result<Dynamic, Fault> {
+    let engine = engine(&Shared::default(), Instant::now() + limits.time);
+    let ast = engine.compile(code).map_err(|error| parsed(0, error))?;
+    engine
+        .call_fn::<Dynamic>(&mut Scope::new(), &ast, function, args)
+        .map_err(|error| failed(0, *error, limits))
+}
+
 fn located(index: usize, position: Position, message: String) -> Fault {
     Fault {
         index,
@@ -172,14 +209,17 @@ fn failed(index: usize, error: EvalAltResult, limits: Limits) -> Fault {
 
 fn step(
     engine: &Engine,
+    library: &AST,
     frame: Frame,
     script: &Script,
     index: usize,
     limits: Limits,
 ) -> Result<Frame, Fault> {
-    let ast = engine
-        .compile(&script.code)
-        .map_err(|error| parsed(index, error))?;
+    let ast = library.merge(
+        &engine
+            .compile(&script.code)
+            .map_err(|error| parsed(index, error))?,
+    );
     let mut scope = Scope::new();
     scope.push(NAME, frame);
     let result = engine
@@ -222,6 +262,7 @@ pub fn run_with(
         ..Collected::default()
     }));
     let engine = engine(&shared, started + limits.time);
+    let library = library(&engine);
     let mut frame = Frame::new(table.clone());
     let mut faults = Vec::new();
     let mut changed = false;
@@ -231,7 +272,7 @@ pub fn run_with(
             collected.index = index;
             collected.outputs.len()
         };
-        match step(&engine, frame.clone(), script, index, limits) {
+        match step(&engine, &library, frame.clone(), script, index, limits) {
             Ok(next) => {
                 frame = next;
                 changed = true;

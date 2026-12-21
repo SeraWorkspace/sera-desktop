@@ -1,6 +1,7 @@
 import { h } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
+import { commands } from "../commands/registry.js";
 import { View } from "./view.js";
 
 function row(label, value) {
@@ -21,6 +22,14 @@ export class CachePanel extends View {
             row("In memory", `${bytes(usage.used)} of ${bytes(usage.budget)}`),
             row("Tables", String(usage.entries)),
             row("Hits / misses", `${usage.hits} / ${usage.misses}`),
+            usage.disk && row("On disk", `${bytes(usage.disk.bytes)} of ${bytes(usage.disk.budget)}`),
+            usage.disk && row("Saved tables", String(usage.disk.files)),
+            usage.disk?.files > 0 &&
+                h(
+                    "button.link",
+                    { type: "button", onclick: () => commands.run("data.cache-clear") },
+                    "Clear disk cache",
+                ),
             store.info && row("Kernel", store.info.kernel.toUpperCase()),
         );
     }

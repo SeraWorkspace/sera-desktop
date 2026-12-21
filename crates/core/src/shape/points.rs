@@ -59,6 +59,7 @@ mod tests {
             bindings: vec![("x", "a"), ("y", "b")],
             aggregate: "sum",
             budget: 1_000,
+            detail: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         let Series::Numbers(x) = &shaped[0].1 else {

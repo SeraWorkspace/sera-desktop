@@ -198,8 +198,64 @@ const steps = [
         },
     ],
     [
+        "a data frame shows as an interactive table",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                8,
+                [
+                    "import pandas as pd",
+                    'frame = pd.DataFrame({"region": [r["region"] for r in rows], "revenue": [int(r["revenue"]) for r in rows]})',
+                    "frame",
+                ].join("\n"),
+            );
+            const table = "#notebook .notebook-cell:nth-child(8) .output-table";
+            await page.waitForSelector(table, { timeout: 30000 });
+            await page.click(`${table} th:has-text('revenue') button`);
+            await page.click(`${table} th:has-text('revenue') button`);
+            const top = await page.textContent(`${table} tbody tr:first-child td:last-child`);
+            if (top.trim() !== "200") throw new Error(`sorting gave ${top} first`);
+            await page.fill(`${table} .table-filter`, "west");
+            const kept = await page.locator(`${table} tbody tr`).count();
+            if (kept !== 2) throw new Error(`the filter kept ${kept} rows`);
+        },
+    ],
+    [
+        "a data frame opens in the data grid",
+        async (page) => {
+            await page.click("#notebook .notebook-variables tr:has(td:text-is('frame')) .variable-open");
+            await page.waitForSelector("#tabs :text('frame.csv')", { timeout: 30000 });
+            await page.click("#toolbar button:has-text('Notebook')");
+            await page.waitForSelector("#notebook .notebook-cell");
+        },
+    ],
+    [
+        "charts open in their panel and save without editing the notebook",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                9,
+                [
+                    "class Chart:",
+                    "    def _repr_svg_(self):",
+                    '        return \'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="#4f7cff"/></svg>\'',
+                    "Chart()",
+                ].join("\n"),
+            );
+            await page.click("#notebook .notebook-cell:nth-child(9) .output-open", { force: true, timeout: 30000 });
+            await page.waitForSelector("#figures .figure-item[aria-selected='true']");
+            const target = resolve(out, "figure.svg");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.click("#figures button:has-text('Save as')");
+            await until(() => existsSync(target) && readFileSync(target, "utf8").includes("<rect"), "figure.svg");
+        },
+    ],
+    [
         "the kernel dialog lists Python installs and installs packages",
         async (page) => {
+            await page.click("#figures button:has-text('Close')");
             await page.click("#notebook .notebook-kernel");
             await page.waitForSelector("#kernel .kernel-item", { timeout: 60000 });
             await page.fill("#kernel .kernel-packages", "pip");

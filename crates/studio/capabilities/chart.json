@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "chart",
+  "description": "Permissions of a chart opened in its own window",
+  "windows": ["chart-*"],
+  "permissions": ["core:default"]
+}

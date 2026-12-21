@@ -65,10 +65,10 @@ export class PythonDialog {
         this.root.append(this.dialog);
     }
 
-    async open() {
+    async open(code) {
         const { interpreter } = await call("python.setup");
         this.interpreter.value = interpreter;
-        this.code.value = preferences.get("python", EXAMPLE);
+        this.code.value = code ?? preferences.get("python", EXAMPLE);
         this.root.hidden = false;
         this.code.focus();
     }

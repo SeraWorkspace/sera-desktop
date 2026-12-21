@@ -7,11 +7,11 @@ const MAX = 560;
 
 export const DEFAULT = {
     docks: {
-        left: ["datasets", "processes", "scripts", "cache", "live"],
+        left: ["datasets", "processes", "code", "scripts", "cache", "live"],
         right: ["inspector", "explorer", "activity"],
     },
     sizes: { left: 248, right: 320 },
-    folded: ["cache", "activity", "live"],
+    folded: ["code", "cache", "activity", "live"],
     toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],
 };
 

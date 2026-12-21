@@ -61,6 +61,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => actions.cache(),
             () => Boolean(store.usage),
         ),
+        new Command(
+            "data.cache-clear",
+            () => actions.clearCache(),
+            () => Boolean(store.usage?.disk?.files),
+        ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command(

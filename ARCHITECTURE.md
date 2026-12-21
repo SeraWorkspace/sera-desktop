@@ -59,7 +59,7 @@ file ──► Bytes::load ──► Source::read ──► chunks ──► Tab
 
 - **Memory**: numbers are stored as contiguous `f64` slices, text as `u32` codes into a per-column dictionary, nulls as one bit per row. A 600 000-row, 3-column CSV takes 11.7 MiB in memory.
 - **Speed**: aggregations run on contiguous slices through the best kernel the CPU supports, detected once at startup. Kernels are cross-checked against the scalar implementation in tests.
-- **Reuse**: reopening an unchanged file is a cache hit; the fingerprint changes as soon as the file's size or modification time does.
+- **Reuse**: reopening an unchanged file is a cache hit; the fingerprint changes as soon as the file's size or modification time does. Tables parsed from files of 1 MiB or more are also written by `store::codec` to `cache::Disk` (`<fingerprint>.seratable` in the cache folder, 4 GiB, least recently used out), so the next launch maps the file back instead of parsing it.
 
 ## Principles
 

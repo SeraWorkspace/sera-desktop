@@ -20,8 +20,14 @@ fn info(_: &Studio, _: &Value) -> Result<Value, Fault> {
 }
 
 fn usage(studio: &Studio, _: &Value) -> Result<Value, Fault> {
-    let usage = studio.session().usage();
+    let session = studio.session();
+    let usage = session.usage();
+    let disk = session.disk().map(|disk| {
+        let stored = disk.usage();
+        json!({ "files": stored.0, "bytes": stored.1, "budget": disk.budget() })
+    });
     Ok(json!({
+        "disk": disk,
         "entries": usage.entries,
         "used": usage.used,
         "budget": usage.budget,
@@ -30,11 +36,17 @@ fn usage(studio: &Studio, _: &Value) -> Result<Value, Fault> {
     }))
 }
 
+fn clear(studio: &Studio, _: &Value) -> Result<Value, Fault> {
+    let disk = studio.session().disk().cloned();
+    Ok(json!(disk.map_or(0, |disk| disk.clear())))
+}
+
 fn commands(studio: &Studio, _: &Value) -> Result<Value, Fault> {
     Ok(catalog(studio))
 }
 
 inventory::submit! { Endpoint("app.info", info) }
 inventory::submit! { Endpoint("app.usage", usage) }
+inventory::submit! { Endpoint("app.clear", clear) }
 inventory::submit! { Endpoint("app.commands", commands) }
 inventory::submit! { Grant("app.usage", Role::Viewer) }

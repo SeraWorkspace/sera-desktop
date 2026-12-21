@@ -7,7 +7,7 @@ use std::cmp::Reverse;
 
 use crate::store::Table;
 
-pub use family::{Family, Role, Score};
+pub use family::{Family, Need, Role, Score};
 pub use fit::Shape;
 pub use spec::ChartSpec;
 

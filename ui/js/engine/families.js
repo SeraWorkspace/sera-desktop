@@ -86,11 +86,19 @@ export async function discover(specs) {
         .forEach((spec) => families.register(new (SHAPERS.get(spec.shaper) ?? Family)(spec, catalog[spec.id])));
 }
 
-export async function draw(width, height, chart = store.chart, dataset = store.active) {
+export async function recipe(width, height, chart = store.chart, dataset = store.active) {
     const family = families.get(chart.family);
     if (!family || dataset === null) throw new Error("pick a chart first");
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    return decorate(await engine.render(family.id, kwargs), chart.methods);
+    const methods = (chart.methods ?? [])
+        .filter((call) => call.enabled !== false)
+        .map(({ name, args }) => ({ name, args: args ?? {} }));
+    return { family: family.id, kwargs, methods };
+}
+
+export async function draw(width, height, chart = store.chart, dataset = store.active) {
+    const { family, kwargs, methods } = await recipe(width, height, chart, dataset);
+    return decorate(await engine.render(family, kwargs), methods);
 }

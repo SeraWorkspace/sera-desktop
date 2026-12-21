@@ -3,6 +3,7 @@ import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { engine } from "./engine.js";
 import { decorate } from "./methods.js";
+import { Theme } from "./themes.js";
 
 export class Axis {
     constructor(name, { keys = [], default: fallback = keys[0] } = {}) {
@@ -92,9 +93,13 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    const methods = (chart.methods ?? [])
-        .filter((call) => call.enabled !== false)
-        .map(({ name, args }) => ({ name, args: args ?? {} }));
+    const style = new Theme({ values: chart.style ?? {} }).calls();
+    const methods = [...style, ...(chart.methods ?? []).filter((call) => call.enabled !== false)].map(
+        ({ name, args }) => ({
+            name,
+            args: args ?? {},
+        }),
+    );
     return { family: family.id, kwargs, methods };
 }
 

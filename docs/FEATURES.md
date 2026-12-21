@@ -197,6 +197,20 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
 
+## Notebooks
+
+![A Jupyter notebook open in Sera Desktop: a Markdown heading, three code cells with their execution counts, printed output, a dictionary result and an HTML output, and a new cell run with Shift+Enter](screenshots/features/21-notebook.png)
+
+Open a `.ipynb` file like any other file (*Open*, drag and drop) or create one with *File › New notebook…*. It opens in the **Notebook** view and stays a standard Jupyter notebook: Sera Desktop reads and writes nbformat 4 as Jupyter does, so the file opens unchanged in Jupyter, VS Code or GitHub.
+
+- **Run** a cell with <kbd>Shift</kbd> <kbd>Enter</kbd>, which moves to the next cell or adds one at the end, or with <kbd>Ctrl</kbd> <kbd>Enter</kbd>, which stays put. **Run all** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd>) runs every cell in order and stops at the first error. <kbd>Shift</kbd>- or <kbd>Ctrl</kbd>-click cells and **Run selected** runs only those.
+- **Edit** code cells in place, with <kbd>Tab</kbd> to indent. Markdown cells show rendered; double-click one, or press <kbd>Enter</kbd> on it, to edit it again.
+- **Add, delete, move and duplicate** cells from the buttons beside the selected cell or from the *Notebook* menu, and switch a cell between code and Markdown.
+- **Outputs** show under each cell: printed text, warnings, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables), SVG, PNG and matplotlib figures, Markdown, and errors with a traceback that starts in your cell. Each cell shows how long it took.
+- **Autosave**: every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
+
+The cells run in one Python process per notebook, started on the first run in the notebook's folder with the interpreter chosen for Python scripts. Variables live as long as that process, and *Restart kernel* clears them. Only the computer that opens the notebook runs it.
+
 ## Python
 
 ![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)

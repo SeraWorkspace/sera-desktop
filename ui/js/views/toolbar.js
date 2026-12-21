@@ -26,21 +26,31 @@ const button = (id, label, glyph) =>
         label && h("span", {}, label),
     );
 
+const always = () => true;
+const data = () => store.active !== null;
+const notebook = () => store.notebook !== null;
+
+const MODES = [
+    ["table", "Data", always, data],
+    ["chart", "Chart", always, data],
+    ["notebook", "Notebook", notebook, notebook],
+];
+
 const modes = () =>
     h(
         "div.segmented",
         { role: "tablist" },
-        ["table", "chart"].map((mode) =>
+        MODES.filter(([, , shown]) => shown()).map(([mode, label, , enabled]) =>
             h(
                 "button",
                 {
                     role: "tab",
                     "aria-selected": String(store.mode === mode),
                     className: store.mode === mode ? "on" : "",
-                    disabled: store.active === null,
+                    disabled: !enabled(),
                     onclick: () => store.set({ mode }),
                 },
-                mode === "table" ? "Data" : "Chart",
+                label,
             ),
         ),
     );
@@ -66,7 +76,7 @@ tools.register(new Tool("theme", () => button("view.theme", "", "contrast")));
 
 export class Toolbar extends View {
     constructor(root) {
-        super(root, ["active", "mode", "rendered", "keymap"]);
+        super(root, ["active", "mode", "rendered", "keymap", "notebook"]);
         this.brand = h("div.brand", {}, h("img", { src: "assets/icon.png", alt: "" }), h("span", {}, "Sera Desktop"));
         this.strip = h("div.tools");
         droppable(this.strip, "tool", ".tool-slot", "x", (id, at) => layout.reorder(id, at));

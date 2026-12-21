@@ -132,6 +132,10 @@ Available types: area, bar, density, funnel, hexbin, histogram, line, lollipop, 
 
 Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart: titles and subtitles, axis labels, legends, annotations, reference lines and bands, value labels, gridlines, sorting, highlights and more. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. Exports use them too.
 
+### Huge series
+
+Line and area charts never send more than 1 500 points to the chart, whatever the file size. **Detail** picks how they are reduced: *Largest triangle* keeps the visual shape and its peaks, *Min and max per bucket* keeps every bucket's lowest and highest value. **From** and **To** zoom into part of the x axis: the zoomed range is reduced again from the full data, so the closer you zoom the more detail appears, down to every single row.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)

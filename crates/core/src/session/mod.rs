@@ -1,15 +1,32 @@
 mod dataset;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::{
     cache::{Cache, Fingerprint, Usage},
-    source::{self, SourceError},
+    source::{self, SourceError, Watch},
+    store::Table,
 };
 
 pub use dataset::{Dataset, DatasetId};
 
 pub const DEFAULT_BUDGET: usize = 512 << 20;
+
+pub struct Pending(PathBuf, Option<String>, usize, Fingerprint);
+
+impl Pending {
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub fn watch(&self) -> Watch {
+        Watch::new(self.2)
+    }
+
+    pub fn read(&self, watch: &Watch) -> Result<Table, SourceError> {
+        source::open_watched(&self.0, self.1.as_deref(), watch)
+    }
+}
 
 pub struct Session {
     cache: Cache<crate::store::Table>,
@@ -41,18 +58,55 @@ impl Session {
         path: &Path,
         section: Option<&str>,
     ) -> Result<DatasetId, SourceError> {
-        let fingerprint = Fingerprint::of(&(stamp(path)?, section));
-        if let Some(open) = self.datasets.iter().find(|d| d.fingerprint == fingerprint) {
-            return Ok(open.id);
+        match self.lookup(path, section, usize::MAX)? {
+            Ok(id) => Ok(id),
+            Err(pending) => {
+                let table = pending.read(&pending.watch())?;
+                Ok(self.admit(pending, table))
+            }
         }
-        let table = self
-            .cache
-            .get_or_insert_with(fingerprint, || source::open_section(path, section))?;
+    }
+
+    pub fn lookup(
+        &mut self,
+        path: &Path,
+        section: Option<&str>,
+        rows: usize,
+    ) -> Result<Result<DatasetId, Pending>, SourceError> {
+        let stamp = stamp(path)?;
+        let fingerprint = match rows {
+            usize::MAX => Fingerprint::of(&(stamp, section)),
+            rows => Fingerprint::of(&(stamp, section, rows)),
+        };
+        if let Some(open) = self.datasets.iter().find(|d| d.fingerprint == fingerprint) {
+            return Ok(Ok(open.id));
+        }
+        let pending = Pending(
+            path.to_owned(),
+            section.map(str::to_owned),
+            rows,
+            fingerprint,
+        );
+        Ok(match self.cache.get(fingerprint) {
+            Some(table) => Ok(self.insert(pending, table)),
+            None => Err(pending),
+        })
+    }
+
+    pub fn admit(&mut self, pending: Pending, table: Table) -> DatasetId {
+        if let Some(open) = self.datasets.iter().find(|d| d.fingerprint == pending.3) {
+            return open.id;
+        }
+        let table = self.cache.insert(pending.3, table);
+        self.insert(pending, table)
+    }
+
+    fn insert(&mut self, pending: Pending, table: std::sync::Arc<Table>) -> DatasetId {
         let id = DatasetId(self.next);
         self.next += 1;
         self.datasets
-            .push(Dataset::new(id, path, fingerprint, table).in_section(section));
-        Ok(id)
+            .push(Dataset::new(id, &pending.0, pending.3, table).in_section(pending.1.as_deref()));
+        id
     }
 
     pub fn reload(&mut self, id: DatasetId) -> Result<bool, SourceError> {
@@ -150,6 +204,31 @@ mod tests {
         assert_eq!(session.dataset(id).unwrap().source.shape(), (3, 1));
         assert_eq!(session.open(&path).unwrap(), id);
         assert!(!session.reload(DatasetId(99)).unwrap());
+    }
+
+    #[test]
+    fn reads_outside_the_session_and_keeps_previews_apart() {
+        let path = fixture("big.csv", "n\n1\n2\n3\n4\n");
+        let mut session = Session::default();
+        let Err(preview) = session.lookup(&path, None, 2).unwrap() else {
+            panic!("a new file needs a read");
+        };
+        let table = preview.read(&preview.watch()).unwrap();
+        assert_eq!(table.shape(), (2, 1));
+        let head = session.admit(preview, table);
+        assert_eq!(session.lookup(&path, None, 2).unwrap().ok(), Some(head));
+        let full = session.open(&path).unwrap();
+        assert_ne!(head, full);
+        assert_eq!(session.dataset(full).unwrap().source.shape(), (4, 1));
+        assert!(session.close(full));
+        assert!(session.lookup(&path, None, usize::MAX).unwrap().is_ok());
+        let Err(again) = session.lookup(&path, None, 3).unwrap() else {
+            panic!("another budget is another read");
+        };
+        let watch = again.watch();
+        watch.cancel();
+        assert_eq!(again.read(&watch).unwrap_err(), SourceError::Cancelled);
+        assert_eq!(again.path(), path);
     }
 
     #[test]

@@ -508,7 +508,7 @@ def plugin_catalog(studio, page):
     page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
     studio.run("view.plugins-browse")
     page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
-    page.click("#plugins .plugin-item.listing:has-text('Pipe tables')")
+    page.click("#plugins .plugin-item.listing:has-text('Example transform')")
     page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
     studio.shot("47-plugin-catalog", 1500)
     page.click("#plugins button:text-is('Done')")

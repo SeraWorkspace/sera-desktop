@@ -2,6 +2,7 @@ use super::{Command, Group};
 
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
+inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
@@ -17,6 +18,7 @@ inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", N
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
+inventory::submit! { Command("data.scripts-fresh", Group::Data, 7, "Run scripts without the cache", None) }
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
 inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }

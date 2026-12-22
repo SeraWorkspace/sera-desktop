@@ -48,6 +48,7 @@ import { ThemeStudio } from "./views/studio.js";
 import { AppearanceStudio } from "./views/appearance.js";
 import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
+import { ConnectDialog } from "./views/connect.js";
 import { StreamDialog } from "./views/stream.js";
 import { streams } from "./commands/streams.js";
 import { Palette } from "./views/palette.js";
@@ -69,6 +70,7 @@ class Shell {
         this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        actions.connections = new ConnectDialog($("connect"));
         streams.dialog = new StreamDialog($("stream"));
         actions.plugins = new PluginsDialog($("plugins"));
         actions.appearance = new AppearanceStudio($("appearance"));

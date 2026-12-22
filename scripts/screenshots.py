@@ -197,6 +197,14 @@ def explorer(studio, page):
     page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
 
 
+def script_cache(studio, page):
+    studio.run("data.scripts-run")
+    page.wait_for_selector("[data-panel=scripts] .script-cached")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.resize('left', 400); m.layout.reveal('cache'); ['datasets', 'processes'].forEach((id) => m.layout.fold(id)); })")
+    studio.shot("36-scripts-cache", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { ['datasets', 'processes', 'cache'].forEach((id) => m.layout.fold(id)); m.layout.resize('left', 248); })")
+
+
 def column_menu(studio, page):
     header = ".grid-head .header:has-text('revenue')"
     page.click(header, button="right")
@@ -354,6 +362,7 @@ def tour(studio, page, db):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => { m.scripts.edit(0); })")
     studio.shot("16-scripts", 1500)
     studio.close()
+    script_cache(studio, page)
     appearance(studio, page)
     chart_tools(studio, page)
     chart_code(studio, page)

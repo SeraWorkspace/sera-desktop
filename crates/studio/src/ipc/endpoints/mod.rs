@@ -1,6 +1,7 @@
 mod app;
 mod charts;
 mod column;
+mod connections;
 mod crashes;
 mod datasets;
 mod downloads;

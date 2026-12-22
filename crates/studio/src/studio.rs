@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-use sera_desktop_core::{Dataset, DatasetId, Session};
+use sera_desktop_core::{script::Memo, Dataset, DatasetId, Session};
 
 use crate::{
     crashes::Crashes,
@@ -37,6 +37,7 @@ pub struct Studio {
     pub crashes: Crashes,
     pub kernels: Kernels,
     pub loads: Loads,
+    pub memo: Memo,
     pub updates: Arc<Updates>,
     pub streams: Streams,
 }

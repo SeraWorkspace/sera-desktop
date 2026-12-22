@@ -108,7 +108,7 @@ const steps = [
     [
         "the charts and the dashboard are presented full screen",
         async (page) => {
-            await page.keyboard.press("Control+Shift+D");
+            await page.keyboard.press("ControlOrMeta+Shift+D");
             await page.keyboard.press("F5");
             await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
             await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");

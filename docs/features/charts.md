@@ -28,7 +28,7 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 ### Build a chart
 
 1. Switch to **Chart** mode. *Chart › Suggest a chart for this data* picks a good start; *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
-2. In the **Inspector**, pick a type: the ones that fit the data are marked.
+2. In the **Inspector**, pick a type: the ones that fit the data are marked. Click the **Type** header to fold or unfold the list, and drag the line under it (or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd>) to make it taller or shorter; double-click the line to restore its height. The app remembers both.
 3. Drag columns from the chip list onto the role wells, or pick them in the selects. A well that accepts the column highlights; one that does not turns red with the kinds it needs (*x needs a date or number column*).
 4. Choose the title, the aggregation and, when the type has them, its variant and 3D options.
 

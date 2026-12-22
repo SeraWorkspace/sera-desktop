@@ -194,7 +194,6 @@ def chart_methods(studio, page):
             "methods": [
                 {"name": "subtitle", "enabled": True, "args": {"text": "Revenue by region"}},
                 {"name": "hline", "enabled": True, "args": {"value": 900000, "color": "#ef4444", "label": "Target"}},
-                {"name": "value_labels", "enabled": True, "args": {}},
             ]
         }
     )
@@ -210,7 +209,7 @@ def chart_methods(studio, page):
 
 def chart_library(studio, page):
     studio.run("chart.library")
-    page.wait_for_selector("#library:not([hidden]) .library-install", timeout=60000)
+    page.wait_for_selector("#library:not([hidden]) .library:not(.busy) .library-install", timeout=60000)
     studio.shot("44-seraplot-library", 1500)
     studio.close()
 

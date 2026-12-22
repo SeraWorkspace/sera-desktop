@@ -32,7 +32,7 @@
 
 .activity-count {
     margin: 8px 0 4px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
 }
@@ -51,7 +51,7 @@
     column-gap: 8px;
     padding: 4px 6px;
     border-radius: var(--radius);
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .activity-list li:hover {
@@ -65,13 +65,13 @@
 
 .activity-time {
     grid-row: span 2;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
 }
 
 .activity-actor {
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

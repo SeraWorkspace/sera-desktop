@@ -53,7 +53,7 @@
     display: grid;
     grid-template-columns: 96px 1fr;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .plugin-kind span:first-child {

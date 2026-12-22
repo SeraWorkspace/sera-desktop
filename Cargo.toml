@@ -21,6 +21,7 @@ calamine = { version = "0.39", default-features = false }
 rusqlite = { version = "0.44", features = ["bundled", "serialize"] }
 ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default", "gzip"] }
 svg2pdf = "0.13"
+pdf-writer = "0.12"
 inventory = "0.3"
 memchr = "2"
 rhai = { version = "1.27", features = ["no_module"] }

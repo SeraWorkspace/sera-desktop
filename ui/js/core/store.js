@@ -26,6 +26,7 @@ export class Store extends Bus {
     scriptFolder = "";
     library = [];
     scriptCatalog = { verbs: [], formats: [], example: "" };
+    scriptLanguages = [];
     plugins = { folder: "", plugins: [], failures: [] };
     notebook = null;
     cell = 0;
@@ -34,6 +35,8 @@ export class Store extends Bus {
     queued = [];
     variables = [];
     inspecting = false;
+    presence = [];
+    sharing = { shared: [], private: [] };
     editing = null;
     focus = null;
     revision = 0;

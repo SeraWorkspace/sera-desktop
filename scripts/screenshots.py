@@ -226,6 +226,13 @@ def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def keyboard(studio, page):
+    page.locator(".tile-head").nth(1).focus()
+    page.keyboard.press("Shift+ArrowLeft")
+    page.keyboard.press("Shift+ArrowRight")
+    studio.shot("38-keyboard", 2500)
+
+
 def dashboard(studio, page):
     for family in ["Bar", "Pie", "Line"]:
         page.click(f"button.family:has(span:text-is('{family}'))")
@@ -238,6 +245,7 @@ def dashboard(studio, page):
     page.locator(".tile-frame").first.content_frame.locator("[data-lbl='East']").first.click()
     studio.shot("33-linked-selection", 3000)
     page.evaluate("() => import('./js/commands/link.js').then(m => m.link.use('off'))")
+    keyboard(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has(span:text-is('3D bar'))")
 
@@ -267,6 +275,19 @@ def chart_tools(studio, page):
     studio.shot("35-chart-tools", 2500)
     page.click(".chart-tool.annotate")
     studio.store_chart({"bindings": {"labels": "region", "values": "revenue", "group": ""}, "methods": []})
+
+
+def chart_code(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart({"methods": [{"name": "value_labels", "enabled": True, "args": {}}]})
+    page.wait_for_timeout(800)
+    page.click(".chart-tool.code")
+    page.wait_for_function("() => document.querySelector('#code .code-source')?.value.includes('sp.bar(')")
+    studio.shot("36-chart-code", 1500)
+    studio.close()
+    studio.store_chart({"methods": []})
 
 
 def tour(studio, page, db):
@@ -333,6 +354,7 @@ def tour(studio, page, db):
     studio.close()
     appearance(studio, page)
     chart_tools(studio, page)
+    chart_code(studio, page)
 
 
 def detached(studio, page, browser):
@@ -420,6 +442,9 @@ def notebook(studio, page, folder):
     page.wait_for_timeout(500)
     page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
     studio.shot("21-notebook", 2500)
+    studio.run("view.theme")
+    studio.shot("25-notebook-dark", 2500)
+    studio.run("view.theme")
     studio.run("notebook.rerun")
     page.evaluate("(text) => import('./js/commands/notebooks.js').then(m => { m.notebooks.edit(2, text); return m.notebooks.run(2, false); })", TARGET)
     page.wait_for_selector(".cell-stale", timeout=30000)

@@ -1,5 +1,6 @@
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
+import { focus } from "../layout/focus.js";
 import { board } from "./board.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
@@ -31,13 +32,17 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.kernel", () => actions.kernel.open()],
     ["notebook.install", () => actions.kernel.open("install")],
     ["notebook.variables", () => notebooks.toggleVariables()],
+    ["notebook.charts", () => actions.figures.open()],
+    ["notebook.history", () => actions.history.open()],
+    ["notebook.report", () => actions.report.open()],
+    ["notebook.share", () => notebooks.share()],
 ];
 
 const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions, studio) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
@@ -128,8 +133,16 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => board.pin(),
             () => hasData() && Boolean(store.chart.family),
         ),
+        new Command(
+            "chart.code",
+            () => coder.open(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command("chart.from-code", () => coder.blank()),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
+        new Command("view.region-next", () => focus.cycle(1)),
+        new Command("view.region-previous", () => focus.cycle(-1)),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.appearance", () => actions.appearance.open()),

@@ -15,7 +15,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
-| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes |
+| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Add file formats, script verbs, output formats and commands |
 
 ## Visualize
@@ -26,14 +26,14 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
-| <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, and code in five languages |
+| <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, code in five languages, and Python code opened back as a chart |
 
 ## Code with Python
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, kernel choice, package installs and a variable inspector |
-| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python on the open table and see its SeraPlot charts |
+| <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, a variable inspector, interactive tables, chart export, run history and HTML or PDF reports |
+| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
 | <img src="screenshots/features/37-pipeline-flow.png" width="160" alt=""> | [Pipeline visualizer and data debugger](features/pipelines.md) | A Python treatment as an animated block graph, with the data, time and memory of every step and a debugger that finds lost rows and bad values |
 
 ## Organize and collaborate
@@ -42,7 +42,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | --- | --- | --- |
 | <img src="screenshots/features/17-windows.png" width="160" alt=""> | [Tabs and windows](features/tabs-and-windows.md) | Several views of one dataset, charts on a second screen, two projects at once |
 | <img src="screenshots/features/14-recovery.png" width="160" alt=""> | [Projects and recovery](features/projects-and-recovery.md) | `.sera` projects, autosave and crash recovery, private crash reports |
-| <img src="screenshots/features/13-live-host.png" width="160" alt=""> | [Live sessions](features/live-sessions.md) | Work on the same data with others on your network, like Live Share |
+| <img src="screenshots/features/13-live-host.png" width="160" alt=""> | [Live sessions](features/live-sessions.md) | Work on the same data and notebooks with others on your network, like Live Share |
 | <img src="screenshots/features/08-tabs-activity.png" width="160" alt=""> | [Activity journal](features/activity-journal.md) | Who did what and when, filtered and exported |
 
 ## Make it yours
@@ -50,7 +50,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, background images, fonts and app themes, the command palette and the menus |
-| <img src="screenshots/features/12-shortcuts.png" width="160" alt=""> | [Keyboard shortcuts](features/shortcuts.md) | Every default shortcut, and how to rebind them |
+| <img src="screenshots/features/12-shortcuts.png" width="160" alt=""> | [Keyboard shortcuts](features/shortcuts.md) | Every default shortcut, how to rebind them, and using the whole app from the keyboard or a screen reader |
 
 ## Writing a feature page
 

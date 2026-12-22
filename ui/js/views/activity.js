@@ -14,7 +14,9 @@ const FILTERS = [
 const time = (at) => {
     const date = new Date(at);
     const today = new Date().toDateString() === date.toDateString();
-    return today ? date.toLocaleTimeString() : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return today
+        ? date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 };
 
 const named = (detail) => String(detail).split(/[\\/]/).pop();
@@ -85,7 +87,7 @@ export class ActivityPanel extends View {
                 className: same ? "same" : "",
                 title: `${new Date(e.at).toLocaleString()} · ${e.actor} (${e.role})`,
             },
-            h("span.activity-time", {}, time(e.at)),
+            h("span.activity-time", { title: new Date(e.at).toLocaleString() }, time(e.at)),
             h("span.activity-kind", {}, this.#titles.get(e.kind) ?? e.kind),
             !same && h("span.activity-actor", { className: `activity-actor ${e.role}` }, e.actor),
             e.detail && h("span.activity-detail", { title: e.detail }, named(e.detail)),

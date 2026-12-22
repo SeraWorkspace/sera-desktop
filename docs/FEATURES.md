@@ -42,6 +42,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/17-windows.png" width="160" alt=""> | [Tabs and windows](features/tabs-and-windows.md) | Several views of one dataset, charts on a second screen, two projects at once |
 | <img src="screenshots/features/14-recovery.png" width="160" alt=""> | [Projects and recovery](features/projects-and-recovery.md) | `.sera` projects, autosave and crash recovery, private crash reports |
 | <img src="screenshots/features/13-live-host.png" width="160" alt=""> | [Live sessions](features/live-sessions.md) | Work on the same data and notebooks with others on your network, like Live Share |
+| <img src="screenshots/features/42-updates.png" width="160" alt=""> | [Updates](features/updates.md) | New versions checked at startup, downloaded in the background, verified and installed on restart |
 | <img src="screenshots/features/08-tabs-activity.png" width="160" alt=""> | [Activity journal](features/activity-journal.md) | Who did what and when, filtered and exported |
 
 ## Make it yours

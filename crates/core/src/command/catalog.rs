@@ -74,3 +74,4 @@ inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", 
 inventory::submit! { Command("live.follow", Group::Live, 4, "Follow the host", None) }
 inventory::submit! { Command("live.stop", Group::Live, 5, "Stop hosting or leave the session", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }
+inventory::submit! { Command("help.updates", Group::Help, 2, "Check for updates…", None) }

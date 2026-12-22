@@ -1048,5 +1048,9 @@
     "Stopped · {lines} lines": "Arrêté · {lines} lignes",
     "Live · {lines} lines": "Direct · {lines} lignes",
     "running…": "en cours…",
-    "(empty)": "(vide)"
+    "(empty)": "(vide)",
+    "{rows} rows · {columns} columns": "{rows} lignes · {columns} colonnes",
+    "{rows} rows · {columns} of {total} columns": "{rows} lignes · {columns} colonnes sur {total}",
+    "{rows} of {all} rows · {columns} columns": "{rows} lignes sur {all} · {columns} colonnes",
+    "{rows} of {all} rows · {columns} of {total} columns": "{rows} lignes sur {all} · {columns} colonnes sur {total}"
 }

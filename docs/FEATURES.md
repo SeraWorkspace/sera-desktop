@@ -32,8 +32,9 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, a variable inspector, interactive tables, chart export, run history and HTML or PDF reports |
+| <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, a variable inspector, interactive tables, chart export, run history, a memory profiler and HTML or PDF reports |
 | <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
+| <img src="screenshots/features/37-pipeline-flow.png" width="160" alt=""> | [Pipeline visualizer and data debugger](features/pipelines.md) | A Python treatment as an animated block graph, with the data, time and memory of every step and a debugger that finds lost rows and bad values |
 
 ## Organize and collaborate
 
@@ -42,6 +43,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/17-windows.png" width="160" alt=""> | [Tabs and windows](features/tabs-and-windows.md) | Several views of one dataset, charts on a second screen, two projects at once |
 | <img src="screenshots/features/14-recovery.png" width="160" alt=""> | [Projects and recovery](features/projects-and-recovery.md) | `.sera` projects, autosave and crash recovery, private crash reports |
 | <img src="screenshots/features/13-live-host.png" width="160" alt=""> | [Live sessions](features/live-sessions.md) | Work on the same data and notebooks with others on your network, like Live Share |
+| <img src="screenshots/features/42-updates.png" width="160" alt=""> | [Updates](features/updates.md) | New versions checked at startup, downloaded in the background, verified and installed on restart |
 | <img src="screenshots/features/08-tabs-activity.png" width="160" alt=""> | [Activity journal](features/activity-journal.md) | Who did what and when, filtered and exported |
 
 ## Make it yours

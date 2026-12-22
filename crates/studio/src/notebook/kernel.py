@@ -3,6 +3,9 @@ import ast
 import base64
 import builtins
 import contextlib
+import functools
+import gc
+import hashlib
 import io
 import json
 import math
@@ -15,6 +18,7 @@ import threading
 import time
 import traceback
 import types
+from collections import Counter
 
 CELL = "<cell>"
 POLL = 0.1
@@ -28,6 +32,9 @@ ROWS = 500
 HIDDEN = frozenset({"display", "In", "Out", "exit", "quit", "get_ipython"})
 SKIPPED = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
 LARGEST = 64 << 20
+STEPS = 400
+TYPES = 12
+CENSUS = 20
 PREVIEW = reprlib.Repr()
 PREVIEW.maxother = PREVIEW.maxstring = 120
 channel = sys.stdout
@@ -35,6 +42,8 @@ scope = {"__name__": "__main__"}
 displayed = []
 busy = threading.Lock()
 working = threading.Event()
+ledger = []
+population = Counter()
 
 
 def clean(value):
@@ -217,7 +226,8 @@ def statm():
         return int(pages.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
 
 
-def working_set():
+@functools.cache
+def process_memory():
     import ctypes
     from ctypes import wintypes
 
@@ -230,6 +240,11 @@ def working_set():
     kernel = ctypes.WinDLL("kernel32")
     kernel.GetCurrentProcess.restype = wintypes.HANDLE
     kernel.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+    return ctypes, kernel, Counters
+
+
+def working_set():
+    ctypes, kernel, Counters = process_memory()
     counters = Counters()
     counters.cb = ctypes.sizeof(counters)
     kernel.K32GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb)
@@ -288,10 +303,13 @@ def extent(value):
     return None
 
 
-def kind(value):
-    cls = type(value)
+def named(cls):
     root = cls.__module__.split(".")[0]
     return cls.__qualname__ if root == "builtins" else f"{root}.{cls.__qualname__}"
+
+
+def kind(value):
+    return named(type(value))
 
 
 def variables():
@@ -349,6 +367,49 @@ def restore(source):
     return {"restored": sorted(restored), "failed": sorted(failed)}
 
 
+def census():
+    return Counter(map(type, gc.get_objects()))
+
+
+def sizes():
+    found = {}
+    for name, value in kept().items():
+        with contextlib.suppress(Exception):
+            found[name] = footprint(value)
+    return found
+
+
+def record(code, count, elapsed, memory, ok):
+    global population
+    now = census()
+    grown = now - population
+    population = now
+    ledger.append(
+        {
+            "count": count,
+            "digest": hashlib.sha1(code.encode("utf-8")).hexdigest()[:12],
+            "label": next((line.strip()[:80] for line in code.splitlines() if line.strip()), ""),
+            "elapsed": elapsed,
+            "resident": memory and memory["resident"],
+            "delta": memory and memory["delta"],
+            "ok": ok,
+            "objects": sizes(),
+            "types": {named(cls): number for cls, number in grown.most_common(TYPES)},
+        }
+    )
+    del ledger[:-STEPS]
+
+
+def profile():
+    living = census()
+    return {
+        "resident": resident(),
+        "steps": ledger,
+        "objects": sorted(variables(), key=lambda row: -row["size"]),
+        "types": [{"type": named(cls), "count": number} for cls, number in living.most_common(CENSUS)],
+    }
+
+
 def stream(name, text):
     return [{"output_type": "stream", "name": name, "text": text}] if text else []
 
@@ -381,6 +442,8 @@ def run(code, count):
     after = resident()
     outputs = stream("stdout", out.getvalue()) + list(displayed) + ([result] if result else []) + stream("stderr", err.getvalue()) + ([error] if error else [])
     memory = {"resident": after, "delta": after - before} if None not in (before, after) else None
+    with contextlib.suppress(Exception):
+        record(code, count, elapsed, memory, error is None)
     return {"count": count, "outputs": outputs, "elapsed": elapsed, "memory": memory, "reads": reads, "writes": writes, "ok": error is None}
 
 
@@ -403,6 +466,7 @@ REQUESTS = (
     ("save", lambda request: {"saved": save(request["save"], request["to"])}),
     ("snapshot", lambda request: snapshot(request["snapshot"])),
     ("restore", lambda request: restore(request["restore"])),
+    ("memory", lambda request: profile()),
 )
 
 

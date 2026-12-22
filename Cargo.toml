@@ -28,6 +28,7 @@ rhai = { version = "1.27", features = ["no_module"] }
 memmap2 = "0.9"
 rayon = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
 sera-desktop-core = { path = "crates/core" }
 
 [profile.release]

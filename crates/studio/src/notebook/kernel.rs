@@ -160,6 +160,10 @@ impl Kernel {
         self.request(json!({ "restore": source }))
     }
 
+    pub fn memory(&mut self) -> io::Result<Value> {
+        self.request(json!({ "memory": true }))
+    }
+
     fn request(&mut self, request: Value) -> io::Result<Value> {
         let reply = self.exchange(request)?;
         match reply["error"].as_str() {

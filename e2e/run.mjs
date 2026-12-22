@@ -587,6 +587,20 @@ const steps = [
         },
     ],
     [
+        "the memory profiler shows each run, the variables and the types",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Memory')");
+            await page.waitForSelector("#memory .memory-chart iframe", { timeout: 30000 });
+            const runs = Number(await page.textContent("#memory .memory-facts dd:nth-of-type(3)"));
+            if (!(runs >= 5)) throw new Error(`${runs} runs are recorded`);
+            await page.click("#memory .memory-tabs button:has-text('By object')");
+            await page.waitForSelector("#memory .memory-table td:text-is('totals')", { timeout: 30000 });
+            await page.click("#memory .memory-tabs button:has-text('By type')");
+            await page.waitForSelector("#memory .memory-table td:text-is('dict')", { timeout: 30000 });
+            await page.click("#memory button:has-text('Close')");
+        },
+    ],
+    [
         "a recording replays as a live stream into a growing table",
         async (page) => {
             const recording = resolve(out, "recording.csv");

@@ -4,7 +4,7 @@ mod columnar;
 mod delimited;
 mod encoding;
 mod excel;
-mod header;
+pub mod header;
 mod json;
 mod scan;
 mod sniff;
@@ -95,6 +95,19 @@ pub trait Source: Sync {
         watch.finish();
         Ok(watch.head(table))
     }
+
+    fn stream_section(
+        &self,
+        bytes: &[u8],
+        section: &str,
+        watch: &Watch,
+    ) -> Result<Table, SourceError> {
+        watch.begin(bytes.len());
+        watch.check()?;
+        let table = self.read_section(bytes, section)?;
+        watch.finish();
+        Ok(watch.head(table))
+    }
 }
 
 pub struct SourceEntry(pub &'static dyn Source);
@@ -143,12 +156,7 @@ pub fn open_watched(
     let source = for_path(path)?;
     let bytes = Bytes::load(path)?;
     match section {
-        Some(section) => {
-            watch.begin(bytes.len());
-            let table = source.read_section(&bytes, section)?;
-            watch.finish();
-            Ok(watch.head(table))
-        }
+        Some(section) => source.stream_section(&bytes, section, watch),
         None => source.stream(&bytes, watch),
     }
 }

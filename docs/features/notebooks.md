@@ -15,6 +15,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Interrupt a running cell without losing your variables.
 - Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
 - Turn the notebook into a report to share: a web page with live charts, or a PDF.
+- See what uses memory, run by run and variable by variable, and catch cells that leak.
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 - Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
@@ -96,6 +97,31 @@ Variables are kept with Python's `pickle`. Open files, connections, generators a
 
 ![The Run history dialog in the dark theme](../screenshots/features/29-notebook-history-dark.png)
 
+### Find what uses memory
+
+![The Memory profiler: the kernel's memory now and at its peak, two leak warnings, one for a cell that grows memory every time it runs and one for objects that pile up, and a SeraPlot area chart of the kernel's memory after each run above the list of runs](../screenshots/features/36-notebook-memory.png)
+
+**Memory** in the header, or *Notebook › Memory profiler…*, records the kernel's memory after every run, from the moment the kernel starts. The top row gives the kernel's memory now, its peak, the number of runs recorded and the space the variables take. Four views, each with a SeraPlot chart and the numbers below it:
+
+- **Timeline**: the kernel's memory after each run, as an area chart, with the cell that ran and its share of the peak.
+- **By run**: how much each run added or freed, as a waterfall, and the runs that moved memory the most with their run time.
+- **By object**: every variable by size, with its type, shape and share of the total. Data frames count their columns and index, arrays their buffer.
+- **By type**: the Python objects alive in the kernel, by type, and how many the last run added.
+
+![The By run view: a SeraPlot waterfall of the memory each run added or freed, above the runs sorted by how much memory they moved, with their run time](../screenshots/features/37-notebook-memory-steps.png)
+
+**Leaks** are flagged above the views when a pattern shows up:
+
+| Warning | When |
+| --- | --- |
+| *cell* grows memory every time it runs | the same code ran at least three times and each re-run kept at least 1 MiB more |
+| *type* objects pile up | each re-run of the same code left at least 100 more objects of that type alive |
+| *variable* keeps growing | a variable got bigger at each of its last three changes, by 64 KiB or more in all |
+
+Running a cell once to load data is not a leak: only re-runs of the same code count, and failed runs are left out. **Refresh** reads the kernel again without closing the dialog. Restarting the kernel starts a new record; the last 400 runs are kept.
+
+![The By object view: a SeraPlot bar chart of the variables by size, above the list of variables with their type, shape, size and share](../screenshots/features/38-notebook-memory-objects.png)
+
 ### Share a report
 
 ![The Notebook report dialog: a title field, a Show code by default box and the list of cells, each with what it shows in the report, beside a live preview of the report with its title, the Markdown text, a SeraPlot chart and a table](../screenshots/features/30-notebook-report.png)
@@ -111,6 +137,8 @@ Variables are kept with Python's `pickle`. Open files, connections, generators a
 ![The first page of a PDF report: the title and date, the Markdown text, the printed output, a code cell with its colours and result, a SeraPlot bar chart and a table](../screenshots/features/31-notebook-report-pdf.png)
 
 ## Good to know
+
+The memory profiler reads the kernel's own numbers: the resident memory of the Python process, the size of each variable as `sys.getsizeof` or the library reports it, and the objects Python's garbage collector tracks. Small numbers, strings and objects that hold no references are not tracked one by one, but the memory they use still shows in the timeline.
 
 In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* pill in the header says whether guests see this notebook, and name tags show who is on which cell.
 

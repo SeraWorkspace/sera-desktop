@@ -158,6 +158,8 @@ const steps = [
             await page.check(".param-actions input[type=checkbox]");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
             await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
         },
     ],
     [
@@ -232,6 +234,24 @@ const steps = [
             await page.frameLocator(".chart-frame").locator("text=Round trip").first().waitFor({ timeout: 60000 });
             const bound = await page.evaluate(() => document.querySelector("#code").hidden);
             if (!bound) throw new Error("the code dialog stayed open");
+        },
+    ],
+    [
+        "a library chart round-trips through its Python code",
+        async (page) => {
+            await page.click("button.family:has(span:text-is('Arc diagram'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() =>
+                document.querySelector("#code .code-source")?.value.includes("sp.arc_diagram("),
+            );
+            await page.click("#code button:has-text('Open as chart')");
+            await page.waitForFunction(async () => {
+                const { store } = await import("./js/core/store.js");
+                return store.chart.family === "arc_diagram" && store.chart.example === false;
+            });
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.waitForSelector("[data-param=edges_i]");
         },
     ],
     [

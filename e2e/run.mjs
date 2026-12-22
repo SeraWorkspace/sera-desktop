@@ -196,6 +196,24 @@ const steps = [
         },
     ],
     [
+        "the charts and the dashboard are presented full screen",
+        async (page) => {
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.keyboard.press("F5");
+            await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "2 / 2");
+            await page
+                .frameLocator(".present-frame >> nth=0")
+                .locator("svg, canvas")
+                .first()
+                .waitFor({ timeout: 30000 });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#present", { state: "hidden" });
+        },
+    ],
+    [
         "every control is named and the workspace works from the keyboard",
         async (page) => {
             const unnamed = await page.evaluate(() =>

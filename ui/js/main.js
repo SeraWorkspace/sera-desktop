@@ -42,6 +42,7 @@ import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { CodeDialog } from "./views/code.js";
 import { ExportDialog } from "./views/export.js";
+import { PresentView } from "./views/present.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
@@ -68,6 +69,7 @@ class Shell {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
         this.coder = new CodeDialog($("code"));
+        this.presenter = new PresentView($("present"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         this.studio = new ThemeStudio($("theme-studio"));
@@ -140,7 +142,15 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio, this.coder);
+        registerCommands(
+            this.palette,
+            this.exporter,
+            this.shortcuts,
+            this.sessions,
+            this.studio,
+            this.coder,
+            this.presenter,
+        );
         commands.listen(window);
         focus.start();
         if (!desktop()) {

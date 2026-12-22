@@ -15,23 +15,13 @@ use crate::{
     Studio,
 };
 
-pub(super) struct Snapshot(
-    pub Arc<Table>,
-    pub Option<Arc<[u32]>>,
-    pub PathBuf,
-    pub Option<String>,
-);
+pub(super) struct Snapshot(pub Arc<Table>, pub Option<Arc<[u32]>>);
 
 impl Snapshot {
     pub(super) fn take(studio: &Studio, args: &Value) -> Result<Self, Fault> {
         let session = studio.session();
         let dataset = dataset(&session, arg(args, "id")?)?;
-        Ok(Self(
-            dataset.table.clone(),
-            dataset.origin.clone(),
-            dataset.path.clone(),
-            dataset.section.clone(),
-        ))
+        Ok(Self(dataset.table.clone(), dataset.origin.clone()))
     }
 
     pub(super) fn source(&self, row: u32) -> u32 {

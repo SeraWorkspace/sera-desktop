@@ -31,6 +31,12 @@ Drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctr
 
 *File › New window* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd>) starts another Sera Desktop window with its own project, files and undo history. Both windows share your settings, library and shortcuts, and each one has its own autosave, so a crash in one never touches the other. Starting the app with a `.sera` file as its argument opens that project directly.
 
+## Good to know
+
+- Closing a tab never closes its dataset: it stays in the **Datasets** panel, ready for a new tab.
+- A new window is a separate process, so a heavy file or a long query in one window never slows down the other.
+- A chart in its own window is drawn again at the window's size, so a large screen gets a sharper chart, not a stretched one.
+
 ## Shortcuts
 
 | Action | Shortcut |

@@ -57,7 +57,7 @@ The tools at the top right of the preview work on the chart itself:
 
 ### Add methods
 
-![A bar chart with a subtitle, a target line and value labels, and the Methods section of the inspector](../screenshots/features/30-chart-methods.png)
+![A bar chart with a subtitle and a dashed target line, and the Methods section of the inspector](../screenshots/features/30-chart-methods.png)
 
 Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. [Exports](export.md) use them too, including the code export.
 
@@ -68,6 +68,12 @@ Line and area charts never send more than 1 500 points to the chart. **Detail** 
 ### Style it
 
 Colors, fonts, gridlines and logos come from the [theme studio](themes-and-brand-kits.md).
+
+## Good to know
+
+- Bar, pie and the other category charts keep the 23 largest categories and fold the rest into one *Other (n)* category, so a column with thousands of labels still gives a readable chart.
+- A **Group by** column keeps its 8 most frequent groups.
+- Scatter and the other point charts send at most 4,000 points, and families plotted row by row read at most 4,000 rows: filter or aggregate first with [processes](processes.md) or [scripts](scripts.md) to chart a precise slice of a larger table.
 
 ## Shortcuts
 

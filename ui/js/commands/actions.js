@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { Capture } from "../engine/capture.js";
 import { languages } from "../engine/code.js";
 import { families } from "../engine/families.js";
+import { wardrobe } from "../engine/appearance.js";
 import { Theme } from "../engine/themes.js";
 import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
@@ -221,7 +222,7 @@ class Actions {
         const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
         const theme = next ?? ((document.documentElement.dataset.theme ?? system) === "dark" ? "light" : "dark");
         document.documentElement.dataset.theme = theme;
-        next || preferences.set("theme", theme);
+        next || (preferences.set("theme", theme), wardrobe.mode(theme));
     }
 
     restoreTheme() {

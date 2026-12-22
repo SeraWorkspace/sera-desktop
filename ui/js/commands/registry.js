@@ -61,9 +61,9 @@ class Commands extends Registry {
         return this.all().filter((c) => c.enabled());
     }
 
-    search(query) {
+    search(query, pool = this.available()) {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        return this.available().filter((c) => {
+        return pool.filter((c) => {
             const haystack = `${c.group} ${c.title} ${c.id}`.toLowerCase();
             return words.every((word) => haystack.includes(word));
         });
@@ -74,7 +74,11 @@ class Commands extends Registry {
     }
 
     shown(shortcut) {
-        return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").replaceAll("+", MAC ? "" : "+") : "";
+        return this.caps(shortcut).join(MAC ? "" : "+");
+    }
+
+    caps(shortcut) {
+        return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").split(/\+(?=.)/) : [];
     }
 
     hint(id) {

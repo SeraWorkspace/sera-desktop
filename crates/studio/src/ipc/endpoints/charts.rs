@@ -138,8 +138,10 @@ mod tests {
             .unwrap();
         assert_eq!(
             bar["roles"][0],
-            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true })
+            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true, "manual": false })
         );
+        assert_eq!(bar["roles"][2]["name"], "group");
+        assert_eq!(bar["roles"][2]["manual"], true);
     }
 
     #[test]

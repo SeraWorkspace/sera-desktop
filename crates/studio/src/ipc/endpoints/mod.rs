@@ -15,6 +15,7 @@ mod files;
 mod flow;
 mod journal;
 mod live;
+mod logs;
 mod menu;
 mod notebook_history;
 mod notebook_live;

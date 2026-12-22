@@ -8,6 +8,7 @@ mod journal;
 mod library;
 mod live;
 mod loads;
+mod logs;
 mod menu;
 mod notebook;
 mod pipelines;
@@ -32,7 +33,10 @@ pub use studio::Studio;
 use ipc::endpoints::shortcuts;
 use std::sync::Arc;
 
-use sera_desktop_core::cache::{Disk, DEFAULT_DISK_BUDGET};
+use sera_desktop_core::{
+    activity,
+    cache::{Disk, DEFAULT_DISK_BUDGET},
+};
 use tauri::{Emitter, Manager};
 
 const CONFIG: &str = "SERA_DESKTOP_CONFIG";
@@ -61,6 +65,9 @@ pub fn run() {
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
+            logs::attach(&studio.settings);
+            let handle = app.handle().clone();
+            activity::sink::listen(move |entry| drop(handle.emit(logs::EVENT, entry.json())));
             studio
                 .library
                 .attach(&studio.settings.directory().join(library::FOLDER));

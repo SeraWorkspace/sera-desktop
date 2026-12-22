@@ -623,6 +623,19 @@ def notebook_tools(studio, page):
     page.click("#report button:text-is('Close')")
 
 
+def run_logs(studio, page):
+    studio.run("view.logs")
+    page.wait_for_selector("#logs .logs-table tbody tr")
+    page.check("#logs label:has-text('Group by run') input")
+    page.click("#logs .logs-table tbody tr:not(.logs-group) >> nth=0")
+    studio.shot("44-run-logs", 1500)
+    page.click("#logs .logs-tabs button:has-text('Metrics')")
+    page.click("#logs .logs-lenses button:text-is('Slowest steps')")
+    page.wait_for_selector("#logs .logs-chart iframe")
+    studio.shot("45-run-metrics", 2500)
+    page.click("#logs button:text-is('Close')")
+
+
 def memory(studio, page, folder):
     path = os.path.join(folder, "Projects", "scoring.ipynb").replace("\\", "/")
     page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
@@ -699,6 +712,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)
     live_stream(studio, page, folder)

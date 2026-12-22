@@ -69,6 +69,7 @@ pub fn run() {
                     .and_then(|menu| handle.set_menu(menu));
                 let _ = handle.emit(plugins::EVENT, ());
             });
+            plugins::develop::watch(app.handle().clone());
             let handle = app.handle().clone();
             studio
                 .journal

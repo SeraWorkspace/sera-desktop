@@ -79,10 +79,6 @@ body.dragging[data-dragging="tool"] .spacer-mark {
     background: var(--active);
 }
 
-.tool:has(> .icon:only-child) {
-    padding: 0;
-}
-
 .export .tool {
     padding: 0 var(--space-5) 0 var(--space-4);
     color: var(--on-solid);

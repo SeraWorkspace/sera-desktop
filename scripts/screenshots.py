@@ -134,8 +134,9 @@ def column_menu(studio, page):
 def code_panel(studio, page):
     studio.run("data.code")
     page.wait_for_selector("[data-panel=code] .code-panel:has-text('keep')")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.resize('left', 520); m.layout.fold('datasets'); m.layout.fold('scripts'); })")
     studio.shot("35-code-panel", 1200)
-    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('code'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { ['datasets', 'scripts', 'code'].forEach((id) => m.layout.fold(id)); m.layout.resize('left', 248); })")
 
 
 def theme_studio(studio, page):

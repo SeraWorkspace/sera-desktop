@@ -52,6 +52,7 @@ inventory::submit! { Command("notebook.charts", Group::Notebook, 16, "Show chart
 inventory::submit! { Command("notebook.history", Group::Notebook, 17, "Run history…", None) }
 inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export report…", None) }
 inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
+inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
@@ -74,3 +75,4 @@ inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", 
 inventory::submit! { Command("live.follow", Group::Live, 4, "Follow the host", None) }
 inventory::submit! { Command("live.stop", Group::Live, 5, "Stop hosting or leave the session", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }
+inventory::submit! { Command("help.updates", Group::Help, 2, "Check for updates…", None) }

@@ -66,7 +66,7 @@ The line under the chart search, and the engine entry of the status bar, name th
 
 ### Add chart methods
 
-![A bar chart with a subtitle, a target line and value labels, the applied methods and the method browser searched for label](../screenshots/features/30-chart-methods.png)
+![A bar chart with a subtitle and a dashed target line, and the chart methods applied to it in the inspector](../screenshots/features/30-chart-methods.png)
 
 Below the style, **Chart methods** lists every method of the SeraPlot in use, grouped like its documentation (*Chart*, *Compose*, *Export*), with each method's first line of help beside it and its full help and aliases as a tooltip.
 

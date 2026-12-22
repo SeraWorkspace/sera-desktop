@@ -75,6 +75,8 @@ Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere ou
 
 ### Follow a live stream
 
+![A recorded sensor file replayed as a live stream: the table and the line chart grow with every line that arrives](../gifs/live-streams.gif)
+
 ![A recording replayed as a live stream, its line chart growing while the status bar counts the lines](../screenshots/features/39-live-stream.png)
 
 *Data › Open a live stream…* opens a table that keeps growing while data arrives. Pick the source and give its address:

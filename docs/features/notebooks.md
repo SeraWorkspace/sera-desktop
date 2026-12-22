@@ -13,6 +13,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Re-run the cells that depend on the one you changed, and see which outputs are stale.
 - Interrupt a running cell without losing your variables.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
+- Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
 
 ## How to
 
@@ -83,3 +84,4 @@ Every *Notebook* menu command can get its own key in [Keyboard shortcuts](shortc
 ## See also
 
 - [Python](python.md) to run a single script against the open table
+- [Chart to code and back](export.md#chart-to-code-and-back)

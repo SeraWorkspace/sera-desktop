@@ -35,6 +35,12 @@ Processes run after the dataset's [scripts](scripts.md). They are saved with eac
 - **Add to notebook** inserts it as a new code cell after the selected cell of the open [notebook](notebooks.md), or in a new notebook.
 - **Run in Python…** opens it in the [Python](python.md) dialog.
 
+## Good to know
+
+- The file on disk is never changed. To keep the filtered rows, export them from the [Data Explorer](data-explorer.md) or save them from a [script](scripts.md).
+- Text conditions are tested once per distinct value, not once per row, and columns of more than 262,144 rows are split across every core, which is why filters stay instant on millions of rows.
+- Undo keeps the last 100 changes of each dataset, for the current session. The steps themselves are saved with the file and the project.
+
 ## Shortcuts
 
 | Action | Shortcut |

@@ -33,6 +33,13 @@ When Sera Desktop hits a problem, whether a panic in the engine or a programming
 
 At the next start, Sera Desktop shows the reports it kept. **Send report…** opens a new GitHub issue in your browser holding exactly the text shown, which you can still edit or cancel. **Discard** deletes the report. Untick *Ask me when Sera Desktop starts* to stop the prompt; *View › Crash reports…* still lists them. Errors you can act on, such as a file that cannot be read, are shown as messages and are not reports.
 
+## Good to know
+
+- A project holds paths, not data: share the data files with it. Paths are stored relative to the project with forward slashes, so a project made on Windows opens on macOS and Linux; files on another drive keep their full path.
+- A moved file is searched for by name up to four folders below the project folder.
+- A project saved by a newer Sera Desktop is refused with a message asking you to update, rather than opened with settings missing.
+- Autosave waits three seconds after the last change and writes to the `recovery` folder next to your settings, never to your project file.
+
 ## Shortcuts
 
 | Action | Shortcut |

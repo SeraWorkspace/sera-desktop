@@ -1,6 +1,7 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { board, COLUMNS } from "../commands/board.js";
+import { link, linkings } from "../commands/link.js";
 import { draw, families } from "../engine/families.js";
 import { View } from "./view.js";
 
@@ -13,7 +14,7 @@ export class BoardView extends View {
     #cells = new Map();
 
     constructor(root) {
-        super(root, ["board", "brand", "engine"]);
+        super(root, ["board", "brand", "engine", "link"]);
         this.canvas = h("div.board-canvas");
         this.guides = h("div.board-guides");
         this.hint = h(
@@ -21,7 +22,14 @@ export class BoardView extends View {
             {},
             "Pin charts with Chart › Pin chart to the dashboard, then drag a title bar to move a chart and its corner to resize it.",
         );
+        this.bar = h("div.board-bar");
         this.canvas.append(this.guides);
+        addEventListener("message", ({ source, data }) => {
+            if (data?.sera !== "pick") return;
+            const key = [...this.#cells.entries()].find(([, cell]) => cell.frame.contentWindow === source)?.[0];
+            const tile = store.board.find((t) => t.key === key);
+            tile && link.pick(tile, data.label);
+        });
         new ResizeObserver(() => this.root.hidden || this.render()).observe(this.root);
     }
 
@@ -41,7 +49,8 @@ export class BoardView extends View {
     }
 
     render() {
-        this.root.contains(this.canvas) || this.fill(this.hint, this.canvas);
+        this.root.contains(this.canvas) || this.fill(this.bar, this.hint, this.canvas);
+        this.toolbar();
         const keys = new Set(store.board.map((tile) => tile.key));
         [...this.#cells.entries()]
             .filter(([key]) => !keys.has(key))
@@ -58,6 +67,40 @@ export class BoardView extends View {
         const bottom = Math.max(0, ...store.board.map((tile) => tile.y + tile.h));
         this.canvas.style.height = `${(bottom + 2) * ROW}px`;
         this.hint.hidden = store.board.length > 0;
+    }
+
+    toolbar() {
+        const pick = store.link.pick;
+        this.bar.replaceChildren(
+            h("span", {}, "Linked selection"),
+            h(
+                "div.segmented",
+                { role: "tablist", "aria-label": "Linked selection" },
+                linkings.all().map((mode) =>
+                    h(
+                        "button",
+                        {
+                            role: "tab",
+                            "aria-selected": String(store.link.mode === mode.id),
+                            className: store.link.mode === mode.id ? "on" : "",
+                            onclick: () => link.use(mode.id),
+                        },
+                        mode.title,
+                    ),
+                ),
+            ),
+            store.link.mode === "off"
+                ? h("small", {}, "Pick Highlight or Filter, then click a bar, a slice or a point.")
+                : pick
+                  ? h(
+                        "button.chip",
+                        { onclick: () => link.clear(), title: "Clear the selection" },
+                        `${pick.column} = ${pick.value}`,
+                        icon("x"),
+                    )
+                  : h("small", {}, "Click a bar, a slice or a point to link the charts of the same dataset."),
+        );
+        this.bar.hidden = store.board.length === 0;
     }
 
     position(node, tile) {
@@ -88,14 +131,16 @@ export class BoardView extends View {
         const { width, height } = this.box(tile);
         if (width <= 0) return;
         const size = [Math.round(width), Math.round(height - HEAD)];
-        const signature = JSON.stringify([tile.dataset, tile.chart, size, store.brand, store.engine]);
+        const chart = link.chart(tile);
+        const bridge = link.bridge;
+        const signature = JSON.stringify([tile.dataset, chart, size, store.brand, store.engine, bridge]);
         if (signature === cell.signature || store.engine !== "ready") return;
         cell.signature = signature;
         try {
-            const html = await draw(size[0], size[1], tile.chart, tile.dataset);
+            const html = await draw(size[0], size[1], chart, tile.dataset);
             if (cell.signature !== signature) return;
             const previous = cell.url;
-            cell.url = URL.createObjectURL(new Blob([FRAME_STYLE + html], { type: "text/html" }));
+            cell.url = URL.createObjectURL(new Blob([FRAME_STYLE + html + bridge], { type: "text/html" }));
             cell.frame.src = cell.url;
             previous && setTimeout(() => URL.revokeObjectURL(previous), 2000);
         } catch (error) {

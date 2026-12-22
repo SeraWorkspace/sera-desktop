@@ -59,6 +59,7 @@ export class Family {
             bindings: Object.fromEntries(Object.entries(chart.bindings).filter(([, column]) => column)),
             aggregate: chart.aggregate,
             ...this.detail(chart),
+            ...(chart.where?.length ? { where: chart.where } : {}),
         });
         return { title: chart.title, ...data, ...this.options(chart) };
     }
@@ -120,6 +121,12 @@ export async function recipe(width, height, chart = store.chart, dataset = store
             args: args ?? {},
         }),
     );
+    const focus = chart.focus === undefined ? -1 : (kwargs.labels ?? []).indexOf(chart.focus);
+    focus >= 0 &&
+        methods.push(
+            { name: "dim_others", args: { keep: [focus], opacity: 0.25 } },
+            { name: "highlight", args: { index: focus } },
+        );
     return { family: family.id, kwargs, methods };
 }
 

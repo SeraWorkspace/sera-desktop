@@ -160,6 +160,12 @@ Every 3D type is a real 3D scene: drag to rotate, scroll to zoom, <kbd>Shift</kb
 
 *Chart › Pin chart to the dashboard* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>) copies the current chart, with its data, variant, theme and methods, onto the **Dashboard**, the third mode next to Data and Chart (*View › Dashboard*). Charts sit on a twelve-column grid: drag a title bar to move a chart and the bottom-right corner to resize it; positions and sizes snap to the grid, blue alignment guides show when an edge lines up with another chart's edge, and charts that would overlap are pushed down. Each chart is redrawn at its own size, the × in its title bar removes it, and the dashboard is saved in the project.
 
+### Linked selection
+
+![Clicking East on the bar chart highlights East on the pie chart](screenshots/features/33-linked-selection.png)
+
+The bar above the dashboard links the charts that share a dataset. With **Highlight**, clicking a bar, a slice or a point lights that label up in every chart of the same dataset; with **Filter**, the other charts are redrawn from the matching rows only, while the clicked chart keeps all its rows and highlights its pick. The chip next to the switch shows the pick (for example `region = East`): its × or a second click on the same element clears it, and **Off** turns linking off.
+
 ## Export and copy
 
 ![The export dialog set to a PNG image at 870 by 728 pixels and twice the scale](screenshots/features/07-export.png)

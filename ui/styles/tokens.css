@@ -15,6 +15,14 @@
     --bad: #e5737b;
     --warn: #e0a34a;
     --bar: #6b6d75;
+    --code-bg: #141517;
+    --code-keyword: #c79bf2;
+    --code-string: #9ccf8f;
+    --code-number: #efaf74;
+    --code-comment: #6c707a;
+    --code-call: #86aef7;
+    --code-builtin: #6cc4d1;
+    --code-decorator: #e0a34a;
     --radius: 6px;
     --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
     --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -38,6 +46,14 @@
     --bad: #c5383f;
     --warn: #9a6210;
     --bar: #a3a4a9;
+    --code-bg: #fbfbfa;
+    --code-keyword: #7c3aed;
+    --code-string: #1a7f37;
+    --code-number: #b4540a;
+    --code-comment: #8a8b91;
+    --code-call: #2459c7;
+    --code-builtin: #0b7285;
+    --code-decorator: #9a6210;
     color-scheme: light;
 }
 
@@ -58,6 +74,14 @@
         --ok: #2e8b57;
         --bad: #c5383f;
         --bar: #a3a4a9;
+        --code-bg: #fbfbfa;
+        --code-keyword: #7c3aed;
+        --code-string: #1a7f37;
+        --code-number: #b4540a;
+        --code-comment: #8a8b91;
+        --code-call: #2459c7;
+        --code-builtin: #0b7285;
+        --code-decorator: #9a6210;
         color-scheme: light;
     }
 }

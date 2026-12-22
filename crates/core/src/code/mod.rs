@@ -1,9 +1,12 @@
 mod pandas;
+mod pipeline;
 mod polars;
 
 use std::path::Path;
 
 use crate::{profile::Spread, source, store::Kind};
+
+pub use pipeline::{Cast, Test};
 
 pub struct Reader(pub &'static str, pub &'static str, pub &'static str);
 
@@ -16,6 +19,22 @@ pub struct Grammar {
     pub outliers: &'static str,
     pub histogram: &'static str,
     pub counts: &'static str,
+    pub numeric: &'static str,
+    pub text: &'static str,
+    pub tests: &'static [Test],
+    pub start: &'static str,
+    pub keep: &'static str,
+    pub drop: &'static str,
+    pub hide_rows: &'static str,
+    pub show_rows: &'static str,
+    pub filter: &'static str,
+    pub sort: &'static str,
+    pub key: &'static str,
+    pub text_key: &'static str,
+    pub fold: &'static str,
+    pub ascending: bool,
+    pub casts: &'static [Cast],
+    pub select: &'static str,
 }
 
 pub struct Dialect(pub &'static str, pub &'static str, pub &'static Grammar);

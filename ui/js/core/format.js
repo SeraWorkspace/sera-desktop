@@ -1,4 +1,5 @@
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const brief = new Intl.NumberFormat(undefined, { notation: "compact", maximumSignificantDigits: 3 });
 const precise = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const UNITS = ["B", "KiB", "MiB", "GiB"];
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
@@ -39,6 +40,14 @@ export function fixed(value, places) {
             new Intl.NumberFormat(undefined, { minimumFractionDigits: places, maximumFractionDigits: places }),
         );
     return FIXED.get(places).format(value);
+}
+
+export function short(value) {
+    return brief.format(value);
+}
+
+export function plural(value, word) {
+    return `${count(value)} ${word}${value === 1 ? "" : "s"}`;
 }
 
 export function count(value) {

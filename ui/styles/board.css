@@ -25,6 +25,14 @@
     overflow: hidden;
 }
 
+.tile:focus-within {
+    border-color: var(--focus);
+}
+
+.tile-head:focus-visible {
+    outline-offset: -2px;
+}
+
 .tile.moving {
     z-index: 2;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);

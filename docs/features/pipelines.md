@@ -4,6 +4,8 @@
 
 The pipeline visualizer turns a Python data treatment into a graph of blocks linked by the variables they pass on, and plays the run on it: you see where the data is, how long each block took, how much memory it used and what the tables looked like after it. The data debugger reads the same run and points at the blocks that lost rows, introduced missing or infinite values, changed columns, used the most memory or got slower.
 
+![Run fresh in the pipeline visualizer: the blocks take their names, times and sizes, then the time and memory charts, a block's data and the debugger's findings](../gifs/pipelines.gif)
+
 ![The pipeline visualizer on the retail sample: the script on the left, the blocks linked by df and best, the data of the Best months block on the right, and SeraPlot charts of the time and memory of each block below](../screenshots/features/37-pipeline-flow.png)
 
 ## What you can do

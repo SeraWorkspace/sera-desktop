@@ -35,6 +35,8 @@ export class Store extends Bus {
     queued = [];
     variables = [];
     inspecting = false;
+    presence = [];
+    sharing = { shared: [], private: [] };
     editing = null;
     focus = null;
     revision = 0;

@@ -9,7 +9,7 @@
     border: 1px solid var(--line-strong);
     background: var(--bg);
     color: var(--fg);
-    font: 12px var(--mono);
+    font: var(--text-sm) var(--mono);
     outline: none;
 }
 

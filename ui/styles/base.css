@@ -8,15 +8,29 @@ body {
     height: 100%;
     background: var(--bg);
     color: var(--fg);
-    font: 13px/1.45 var(--font);
+    font: var(--weight-regular) var(--text-md) / var(--leading) var(--font);
+    font-variant-numeric: tabular-nums;
+    font-kerning: normal;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     overflow: hidden;
     user-select: none;
 }
 
+::selection {
+    background: var(--selection);
+}
+
+h1,
+h2,
+h3 {
+    letter-spacing: var(--tracking-title);
+}
+
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
     color: inherit;
 }
@@ -26,14 +40,60 @@ button {
     border: 0;
     background: none;
     padding: 0;
+    transition:
+        background-color var(--dur-fast) var(--ease),
+        color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease),
+        opacity var(--dur-fast) var(--ease);
 }
 
 button:disabled {
     opacity: 0.4;
+    pointer-events: none;
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]), select, textarea) {
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--raised);
+    color: var(--fg);
+    transition:
+        border-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease);
+}
+
+:where(textarea) {
+    padding: var(--space-3) var(--space-4);
+    line-height: var(--leading);
+}
+
+:where(input, select, textarea):hover:not(:disabled, :focus) {
+    border-color: var(--fg-3);
+}
+
+:where(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:where(input, select, textarea):disabled {
+    opacity: 0.5;
+}
+
+::placeholder {
+    color: var(--fg-3);
+    opacity: 1;
+}
+
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+    accent-color: var(--accent);
 }
 
 :focus-visible {
-    outline: 1px solid var(--focus);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
 }
 
@@ -42,19 +102,37 @@ button:disabled {
 }
 
 .icon {
-    width: 15px;
-    height: 15px;
+    width: var(--icon);
+    height: var(--icon);
     flex: none;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.6;
+    stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 kbd {
-    font: 11px var(--mono);
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    font: var(--weight-medium) var(--text-2xs) / 15px var(--mono);
+    letter-spacing: 0.02em;
+    text-align: center;
     color: var(--fg-3);
+    white-space: nowrap;
+}
+
+kbd:empty {
+    display: none;
+}
+
+code {
+    font-family: var(--mono);
+    font-size: 0.92em;
 }
 
 .spacer {
@@ -62,10 +140,12 @@ kbd {
 }
 
 .section-title {
-    font-size: 11px;
-    font-weight: 600;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
     color: var(--fg-3);
-    margin: 14px 0 6px;
+    margin: var(--space-6) 0 var(--space-3);
 }
 
 .section-title:first-child {
@@ -77,6 +157,11 @@ kbd {
     margin: 0;
 }
 
+.num {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+}
+
 ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -84,9 +169,13 @@ kbd {
 
 ::-webkit-scrollbar-thumb {
     background: var(--line-strong);
-    border-radius: 10px;
+    border-radius: var(--radius-pill);
     border: 3px solid transparent;
     background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--fg-3);
 }
 
 ::-webkit-scrollbar-corner {

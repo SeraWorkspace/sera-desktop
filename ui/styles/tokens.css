@@ -1,87 +1,236 @@
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../assets/fonts/plex-sans-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../assets/fonts/plex-sans-500.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../assets/fonts/plex-sans-600.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../assets/fonts/plex-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../assets/fonts/plex-mono-500.woff2") format("woff2");
+}
+
 :root {
-    --bg: #18191b;
-    --surface: #1f2023;
-    --hover: #2a2b2f;
-    --active: #313236;
-    --line: #2d2e32;
-    --line-strong: #3a3b40;
-    --fg: #e8e8ea;
-    --fg-2: #a6a7ad;
-    --fg-3: #74757c;
-    --focus: #8fb3ff;
-    --solid: #e8e8ea;
-    --on-solid: #18191b;
-    --ok: #5fbf8c;
-    --bad: #e5737b;
-    --warn: #e0a34a;
-    --bar: #6b6d75;
-    --code-bg: #141517;
-    --code-keyword: #c79bf2;
-    --code-string: #9ccf8f;
-    --code-number: #efaf74;
-    --code-comment: #6c707a;
-    --code-call: #86aef7;
-    --code-builtin: #6cc4d1;
-    --code-decorator: #e0a34a;
-    --radius: 6px;
-    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
-    --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    --text-2xs: 10px;
+    --text-xs: 11px;
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 15px;
+    --text-xl: 18px;
+    --text-2xl: 24px;
+    --leading-tight: 1.25;
+    --leading: 1.45;
+    --leading-loose: 1.6;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-strong: 600;
+    --tracking-label: 0.07em;
+    --tracking-title: -0.01em;
+    --space-1: 2px;
+    --space-2: 4px;
+    --space-3: 6px;
+    --space-4: 8px;
+    --space-5: 12px;
+    --space-6: 16px;
+    --space-7: 24px;
+    --space-8: 32px;
+    --space-9: 48px;
+    --control-h: 26px;
+    --control-h-sm: 22px;
+    --control-h-lg: 30px;
+    --toolbar-h: 40px;
+    --status-h: 24px;
+    --panel-header-h: 30px;
+    --icon: 15px;
+    --icon-sm: 13px;
+    --icon-stroke: 1.5;
+    --radius-sm: 3px;
+    --radius: 4px;
+    --radius-lg: 6px;
+    --radius-pill: 999px;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --dur-fast: 90ms;
+    --dur: 160ms;
+    --dur-slow: 240ms;
+    --spark-h: 36px;
+    --bg: #101216;
+    --surface: #15181d;
+    --raised: #1b1f25;
+    --hover: #1f242b;
+    --active: #262c35;
+    --line: #23272e;
+    --line-strong: #303640;
+    --fg: #e4e6ea;
+    --fg-2: #9da4af;
+    --fg-3: #737a85;
+    --accent: #d6a84e;
+    --accent-hover: #e3b863;
+    --accent-soft: rgb(214 168 78 / 0.14);
+    --accent-line: rgb(214 168 78 / 0.5);
+    --on-accent: #17130a;
+    --focus: #d6a84e;
+    --focus-ring: rgb(214 168 78 / 0.55);
+    --selection: rgb(214 168 78 / 0.22);
+    --solid: #d6a84e;
+    --on-solid: #17130a;
+    --ok: #5bbd8a;
+    --bad: #e86b6b;
+    --warn: #e8894a;
+    --bar: #4a515c;
+    --chart-mark: #5d6573;
+    --chart-mark-soft: #3a404a;
+    --chart-focus: #d6a84e;
+    --chart-pos: #6f93e0;
+    --chart-neg: #e0705a;
+    --chart-ink: #9da4af;
+    --chart-grid: #23272e;
+    --code-bg: #0c0e11;
+    --code-keyword: #c39bd3;
+    --code-string: #9fc48b;
+    --code-number: #e39a72;
+    --code-comment: #626973;
+    --code-call: #8eaee6;
+    --code-builtin: #74b9c4;
+    --code-decorator: #d6a84e;
+    --backdrop: rgb(6 8 11 / 0.62);
+    --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.42), 0 0 0 1px var(--line-strong);
+    --shadow-dialog: 0 24px 56px rgb(0 0 0 / 0.5), 0 0 0 1px var(--line-strong);
+    --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.35);
+    --font:
+        "IBM Plex Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --mono: "IBM Plex Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
     color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-    --bg: #f7f7f6;
-    --surface: #ffffff;
-    --hover: #efefed;
-    --active: #e6e6e3;
-    --line: #e5e5e2;
-    --line-strong: #d4d4d0;
-    --fg: #1d1d1f;
-    --fg-2: #55565c;
-    --fg-3: #8a8b91;
-    --focus: #2f6fe0;
-    --solid: #1d1d1f;
+    --bg: #f3f2ee;
+    --surface: #fbfaf7;
+    --raised: #ffffff;
+    --hover: #eceae4;
+    --active: #e3e0d8;
+    --line: #e2dfd7;
+    --line-strong: #cdc9bf;
+    --fg: #16181c;
+    --fg-2: #4c525c;
+    --fg-3: #767c86;
+    --accent: #8a6114;
+    --accent-hover: #74510f;
+    --accent-soft: rgb(138 97 20 / 0.1);
+    --accent-line: rgb(138 97 20 / 0.45);
+    --on-accent: #ffffff;
+    --focus: #8a6114;
+    --focus-ring: rgb(138 97 20 / 0.45);
+    --selection: rgb(138 97 20 / 0.16);
+    --solid: #8a6114;
     --on-solid: #ffffff;
-    --ok: #2e8b57;
-    --bad: #c5383f;
-    --warn: #9a6210;
-    --bar: #a3a4a9;
-    --code-bg: #fbfbfa;
-    --code-keyword: #7c3aed;
-    --code-string: #1a7f37;
-    --code-number: #b4540a;
-    --code-comment: #8a8b91;
-    --code-call: #2459c7;
-    --code-builtin: #0b7285;
-    --code-decorator: #9a6210;
+    --ok: #2c8a57;
+    --bad: #c43d3d;
+    --warn: #b4531a;
+    --bar: #bdb8ad;
+    --chart-mark: #a39e93;
+    --chart-mark-soft: #d6d2c8;
+    --chart-focus: #8a6114;
+    --chart-pos: #2f5fbf;
+    --chart-neg: #c0472f;
+    --chart-ink: #4c525c;
+    --chart-grid: #e2dfd7;
+    --code-bg: #faf9f5;
+    --code-keyword: #7a3fb0;
+    --code-string: #2f7a3a;
+    --code-number: #a9501c;
+    --code-comment: #878b92;
+    --code-call: #2b59b5;
+    --code-builtin: #11707e;
+    --code-decorator: #8a6114;
+    --backdrop: rgb(40 36 28 / 0.28);
+    --shadow-pop: 0 8px 24px rgb(40 36 28 / 0.14), 0 0 0 1px var(--line-strong);
+    --shadow-dialog: 0 24px 56px rgb(40 36 28 / 0.2), 0 0 0 1px var(--line-strong);
+    --shadow-lift: 0 2px 8px rgb(40 36 28 / 0.12);
     color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
-        --bg: #f7f7f6;
-        --surface: #ffffff;
-        --hover: #efefed;
-        --active: #e6e6e3;
-        --line: #e5e5e2;
-        --line-strong: #d4d4d0;
-        --fg: #1d1d1f;
-        --fg-2: #55565c;
-        --fg-3: #8a8b91;
-        --focus: #2f6fe0;
-        --solid: #1d1d1f;
+        --bg: #f3f2ee;
+        --surface: #fbfaf7;
+        --raised: #ffffff;
+        --hover: #eceae4;
+        --active: #e3e0d8;
+        --line: #e2dfd7;
+        --line-strong: #cdc9bf;
+        --fg: #16181c;
+        --fg-2: #4c525c;
+        --fg-3: #767c86;
+        --accent: #8a6114;
+        --accent-hover: #74510f;
+        --accent-soft: rgb(138 97 20 / 0.1);
+        --accent-line: rgb(138 97 20 / 0.45);
+        --on-accent: #ffffff;
+        --focus: #8a6114;
+        --focus-ring: rgb(138 97 20 / 0.45);
+        --selection: rgb(138 97 20 / 0.16);
+        --solid: #8a6114;
         --on-solid: #ffffff;
-        --ok: #2e8b57;
-        --bad: #c5383f;
-        --bar: #a3a4a9;
-        --code-bg: #fbfbfa;
-        --code-keyword: #7c3aed;
-        --code-string: #1a7f37;
-        --code-number: #b4540a;
-        --code-comment: #8a8b91;
-        --code-call: #2459c7;
-        --code-builtin: #0b7285;
-        --code-decorator: #9a6210;
+        --ok: #2c8a57;
+        --bad: #c43d3d;
+        --warn: #b4531a;
+        --bar: #bdb8ad;
+        --chart-mark: #a39e93;
+        --chart-mark-soft: #d6d2c8;
+        --chart-focus: #8a6114;
+        --chart-pos: #2f5fbf;
+        --chart-neg: #c0472f;
+        --chart-ink: #4c525c;
+        --chart-grid: #e2dfd7;
+        --code-bg: #faf9f5;
+        --code-keyword: #7a3fb0;
+        --code-string: #2f7a3a;
+        --code-number: #a9501c;
+        --code-comment: #878b92;
+        --code-call: #2b59b5;
+        --code-builtin: #11707e;
+        --code-decorator: #8a6114;
+        --backdrop: rgb(40 36 28 / 0.28);
+        --shadow-pop: 0 8px 24px rgb(40 36 28 / 0.14), 0 0 0 1px var(--line-strong);
+        --shadow-dialog: 0 24px 56px rgb(40 36 28 / 0.2), 0 0 0 1px var(--line-strong);
+        --shadow-lift: 0 2px 8px rgb(40 36 28 / 0.12);
         color-scheme: light;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-fast: 0ms;
+        --dur: 0ms;
+        --dur-slow: 0ms;
     }
 }

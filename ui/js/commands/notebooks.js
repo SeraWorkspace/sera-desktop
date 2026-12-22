@@ -103,6 +103,14 @@ class NotebookActions {
         this.schedule();
     }
 
+    place(text, index) {
+        const cells = [...this.cells];
+        const at = cells[index] ? index : cells.length;
+        cells[at] = { ...(cells[at] ?? BLANKS.get("code")()), source: lines(text) };
+        this.publish(cells, { cell: at, picked: [], focus: at });
+        return at;
+    }
+
     select(index, extend = false) {
         const cell = Math.max(0, Math.min(index, this.cells.length - 1));
         const picked = extend ? [...new Set([...store.picked, store.cell, cell])] : [];

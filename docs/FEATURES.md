@@ -8,7 +8,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | --- | --- | --- |
 | <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, Parquet, Arrow, Excel, SQLite, URLs and the clipboard, with everything detected for you |
 | <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, column types and a profile per column |
-| <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, and exporting the cleaned rows |
+| <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows |
 
 ## Clean and reshape
 
@@ -22,7 +22,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Suggested charts, drag-and-drop roles, SeraPlot methods and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, SeraPlot methods and millions of points |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
@@ -48,7 +48,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, the command palette and the menus |
+| <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, background images, fonts and app themes, the command palette and the menus |
 | <img src="screenshots/features/12-shortcuts.png" width="160" alt=""> | [Keyboard shortcuts](features/shortcuts.md) | Every default shortcut, and how to rebind them |
 
 ## Writing a feature page

@@ -1,5 +1,6 @@
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { PICK, tools } from "../commands/tools.js";
 import { BRIDGE, camera, moves } from "../engine/camera.js";
 import { draw, families } from "../engine/families.js";
 import { View } from "./view.js";
@@ -13,14 +14,64 @@ export class ChartView extends View {
     #ticket = 0;
     #url = null;
 
-    constructor(root) {
+    constructor(root, exporter) {
         super(root, ["chart", "active", "engine", "brand"]);
+        this.exporter = exporter;
         this.frame = h("iframe.chart-frame", { title: "Chart preview", sandbox: "allow-scripts" });
         this.overlay = h("div.chart-overlay");
         this.pad = this.camera();
-        this.stage = h("div.chart-stage", {}, this.frame, this.overlay, this.pad);
+        this.toolbar = h("div.chart-tools", { role: "toolbar", "aria-label": "Chart tools" });
+        this.note = h("form.chart-note", { hidden: true });
+        this.stage = h("div.chart-stage", {}, this.frame, this.overlay, this.pad, this.toolbar, this.note);
         this.size = "";
         new ResizeObserver(() => this.resized()).observe(this.stage);
+        store.on("tool", () => this.tools());
+        store.on("chart", () => this.tools());
+        addEventListener("message", ({ source, data }) => {
+            if (data?.sera !== "pick" || source !== this.frame.contentWindow) return;
+            const tool = tools.get(store.tool);
+            tool?.asks ? this.ask(tool, data) : tool?.pick(data);
+        });
+        this.tools();
+    }
+
+    tools() {
+        const active = tools.get(store.tool);
+        this.toolbar.replaceChildren(
+            ...tools.all().map((tool) =>
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        title: tool.title,
+                        "aria-label": tool.title,
+                        "aria-pressed": String(tool.on()),
+                        className: ["chart-tool", tool.id, tool.on() && "on"].filter(Boolean).join(" "),
+                        onclick: () => tool.run(this),
+                    },
+                    icon(tool.glyph),
+                    tool.label && h("span", {}, tool.label),
+                ),
+            ),
+        );
+        this.note.hidden = !active?.hint;
+        this.note.replaceChildren(h("small", {}, active?.hint ?? ""));
+    }
+
+    ask(tool, pick) {
+        const text = h("input", { placeholder: `Note on ${pick.label}`, "aria-label": "Note" });
+        this.note.hidden = false;
+        this.note.onsubmit = (e) => {
+            e.preventDefault();
+            tool.note(pick, text.value.trim());
+            this.tools();
+        };
+        this.note.replaceChildren(
+            text,
+            h("button.tool.primary", { type: "submit" }, "Add"),
+            h("button.tool", { type: "button", onclick: () => this.tools() }, "Cancel"),
+        );
+        text.focus();
     }
 
     camera() {
@@ -91,7 +142,7 @@ export class ChartView extends View {
         store.set({ rendered: html });
         this.pad.hidden = !spatial;
         const styled = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${FRAME_STYLE}</head>`) : FRAME_STYLE + html;
-        const page = spatial ? styled + BRIDGE : styled;
+        const page = (spatial ? styled + BRIDGE : styled) + PICK;
         const previous = this.#url;
         this.#url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
         this.frame.src = this.#url;

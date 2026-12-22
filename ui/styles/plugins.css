@@ -428,3 +428,38 @@
     max-width: 52ch;
     line-height: var(--leading);
 }
+
+.plugin-calls {
+    width: 100%;
+    margin-bottom: 8px;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+}
+
+.plugin-calls th {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--fg-3);
+    font-weight: var(--weight-strong);
+    text-align: left;
+}
+
+.plugin-calls td {
+    padding: 3px 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.plugin-calls .mono {
+    font-family: var(--mono);
+}
+
+.plugin-calls .number {
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.plugin-calls tr.fault td {
+    color: var(--bad);
+}

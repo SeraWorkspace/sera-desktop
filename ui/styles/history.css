@@ -12,11 +12,10 @@
 .travel-list {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 14px;
+    padding: 0 0 0 var(--space-5);
     overflow: auto;
     display: grid;
     align-content: start;
-    border-left: 1px solid var(--line);
 }
 
 .travel-item {
@@ -142,18 +141,20 @@
 }
 
 .travel-cell {
+    --change: var(--warn);
     display: grid;
     gap: 6px;
-    padding-left: 10px;
-    border-left: 3px solid var(--warn);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--change) 8%, transparent);
 }
 
 .travel-cell[data-change="added"] {
-    border-left-color: var(--ok);
+    --change: var(--ok);
 }
 
 .travel-cell[data-change="removed"] {
-    border-left-color: var(--bad);
+    --change: var(--bad);
 }
 
 .travel-change {

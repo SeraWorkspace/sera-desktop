@@ -55,9 +55,8 @@ pub fn run() {
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
-            studio
-                .plugins
-                .load(&plugins::Plugins::folder(&studio.settings));
+            sera_desktop_core::plugin::fetch_with(download::text);
+            studio.plugins.load(&studio.settings);
             let handle = app.handle().clone();
             studio
                 .journal

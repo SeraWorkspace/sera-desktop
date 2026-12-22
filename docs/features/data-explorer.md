@@ -48,6 +48,12 @@ Right-click a column header in the grid, or a column card in the Inspector, to a
 
 *Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet (compressed with Zstandard), or to any format a [plugin](plugins.md) adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
 
+## Good to know
+
+- Duplicates compare whole rows, every column of the table, by hash then value; the count covers every row and the list keeps the first 1,000 to jump to.
+- Exports keep the column types: in Parquet, numbers are written as 64-bit floats, dates as millisecond timestamps and text as strings.
+- Everything in the panel follows the dataset as it stands after its scripts and processes, so a filter changes the counts, the correlations and the export at once.
+
 ## Shortcuts
 
 | Action | Shortcut |

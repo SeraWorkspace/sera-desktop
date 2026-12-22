@@ -22,7 +22,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, SeraPlot methods and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every SeraPlot chart, variant and parameter, suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, methods and millions of points |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
@@ -69,6 +69,6 @@ cargo build --release -p sera-desktop-studio
 python scripts/screenshots.py
 ```
 
-The script needs Python with `playwright` and `pillow`. It starts the release build with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder.
+The script needs Python with `playwright` and `pillow`. It starts the release build in US English with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder. Three screenshots are taken by hand: the two live notebook ones, which need a second app as the guest, and the first page of a PDF report.
 
 The Python, notebook and plugin screenshots need no setup of their own: the script writes a sample notebook, two virtual environments and two plugins into its throwaway folder, and puts only that folder's Python on the app's `PATH`. The Python running the script must have `seraplot` installed, since the virtual environment borrows its packages. `SERA_SCREENSHOTS_PORT` changes the debugging port (9333 by default) and `SERA_SCREENSHOTS_ROOT` the parent of the throwaway folder; point it outside your home folder so that no personal path shows in the kernel dialog.

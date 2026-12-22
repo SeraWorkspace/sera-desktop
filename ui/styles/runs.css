@@ -1,0 +1,124 @@
+.run-save {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+}
+
+.run-name {
+    flex: 1;
+    min-width: 0;
+}
+
+.runs {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 6px;
+    list-style: none;
+}
+
+.run {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius);
+}
+
+.run:hover {
+    background: var(--hover);
+}
+
+.run-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.run-text {
+    display: grid;
+    min-width: 0;
+}
+
+.run-text strong {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.run-text span {
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.run-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    opacity: 0;
+}
+
+.run:hover .run-actions,
+.run:focus-within .run-actions {
+    opacity: 1;
+}
+
+.run-verdict {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+}
+
+.run-verdict strong {
+    font-weight: var(--weight-strong);
+}
+
+.run-verdict.same strong {
+    color: var(--ok);
+}
+
+.run-verdict.drifted strong {
+    color: var(--warn);
+}
+
+.run-verdict ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 var(--space-4);
+}
+
+.run-environment {
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+}
+
+.run-environment summary {
+    cursor: pointer;
+    width: fit-content;
+}
+
+.run-environment dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--space-3);
+    margin: var(--space-2) 0 0;
+}
+
+.run-environment dt {
+    color: var(--fg-2);
+}
+
+.run-environment dd {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+}

@@ -1,12 +1,14 @@
 import { Registry } from "../core/registry.js";
 import { engine } from "./engine.js";
+import { locales } from "../core/i18n.js";
 
 const HIDDEN = new Set(["save", "export_png", "export_svg", "to_svg", "dev", "csp_safe", "frames"]);
 
 export const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 export class Param {
-    constructor({ name, ty, en }) {
+    constructor({ name, ty, en, fr }) {
+        locales.learn({ en, fr });
         this.name = name;
         this.type = ty;
         this.doc = en;
@@ -177,7 +179,8 @@ export function param(spec) {
 }
 
 export class Method {
-    constructor({ name, en, params }) {
+    constructor({ name, en, fr, params }) {
+        locales.learn({ en, fr });
         this.id = name;
         this.title = words(name);
         this.doc = en;

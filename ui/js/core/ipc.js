@@ -8,6 +8,8 @@ export async function call(endpoint, args = {}) {
 
 export const dialog = () => tauri().dialog;
 
+export const fullscreen = (on) => tauri()?.webviewWindow?.getCurrentWebviewWindow().setFullscreen?.(on);
+
 export function listen(topic, handler) {
     return tauri().event.listen(topic, (event) => handler(event.payload));
 }

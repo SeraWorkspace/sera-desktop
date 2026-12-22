@@ -1,3 +1,4 @@
+mod captures;
 mod crashes;
 mod database;
 mod download;

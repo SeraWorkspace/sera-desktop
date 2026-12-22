@@ -9,7 +9,9 @@
 ## What you can do
 
 - Get a chart suggested from the shape of the data.
+- Browse every chart SeraPlot ships, 2D, 3D and maps, and search them by name, variant or alias.
 - Pick a chart type and bind columns to its roles by dragging them.
+- Set each variant's own parameters, starting from SeraPlot's example values, with the required ones flagged.
 - Aggregate (sum, mean, count…), choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
 - Add SeraPlot methods: subtitles, axis labels, legends, annotations, reference lines and bands, value labels, highlights and more.
 - Color points by a column, group bars and lines by another, then zoom, select and annotate on the preview.
@@ -17,7 +19,9 @@
 
 ## Chart types
 
-Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, each with its [3D twin](3d-charts.md). The variants and 3D options are read from the SeraPlot engine's own registry, so a SeraPlot update brings its new variants to the picker without a change to the app.
+The picker lists every chart family of the SeraPlot engine, in 2D, in [3D](3d-charts.md) and on maps, with all their variants. Nothing is listed by hand: at startup the app reads the engine's chart registry, then each variant's demo call and its required parameters, so a SeraPlot update brings its new charts, variants and parameters to the app without a change to the app.
+
+Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
 
 ## How to
 
@@ -27,6 +31,16 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 2. In the **Inspector**, pick a type: the ones that fit the data are marked.
 3. Drag columns from the chip list onto the role wells, or pick them in the selects. A well that accepts the column highlights; one that does not turns red with the kinds it needs (*x needs a date or number column*).
 4. Choose the title, the aggregation and, when the type has them, its variant and 3D options.
+
+### Find a chart and set its parameters
+
+![The chart picker searched for bivariate on the Map tab, a bivariate choropleth and the parameters of its variant](../screenshots/features/36-chart-catalog.png)
+
+1. Type in the search box above the chart types: it matches chart names, variants and their aliases, so *bivariate* or *donut* finds the chart that offers it and picking it selects that variant. **All**, **2D**, **3D** and **Map** narrow the list.
+2. **Parameters** lists what the chosen variant takes, with the type SeraPlot gives it in its demo: numbers, text, on/off flags, lists, tables of lists and, for maps, the region set.
+3. Charts that are not shaped in Rust start from **Library example values**, so they draw at once. Bind a column to any list parameter from its select or by dragging a column chip onto it, or press **Bind my columns** to fill them from the dataset; untick the example to plot only your own data.
+4. A parameter marked *required* turns red while it has no column and no value, and the chart says which ones it still needs instead of drawing an empty frame.
+5. *Add a parameter…* offers every other parameter name the SeraPlot demos use; an added parameter has a cross to remove it.
 
 ### Color, group by and chart tools
 

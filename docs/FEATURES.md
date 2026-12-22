@@ -15,25 +15,25 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
-| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes |
+| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Add file formats, script verbs, output formats and commands |
 
 ## Visualize
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, SeraPlot methods and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every SeraPlot chart, variant and parameter, suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, methods and millions of points |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
-| <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, and code in five languages |
+| <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, code in five languages, and Python code opened back as a chart |
 
 ## Code with Python
 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, a variable inspector, interactive tables, chart export, run history and HTML or PDF reports |
-| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python on the open table and see its SeraPlot charts |
+| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
 
 ## Organize and collaborate
 
@@ -68,6 +68,6 @@ cargo build --release -p sera-desktop-studio
 python scripts/screenshots.py
 ```
 
-The script needs Python with `playwright` and `pillow`. It starts the release build with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder.
+The script needs Python with `playwright` and `pillow`. It starts the release build in US English with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder. Three screenshots are taken by hand: the two live notebook ones, which need a second app as the guest, and the first page of a PDF report.
 
 The Python, notebook and plugin screenshots need no setup of their own: the script writes a sample notebook, two virtual environments and two plugins into its throwaway folder, and puts only that folder's Python on the app's `PATH`. The Python running the script must have `seraplot` installed, since the virtual environment borrows its packages. `SERA_SCREENSHOTS_PORT` changes the debugging port (9333 by default) and `SERA_SCREENSHOTS_ROOT` the parent of the throwaway folder; point it outside your home folder so that no personal path shows in the kernel dialog.

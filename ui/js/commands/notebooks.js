@@ -274,6 +274,7 @@ class NotebookActions {
             const { reply, kernel } = await call("notebooks.run", {
                 path: notebook.path,
                 code: this.source(cell),
+                cell: index,
             });
             const cells = [...store.notebook.notebook.cells];
             const { elapsed, memory, reads, writes, ok } = reply;

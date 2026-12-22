@@ -279,6 +279,16 @@ export class NotebookView extends View {
                         icon("chart"),
                         "Charts",
                     ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            title: "Compare earlier runs or go back to one",
+                            onclick: () => commands.run("notebook.history"),
+                        },
+                        icon("history"),
+                        "History",
+                    ),
                 ),
             ),
         );

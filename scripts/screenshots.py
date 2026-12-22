@@ -1,7 +1,9 @@
 import os
 import shutil
 import sqlite3
+import hashlib
 import json
+import math
 import subprocess
 import sys
 import sysconfig
@@ -40,6 +42,23 @@ CELLS = [
     ("code", 'best = max(totals, key=totals.get)\nprint(f"Best region: {best} with {totals[best]:,} in revenue")'),
     ("code", 'import pandas as pd\n\nframe = pd.read_csv("sales.csv")\nframe.groupby(["region", "month"], as_index=False)[["revenue", "units"]].sum()'),
 ]
+SCORING = [
+    ("code", "import numpy as np\nimport pandas as pd"),
+    ("code", "orders = pd.DataFrame({\n    \"amount\": np.random.default_rng(7).gamma(2.0, 40.0, 400_000),\n    \"units\": np.random.default_rng(8).integers(1, 9, 400_000),\n})"),
+    ("code", "class Scored:\n    def __init__(self, value):\n        self.value = value\n\nseen = []"),
+    ("code", "def score(frame):\n    seen.append(frame[\"amount\"].to_numpy().copy())\n    seen.extend(Scored(at) for at in range(2000))\n    return len(seen)\n\nscore(orders)"),
+    ("code", "summary = orders.describe()\nsummary"),
+]
+NOTES = "## What's new\n\n- **Memory profiler** for notebooks: memory by run, by variable and by type, with leak warnings.\n- **Run history**: compare two runs of a notebook and go back to an earlier one.\n- Reports: export a notebook as a web page with live charts, or as a PDF.\n\n## Fixes\n\n- Charts keep their colours when a notebook is shared in a live session.\n- Opening a 2 GB CSV no longer freezes the progress bar.\n"
+RELEASE = {
+    "tag_name": "v0.2.0",
+    "draft": False,
+    "prerelease": True,
+    "name": "Sera Desktop 0.2.0",
+    "body": NOTES,
+    "html_url": "https://github.com/SeraWorkspace/sera-desktop/releases/tag/v0.2.0",
+    "published_at": "2026-12-22T09:00:00Z",
+}
 TARGET = 'totals = {}\nfor row in rows:\n    if row["month"] != "jan":\n        totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'
 PY = 'import seraplot as sp\n\ntotals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + row["Revenue"]\n\nprint(len(rows), "rows, best region:", max(totals, key=totals.get))\nshow(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))\n'
 CRASH = {
@@ -68,19 +87,24 @@ def database(folder):
 def workspace(folder):
     project = os.path.join(folder, "Projects")
     os.makedirs(project)
+    os.makedirs(os.path.join(folder, "Temp"))
     with open(os.path.join(project, "sales.csv"), "w", newline="\n") as handle:
         handle.write(SALES)
-    cells = [
-        {"cell_type": kind, "metadata": {}, "source": source.splitlines(True)}
-        | ({"execution_count": None, "outputs": []} if kind == "code" else {})
-        for kind, source in CELLS
-    ]
-    notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
-    with open(os.path.join(project, "sales-review.ipynb"), "w") as handle:
-        json.dump(notebook, handle, indent=1)
+    for name, source in (("sales-review", CELLS), ("scoring", SCORING)):
+        cells = [
+            {"cell_type": kind, "metadata": {}, "source": text.splitlines(True)}
+            | ({"execution_count": None, "outputs": []} if kind == "code" else {})
+            for kind, text in source
+        ]
+        notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
+        with open(os.path.join(project, f"{name}.ipynb"), "w") as handle:
+            json.dump(notebook, handle, indent=1)
     with open(os.path.join(folder, "harbor.svg"), "w") as handle:
         handle.write(LOGO)
     plugins = os.path.join(folder, "config", "plugins")
+    os.makedirs(plugins)
+    with open(os.path.join(folder, "config", "settings.json"), "w") as handle:
+        json.dump({"updates.checked": int(time.time() * 1000), "updates.prerelease": True}, handle)
     shutil.copytree(PLUGIN, os.path.join(plugins, "pipe-tables"))
     os.makedirs(os.path.join(plugins, "unit-converter"))
     with open(os.path.join(plugins, "unit-converter", "plugin.json"), "w") as handle:
@@ -96,6 +120,8 @@ def workspace(folder):
     return {
         "APPDATA": os.path.join(folder, "AppData"),
         "PROGRAMDATA": os.path.join(folder, "ProgramData"),
+        "TEMP": os.path.join(folder, "Temp"),
+        "TMP": os.path.join(folder, "Temp"),
         "PATH": os.pathsep.join([os.path.join(project, ".venv", "Scripts"), *folders]),
     }
 
@@ -107,6 +133,7 @@ def launch(exe, folder, python):
         **python,
         USERNAME="Ada",
         SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
+        SERA_DESKTOP_RELEASES=os.path.join(folder, "releases.json"),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT} --lang=en-US",
         WEBVIEW2_USER_DATA_FOLDER=os.path.join(folder, "webview"),
     )
@@ -165,8 +192,7 @@ def chart_methods(studio, page):
         {
             "methods": [
                 {"name": "subtitle", "enabled": True, "args": {"text": "Revenue by region"}},
-                {"name": "hline", "enabled": True, "args": {"value": 900000, "label": "Target"}},
-                {"name": "value_labels", "enabled": True, "args": {}},
+                {"name": "hline", "enabled": True, "args": {"value": 900000, "color": "#ef4444", "label": "Target"}},
             ]
         }
     )
@@ -397,7 +423,7 @@ def tour(studio, page, db):
     studio.shot("13-live-host")
     studio.close()
     page.evaluate(
-        "() => import('./js/views/recovery.js').then(m => { new m.RecoveryDialog(document.getElementById('recovery')).ask({ datasets: 2, saved: Date.now() - 120000, project: 'C:/data/sales.sera' }); })"
+        "() => import('./js/views/recovery.js').then(m => { const root = document.getElementById('recovery'); root.replaceChildren(); new m.RecoveryDialog(root).ask({ datasets: 2, saved: Date.now() - 120000, project: 'C:/data/sales.sera' }); })"
     )
     studio.shot("14-recovery")
     studio.close()
@@ -557,12 +583,73 @@ def notebook_tools(studio, page):
     page.click("#report button:text-is('Close')")
 
 
+def memory(studio, page, folder):
+    path = os.path.join(folder, "Projects", "scoring.ipynb").replace("\\", "/")
+    page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
+    page.wait_for_selector(".notebook-cell")
+    studio.run("notebook.run-all")
+    page.wait_for_selector(".output-table", timeout=90000)
+    for _ in range(3):
+        page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.run(3, false))")
+        page.wait_for_timeout(1000)
+    studio.run("notebook.memory")
+    page.wait_for_selector("#memory .memory-chart iframe", timeout=30000)
+    page.wait_for_selector("#memory .memory-leaks li")
+    studio.shot("36-notebook-memory", 3000)
+    for tab, name in (("By run", "37-notebook-memory-steps"), ("By object", "38-notebook-memory-objects")):
+        page.click(f"#memory .memory-tabs button:has-text('{tab}')")
+        page.wait_for_selector("#memory .memory-chart iframe", timeout=30000)
+        studio.shot(name, 3000)
+    page.click("#memory button:has-text('Close')")
+
+
 def hero(studio, page):
     studio.store({"mode": "chart"})
     page.click("button.family:has(span:text-is('3D bar'))")
     studio.run("view.theme")
     studio.shot("00-hero", 4000)
     studio.run("view.theme")
+
+
+def live_stream(studio, page, folder):
+    path = os.path.join(folder, "bench.csv")
+    with open(path, "w", newline="\n") as handle:
+        handle.write("t,value\n" + "".join(f"{t},{50 + 30 * math.sin(t / 8) + 8 * math.sin(t * 1.7):.2f}\n" for t in range(600)))
+    studio.run("data.stream")
+    page.select_option("#stream select.stream-feed", "replay")
+    page.fill("#stream input[aria-label='Address, port or path']", path.replace("\\", "/"))
+    page.fill("#stream input[aria-label='Name']", "bench")
+    page.click("#stream button:text-is('Start')")
+    page.wait_for_selector("#stream", state="hidden")
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Line'))")
+    studio.store_chart({"title": "Bench sensor, replayed"})
+    studio.shot("39-live-stream", 7000)
+    studio.run("data.stream-stop")
+
+
+def updates(studio, page, folder):
+    installer = os.path.join(folder, "Sera.Desktop_0.2.0_x64-setup.exe")
+    with open(installer, "wb") as handle:
+        handle.write(os.urandom(3 * 1024 * 1024 + 145000))
+    with open(installer, "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    release = dict(
+        RELEASE,
+        assets=[{"name": os.path.basename(installer), "browser_download_url": installer, "size": os.path.getsize(installer), "digest": f"sha256:{digest}"}],
+    )
+    with open(os.path.join(folder, "releases.json"), "w") as handle:
+        json.dump([release], handle)
+    page.click("button.entry:has(span.name:text-is('retail_sales.csv'))")
+    studio.store({"mode": "table"})
+    page.wait_for_selector(".toast", state="detached", timeout=10000)
+    studio.run("help.updates")
+    page.wait_for_selector("#updates button:text-is('Download')")
+    studio.shot("42-updates", 1500)
+    page.click("#updates button:text-is('Download')")
+    page.wait_for_selector("#updates button:text-is('Restart now')", timeout=60000)
+    studio.shot("43-updates-ready", 1500)
+    page.click("#updates button:text-is('Close')")
 
 
 def extras(studio, page, browser, folder):
@@ -572,7 +659,10 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    memory(studio, page, folder)
     hero(studio, page)
+    live_stream(studio, page, folder)
+    updates(studio, page, folder)
 
 
 def main(exe, out):

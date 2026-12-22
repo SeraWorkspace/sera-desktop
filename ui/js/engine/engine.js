@@ -27,6 +27,14 @@ class Engine {
         return this.table("chartVariants");
     }
 
+    regions() {
+        return this.table("mapRegions");
+    }
+
+    ask(name, input) {
+        return window.SeraplotWASM[name](JSON.stringify(input));
+    }
+
     apply(html, name, args) {
         return window.SeraplotWASM.applyChartMethod(html, name, JSON.stringify(args));
     }

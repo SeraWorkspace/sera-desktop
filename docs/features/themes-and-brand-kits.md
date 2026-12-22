@@ -58,5 +58,5 @@ The theme studio has no default shortcut; give it one in [Keyboard shortcuts](sh
 
 ## See also
 
-- [Workspace](workspace.md) for the light and dark app theme
+- [Appearance](appearance.md) for the app's own look, and charts that follow it
 - [Charts](charts.md)

@@ -4,6 +4,8 @@
 
 Present your charts and your dashboard full screen, one slide at a time, without leaving the app or exporting anything.
 
+![Presenting a line chart, a bar chart, a pie chart and the dashboard full screen, one slide after the other](../gifs/presentation.gif)
+
 ![The dashboard presented full screen, with the slide title, the slide count and the navigation dots](../screenshots/features/37-presentation.png)
 
 ## What you can do

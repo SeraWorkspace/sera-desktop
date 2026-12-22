@@ -6,6 +6,7 @@ mod datasets;
 mod downloads;
 mod explore;
 mod export;
+mod files;
 mod journal;
 mod live;
 mod menu;

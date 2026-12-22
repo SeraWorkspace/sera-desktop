@@ -30,21 +30,21 @@ Nothing listens before you start hosting, and *Live › Stop hosting or leave th
 
 ### Notebooks together
 
-![Ada hosting with Bob in the same notebook: Bob's name tag on the cell he just changed, the Shared pill in the header, and the Live session panel with two shared notebooks, one private notebook and Bob in retail-review.ipynb](../screenshots/features/32-live-notebooks.png)
+![Ada hosting with Bob in the same notebook: Bob's name tag on the cell he just changed, the Shared button in the header, and the Live session panel with two shared notebooks, one private notebook and Bob in retail-review.ipynb](../screenshots/features/32-live-notebooks.png)
 
 The **Live session** panel has a *Notebooks* section with two groups:
 
 - **Shared with the session**: guests see these notebooks and open them from the panel.
 - **Private**: the other notebooks you opened recently. Guests do not see them, and a guest who asks for one by its path is refused.
 
-Drag a notebook from one group to the other, use the button beside it, or click the *Private* / *Shared* pill in the notebook header (*Notebook › Share in live sessions*). The groups are remembered on this computer, so you can prepare them before hosting.
+Drag a notebook from one group to the other, use the button beside it, or click the *Private* / *Shared* button in the notebook header (*Notebook › Share in live sessions*). The groups are remembered on this computer, so you can prepare them before hosting.
 
 In a shared notebook:
 
 - Everyone works on the host's file and the host's Python, so variables and outputs are the same for all. Guests who can edit run cells and edit them; read-only guests follow along without changing anything.
 - Each person's **name tag** sits on the cell they are on, and the panel shows who is in which notebook.
 - Edits reach the others within a moment, cell by cell: a cell you are typing in keeps your text when someone else saves another cell.
-![The same notebook in Bob's window: the In Ada's session pill in the header, Ada's name tag on the cell she is on, and the shared notebooks in the Live session panel](../screenshots/features/33-live-notebooks-guest.png)
+![The same notebook in Bob's window: the In Ada's session label in the header, Ada's name tag on the cell she is on, and the shared notebooks in the Live session panel](../screenshots/features/33-live-notebooks-guest.png)
 
 - Guests can browse the [run history](notebooks.md#go-back-to-an-earlier-run) and go back to an earlier run if they can edit; only the host chooses the Python, installs packages and shares notebooks.
 

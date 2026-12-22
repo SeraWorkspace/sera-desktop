@@ -130,6 +130,39 @@ const steps = [
         },
     ],
     [
+        "a saved version is compared with the filtered data",
+        async (page) => {
+            await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.save("raw")));
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...drop,
+                targets: [],
+                rows: [],
+            });
+            await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.compare()));
+            await page.waitForSelector("#diff .diff-chip.bad:has-text('row')");
+            await page.click("#diff .diff-tabs button[data-tab=removed]");
+            await page.waitForSelector("#diff .diff-table td:has-text('west')");
+            await page.keyboard.press("Escape");
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+        },
+    ],
+    [
+        "the processes become pandas code in a notebook",
+        async (page) => {
+            await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.code")));
+            const panel = page.locator("[data-panel=code]");
+            await until(async () => (await panel.innerText()).includes("pd.read_csv"), "the pandas code");
+            const target = resolve(out, "filters.ipynb");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await panel.locator("button:has-text('Add to notebook')").click();
+            await until(
+                () => existsSync(target) && readFileSync(target, "utf8").includes("pd.read_csv"),
+                "the notebook cell",
+            );
+        },
+    ],
+    [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");

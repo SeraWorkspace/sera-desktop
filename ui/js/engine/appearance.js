@@ -70,6 +70,8 @@ export class TypefaceLook extends ChoiceLook {
             FONTS.map((font) => [font, font || "Default"]),
         );
         this.fallback = role.fallback;
+        this.role = role;
+        this.facet = "Font";
     }
 
     convert(value) {
@@ -86,12 +88,16 @@ export class WeightLook extends ChoiceLook {
             "font-weight",
             WEIGHTS.map((weight) => [weight, weight || "Default"]),
         );
+        this.role = role;
+        this.facet = "Weight";
     }
 }
 
 export class SizeLook extends Look {
     constructor(role) {
         super(`${role.id}Size`, `${role.title} size (px)`, role.selector, "font-size");
+        this.role = role;
+        this.facet = "Size";
     }
 
     get input() {
@@ -137,10 +143,11 @@ export class FitLook extends ChoiceLook {
 }
 
 export class RangeLook extends Look {
-    constructor(id, title, selector, property, [min, max, step], scale) {
+    constructor(id, title, selector, property, [min, max, step], scale, unit) {
         super(id, title, selector, property);
         this.range = { min, max, step };
         this.scale = scale;
+        this.unit = unit;
     }
 
     get input() {
@@ -155,14 +162,12 @@ export class RangeLook extends Look {
 
 export const looks = new Registry();
 
-looks.register(new PictureLook("backdrop", "Background image or GIF", ":root", "--backdrop-image"));
-looks.register(new FitLook("backdropFit", "Background fit"));
+looks.register(new PictureLook("backdrop", "Image or GIF", ":root", "--backdrop-image"));
+looks.register(new FitLook("backdropFit", "Fit"));
 looks.register(
-    new RangeLook("backdropOpacity", "Background opacity", ":root", "--backdrop-opacity", [5, 60, 1], (v) => v / 100),
+    new RangeLook("backdropOpacity", "Opacity", ":root", "--backdrop-opacity", [5, 60, 1], (v) => v / 100, "%"),
 );
-looks.register(
-    new RangeLook("backdropBlur", "Background blur", ":root", "--backdrop-blur", [0, 20, 1], (v) => `${v}px`),
-);
+looks.register(new RangeLook("backdropBlur", "Blur", ":root", "--backdrop-blur", [0, 20, 1], (v) => `${v}px`, "px"));
 roles.all().forEach((role) => {
     looks.register(new TypefaceLook(role));
     looks.register(new SizeLook(role));

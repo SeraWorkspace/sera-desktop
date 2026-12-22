@@ -52,7 +52,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Smart execution
 
-![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale edge, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
+![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
 
 - **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red edge and a *Failed* badge. The header sums it up (cells, how many ran, how many failed), and the kernel pill turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
 - **Run time and memory**: under each cell, *Done* or *Failed*, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.

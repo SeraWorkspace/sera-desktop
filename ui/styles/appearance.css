@@ -24,28 +24,87 @@
 }
 
 .dialog.appearance {
-    width: min(560px, 94vw);
+    width: min(600px, 94vw);
 }
 
 .appearance-editors {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 16px;
-    max-height: 56vh;
+    gap: var(--space-6);
+    max-height: 60vh;
     overflow: auto;
-    padding-right: 4px;
+    margin: 0 calc(-1 * var(--space-6));
+    padding: 0 var(--space-6);
 }
 
-.appearance-editors .field:has(.studio-logo) {
+.appearance-group {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.appearance-label {
+    margin: 0;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--fg-3);
+}
+
+.appearance-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-6);
+}
+
+.appearance-fields .field:has(.studio-logo) {
     grid-column: 1 / -1;
 }
 
-.appearance-editors input[type="range"] {
+.appearance-type {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) 72px minmax(0, 0.7fr);
+    gap: var(--space-3) var(--space-4);
+    align-items: center;
+}
+
+.appearance-facet {
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+}
+
+.appearance-role {
+    font-size: var(--text-md);
+    color: var(--fg);
+}
+
+.appearance-type select,
+.appearance-type input {
     width: 100%;
+    min-width: 0;
+    height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    font-size: var(--text-sm);
+    outline: none;
+}
+
+.appearance-type input {
+    font-family: var(--mono);
+    text-align: right;
+}
+
+.appearance-type select:focus,
+.appearance-type input:focus {
+    border-color: var(--focus);
 }
 
 .appearance-note {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading);
     color: var(--fg-3);
 }

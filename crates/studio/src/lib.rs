@@ -15,6 +15,7 @@ mod recovery;
 mod samples;
 mod settings;
 mod shapes;
+mod streams;
 mod studio;
 mod windows;
 

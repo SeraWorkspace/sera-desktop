@@ -9,12 +9,12 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(160px, 0.6fr);
     align-items: end;
-    gap: 10px;
+    gap: var(--space-5);
 }
 
 .diff-sides .icon-button {
-    width: 28px;
-    height: 28px;
+    width: var(--control-h);
+    height: var(--control-h);
     margin-bottom: 2px;
 }
 
@@ -35,13 +35,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    height: 28px;
+    gap: var(--space-3);
+    height: var(--control-h);
     padding: 0 8px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--bg);
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-family: var(--mono);
     cursor: pointer;
     list-style: none;
@@ -52,13 +52,13 @@
 }
 
 .diff-key-field .icon {
-    width: 14px;
-    height: 14px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--fg-3);
 }
 
 .diff-key .diff-key-label {
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--fg);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -74,21 +74,21 @@
     min-width: 100%;
     max-height: 280px;
     overflow: auto;
-    padding: 4px;
+    padding: var(--space-2);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+    box-shadow: var(--shadow-pop);
 }
 
 .diff-key-auto,
 .diff-key-option {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 12px;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
     white-space: nowrap;
     cursor: pointer;
 }
@@ -104,8 +104,8 @@
 }
 
 .diff-key-auto .icon {
-    width: 13px;
-    height: 13px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 
 .diff-key-auto:hover,
@@ -119,7 +119,7 @@
 }
 
 .diff-key .diff-key-option span {
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--fg);
     font-family: var(--mono);
 }
@@ -132,15 +132,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
     min-height: 26px;
 }
 
 .diff-chip {
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--line-strong);
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     color: var(--fg);
     cursor: pointer;
@@ -172,7 +172,7 @@
 .diff-shape,
 .diff-status {
     margin-left: auto;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
 }
@@ -184,14 +184,14 @@
 .diff-same {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
     color: var(--ok);
 }
 
 .diff-tabs {
     display: flex;
-    gap: 4px;
+    gap: var(--space-2);
     border-bottom: 1px solid var(--line);
     padding-bottom: 8px;
 }
@@ -209,7 +209,7 @@
 .diff-body {
     display: grid;
     align-content: start;
-    gap: 8px;
+    gap: var(--space-4);
     overflow: auto;
     min-height: 0;
 }
@@ -223,23 +223,23 @@
 .diff-table table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
 }
 
 .diff-table th {
     position: sticky;
     top: 0;
-    padding: 6px 10px;
+    padding: var(--space-3) var(--space-5);
     text-align: left;
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     color: var(--fg-2);
     background: var(--surface);
     border-bottom: 1px solid var(--line-strong);
 }
 
 .diff-table td {
-    padding: 4px 10px;
+    padding: var(--space-2) var(--space-5);
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
 }
@@ -265,31 +265,31 @@
 
 .diff-more {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
 }
 
 .diff-columns {
     display: grid;
-    gap: 4px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .diff-columns li {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-5);
     border: 1px solid var(--line);
     border-radius: var(--radius);
 }
 
 .diff-columns .icon {
-    width: 14px;
-    height: 14px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 
 .diff-columns li.ok .icon {
@@ -307,14 +307,14 @@
 .diff-spreads {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(470px, 1fr));
-    gap: 10px;
+    gap: var(--space-5);
 }
 
 .diff-spread {
     display: grid;
-    gap: 6px;
+    gap: var(--space-3);
     margin: 0;
-    padding: 8px;
+    padding: var(--space-4);
     border: 1px solid var(--line);
     border-radius: var(--radius);
 }
@@ -326,8 +326,8 @@
 .diff-spread figcaption {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    font-size: 12px;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
 }
 
 .diff-spread figcaption span {
@@ -338,7 +338,7 @@
 .diff-spread .diff-drift {
     margin-left: auto;
     padding: 0 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--warn);
     background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
@@ -347,13 +347,13 @@
     width: 460px;
     height: 190px;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 }
 
 .version-save {
     display: flex;
-    gap: 6px;
-    padding: 6px 8px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
 }
 
 .version-name {
@@ -372,9 +372,9 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 5px 8px;
-    border-left: 2px solid transparent;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius);
 }
 
 .version:hover {
@@ -382,8 +382,7 @@
 }
 
 .version.picked {
-    border-left-color: var(--focus);
-    background: var(--active);
+    background: var(--accent-soft);
 }
 
 .version-text {
@@ -392,15 +391,15 @@
 }
 
 .version-text strong {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .version-text span {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
 }
@@ -408,7 +407,7 @@
 .version-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
     opacity: 0;
 }
 

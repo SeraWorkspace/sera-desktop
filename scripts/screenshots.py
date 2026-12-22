@@ -175,6 +175,20 @@ def chart_methods(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def chart_catalog(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
+    page.click(".catalog-kind:text-is('Map')")
+    page.fill(".catalog-search input", "bivariate")
+    page.click("button.family:visible >> nth=0")
+    page.wait_for_selector("[data-param=secondary_values]")
+    page.locator(".catalog-search").scroll_into_view_if_needed()
+    studio.shot("36-chart-catalog", 3000)
+    page.fill(".catalog-search input", "")
+    page.click(".catalog-kind:text-is('All')")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
 def explorer(studio, page):
     page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('inspector'))")
     studio.run("data.explore")
@@ -294,6 +308,7 @@ def tour(studio, page, db):
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
+    chart_catalog(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
     studio.run("view.palette")

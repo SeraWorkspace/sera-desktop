@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { decorate } from "./methods.js";
 import { Theme } from "./themes.js";
@@ -27,15 +28,54 @@ const unpivot = ({ labels, series, series_names: names }, [label, value]) => ({
 const pivoted = (kwargs) => Array.isArray(kwargs.series) && Array.isArray(kwargs.series_names);
 
 export class Family {
-    constructor({ id, title, roles, shaper }, { kind = "2d", variants = [], default: variant, axes = {} } = {}) {
+    constructor({ id, title, roles, shaper }, entry = {}) {
+        const { kind = "2d", variants = [], default: variant, axes = {}, selector = "variant" } = entry;
         this.id = id;
         this.title = title;
         this.roles = roles;
         this.shaper = shaper;
         this.kind = kind;
+        this.entry = entry;
+        this.selector = selector;
         this.variants = variants.map((v) => v.key);
         this.axes = Object.entries(axes).map(([name, axis]) => new Axis(name, axis));
-        this.variants.length && this.axes.unshift(new Axis("variant", { keys: this.variants, default: variant }));
+        this.variants.length && this.axes.unshift(new Axis(selector, { keys: this.variants, default: variant }));
+    }
+
+    variant(chart) {
+        const axis = this.axes.find((a) => a.name === this.selector);
+        return axis && this.entry.variant ? this.entry.variant(axis.pick(chart)) : null;
+    }
+
+    supplies(name) {
+        return this.roles.some((role) => role.name === name);
+    }
+
+    binds() {
+        return false;
+    }
+
+    get exemplary() {
+        return false;
+    }
+
+    start() {
+        return {};
+    }
+
+    requires() {
+        return false;
+    }
+
+    check() {
+        return null;
+    }
+
+    explain(chart, kwargs) {
+        const missing = (this.variant(chart)?.required ?? []).filter((name) => !String(kwargs[name] ?? "").length);
+        return missing.length
+            ? new Error(`${this.title} needs ${missing.join(", ")}: bind a column or enter a value in the inspector`)
+            : null;
     }
 
     get aggregated() {
@@ -62,10 +102,26 @@ export class Family {
         return this.kind === "3d";
     }
 
-    options(chart) {
+    settings(chart) {
         return Object.fromEntries(
-            this.axes.map((axis) => [axis.name, axis.pick(chart)]).filter(([, value]) => value && value !== "none"),
+            Object.entries(chart.params ?? {}).filter(([, value]) => value !== null && value !== undefined),
         );
+    }
+
+    chosen(axis, chart) {
+        const key = axis.pick(chart);
+        return axis.name === this.selector && this.entry.variant ? this.entry.variant(key).value : key;
+    }
+
+    options(chart) {
+        return {
+            ...this.settings(chart),
+            ...Object.fromEntries(
+                this.axes
+                    .map((axis) => [axis.name, this.chosen(axis, chart)])
+                    .filter(([, value]) => value && value !== "none"),
+            ),
+        };
     }
 
     columns(kwargs) {
@@ -162,20 +218,142 @@ export class PointFamily extends Family {
 
 export class DistributionFamily extends Family {}
 
+const order = (key) => Number(key.split("#")[1] ?? 0);
+
+export class LibraryFamily extends Family {
+    supplies() {
+        return false;
+    }
+
+    binds(setting) {
+        return setting.data;
+    }
+
+    get exemplary() {
+        return true;
+    }
+
+    start() {
+        return { example: true };
+    }
+
+    requires(setting) {
+        return setting.required;
+    }
+
+    check(chart, kwargs) {
+        return this.explain(chart, kwargs);
+    }
+
+    table(kwargs) {
+        const flat = Object.entries(kwargs).filter(
+            ([, value]) => Array.isArray(value) && value.length && value.every((item) => !Array.isArray(item)),
+        );
+        const sizes = Map.groupBy(flat, ([, value]) => value.length);
+        const [, widest = []] = [...sizes].sort(([, a], [, b]) => b.length - a.length)[0] ?? [];
+        return Object.fromEntries(widest);
+    }
+
+    restore({ kwargs, methods }) {
+        const columns = this.table(kwargs);
+        if (!Object.keys(columns).length) throw new Error(`the code holds no data for a ${this.title} chart`);
+        const options = this.axes.filter((axis) => axis.name !== this.selector).map((axis) => axis.name);
+        const chosen = this.entry.variants?.find((variant) => variant.value === kwargs[this.selector]);
+        const params = Object.fromEntries(
+            Object.entries(kwargs).filter(
+                ([name]) => !(name in columns) && !options.includes(name) && this.entry.accepts(name),
+            ),
+        );
+        return {
+            columns,
+            chart: {
+                family: this.id,
+                title: kwargs.title ?? "",
+                bindings: Object.fromEntries(Object.keys(columns).map((name) => [name, name])),
+                params,
+                example: false,
+                ...(chosen ? { [this.selector]: chosen.key } : {}),
+                ...Object.fromEntries(
+                    this.axes
+                        .filter((axis) => options.includes(axis.name) && axis.keys.includes(kwargs[axis.name]))
+                        .map((axis) => [axis.name, kwargs[axis.name]]),
+                ),
+                methods: methods.map((call) => ({ ...call, enabled: true })),
+            },
+        };
+    }
+
+    fit(schema, chart) {
+        const taken = new Set();
+        const settings = this.variant(chart).settings.filter((setting) => setting.data);
+        return Object.fromEntries(
+            [...settings.filter((s) => s.required), ...settings.filter((s) => !s.required)].flatMap((setting) => {
+                const column = schema.find((c) => setting.param.kinds.includes(c.kind) && !taken.has(c.name));
+                column && taken.add(column.name);
+                return column ? [[setting.param.multiple ? `${setting.name}#0` : setting.name, column.name]] : [];
+            }),
+        );
+    }
+
+    columns(variant, data) {
+        const groups = Map.groupBy(Object.keys(data), (key) => key.split("#")[0]);
+        return Object.fromEntries(
+            [...groups].map(([name, keys]) => {
+                const param = variant.setting(name).param;
+                const values = param.multiple
+                    ? keys.sort((a, b) => order(a) - order(b)).map((key) => data[key])
+                    : data[keys[0]];
+                return [name, param.cast(values)];
+            }),
+        );
+    }
+
+    async kwargs(dataset, chart) {
+        const variant = this.variant(chart);
+        const params = chart.params ?? {};
+        const known = new Set([...variant.settings.map((setting) => setting.name), ...Object.keys(params)]);
+        const bindings = Object.fromEntries(
+            Object.entries(chart.bindings ?? {}).filter(([key, column]) => column && known.has(key.split("#")[0])),
+        );
+        const data = Object.keys(bindings).length
+            ? await call("charts.shape", {
+                  id: dataset,
+                  shaper: this.shaper,
+                  bindings,
+                  ...(chart.where?.length ? { where: chart.where } : {}),
+              })
+            : {};
+        const example = chart.example
+            ? Object.fromEntries(Object.entries(variant.example).filter(([name]) => !(name in params)))
+            : {};
+        return { title: chart.title, ...example, ...this.options(chart), ...this.columns(variant, data) };
+    }
+}
+
 const SHAPERS = new Map([
     ["category", CategoryFamily],
     ["series", SeriesFamily],
     ["points", PointFamily],
     ["distribution", DistributionFamily],
+    ["columns", LibraryFamily],
 ]);
 
 export const families = new Registry();
 
 export async function discover(specs) {
-    const catalog = await engine.catalog();
-    specs
-        .filter((spec) => !families.has(spec.id))
-        .forEach((spec) => families.register(new (SHAPERS.get(spec.shaper) ?? Family)(spec, catalog[spec.id])));
+    await catalog.load();
+    const known = new Set(specs.map((spec) => spec.id));
+    const all = [
+        ...specs,
+        ...catalog
+            .all()
+            .filter((entry) => !known.has(entry.id))
+            .map((entry) => entry.spec),
+    ];
+    all.filter((spec) => !families.has(spec.id)).forEach((spec) =>
+        families.register(new (SHAPERS.get(spec.shaper) ?? Family)(spec, catalog.get(spec.id))),
+    );
+    return all;
 }
 
 export async function recipe(width, height, chart = store.chart, dataset = store.active) {
@@ -205,5 +383,11 @@ export async function recipe(width, height, chart = store.chart, dataset = store
 
 export async function draw(width, height, chart = store.chart, dataset = store.active) {
     const { family, kwargs, methods } = await recipe(width, height, chart, dataset);
-    return decorate(await engine.render(family, kwargs), methods);
+    const drawn = families.get(family);
+    const blocked = drawn.check(chart, kwargs);
+    if (blocked) throw blocked;
+    const html = await engine.render(family, kwargs).catch((error) => {
+        throw drawn.explain(chart, kwargs) ?? error;
+    });
+    return decorate(html, methods);
 }

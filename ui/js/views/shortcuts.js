@@ -1,5 +1,5 @@
 import { call } from "../core/ipc.js";
-import { h } from "../core/dom.js";
+import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { combo, commands } from "../commands/registry.js";
 import { toasts } from "./toast.js";
@@ -15,6 +15,7 @@ export class ShortcutsDialog {
             oninput: () => this.paint(),
         });
         this.list = h("ul.shortcuts-list");
+        this.summary = h("span.shortcuts-summary");
         this.dialog = h(
             "div.dialog.shortcuts",
             {
@@ -29,6 +30,7 @@ export class ShortcutsDialog {
             h(
                 "div.dialog-actions",
                 {},
+                this.summary,
                 h("button.tool", { type: "button", onclick: () => this.reset() }, "Reset all"),
                 h("button.tool.primary", { type: "button", onclick: () => this.close() }, "Done"),
             ),
@@ -50,12 +52,18 @@ export class ShortcutsDialog {
     }
 
     paint() {
-        const needle = this.filter.value.trim().toLowerCase();
-        const shown = commands
-            .all()
-            .sort((a, b) => a.rank - b.rank)
-            .filter((c) => !needle || c.title.toLowerCase().includes(needle) || c.id.includes(needle));
-        this.list.replaceChildren(...shown.map((command) => this.row(command)));
+        const shown = commands.search(this.filter.value, commands.all()).sort((a, b) => a.rank - b.rank);
+        const groups = Map.groupBy(shown, (command) => command.group);
+        this.list.replaceChildren(
+            ...[...groups].flatMap(([group, members]) => [
+                h("li.shortcuts-group", { role: "presentation" }, group),
+                ...members.map((command) => this.row(command)),
+            ]),
+        );
+        shown.length ||
+            this.list.append(h("li.shortcuts-empty", {}, `No command matches “${this.filter.value.trim()}”`));
+        const changed = commands.all().filter((command) => command.shortcut !== command.preset).length;
+        this.summary.textContent = changed ? `${changed} changed` : "";
     }
 
     row(command) {
@@ -70,7 +78,11 @@ export class ShortcutsDialog {
                 onkeydown: (e) => recording && this.capture(e, command),
                 onblur: () => recording && this.stop(),
             },
-            recording ? "Press keys…" : commands.keys(command.id) || "—",
+            recording
+                ? "Press keys…"
+                : command.shortcut
+                  ? commands.caps(command.shortcut).map((cap) => h("kbd", {}, cap))
+                  : "Add",
         );
         const changed = command.shortcut !== command.preset;
         return h(
@@ -84,9 +96,10 @@ export class ShortcutsDialog {
                     type: "button",
                     hidden: !changed,
                     title: `Back to ${commands.shown(command.preset) || "no shortcut"}`,
+                    "aria-label": "Reset shortcut",
                     onclick: () => this.reset(command.id),
                 },
-                "↺",
+                icon("reset"),
             ),
         );
     }

@@ -228,6 +228,7 @@ class NotebookActions {
             cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
             this.kernel(kernel);
             this.publish(cells);
+            await this.remember(index);
             this.inspect().catch((error) => toasts.error(error));
             const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];
             return next.length ? this.runAll(next) : ok;
@@ -263,6 +264,36 @@ class NotebookActions {
             ? this.add("code")
             : store.set({ cell: store.cell + 1, focus: store.cell + 1 });
         return ok;
+    }
+
+    remember(index) {
+        const { path, notebook } = store.notebook;
+        return call("notebooks.snapshot", { path, cells: notebook.cells, cell: index }).catch(() => null);
+    }
+
+    async snapshots() {
+        const { snapshots } = await call("notebooks.history", { path: store.notebook.path });
+        return snapshots;
+    }
+
+    compare(before, after) {
+        return call("notebooks.compare", { path: store.notebook.path, before, after });
+    }
+
+    async travel(id) {
+        await this.flush();
+        const back = await call("notebooks.restore", { path: store.notebook.path, id });
+        this.kernel(back.kernel);
+        this.publish(back.cells, { cell: back.entry.cell, picked: [], queued: [], variables: [] });
+        await this.inspect();
+        const failed = back.failed.length ? `, ${back.failed.join(", ")} could not be restored` : "";
+        toasts.show(`Back to cell [${back.entry.count ?? " "}] with ${back.restored.length} variables${failed}`);
+        return back;
+    }
+
+    async forget() {
+        await call("notebooks.forget", { path: store.notebook.path });
+        toasts.show("Run history cleared");
     }
 
     async restart() {

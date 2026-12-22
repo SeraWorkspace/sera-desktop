@@ -9,6 +9,7 @@ import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 import { paramPanel } from "./params.js";
 import { picker } from "./picker.js";
+import { Glyph } from "./spark.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -88,7 +89,7 @@ function familyCard(family) {
             title: enabled ? family.title : "This dataset has no columns of the kind this chart needs",
             onclick: () => choose(family.id),
         },
-        icon(glyph(family)),
+        h("span.family-mark", {}, icon(glyph(family)), new Glyph(family.id, family.title).element),
         h("span", {}, family.title),
         suggested && h("small", {}, "fits"),
     );

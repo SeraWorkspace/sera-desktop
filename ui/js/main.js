@@ -23,6 +23,8 @@ import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
+import { ColumnDialog } from "./views/column.js";
+import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
 import { NotebookView } from "./views/notebook.js";
@@ -35,6 +37,8 @@ import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { ThemeStudio } from "./views/studio.js";
+import { AppearanceStudio } from "./views/appearance.js";
+import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -55,7 +59,9 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
+        actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
+        columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));
         scripts.attach(new ScriptEditor($("script-editor")));
@@ -63,7 +69,7 @@ class Shell {
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
-            chart: new ChartView($("chart")),
+            chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
             notebook: new NotebookView($("notebook")),
         };
@@ -126,6 +132,7 @@ class Shell {
         ]);
         commands.describe(catalog);
         actions.restoreTheme();
+        wardrobe.restore();
         layout.load();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();

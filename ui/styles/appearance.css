@@ -1,0 +1,51 @@
+:root[data-backdrop] .main {
+    isolation: isolate;
+    overflow: hidden;
+}
+
+:root[data-backdrop] .main::before {
+    content: "";
+    position: absolute;
+    inset: calc(-2 * var(--backdrop-blur, 0px));
+    z-index: -1;
+    background-image: var(--backdrop-image);
+    background-position: center;
+    background-size: var(--backdrop-size, cover);
+    background-repeat: var(--backdrop-repeat, no-repeat);
+    opacity: var(--backdrop-opacity, 0.3);
+    filter: blur(var(--backdrop-blur, 0px));
+    pointer-events: none;
+}
+
+.palette-backdrop.see-through {
+    justify-content: end;
+    padding: 64px 24px 0 0;
+    background: transparent;
+}
+
+.dialog.appearance {
+    width: min(560px, 94vw);
+}
+
+.appearance-editors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    max-height: 56vh;
+    overflow: auto;
+    padding-right: 4px;
+}
+
+.appearance-editors .field:has(.studio-logo) {
+    grid-column: 1 / -1;
+}
+
+.appearance-editors input[type="range"] {
+    width: 100%;
+}
+
+.appearance-note {
+    margin: 0;
+    font-size: 11px;
+    color: var(--fg-3);
+}

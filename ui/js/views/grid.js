@@ -2,6 +2,7 @@ import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
+import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
 import { processes } from "../commands/processes.js";
 import { FindBar } from "./find.js";
@@ -161,6 +162,7 @@ export class Grid extends View {
                         className: `cell header ${column.kind}${store.column === column.name ? " on" : ""}`,
                         title: `${column.name} · ${column.kind}`,
                         onclick: () => store.set({ column: column.name }),
+                        oncontextmenu: (event) => columns.open(event, column),
                     },
                     h(
                         "span.kind",

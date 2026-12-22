@@ -27,7 +27,7 @@ The open files, their processes, the tabs and the chart are autosaved a few seco
 
 ### Crash reports
 
-![The crash reports dialog at start, showing the full text of a report kept from the last session](../screenshots/features/20-crashes.png)
+![The crash reports dialog listing a report kept from an earlier session, with its full text beside it](../screenshots/features/20-crashes.png)
 
 When Sera Desktop hits a problem, whether a panic in the engine or a programming error in the interface, it keeps a report in the `crashes` folder next to your settings: the version, the system, the message, where it happened and the stack. Nothing leaves your computer on its own.
 

@@ -2,6 +2,16 @@
     font-family: var(--mono);
 }
 
+.script-cached {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+    color: var(--ok);
+    font-size: 10.5px;
+}
+
 .script-add {
     display: flex;
     align-items: center;

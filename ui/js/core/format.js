@@ -1,4 +1,5 @@
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const brief = new Intl.NumberFormat(undefined, { notation: "compact", maximumSignificantDigits: 3 });
 const precise = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const UNITS = ["B", "KiB", "MiB", "GiB"];
 
@@ -12,6 +13,14 @@ export const KINDS = {
 export function number(value) {
     if (value === null || value === undefined) return "—";
     return Math.abs(value) >= 1e5 ? compact.format(value) : precise.format(value);
+}
+
+export function short(value) {
+    return brief.format(value);
+}
+
+export function plural(value, word) {
+    return `${count(value)} ${word}${value === 1 ? "" : "s"}`;
 }
 
 export function count(value) {

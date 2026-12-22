@@ -4,6 +4,7 @@ mod column;
 mod connections;
 mod crashes;
 mod datasets;
+mod diff;
 mod downloads;
 mod explore;
 mod export;
@@ -30,6 +31,7 @@ mod streams;
 mod table;
 mod themes;
 mod updates;
+mod versions;
 mod windows;
 
 use serde_json::{json, Value};

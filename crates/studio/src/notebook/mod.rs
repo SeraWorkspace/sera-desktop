@@ -1,3 +1,4 @@
+pub mod history;
 pub mod interpreters;
 mod kernel;
 
@@ -77,6 +78,14 @@ pub fn run(kernel: &Shared, code: &str) -> io::Result<Value> {
 
 pub fn variables(kernel: &Shared) -> io::Result<Value> {
     lock(kernel).inspect()
+}
+
+pub fn snapshot(kernel: &Shared, target: &Path) -> io::Result<Value> {
+    lock(kernel).snapshot(target)
+}
+
+pub fn restore(kernel: &Shared, source: &Path) -> io::Result<Value> {
+    lock(kernel).restore(source)
 }
 
 static SAVED: AtomicU64 = AtomicU64::new(0);

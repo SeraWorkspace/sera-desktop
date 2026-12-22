@@ -56,13 +56,29 @@ pub const KINDS: [(&str, Option<usize>); 4] = [
 ];
 
 pub(super) struct Doc {
+    file: &'static str,
     root: Value,
     lines: Lines,
 }
 
 impl Doc {
+    pub(super) fn read(file: &'static str, json: &str) -> Result<Self, Problem> {
+        let root: Value = serde_json::from_str(json)
+            .map_err(|error| Problem::new(file, Some(error.line()), "", error.to_string()))?;
+        Ok(Self {
+            file,
+            lines: Lines::scan(json),
+            root,
+        })
+    }
+
     pub(super) fn problem(&self, pointer: &str, message: impl Into<String>) -> Problem {
-        Problem::new(MANIFEST, self.lines.line(pointer), &shown(pointer), message)
+        Problem::new(
+            self.file,
+            self.lines.line(pointer),
+            &shown(pointer),
+            message,
+        )
     }
 
     pub(super) fn value(&self, pointer: &str) -> &Value {
@@ -94,12 +110,12 @@ impl Doc {
             .collect()
     }
 
-    fn pointers(&self, pointer: &str) -> Vec<String> {
+    pub(super) fn pointers(&self, pointer: &str) -> Vec<String> {
         let count = self.value(pointer).as_array().map_or(0, Vec::len);
         (0..count).map(|at| format!("{pointer}/{at}")).collect()
     }
 
-    fn each<T>(
+    pub(super) fn each<T>(
         &self,
         pointer: &str,
         parse: impl Fn(&Self, &str) -> Result<T, Problem>,
@@ -111,6 +127,13 @@ impl Doc {
     }
 }
 
+pub(super) fn identifier(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 fn slug(name: &str) -> String {
     name.chars()
         .map(|c| match c.is_alphanumeric() {
@@ -120,7 +143,7 @@ fn slug(name: &str) -> String {
         .collect()
 }
 
-fn range(doc: &Doc, pointer: &str) -> Result<Option<VersionReq>, Problem> {
+pub(super) fn range(doc: &Doc, pointer: &str) -> Result<Option<VersionReq>, Problem> {
     match doc.text(pointer) {
         text if text.is_empty() => Ok(None),
         text => VersionReq::parse(&text).map(Some).map_err(|error| {
@@ -170,12 +193,7 @@ impl Requirement {
 
 impl Manifest {
     pub fn parse(json: &str) -> Result<Self, Problem> {
-        let root: Value = serde_json::from_str(json)
-            .map_err(|error| Problem::new(MANIFEST, Some(error.line()), "", error.to_string()))?;
-        let doc = Doc {
-            lines: Lines::scan(json),
-            root,
-        };
+        let doc = Doc::read(MANIFEST, json)?;
         if !doc.root.is_object() {
             return Err(doc.problem("", "plugin.json must hold an object"));
         }
@@ -241,11 +259,7 @@ impl Manifest {
     }
 
     fn malformed_id(&self) -> Option<(String, String)> {
-        (!self
-            .id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'))
-        .then(|| {
+        (!identifier(&self.id)).then(|| {
             (
                 "/id".into(),
                 format!(

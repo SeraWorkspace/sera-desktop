@@ -69,3 +69,5 @@ python scripts/screenshots.py
 ```
 
 The script needs Python with `playwright` and `pillow`. It starts the release build with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder.
+
+The Python, notebook and plugin screenshots need no setup of their own: the script writes a sample notebook, two virtual environments and two plugins into its throwaway folder, and puts only that folder's Python on the app's `PATH`. The Python running the script must have `seraplot` installed, since the virtual environment borrows its packages. `SERA_SCREENSHOTS_PORT` changes the debugging port (9333 by default) and `SERA_SCREENSHOTS_ROOT` the parent of the throwaway folder; point it outside your home folder so that no personal path shows in the kernel dialog.

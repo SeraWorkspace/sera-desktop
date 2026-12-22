@@ -12,7 +12,7 @@ export const DEFAULT = {
     },
     sizes: { left: 248, right: 320 },
     folded: ["code", "cache", "versions", "activity", "live"],
-    toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],
+    toolbar: ["open", "modes", "spacer", "search", "copy", "present", "export", "theme"],
 };
 
 function restore(list, order, id) {

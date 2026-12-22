@@ -17,6 +17,7 @@ inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", N
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
+inventory::submit! { Command("data.scripts-fresh", Group::Data, 7, "Run scripts without the cache", None) }
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
 inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }

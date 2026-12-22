@@ -73,8 +73,7 @@
 }
 
 .camera-pad > div + div {
-    padding-left: 6px;
-    border-left: 1px solid var(--line);
+    margin-left: var(--space-4);
 }
 
 .camera-move {

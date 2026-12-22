@@ -12,11 +12,11 @@
 .travel-list {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 14px;
+    padding: 0;
     overflow: auto;
     display: grid;
     align-content: start;
-    border-left: 1px solid var(--line);
+    gap: var(--space-1);
 }
 
 .travel-item {
@@ -28,23 +28,6 @@
     border-radius: var(--radius);
     cursor: pointer;
     font-size: 12px;
-}
-
-.travel-item::before {
-    content: "";
-    position: absolute;
-    left: -19px;
-    top: 12px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--line-strong);
-    background: var(--surface);
-}
-
-.travel-item:first-child::before {
-    border-color: var(--focus);
-    background: var(--focus);
 }
 
 .travel-item:hover {
@@ -59,6 +42,11 @@
 .travel-time {
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
+}
+
+.travel-item:first-child .travel-time {
+    color: var(--fg);
+    font-weight: var(--weight-medium);
 }
 
 .travel-count {
@@ -142,18 +130,20 @@
 }
 
 .travel-cell {
+    --change: var(--warn);
     display: grid;
     gap: 6px;
-    padding-left: 10px;
-    border-left: 3px solid var(--warn);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--change) 8%, transparent);
 }
 
 .travel-cell[data-change="added"] {
-    border-left-color: var(--ok);
+    --change: var(--ok);
 }
 
 .travel-cell[data-change="removed"] {
-    border-left-color: var(--bad);
+    --change: var(--bad);
 }
 
 .travel-change {

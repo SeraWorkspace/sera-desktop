@@ -21,7 +21,7 @@ async function listen(topic, handler) {
         );
 }
 
-const current = { label: "main", listen, setFocus: async () => {} };
+const current = { label: "main", listen, setFocus: async () => {}, setFullscreen: async () => {} };
 
 class WebviewWindow {
     constructor(label) {

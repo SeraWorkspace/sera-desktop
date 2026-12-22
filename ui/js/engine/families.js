@@ -200,7 +200,10 @@ export class LibraryFamily extends Family {
     async kwargs(dataset, chart) {
         const variant = this.variant(chart);
         const params = chart.params ?? {};
-        const bindings = Object.fromEntries(Object.entries(chart.bindings ?? {}).filter(([, column]) => column));
+        const known = new Set([...variant.settings.map((setting) => setting.name), ...Object.keys(params)]);
+        const bindings = Object.fromEntries(
+            Object.entries(chart.bindings ?? {}).filter(([key, column]) => column && known.has(key.split("#")[0])),
+        );
         const data = Object.keys(bindings).length
             ? await call("charts.shape", {
                   id: dataset,

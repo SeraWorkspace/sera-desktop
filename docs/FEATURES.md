@@ -161,6 +161,8 @@ Line and area charts never send more than 1 500 points to the chart, whatever th
 
 Themes can be kept and shared. Name the theme in the bar at the top of the studio, then *Save* keeps it for you as a JSON file in the `themes` folder next to your settings, available in every project, and *Save in project* stores it inside the current `.sera` project so it travels with it. *Saved themes…* lists both and loads one into the editor; *Export…* writes the theme to any JSON file to send to someone, *Import…* adds such a file to your themes, and *Delete* removes the selected one.
 
+A **brand kit** is a theme with a logo. Switch the kind at the top of the studio to *Brand kit*, pick the colors and the font, choose a logo image (PNG, JPEG, SVG or WebP), then *Use as brand kit*: from then on every chart, in every tab, export and project, draws with the kit's palette, font and logo in its top-right corner, under any chart theme of its own. Brand kits are saved, shared and imported like themes, the kit in use is remembered between launches, and *Stop using the brand kit* turns it off.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)

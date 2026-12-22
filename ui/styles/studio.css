@@ -118,3 +118,32 @@
     flex: 1;
     min-width: 140px;
 }
+
+.studio-brand {
+    margin: 0;
+    font-size: 11px;
+    color: var(--fg-3);
+}
+
+.studio-logo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.studio-logo img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.studio-logo input[type="file"] {
+    height: auto;
+    padding: 0;
+    border: 0;
+    font-size: 11px;
+}

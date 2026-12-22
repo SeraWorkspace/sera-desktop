@@ -110,7 +110,10 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
-    const style = new Theme({ values: chart.style ?? {} }).calls();
+    const style = [
+        ...new Theme(store.brand ?? {}).calls(),
+        ...new Theme({ kind: chart.styleKind, values: chart.style ?? {} }).calls(),
+    ];
     const methods = [...style, ...(chart.methods ?? []).filter((call) => call.enabled !== false)].map(
         ({ name, args }) => ({
             name,

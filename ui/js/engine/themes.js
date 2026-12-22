@@ -2,11 +2,12 @@ import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 
 export class Property {
-    constructor(id, title, method, arg) {
+    constructor(id, title, method, arg, { brand = false } = {}) {
         this.id = id;
         this.title = title;
         this.method = method;
         this.arg = arg;
+        this.brand = brand;
     }
 
     get input() {
@@ -81,6 +82,28 @@ export class PaletteProperty extends Property {
     }
 }
 
+export class LogoProperty extends Property {
+    get input() {
+        return "image";
+    }
+
+    call(value) {
+        return {
+            name: this.method,
+            args: {
+                kind: "image",
+                [this.arg]: value,
+                x: 0.86,
+                y: 0.02,
+                width: 0.12,
+                height: 0.12,
+                shape: "rect",
+                opacity: 1,
+            },
+        };
+    }
+}
+
 const FONTS = ["", "Inter", "Segoe UI", "Roboto", "Helvetica", "Georgia", "Courier New"];
 
 export const properties = new Registry();
@@ -101,6 +124,7 @@ properties.register(new ColorProperty("titleColor", "Title color", "title_color"
 properties.register(new ColorProperty("background", "Background", "set_bg", "color"));
 properties.register(new ToggleProperty("gridlines", "Gridlines", "gridlines", "on"));
 properties.register(new SizeProperty("animation", "Animation (ms)", "animate", "duration"));
+properties.register(new LogoProperty("logo", "Logo", "add_media", "src", { brand: true }));
 
 export class Theme {
     constructor({ id = "", name = "", kind = "theme", values = {} } = {}) {
@@ -110,8 +134,12 @@ export class Theme {
         this.values = values;
     }
 
+    get brand() {
+        return this.kind === "brand";
+    }
+
     get properties() {
-        return properties.all();
+        return properties.all().filter((property) => this.brand || !property.brand);
     }
 
     calls() {

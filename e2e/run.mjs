@@ -233,6 +233,46 @@ const steps = [
         },
     ],
     [
+        "the chart types fold, unfold and resize, and remember it",
+        async (page) => {
+            const head = "[data-shelf=types] .shelf-head";
+            const height = () =>
+                page.evaluate(
+                    () => document.querySelector("[data-shelf=types] .shelf-body").getBoundingClientRect().height,
+                );
+            const saved = () =>
+                page.evaluate(() =>
+                    import("./js/layout/preferences.js").then(({ preferences }) => preferences.get("shelf.types", {})),
+                );
+            await page.click(head);
+            await page.waitForSelector("[data-shelf=types].closed .shelf-head[aria-expanded=false]");
+            if (await page.locator("[data-shelf=types] button.family").first().isVisible())
+                throw new Error("the folded chart types are still shown");
+            await page.click(head);
+            await page.waitForSelector("[data-shelf=types]:not(.closed) .shelf-head[aria-expanded=true]");
+            const start = await height();
+            await page.focus("[data-shelf=types] .shelf-grip");
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("ArrowDown");
+            await until(async () => (await height()) === start + 48, "the keyboard to grow the chart types");
+            await page.locator("[data-shelf=types] .shelf-grip").scrollIntoViewIfNeeded();
+            const grip = await page.locator("[data-shelf=types] .shelf-grip").boundingBox();
+            await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - 100, { steps: 5 });
+            await page.mouse.up();
+            await until(async () => (await height()) === start - 52, "the drag to shrink the chart types");
+            const kept = await saved();
+            if (kept.open !== true || kept.height !== start - 52)
+                throw new Error(`the chart types state was not saved: ${JSON.stringify(kept)}`);
+            await page.keyboard.press("End");
+            await page.keyboard.press("Home");
+            await until(async () => (await saved()).height === 120, "the smallest height");
+            await page.dblclick("[data-shelf=types] .shelf-grip");
+            await until(async () => (await height()) === 320, "the default height");
+        },
+    ],
+    [
         "a map variant renders and its own parameters are editable",
         async (page) => {
             await page.fill(".catalog-search input", "choropleth bivariate");
@@ -764,7 +804,7 @@ async function rewrite(page, nth, code) {
 let failed = false;
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
     for (const [name, step] of steps) {
         const started = Date.now();

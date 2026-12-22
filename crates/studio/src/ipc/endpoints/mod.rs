@@ -3,6 +3,7 @@ mod charts;
 mod crashes;
 mod datasets;
 mod downloads;
+mod explore;
 mod export;
 mod journal;
 mod live;

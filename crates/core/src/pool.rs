@@ -27,6 +27,25 @@ pub fn split<T>(items: &[T], minimum: usize) -> Vec<(usize, &[T])> {
         .collect()
 }
 
+pub fn chunks<T: Send>(
+    items: &mut [T],
+    minimum: usize,
+    work: impl Fn(usize, &mut [T]) + Sync + Send,
+) {
+    let size = match items.len() >= minimum && threads() > 1 {
+        true => items.len().div_ceil(threads()).max(1),
+        false => items.len().max(1),
+    };
+    items
+        .par_chunks_mut(size)
+        .enumerate()
+        .for_each(|(index, part)| work(index * size, part));
+}
+
+pub fn sort<T: Ord + Send>(items: &mut [T]) {
+    items.par_sort_unstable();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,5 +65,15 @@ mod tests {
         assert!(parts.iter().all(|(start, part)| part[0] == *start as u64));
         assert_eq!(split(&items[..3], 16), [(0, &items[..3])]);
         assert_eq!(split::<u64>(&[], 16).len(), 0);
+        let mut filled = vec![0usize; 10_000];
+        chunks(&mut filled, 16, |start, part| {
+            part.iter_mut()
+                .enumerate()
+                .for_each(|(i, slot)| *slot = start + i)
+        });
+        assert_eq!(filled, (0..10_000).collect::<Vec<_>>());
+        let mut shuffled: Vec<u64> = (0..1_000).map(|n| (n * 7919) % 1_000).collect();
+        sort(&mut shuffled);
+        assert_eq!(shuffled, (0..1_000).collect::<Vec<_>>());
     }
 }

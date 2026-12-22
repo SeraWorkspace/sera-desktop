@@ -1,5 +1,5 @@
 import { call, dialog } from "../core/ipc.js";
-import { bytes } from "../core/format.js";
+import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { Capture } from "../engine/capture.js";
 import { layout } from "../layout/layout.js";
@@ -145,6 +145,18 @@ class Actions {
         toasts.show(
             `Chart copied · ${Math.round(size.width * size.scale)} × ${Math.round(size.height * size.scale)} px`,
         );
+    }
+
+    async exportData() {
+        const dataset = store.dataset;
+        const formats = await call("table.formats");
+        const path = await dialog().save({
+            defaultPath: `${dataset.name.replace(/\.\w+$/, "")}.csv`,
+            filters: formats.map((format) => ({ name: format.title, extensions: [format.extension] })),
+        });
+        if (!path) return;
+        const saved = await call("table.save", { id: dataset.id, path });
+        toasts.show(`Saved ${count(saved.rows)} rows to ${saved.path} · ${bytes(saved.bytes)}`);
     }
 
     async clearCache() {

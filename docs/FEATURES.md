@@ -15,7 +15,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
-| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes |
+| <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Add file formats, script verbs, output formats and commands |
 
 ## Visualize
@@ -33,7 +33,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, kernel choice, package installs and a variable inspector |
-| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python on the open table and see its SeraPlot charts |
+| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
 
 ## Organize and collaborate
 

@@ -21,6 +21,7 @@ QUERY = "SELECT region, ROUND(SUM(amount), 2) AS revenue FROM orders GROUP BY re
 REGION = {"action": "keep_where", "enabled": True, "column": "region", "operator": "ne", "value": "North", "targets": [], "rows": []}
 TIDY = 'table.rename(#{ revenue: "Revenue", units: "Units" });\ntable.lower("channel");\ntable.add("price", |row| row.Revenue / row.Units);\n'
 BIG = 'table.keep_where("Revenue", ">", 40000);\ntable.sort("Revenue", "desc");\ntable.save("big-months.csv");\n'
+REPRICE = 'table.map("revenue", |v| v * 1.08);\ntable.drop_where("region", "=", "West");\ntable.add("price", |row| row.revenue / row.units);\n'
 PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
 PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
@@ -220,6 +221,27 @@ def column_menu(studio, page):
     studio.close()
 
 
+def versions_diff(studio, page):
+    page.evaluate("() => import('./js/commands/versions.js').then(m => m.versions.save('raw'))")
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": REPRICE, "enabled": True}]})
+    page.wait_for_timeout(1500)
+    page.evaluate("() => import('./js/commands/versions.js').then(m => m.versions.save('repriced'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('versions'))")
+    page.wait_for_selector("[data-panel=versions] .version")
+    studio.shot("42-versions", 1200)
+    page.click("[data-panel=versions] .version:has-text('raw') button:has-text('Diff')")
+    page.wait_for_selector("#diff .diff-table")
+    studio.shot("43-data-diff", 1500)
+    page.click("#diff .diff-key-field")
+    studio.shot("44-data-diff-key")
+    page.click("#diff .diff-key-field")
+    page.click("#diff .diff-tabs button[data-tab=spreads]")
+    page.wait_for_selector("#diff .diff-spread iframe")
+    studio.shot("45-data-diff-drift", 2500)
+    studio.close()
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
 def pipeline_flow(studio, page):
     studio.run("data.flow")
     page.click("#flow button:has-text('Run fresh')")
@@ -323,6 +345,9 @@ def tour(studio, page, db):
     studio.shot("03-processes", 1500)
     explorer(studio, page)
     column_menu(studio, page)
+    page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
+    versions_diff(studio, page)
+    page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     pipeline_flow(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")

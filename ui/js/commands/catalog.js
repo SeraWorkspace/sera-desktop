@@ -14,6 +14,7 @@ import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
+import { versions } from "./versions.js";
 import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
@@ -107,6 +108,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => Boolean(store.usage?.disk?.files),
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command(
+            "data.version",
+            () => versions.save().then(() => actions.reveal("versions")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command("data.diff", () => versions.compare(), hasData),
         new Command(
             "data.export",
             () => actions.exportData(),

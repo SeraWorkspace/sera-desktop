@@ -31,6 +31,7 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | View | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | View | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
+| View | Focus the next / previous area | <kbd>F6</kbd> / <kbd>Shift</kbd> <kbd>F6</kbd> |
 | Help | SeraPlot documentation | <kbd>F1</kbd> |
 
 ## Keys in context
@@ -48,6 +49,29 @@ These keys work where you are and are not rebindable:
 | 3D chart | <kbd>Shift</kbd>-drag, double-click | Pan, reset the camera |
 | Tab bar | Middle click | Close the tab |
 | Dialogs | <kbd>Escape</kbd> | Close |
+
+## Without a mouse
+
+Everything in the app can be reached from the keyboard, and every button, field and tab has a name that screen readers announce.
+
+![A dashboard chart focused from the keyboard, outlined in blue, ready to be moved with the arrow keys](../screenshots/features/38-keyboard.png)
+
+- <kbd>F6</kbd> and <kbd>Shift</kbd> <kbd>F6</kbd> jump between the toolbar, the left panels, the workspace, the right panels and the status bar; <kbd>Tab</kbd> moves inside an area.
+- Every command, including the ones in menus and on toolbar buttons, is in the command palette (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>).
+- In a group of tabs (Data, Chart, Dashboard, the open tabs, segmented switches), the arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> move to the next tab and open it.
+- Focus stays on the control you used when the screen around it is redrawn.
+
+| Where | Key | Does |
+| --- | --- | --- |
+| Panel title (its collapse button focused) | <kbd>Alt</kbd> <kbd>↑</kbd> / <kbd>Alt</kbd> <kbd>↓</kbd> | Move the panel up or down in its dock |
+| Panel title | <kbd>Alt</kbd> <kbd>←</kbd> / <kbd>Alt</kbd> <kbd>→</kbd> | Move the panel to the left or right dock |
+| Toolbar button | <kbd>Alt</kbd> <kbd>←</kbd> / <kbd>Alt</kbd> <kbd>→</kbd> | Move the button along the toolbar |
+| Splitter between a dock and the workspace | <kbd>←</kbd> / <kbd>→</kbd>, <kbd>Home</kbd> / <kbd>End</kbd> | Narrow or widen the panels, smallest or largest |
+| Data grid | <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd>Home</kbd> / <kbd>End</kbd> | Scroll by a row, a page, to the top or the bottom |
+| Column header | <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key | Open the column menu |
+| Dashboard chart title | arrow keys / <kbd>Shift</kbd> and arrow keys | Move the chart / resize it on the grid |
+
+The grid is announced as a table with its row and column counts, and each row with its number. Drag and drop always has a keyboard way: the role selects for chart columns, the keys above for panels, toolbar buttons and dashboard charts.
 
 ## See also
 

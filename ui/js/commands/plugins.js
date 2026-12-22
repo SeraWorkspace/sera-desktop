@@ -2,6 +2,7 @@ import { call, listen } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { actions } from "./actions.js";
 import { Command, commands } from "./registry.js";
+import { contributions } from "./points.js";
 import { scripts } from "./scripts.js";
 import { toasts } from "../views/toast.js";
 
@@ -10,6 +11,8 @@ const EVENT = "plugins";
 const RELOADED = "plugins-reloaded";
 
 class PluginActions {
+    #signatures = new Map();
+
     async start() {
         await this.refresh();
         listen(EVENT, () => this.refresh());
@@ -33,23 +36,32 @@ class PluginActions {
 
     sync(listed) {
         const wanted = new Map(
-            listed.plugins
-                .filter((plugin) => plugin.loaded)
-                .flatMap((plugin) => plugin.commands)
-                .map((command) => [command.id, command]),
+            [
+                ...listed.plugins
+                    .filter((plugin) => plugin.loaded)
+                    .flatMap((plugin) => plugin.commands)
+                    .map((command) => ({
+                        id: command.id,
+                        source: command,
+                        run: () => this.run(command),
+                        enabled: () => store.active !== null && scripts.editable,
+                    })),
+                ...contributions(listed),
+            ].map((command) => [command.id, { ...command, signature: JSON.stringify(command.source) }]),
         );
-        const stale = commands.all().filter((command) => command.id.startsWith(PREFIX) && !wanted.has(command.id));
+        const stale = commands
+            .all()
+            .filter(
+                (command) =>
+                    command.id.startsWith(PREFIX) &&
+                    wanted.get(command.id)?.signature !== this.#signatures.get(command.id),
+            );
+        stale.forEach((command) => (commands.unregister(command.id), this.#signatures.delete(command.id)));
         const fresh = [...wanted.values()].filter((command) => !commands.has(command.id));
-        stale.forEach((command) => commands.unregister(command.id));
-        fresh.forEach((command) =>
-            commands.register(
-                new Command(
-                    command.id,
-                    () => this.run(command),
-                    () => store.active !== null && scripts.editable,
-                ),
-            ),
-        );
+        fresh.forEach((command) => {
+            commands.register(new Command(command.id, command.run, command.enabled));
+            this.#signatures.set(command.id, command.signature);
+        });
         return stale.length + fresh.length > 0;
     }
 

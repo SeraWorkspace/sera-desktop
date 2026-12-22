@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { draw } from "../engine/families.js";
 import { library, Theme } from "../engine/themes.js";
 import { preferences } from "../layout/preferences.js";
+import { menu, MenuEntry } from "./menu.js";
 import { toasts } from "./toast.js";
 
 const DEBOUNCE = 220;
@@ -23,13 +24,29 @@ export class Studio {
         this.editors = h(`div.${editors}`);
         this.saved = h("select", { "aria-label": "Saved themes", onchange: (e) => this.load(e.target.value) });
         this.name = h("input", { placeholder: "Theme name", "aria-label": "Theme name", oninput: () => this.named() });
+        const [[primary, keep], ...more] = this.libraryActions();
         this.shelfBar = h(
             "div.studio-library",
             {},
             this.saved,
             ...this.libraryExtras(),
             this.name,
-            ...this.libraryActions().map(([text, run]) => h("button.tool", { type: "button", onclick: run }, text)),
+            h("button.tool", { type: "button", onclick: keep }, primary),
+            h(
+                "button.tool.studio-more",
+                {
+                    type: "button",
+                    title: "More theme actions",
+                    "aria-label": "More theme actions",
+                    "aria-haspopup": "menu",
+                    onclick: (e) =>
+                        menu.below(
+                            e.currentTarget,
+                            more.map(([text, run]) => new MenuEntry(text, run)),
+                        ),
+                },
+                icon("more"),
+            ),
         );
         this.dialog = h(
             `form.dialog.${className}`,
@@ -292,30 +309,49 @@ export class Studio {
                         value ? "Clear" : "Default",
                     ),
                 ),
-            image: () =>
-                h(
+            image: () => {
+                const file = h("input", {
+                    type: "file",
+                    hidden: true,
+                    accept: property.accept,
+                    onchange: (e) => this.picture(property, e.target.files?.[0]),
+                });
+                return h(
                     "span.studio-logo",
                     {},
-                    value && h("img", { src: value, alt: property.title }),
-                    h("input", {
-                        type: "file",
-                        accept: property.accept,
-                        onchange: (e) => this.picture(property, e.target.files?.[0]),
-                    }),
+                    h("span.studio-thumb", {}, value ? h("img", { src: value, alt: property.title }) : icon("image")),
+                    file,
+                    h(
+                        "button.tool",
+                        { type: "button", onclick: (e) => (e.preventDefault(), file.click()) },
+                        value ? "Replace…" : "Choose…",
+                    ),
                     value &&
                         h(
                             "button.link",
                             { type: "button", onclick: () => (this.set(property, ""), this.render()) },
                             "Remove",
                         ),
-                ),
-            range: () =>
-                h("input", {
-                    type: "range",
-                    ...property.range,
-                    value: value ?? property.range.min,
-                    oninput: (e) => this.set(property, Number(e.target.value)),
-                }),
+                );
+            },
+            range: () => {
+                const shown = (v) => `${v}${property.unit ?? ""}`;
+                const readout = h("output.studio-readout", {}, shown(value ?? property.range.min));
+                return h(
+                    "span.studio-range",
+                    {},
+                    h("input", {
+                        type: "range",
+                        ...property.range,
+                        value: value ?? property.range.min,
+                        oninput: (e) => {
+                            readout.value = shown(e.target.value);
+                            this.set(property, Number(e.target.value));
+                        },
+                    }),
+                    readout,
+                );
+            },
             number: () =>
                 h("input", {
                     type: "number",

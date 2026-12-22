@@ -1,6 +1,7 @@
-import { layout } from "./layout.js";
+import { MAX, MIN, layout } from "./layout.js";
 
 const MIN_PANEL = 72;
+const STEP = 16;
 
 class Handle {
     constructor(node, axis) {
@@ -38,6 +39,30 @@ export class Splitter extends Handle {
         super(node, "x");
         this.dock = dock;
         this.direction = direction;
+        node.tabIndex = 0;
+        node.setAttribute("aria-label", `Resize the ${dock} panels`);
+        node.addEventListener("keydown", (event) => this.key(event));
+        layout.on("sizes", () => this.value());
+        this.value();
+    }
+
+    value() {
+        this.node.setAttribute("aria-valuenow", String(layout.state.sizes[this.dock]));
+        this.node.setAttribute("aria-valuemin", String(MIN));
+        this.node.setAttribute("aria-valuemax", String(MAX));
+    }
+
+    key(event) {
+        const width = layout.state.sizes[this.dock];
+        const sizes = {
+            ArrowLeft: width - STEP * this.direction,
+            ArrowRight: width + STEP * this.direction,
+            Home: MIN,
+            End: MAX,
+        };
+        if (!(event.key in sizes)) return;
+        event.preventDefault();
+        layout.resize(this.dock, sizes[event.key]);
     }
 
     begin(event) {

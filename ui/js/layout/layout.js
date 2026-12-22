@@ -2,8 +2,8 @@ import { Bus } from "../core/bus.js";
 import { preferences } from "./preferences.js";
 
 const KEY = "layout";
-const MIN = 200;
-const MAX = 560;
+export const MIN = 200;
+export const MAX = 560;
 const WEIGHTS = {
     datasets: 0.6,
     processes: 1,

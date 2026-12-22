@@ -1,9 +1,9 @@
-import { h, icon } from "../core/dom.js";
+import { h, icon, keeping } from "../core/dom.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { commands } from "../commands/registry.js";
 import { layout } from "../layout/layout.js";
-import { draggable, droppable } from "../layout/sortable.js";
+import { draggable, droppable, movable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
 class Tool {
@@ -92,11 +92,22 @@ export class Toolbar extends View {
             tool.render(),
         );
         draggable(node, "tool", tool.id);
+        const shift = (by) => layout.reorder(tool.id, Math.max(0, layout.state.toolbar.indexOf(tool.id) + by));
+        movable(
+            node,
+            new Map([
+                ["Alt+ArrowLeft", () => shift(-1)],
+                ["Alt+ArrowRight", () => shift(1)],
+            ]),
+            () => this.strip.querySelector(`[data-tool="${tool.id}"] button, [data-tool="${tool.id}"] [role=tab]`),
+        );
         return node;
     }
 
     render() {
-        this.strip.replaceChildren(...layout.state.toolbar.map((id) => this.slot(tools.get(id))));
+        keeping(this.strip, () =>
+            this.strip.replaceChildren(...layout.state.toolbar.map((id) => this.slot(tools.get(id)))),
+        );
         this.root.childElementCount || this.fill(this.brand, this.strip);
     }
 }

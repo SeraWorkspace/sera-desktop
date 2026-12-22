@@ -18,6 +18,14 @@ export class Axis {
     }
 }
 
+const unpivot = ({ labels, series, series_names: names }, [label, value]) => ({
+    [label]: names.flatMap(() => labels),
+    group: names.flatMap((name) => labels.map(() => name)),
+    [value]: series.flat(),
+});
+
+const pivoted = (kwargs) => Array.isArray(kwargs.series) && Array.isArray(kwargs.series_names);
+
 export class Family {
     constructor({ id, title, roles, shaper }, { kind = "2d", variants = [], default: variant, axes = {} } = {}) {
         this.id = id;
@@ -60,6 +68,33 @@ export class Family {
         );
     }
 
+    columns(kwargs) {
+        return Object.fromEntries(
+            this.roles.filter((role) => Array.isArray(kwargs[role.name])).map((role) => [role.name, kwargs[role.name]]),
+        );
+    }
+
+    restore({ kwargs, methods }) {
+        const columns = this.columns(kwargs);
+        if (!Object.keys(columns).length) throw new Error(`the code holds no data for a ${this.title} chart`);
+        const options = this.axes
+            .filter((axis) => axis.keys.includes(kwargs[axis.name]))
+            .map((axis) => [axis.name, kwargs[axis.name]]);
+        return {
+            columns,
+            chart: {
+                family: this.id,
+                title: kwargs.title ?? "",
+                bindings: Object.fromEntries(Object.keys(columns).map((name) => [name, name])),
+                aggregate: "sum",
+                window: [0, 1],
+                variant: "",
+                ...Object.fromEntries(options),
+                methods: methods.map((call) => ({ ...call, enabled: true })),
+            },
+        };
+    }
+
     async kwargs(dataset, chart) {
         const data = await call("charts.shape", {
             id: dataset,
@@ -81,6 +116,10 @@ export class CategoryFamily extends Family {
 
     get groupings() {
         return ["grouped", "stacked", "relative"];
+    }
+
+    columns(kwargs) {
+        return pivoted(kwargs) ? unpivot(kwargs, ["labels", "values"]) : super.columns(kwargs);
     }
 }
 
@@ -105,9 +144,21 @@ export class SeriesFamily extends Family {
     detail(chart) {
         return { reduce: chart.reduce ?? "lttb", window: chart.window ?? [0, 1] };
     }
+
+    columns(kwargs) {
+        if (pivoted(kwargs)) return unpivot(kwargs, ["x", "y"]);
+        return Array.isArray(kwargs.labels) && Array.isArray(kwargs.values)
+            ? { x: kwargs.labels, y: kwargs.values }
+            : {};
+    }
 }
 
-export class PointFamily extends Family {}
+export class PointFamily extends Family {
+    columns(kwargs) {
+        const color = kwargs.categories ?? kwargs.color_values;
+        return { ...super.columns(kwargs), ...(Array.isArray(color) ? { color } : {}) };
+    }
+}
 
 export class DistributionFamily extends Family {}
 

@@ -2,24 +2,45 @@ import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
-import { histogram } from "./spark.js";
+import { glyph } from "./glyph.js";
 
 function stat(label, value) {
     return h("div.stat", {}, h("span", {}, label), h("strong", {}, value));
 }
 
+function bins(column) {
+    const n = column.histogram.length;
+    const s = column.stats;
+    if (!s || column.dates) return column.histogram.map((_, i) => `#${i + 1}`);
+    const step = (s.max - s.min) / n;
+    return column.histogram.map((_, i) => `${number(s.min + i * step)} – ${number(s.min + (i + 1) * step)}`);
+}
+
+function distribution(column, selected) {
+    const counts = column.histogram;
+    return glyph(
+        "histogram",
+        { labels: bins(column), values: counts, shown: counts.map(count) },
+        { label: `Distribution of ${column.name}`, tone: selected ? "--chart-focus" : "--chart-mark" },
+    );
+}
+
 function categories(column) {
-    const peak = Math.max(1, ...column.top.map(([, n]) => n));
+    const labels = column.top.map(([label]) => label);
+    const values = column.top.map(([, n]) => n);
     return h(
-        "ol.top",
+        "div.top",
         {},
-        column.top.map(([label, n]) =>
-            h(
-                "li",
-                {},
-                h("span.bar", { style: { width: `${(n / peak) * 100}%` } }),
-                h("span.label", { translate: "no" }, label),
-                h("span.n", {}, count(n)),
+        glyph(
+            "ranking",
+            { labels, values, shown: values.map(count) },
+            { label: `Most frequent values of ${column.name}` },
+        ),
+        h(
+            "ol",
+            {},
+            column.top.map(([label, n]) =>
+                h("li", {}, h("span.label", { translate: "no" }, label), h("span.n", {}, count(n))),
             ),
         ),
     );
@@ -43,7 +64,7 @@ export function card(column) {
             h("strong", { translate: "no" }, column.name),
             h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind),
         ),
-        column.histogram && histogram(column.histogram),
+        column.histogram && distribution(column, selected),
         column.top.length > 0 && categories(column),
         h(
             "div.stats",

@@ -1,13 +1,16 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Map, Value};
 
-use sera_desktop_core::plugin::{self, calls, capability, setting, Entry, Plugin, Problem, API};
+use sera_desktop_core::plugin::{
+    self, calls, capability, point, setting, Entry, Plugin, Problem, API,
+};
 
 use crate::{
     crashes,
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    plugins::{catalog, origin, Failure, Plugins},
+    notebook::interpreters,
+    plugins::{catalog, origin, python, Failure, Plugins},
     Studio,
 };
 
@@ -101,6 +104,13 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "category": manifest.category,
         "keywords": manifest.keywords,
         "folder": plugin.folder,
+        "language": plugin.language.id(),
+        "code": plugin.language.file(),
+        "runs": plugin.language.capability(),
+        "environment": json!({
+            "frame": manifest.environment.frame,
+            "packages": manifest.environment.packages,
+        }),
         "loaded": loaded,
         "enabled": Plugins::enabled(&studio.settings, &manifest.id),
         "origin": state.get("origin"),
@@ -127,6 +137,11 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "sources": extensions(&manifest.sources),
         "exporters": extensions(&manifest.exporters),
         "transforms": manifest.transforms.iter().map(|t| json!({ "name": t.function, "signature": t.title, "description": t.description })).collect::<Vec<_>>(),
+        "contributes": manifest.contributes.iter().map(|(point, items)| (point.clone(), json!(items.iter().enumerate().map(|(at, item)| {
+            let mut item = item.clone();
+            item["id"] = json!(plugin.contribution(point, at));
+            item
+        }).collect::<Vec<_>>()))).collect::<Map<String, Value>>(),
         "commands": manifest.commands.iter().map(|c| json!({
             "id": plugin.command(c),
             "title": c.title,
@@ -164,6 +179,7 @@ fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
         "failures": loaded.failures.iter().map(failure).collect::<Vec<_>>(),
         "capabilities": capability::all().iter().map(|c| json!({ "id": c.id(), "title": c.title(), "description": c.description() })).collect::<Vec<_>>(),
         "settingTypes": setting::kinds().map(|k| json!({ "name": k.name(), "description": k.description() })).collect::<Vec<_>>(),
+        "points": point::all().iter().map(|p| json!({ "id": p.id(), "title": p.title(), "description": p.description() })).collect::<Vec<_>>(),
         "origins": origin::all().map(|o| json!({ "id": o.id(), "title": o.title() })).collect::<Vec<_>>(),
     }))
 }
@@ -237,6 +253,23 @@ fn grant(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             .cloned()
             .collect::<Vec<_>>())
     })??;
+    let packages = with(studio, &id, |plugin| {
+        match allowed && plugin.language.capability() == Some(capability.as_str()) {
+            true => plugin.manifest.environment.packages.clone(),
+            false => Vec::new(),
+        }
+    })?;
+    if !packages.is_empty() {
+        let interpreter = python::interpreter();
+        let installed = interpreters::install(&interpreter, &packages).map_err(Fault::new)?;
+        if !installed.ok {
+            return Err(Fault::new(format!(
+                "could not install {} into {interpreter}: {}",
+                packages.join(", "),
+                installed.output.lines().last().unwrap_or_default()
+            )));
+        }
+    }
     changed(studio, &id, "granted", json!(granted))
 }
 

@@ -72,6 +72,40 @@ To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in
 
 [docs/plugins/examples](../plugins/examples) holds one example per extension point, each written by `plugin new` and passing its tests.
 
+## Python plugins
+
+A plugin can be written in Python instead of Rhai: put a `main.py` next to `plugin.json` in place of `main.rhai`, and ask for the `python` capability. Every function receives and returns a pandas `DataFrame`, or a polars one when `environment.frame` is `polars`:
+
+| Entry | Function | Returns |
+| --- | --- | --- |
+| `sources` | `read(text)` | A data frame |
+| `transforms`, `commands` | `verb(frame, *args)` | The changed data frame |
+| `exporters` | `write(frame)` | The file's text |
+
+```json
+{
+  "id": "zscore",
+  "name": "Z-score",
+  "version": "1.0.0",
+  "api": "^2",
+  "capabilities": ["python"],
+  "environment": { "frame": "pandas", "packages": ["pandas>=2", "scipy"] },
+  "transforms": [{ "function": "zscore", "title": "table.zscore(\"column\")" }]
+}
+```
+
+```python
+import pandas as pd
+
+
+def zscore(frame: pd.DataFrame, name: str) -> pd.DataFrame:
+    column = frame[name]
+    frame[name] = (column - column.mean()) / column.std(ddof=0)
+    return frame
+```
+
+The plugin runs with the Python interpreter chosen in the notebook settings. Allowing its `python` permission installs the `environment.packages` into that interpreter first, and the switch says which packages it will install. Until the permission is granted, its verbs fail with a message naming it. An exception is reported with its message and the line of `main.py` it came from. `sera-desktop plugin new <name> --kind python` writes one.
+
 ## The manifest
 
 `plugin.json` describes the plugin. Only `name` is required; a manifest without `api` is read as a first-version plugin and keeps loading unchanged.
@@ -107,7 +141,31 @@ To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in
 | `capabilities` | What the plugin asks to do beyond the sandbox, see below. |
 | `requires` | Other plugins this one needs, by id, with a version range. They load first; when one is missing or too old the plugin is not loaded and says which. |
 | `settings` | Values the user can change, see below. |
-| `sources`, `transforms`, `exporters`, `commands` | What the plugin adds, each entry naming a `function` of `main.rhai`, with an optional `title` and `description`. Sources and exporters also give their `extension` or `extensions`. |
+| `sources`, `transforms`, `exporters`, `commands` | What the plugin adds, each entry naming a `function` of `main.rhai` or `main.py`, with an optional `title` and `description`. Sources and exporters also give their `extension` or `extensions`. |
+| `contributes` | Entries for the app's extension points, see below. |
+| `environment` | For Python plugins, the data frame library (`pandas` or `polars`) and the `packages` to install, as pip requirements. |
+
+### Extension points
+
+`contributes` adds entries to the app's own registries, next to the built-in ones. Each key is an extension point; a plugin turned off takes its entries with it.
+
+| Point | Each entry | Shows up as |
+| --- | --- | --- |
+| `columnActions` | `title`, `transform` (one of the plugin's `transforms`), optional `kinds` among `numeric`, `categorical`, `date`, `empty` | An entry of the column menu that adds the step `table.<transform>("<column>")` to the pipeline |
+| `snippets` | `title`, `code`, optional `kind` (`code` or `markdown`) and `description` | A *Notebook* command that inserts the cell after the current one |
+| `presets` | `title`, `family`, optional `variant`, `params` and `methods`, each method a SeraPlot chart method `name` with its `args` | A *Chart* command that applies the family, variant, parameters and chart methods to the current chart, keeping its columns |
+| `themes` | `name`, `values` like a saved theme, optional `kind` (`theme` or `app`) | A theme in the theme studio's list, marked with the plugin's name |
+
+```json
+"contributes": {
+  "columnActions": [{ "title": "Standardize as z-scores", "transform": "zscore", "kinds": ["numeric"] }],
+  "snippets": [{ "title": "Read a .pipes file with pandas", "code": "import pandas as pd\n\nframe = pd.read_csv(\"data.pipes\", sep=\"|\")" }],
+  "presets": [{ "title": "Bars with value labels", "family": "bar", "methods": [{ "name": "value_labels" }] }],
+  "themes": [{ "name": "Pipe ink", "values": { "palette": ["#8a6114", "#3f5e8c"], "font": "Georgia" } }]
+}
+```
+
+An unknown point, a missing field or a column action naming a function that is not one of the plugin's transforms is reported with the line and the field, like the rest of the manifest. A preset whose chart method is not in the installed SeraPlot applies without it and says which one it skipped. The *Extends* section of the plugin manager lists what each plugin contributes.
 
 ### Capabilities
 

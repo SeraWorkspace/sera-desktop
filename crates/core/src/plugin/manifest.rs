@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::{
     capability,
     lines::{shown, Lines},
+    point,
     setting::Setting,
     Problem, MANIFEST,
 };
@@ -46,6 +47,44 @@ pub struct Manifest {
     pub transforms: Vec<Entry>,
     pub exporters: Vec<Entry>,
     pub commands: Vec<Entry>,
+    pub contributes: Vec<(String, Vec<Value>)>,
+    pub environment: Environment,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Environment {
+    pub frame: String,
+    pub packages: Vec<String>,
+}
+
+pub const FRAMES: [&str; 2] = ["pandas", "polars"];
+
+impl Environment {
+    fn parse(doc: &Doc) -> Result<Self, Problem> {
+        let frame = match doc.text("/environment/frame") {
+            text if text.is_empty() => FRAMES[0].to_owned(),
+            text if FRAMES.contains(&text.as_str()) => text,
+            text => {
+                return Err(doc.problem(
+                    "/environment/frame",
+                    format!("`{text}` is not one of {}", FRAMES.join(", ")),
+                ))
+            }
+        };
+        let packages = doc.texts("/environment/packages");
+        if let Some(at) = packages.iter().position(|package| {
+            package.starts_with('-') || package.chars().any(char::is_whitespace)
+        }) {
+            return Err(doc.problem(
+                &format!("/environment/packages/{at}"),
+                format!(
+                    "`{}` is not a package requirement like pandas>=2",
+                    packages[at]
+                ),
+            ));
+        }
+        Ok(Self { frame, packages })
+    }
 }
 
 pub const KINDS: [(&str, Option<usize>); 4] = [
@@ -55,14 +94,14 @@ pub const KINDS: [(&str, Option<usize>); 4] = [
     ("commands", Some(0)),
 ];
 
-pub(super) struct Doc {
+pub struct Doc {
     file: &'static str,
     root: Value,
     lines: Lines,
 }
 
 impl Doc {
-    pub(super) fn read(file: &'static str, json: &str) -> Result<Self, Problem> {
+    pub fn read(file: &'static str, json: &str) -> Result<Self, Problem> {
         let root: Value = serde_json::from_str(json)
             .map_err(|error| Problem::new(file, Some(error.line()), "", error.to_string()))?;
         Ok(Self {
@@ -72,7 +111,7 @@ impl Doc {
         })
     }
 
-    pub(super) fn problem(&self, pointer: &str, message: impl Into<String>) -> Problem {
+    pub fn problem(&self, pointer: &str, message: impl Into<String>) -> Problem {
         Problem::new(
             self.file,
             self.lines.line(pointer),
@@ -81,11 +120,11 @@ impl Doc {
         )
     }
 
-    pub(super) fn value(&self, pointer: &str) -> &Value {
+    pub fn value(&self, pointer: &str) -> &Value {
         self.root.pointer(pointer).unwrap_or(&Value::Null)
     }
 
-    pub(super) fn text(&self, pointer: &str) -> String {
+    pub fn text(&self, pointer: &str) -> String {
         self.value(pointer)
             .as_str()
             .map(str::trim)
@@ -93,11 +132,11 @@ impl Doc {
             .to_owned()
     }
 
-    pub(super) fn number(&self, pointer: &str) -> Option<f64> {
+    pub fn number(&self, pointer: &str) -> Option<f64> {
         self.value(pointer).as_f64()
     }
 
-    pub(super) fn texts(&self, pointer: &str) -> Vec<String> {
+    pub fn texts(&self, pointer: &str) -> Vec<String> {
         let items = match self.value(pointer) {
             Value::Array(items) => items.iter().filter_map(Value::as_str).collect(),
             Value::String(item) => vec![item.as_str()],
@@ -110,12 +149,12 @@ impl Doc {
             .collect()
     }
 
-    pub(super) fn pointers(&self, pointer: &str) -> Vec<String> {
+    pub fn pointers(&self, pointer: &str) -> Vec<String> {
         let count = self.value(pointer).as_array().map_or(0, Vec::len);
         (0..count).map(|at| format!("{pointer}/{at}")).collect()
     }
 
-    pub(super) fn each<T>(
+    pub fn each<T>(
         &self,
         pointer: &str,
         parse: impl Fn(&Self, &str) -> Result<T, Problem>,
@@ -221,6 +260,8 @@ impl Manifest {
             transforms: doc.each("/transforms", Entry::parse)?,
             exporters: doc.each("/exporters", Entry::parse)?,
             commands: doc.each("/commands", Entry::parse)?,
+            contributes: Self::contributions(&doc)?,
+            environment: Environment::parse(&doc)?,
             name,
         };
         manifest.validate(&doc).map(|_| manifest)
@@ -240,6 +281,47 @@ impl Manifest {
             .collect()
     }
 
+    fn contributions(doc: &Doc) -> Result<Vec<(String, Vec<Value>)>, Problem> {
+        let Some(points) = doc.value("/contributes").as_object() else {
+            return Ok(Vec::new());
+        };
+        points
+            .keys()
+            .map(|id| {
+                let at = format!("/contributes/{id}");
+                let found = point::find(id).ok_or_else(|| {
+                    let known: Vec<_> = point::all().iter().map(|p| p.id()).collect();
+                    doc.problem(
+                        &at,
+                        format!("no extension point named {id}, use {}", known.join(", ")),
+                    )
+                })?;
+                Ok((
+                    id.clone(),
+                    doc.each(&at, |doc, item| found.read(doc, item))?,
+                ))
+            })
+            .collect()
+    }
+
+    pub fn contributed(&self, id: &str) -> &[Value] {
+        self.contributes
+            .iter()
+            .find(|(point, _)| point == id)
+            .map_or(&[], |(_, items)| items.as_slice())
+    }
+
+    fn misplaced_contribution(&self) -> Option<(String, String)> {
+        self.contributes.iter().find_map(|(id, items)| {
+            let point = point::find(id)?;
+            items.iter().enumerate().find_map(|(at, item)| {
+                point
+                    .check(self, item)
+                    .map(|message| (format!("/contributes/{id}/{at}"), message))
+            })
+        })
+    }
+
     fn validate(&self, doc: &Doc) -> Result<(), Problem> {
         [
             self.malformed_id(),
@@ -249,6 +331,7 @@ impl Manifest {
             self.unknown_capability(),
             self.repeated_setting(),
             self.missing_extension(),
+            self.misplaced_contribution(),
         ]
         .into_iter()
         .flatten()

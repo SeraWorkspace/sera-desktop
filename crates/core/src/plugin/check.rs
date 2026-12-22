@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{within, Plugin, Problem, CODE};
+use super::{within, Language, Plugin, Problem, Runtime, CODE};
 use crate::script::{self, Limits};
 
 pub const TESTS: &str = "tests.rhai";
@@ -23,6 +23,7 @@ pub struct Report {
     pub id: String,
     pub name: String,
     pub version: String,
+    pub language: &'static Language,
     pub outcomes: Vec<Outcome>,
 }
 
@@ -64,6 +65,15 @@ impl Joined {
 
 pub fn check(folder: &Path) -> Result<Report, Problem> {
     let plugin = Plugin::load(folder)?;
+    if plugin.language.runtime() == Runtime::Hosted {
+        return Ok(Report {
+            id: plugin.manifest.id.clone(),
+            name: plugin.manifest.name.clone(),
+            version: plugin.manifest.version.clone(),
+            language: plugin.language,
+            outcomes: Vec::new(),
+        });
+    }
     let tests = match folder.join(TESTS) {
         path if path.is_file() => {
             fs::read_to_string(&path).map_err(|e| Problem::in_file(TESTS, e.to_string()))?
@@ -98,6 +108,7 @@ pub fn check(folder: &Path) -> Result<Report, Problem> {
         id: plugin.manifest.id.clone(),
         name: plugin.manifest.name.clone(),
         version: plugin.manifest.version.clone(),
+        language: plugin.language,
         outcomes,
     })
 }

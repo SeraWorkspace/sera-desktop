@@ -38,6 +38,10 @@ writeFileSync(
             { key: "accent", title: "Accent", type: "color", default: "#336699" },
         ],
         transforms: [{ function: "scale", title: 'table.scale("column")' }],
+        contributes: {
+            columnActions: [{ title: "Scale by the factor", transform: "scale", kinds: ["numeric"] }],
+            snippets: [{ title: "Peek at the frame", code: "frame.head()" }],
+        },
     }),
 );
 writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
@@ -141,6 +145,34 @@ const steps = [
             if (granted.join() !== "files" || tuned.settings[1].value !== "mi")
                 throw new Error(`unexpected plugin state ${JSON.stringify(tuned)}`);
             await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin's column action adds its step and its snippet becomes a command",
+        async (page) => {
+            await page.click(".grid-head .header:has-text('region')", { button: "right" });
+            const action = page.locator(".context-menu button:has-text('Scale by the factor')");
+            if (!(await action.isDisabled())) throw new Error("the column action offered on a text column");
+            await page.keyboard.press("Escape");
+            await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
+            await page.click(".context-menu button:has-text('Scale by the factor')");
+            const scaled = () =>
+                page.evaluate(() =>
+                    import("./js/core/store.js").then((m) =>
+                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    ),
+                );
+            await until(scaled, "the column action step");
+            await page.evaluate(() =>
+                Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
+                    m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
+                ),
+            );
+            await until(async () => !(await scaled()), "the column action step to leave");
+            const snippet = await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
+            );
+            if (!snippet) throw new Error("the snippet command is missing");
         },
     ],
     [

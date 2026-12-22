@@ -82,6 +82,20 @@ const SECTIONS = [
             ),
     ),
     new Section(
+        "extends",
+        "Extends",
+        (plugin) => Object.values(plugin.contributes ?? {}).some((items) => items.length > 0),
+        (view, plugin) =>
+            h(
+                "dl.plugin-facts",
+                {},
+                Object.entries(plugin.contributes).flatMap(([id, items]) => [
+                    h("dt", { title: view.point(id)?.description ?? "" }, view.point(id)?.title ?? id),
+                    h("dd", {}, items.map((item) => item.title ?? item.name).join(", ")),
+                ]),
+            ),
+    ),
+    new Section(
         "permissions",
         "Permissions",
         (plugin) => plugin.capabilities.length > 0,
@@ -110,6 +124,12 @@ const SECTIONS = [
                 plugin.requires.length > 0 && [
                     h("dt", {}, "Needs"),
                     h("dd", {}, plugin.requires.map((r) => `${r.id} ${r.range}`).join(", ")),
+                ],
+                h("dt", {}, "Code"),
+                h("dd", {}, h("code", {}, plugin.code)),
+                plugin.environment.packages.length > 0 && [
+                    h("dt", {}, "Python packages"),
+                    h("dd", {}, `${plugin.environment.packages.join(", ")} with ${plugin.environment.frame}`),
                 ],
                 plugin.category && [h("dt", {}, "Category"), h("dd", {}, plugin.category)],
                 plugin.keywords.length > 0 && [h("dt", {}, "Keywords"), h("dd", {}, plugin.keywords.join(", "))],
@@ -206,6 +226,10 @@ export class PluginManager {
 
     get listed() {
         return store.plugins ?? { plugins: [], failures: [], folder: "", safe: false };
+    }
+
+    point(id) {
+        return (this.listed.points ?? []).find((point) => point.id === id);
     }
 
     get entries() {
@@ -466,7 +490,15 @@ export class PluginManager {
                         checked: true,
                         onchange: (e) => (e.target.checked ? picked.add(capability.id) : picked.delete(capability.id)),
                     }),
-                    h("span", {}, capability.title, h("small", {}, capability.description)),
+                    h(
+                        "span",
+                        {},
+                        capability.title,
+                        h("small", {}, capability.description),
+                        capability.id === plugin.runs &&
+                            plugin.environment.packages.length > 0 &&
+                            h("small", {}, `Allowing it installs ${plugin.environment.packages.join(", ")}`),
+                    ),
                 ),
             ),
             h(

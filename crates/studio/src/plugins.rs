@@ -1,6 +1,7 @@
 pub mod catalog;
 pub mod develop;
 pub mod origin;
+pub mod python;
 
 use std::{
     fs, io,
@@ -128,6 +129,7 @@ impl Plugins {
     }
 
     pub fn load_from(&self, settings: &Settings, root: &Path) {
+        python::attach(crate::python::chosen(settings, None));
         let mut failures = Vec::new();
         let found: Vec<Plugin> = plugin::folders(root)
             .into_iter()

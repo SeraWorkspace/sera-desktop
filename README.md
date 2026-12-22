@@ -28,7 +28,7 @@
     <td width="33%" valign="top">
       <a href="docs/features/opening-data.md"><img src="docs/screenshots/features/10-sqlite-query.png" alt="Picking the tables of a SQLite database and typing a SQL query"></a><br>
       <b><a href="docs/features/opening-data.md">Open anything</a></b><br>
-      <sub>CSV, JSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard, PostgreSQL, MySQL and SQL Server servers, and live streams from a file, a socket or a serial port. Delimiter, encoding, header and dates detected for you.</sub>
+      <sub>CSV, JSON, GeoJSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard, PostgreSQL, MySQL and SQL Server servers, and live streams from a file, a socket or a serial port. Delimiter, encoding, header and dates detected for you.</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/features/grid-and-profiles.md"><img src="docs/screenshots/features/02-grid-profiles.png" alt="The data grid with a profile for every column"></a><br>

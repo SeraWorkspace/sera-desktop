@@ -175,12 +175,16 @@ def chart_methods(studio, page):
 
 
 def chart_catalog(studio, page):
-    page.fill(".catalog-search input", "choropleth bivariate")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
+    page.click(".catalog-kind:text-is('Map')")
+    page.fill(".catalog-search input", "bivariate")
     page.click("button.family:visible >> nth=0")
     page.wait_for_selector("[data-param=secondary_values]")
-    page.click(".section-title:text-is('Parameters')")
+    page.locator(".catalog-search").scroll_into_view_if_needed()
     studio.shot("36-chart-catalog", 3000)
     page.fill(".catalog-search input", "")
+    page.click(".catalog-kind:text-is('All')")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
     page.click("button.family:has(span:text-is('3D bar'))")
 
 

@@ -2,10 +2,18 @@ const DOCTYPE = /^\s*<!doctype/i;
 const CHANNELS = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/;
 const SHAPES = "path, rect, circle, ellipse, polygon";
 const BACKDROP = ".sp-bg";
+const GROUND = /\.sp-bg\s*\{[^}]*?fill:\s*(#[0-9a-f]{3,8})/gi;
+const INKED = /<text\b[^>]*?\sfill="(#[0-9a-f]{3,8})"/gi;
 const probe = (svg, { x, y }) => Object.assign(svg.createSVGPoint(), { x, y });
 const STILL = "*{animation:none!important;transition:none!important}";
 
 export class Color {
+    static hex(text) {
+        const digits = text.slice(1);
+        const full = digits.length < 6 ? [...digits.slice(0, 3)].map((d) => d + d).join("") : digits.slice(0, 6);
+        return new Color(...[0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16)));
+    }
+
     static parse(text) {
         const found = CHANNELS.exec(text ?? "");
         if (!found) return null;
@@ -50,7 +58,17 @@ export class Color {
 export class Legibility {
     constructor({ minimum = 1.8, inks = ["#1a202c", "#f8fafc"] } = {}) {
         this.minimum = minimum;
-        this.inks = inks.map((ink) => new Color(...[1, 3, 5].map((at) => parseInt(ink.slice(at, at + 2), 16))));
+        this.inks = inks.map(Color.hex);
+    }
+
+    suspect(html) {
+        const ground = [...html.matchAll(GROUND)].pop();
+        if (!ground) return false;
+        const backdrop = Color.hex(ground[1]);
+        return [...html.matchAll(INKED)].some(([, fill]) => {
+            const color = Color.hex(fill);
+            return color.neutral && color.contrast(backdrop) < this.minimum;
+        });
     }
 
     paint(element) {
@@ -118,7 +136,7 @@ export class Legibility {
     }
 
     apply(html) {
-        if (typeof html !== "string" || !html.includes("<text")) return html;
+        if (typeof html !== "string" || !html.includes("<text") || !this.suspect(html)) return html;
         try {
             return this.rewrite(html);
         } catch {

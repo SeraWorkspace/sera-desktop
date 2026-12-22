@@ -7,7 +7,7 @@ import { toasts } from "../views/toast.js";
 
 const PREFIX = "plugin.";
 const EVENT = "plugins";
-const RELOADED = "plugins.reloaded";
+const RELOADED = "plugins-reloaded";
 
 class PluginActions {
     async start() {

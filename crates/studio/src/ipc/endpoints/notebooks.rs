@@ -11,7 +11,7 @@ use crate::{
     Studio,
 };
 
-fn path(args: &Value) -> Result<PathBuf, Fault> {
+pub(super) fn path(args: &Value) -> Result<PathBuf, Fault> {
     let path: PathBuf = arg(args, "path")?;
     match path.extension().and_then(|e| e.to_str()) {
         Some(notebook::EXTENSION) => Ok(path),
@@ -23,7 +23,7 @@ fn path(args: &Value) -> Result<PathBuf, Fault> {
     }
 }
 
-fn name(path: &Path) -> String {
+pub(super) fn name(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()

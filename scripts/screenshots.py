@@ -503,6 +503,17 @@ def plugin_developer(studio, page, folder):
     page.click("#plugins button:text-is('Done')")
 
 
+def plugin_catalog(studio, page):
+    index = os.path.join(ROOT, "docs", "plugins", "catalog", "index.json")
+    page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
+    studio.run("view.plugins-browse")
+    page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
+    page.click("#plugins .plugin-item.listing:has-text('Pipe tables')")
+    page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
+    studio.shot("47-plugin-catalog", 1500)
+    page.click("#plugins button:text-is('Done')")
+
+
 def crashes(studio, page, folder):
     report = dict(CRASH, id="1766400000000-4242", at=int(time.time() * 1000) - 3600000)
     path = os.path.join(folder, "config", "crashes")
@@ -621,6 +632,7 @@ def extras(studio, page, browser, folder):
     python(studio, page)
     plugins(studio, page)
     plugin_developer(studio, page, folder)
+    plugin_catalog(studio, page)
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)

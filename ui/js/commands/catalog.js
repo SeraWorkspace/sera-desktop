@@ -128,6 +128,8 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => board.pin(),
             () => hasData() && Boolean(store.chart.family),
         ),
+        new Command("view.data", () => store.set({ mode: "table" }), hasData),
+        new Command("view.chart", () => store.set({ mode: "chart" }), hasData),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
         new Command("view.shortcuts", () => shortcuts.open()),

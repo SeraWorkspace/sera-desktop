@@ -1,3 +1,5 @@
+pub mod catalog;
+pub mod develop;
 pub mod origin;
 
 use std::{
@@ -35,7 +37,11 @@ pub struct Loaded {
 type Listener = Box<dyn Fn() + Send + Sync>;
 
 #[derive(Default)]
-pub struct Plugins(Mutex<Loaded>, Mutex<Option<Listener>>);
+pub struct Plugins(
+    Mutex<Loaded>,
+    Mutex<Option<Listener>>,
+    Mutex<Option<catalog::Shelf>>,
+);
 
 fn guard<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -213,6 +219,9 @@ impl Plugins {
 
     pub fn update(&self, settings: &Settings, id: &str) -> io::Result<String> {
         let origin = Self::state(settings, id)["origin"].clone();
+        if origin["kind"] == catalog::KIND {
+            return self.get(settings, id);
+        }
         let from = origin["from"].as_str().ok_or_else(|| {
             other(format!(
                 "{id} was added by hand, there is nothing to update it from"
@@ -254,7 +263,7 @@ mod tests {
 
     static SERIAL: Mutex<()> = Mutex::new(());
 
-    fn serial() -> MutexGuard<'static, ()> {
+    pub(super) fn serial() -> MutexGuard<'static, ()> {
         guard(&SERIAL)
     }
 

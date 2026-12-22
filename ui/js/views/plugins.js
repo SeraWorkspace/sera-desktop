@@ -2,10 +2,13 @@ import { dialog } from "../core/ipc.js";
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { plugins } from "../commands/plugins.js";
+import { PluginCatalog, badge, monogram } from "./catalog.js";
 import { settingField } from "./controls.js";
 import { toasts } from "./toast.js";
 
 const ARMED = 4000;
+const FOLLOW = 1500;
+const IDLE = 10000;
 const ARCHIVES = [{ name: "Sera Desktop plugin", extensions: ["seraplugin", "zip"] }];
 
 const ADDS = [
@@ -33,25 +36,17 @@ const ORIGINS = {
     archive: "an archive",
     download: "a web archive",
     git: "a git repository",
+    catalog: "the community catalog",
 };
+
+const TABS = [
+    ["installed", "Installed"],
+    ["browse", "Browse"],
+];
 
 const time = (at) => new Date(at).toLocaleTimeString();
 const folderName = (folder) => String(folder).split(/[\\/]/).pop();
 const stateOf = (plugin, listed) => STATES.find(([, , test]) => test(plugin, listed));
-
-const monogram = (name) =>
-    h(
-        "span.plugin-monogram",
-        { "aria-hidden": "true" },
-        name
-            .split(/\s+/)
-            .map((word) => word[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase(),
-    );
-
-const badge = (plugin) => (plugin.icon ? h("img.plugin-icon", { src: plugin.icon, alt: "" }) : monogram(plugin.name));
 
 class Section {
     constructor(id, title, shows, draw) {
@@ -136,24 +131,44 @@ export class PluginManager {
     #selected = null;
     #asking = null;
     #armed = null;
+    #timer = 0;
+    #shown = "";
+    #tab = "installed";
 
     constructor(root) {
         this.root = root;
+        this.catalog = new PluginCatalog(this);
+        this.tabs = h("div.segmented.plugin-tabs", { role: "tablist", "aria-label": "Plugins view" });
         this.source = h("input.plugin-source", {
             type: "text",
             spellcheck: false,
             placeholder: "Folder, .seraplugin archive or git address",
             "aria-label": "Plugin to install",
-            onkeydown: (e) => e.key === "Enter" && this.install(this.source.value),
+            onkeydown: (e) => e.key === "Enter" && this.add(this.source.value),
         });
         this.safeToggle = h("button.plugin-toggle.plugin-safe", {
             type: "button",
             title: "Turn every plugin off until safe mode is switched off",
             onclick: () => this.protect(),
         });
+        this.developerToggle = h("button.plugin-toggle.plugin-developer", {
+            type: "button",
+            title: "Reinstall plugins installed from a folder when their files change, and time every call",
+            onclick: () => this.develop(),
+        });
         this.list = h("ul.plugin-list", { role: "listbox", "aria-label": "Installed plugins" });
         this.detail = h("div.plugin-detail");
         this.intro = h("p.dialog-text.plugin-intro");
+        this.installer = h(
+            "div.plugin-install",
+            { role: "group", "aria-label": "Install a plugin" },
+            this.source,
+            h("button.tool", { type: "button", onclick: () => this.pick({ directory: true }) }, "Folder…"),
+            h("button.tool", { type: "button", onclick: () => this.pick({ filters: ARCHIVES }) }, "Archive…"),
+            h("button.tool.primary", { type: "button", onclick: () => this.add(this.source.value) }, "Install"),
+        );
+        this.tools = h("div.plugin-tools");
+        this.footer = h("div.plugin-footer");
         this.dialog = h(
             "div.dialog.plugins",
             {
@@ -165,33 +180,28 @@ export class PluginManager {
             h(
                 "header.plugin-bar",
                 {},
-                h("h2.dialog-title", {}, "Plugins"),
+                h("div.plugin-bar-title", {}, h("h2.dialog-title", {}, "Plugins"), this.tabs),
                 h(
                     "div.plugin-bar-tools",
                     {},
+                    this.developerToggle,
                     this.safeToggle,
                     h("button.tool", { type: "button", onclick: () => this.reload() }, "Reload all"),
                 ),
             ),
             this.intro,
-            h(
-                "div.plugin-install",
-                { role: "group", "aria-label": "Install a plugin" },
-                this.source,
-                h("button.tool", { type: "button", onclick: () => this.pick({ directory: true }) }, "Folder…"),
-                h("button.tool", { type: "button", onclick: () => this.pick({ filters: ARCHIVES }) }, "Archive…"),
-                h("button.tool.primary", { type: "button", onclick: () => this.install(this.source.value) }, "Install"),
-            ),
+            this.tools,
             h("div.plugin-body", {}, this.list, this.detail),
             h(
                 "div.dialog-actions",
                 {},
+                this.footer,
                 h("button.tool.plugin-done", { type: "button", onclick: () => this.close() }, "Done"),
             ),
         );
         this.root.append(this.dialog);
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
-        store.on("plugins", () => !this.root.hidden && this.render());
+        store.on("plugins", () => !this.root.hidden && this.changed() && this.render());
     }
 
     get listed() {
@@ -206,15 +216,47 @@ export class PluginManager {
         ];
     }
 
-    open() {
+    open(tab = "installed") {
+        this.#tab = tab;
         this.render();
         this.root.hidden = false;
-        this.source.focus();
+        (tab === "browse" ? this.catalog.search : this.source).focus();
+        if (tab === "browse") this.catalog.open();
+        this.follow();
+    }
+
+    changed() {
+        const key = JSON.stringify(store.plugins);
+        const changed = key !== this.#shown;
+        this.#shown = key;
+        return changed;
+    }
+
+    follow() {
+        clearTimeout(this.#timer);
+        if (this.root.hidden) return;
+        plugins.refresh().catch(() => null);
+        this.#timer = setTimeout(() => this.follow(), this.listed.developer ? FOLLOW : IDLE);
     }
 
     close() {
         this.root.hidden = true;
         this.#asking = null;
+        clearTimeout(this.#timer);
+    }
+
+    show(tab) {
+        this.#tab = tab;
+        this.render();
+        if (tab === "browse") this.catalog.open();
+    }
+
+    installed(installed, verb) {
+        this.#tab = "installed";
+        this.#selected = installed.id;
+        this.#asking = installed.plugin.capabilities.some((c) => !c.granted) ? installed.id : null;
+        this.render();
+        toasts.show(`${verb} ${installed.name} ${installed.plugin.version}`);
     }
 
     select(key) {
@@ -225,6 +267,35 @@ export class PluginManager {
 
     render() {
         const listed = this.listed;
+        this.tabs.replaceChildren(
+            ...TABS.map(([id, title]) =>
+                h(
+                    `button${id === this.#tab ? ".on" : ""}`,
+                    {
+                        type: "button",
+                        role: "tab",
+                        "aria-selected": String(id === this.#tab),
+                        onclick: () => this.show(id),
+                    },
+                    title,
+                ),
+            ),
+        );
+        this.safeToggle.textContent = "Safe mode";
+        this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
+        this.developerToggle.textContent = "Developer mode";
+        this.developerToggle.setAttribute("aria-pressed", String(Boolean(listed.developer)));
+        if (this.#tab === "browse") {
+            this.intro.replaceChildren(
+                "Plugins shared by the community. Each archive is checked against its listed checksum before anything is installed.",
+            );
+            this.tools.replaceChildren(this.catalog.bar);
+            this.footer.replaceChildren(this.catalog.footer());
+            return this.catalog.render(this.list, this.detail);
+        }
+        this.tools.replaceChildren(this.installer);
+        this.footer.replaceChildren();
+        this.list.setAttribute("aria-label", "Installed plugins");
         const entries = this.entries;
         if (!entries.some((entry) => entry.key === this.#selected)) this.#selected = entries[0]?.key ?? null;
         this.intro.replaceChildren(
@@ -232,8 +303,6 @@ export class PluginManager {
             h("code", {}, listed.folder ?? ""),
             ". Installing, turning on or off and updating apply at once, without restarting.",
         );
-        this.safeToggle.textContent = "Safe mode";
-        this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
         this.list.replaceChildren(
             ...entries.map((entry) => this.item(entry, listed)),
             ...(entries.length ? [] : [h("li.plugin-none", {}, "No plugins yet")]),
@@ -471,11 +540,40 @@ export class PluginManager {
         );
     }
 
+    calls(plugin) {
+        if (!this.listed.developer) return null;
+        if (!plugin.calls.length)
+            return h("p.plugin-hint", {}, "No call yet. Use the plugin to see each call and its time.");
+        return h(
+            "table.plugin-calls",
+            { "aria-label": `Calls of ${plugin.name}` },
+            h("thead", {}, h("tr", {}, ...["Time", "Function", "Took", "Result"].map((title) => h("th", {}, title)))),
+            h(
+                "tbody",
+                {},
+                ...[...plugin.calls]
+                    .reverse()
+                    .map((call) =>
+                        h(
+                            "tr",
+                            { className: call.error ? "fault" : "" },
+                            h("td.mono", {}, time(call.at)),
+                            h("td.mono", {}, call.function),
+                            h("td.number", {}, `${call.took.toFixed(2)} ms`),
+                            h("td", {}, call.error ? `line ${call.line ?? "?"}: ${call.error}` : "ok"),
+                        ),
+                    ),
+            ),
+        );
+    }
+
     console(plugin) {
-        if (!plugin.errors.length) return h("p.plugin-hint", {}, "No error since the plugin was loaded.");
+        if (!plugin.errors.length)
+            return h("div", {}, h("p.plugin-hint", {}, "No error since the plugin was loaded."), this.calls(plugin));
         return h(
             "div",
             {},
+            this.calls(plugin),
             h(
                 "ol.plugin-console",
                 {},
@@ -524,18 +622,15 @@ export class PluginManager {
 
     async pick(options) {
         const picked = await dialog().open({ multiple: false, ...options });
-        if (picked) this.install(picked);
+        if (picked) this.add(picked);
     }
 
-    async install(from) {
+    async add(from) {
         if (!String(from ?? "").trim()) return toasts.show("Give a folder, an archive or a git address to install");
         try {
             const installed = await plugins.install(String(from).trim());
             this.source.value = "";
-            this.#selected = installed.id;
-            this.#asking = installed.plugin.capabilities.some((c) => !c.granted) ? installed.id : null;
-            this.render();
-            toasts.show(`Installed ${installed.name} ${installed.plugin.version}`);
+            this.installed(installed, "Installed");
         } catch (error) {
             toasts.error(error);
         }
@@ -543,6 +638,14 @@ export class PluginManager {
 
     reload() {
         return this.run(plugins.reload(), "Reloaded every plugin from its folder");
+    }
+
+    develop() {
+        const on = !this.listed.developer;
+        return this.run(
+            plugins.develop(on),
+            on ? "Developer mode: plugins installed from a folder reload when you save" : "Developer mode is off",
+        );
     }
 
     protect() {

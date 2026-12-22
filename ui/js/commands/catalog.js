@@ -204,6 +204,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("view.logs", () => actions.logs.open()),
         new Command("view.scripts", () => actions.reveal("scripts")),
         new Command("view.plugins", () => actions.plugins.open()),
+        new Command("view.plugins-browse", () => actions.plugins.open("browse")),
         new Command("view.crashes", () => actions.crashes.open()),
         new Command(
             "data.python",

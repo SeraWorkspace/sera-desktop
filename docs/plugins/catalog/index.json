@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "plugins": [
+    {
+      "id": "pipe-tables",
+      "name": "Pipe tables",
+      "version": "1.1.0",
+      "api": "^2",
+      "description": "Opens and saves pipe separated text, adds a z-score verb and a command that lowercases names.",
+      "author": "SeraWorkspace",
+      "license": "MIT",
+      "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/pipe-tables",
+      "category": "Formats",
+      "keywords": [
+        "pipes",
+        "markdown",
+        "text"
+      ],
+      "capabilities": [],
+      "icon": "icons/pipe-tables.svg",
+      "download": "archives/pipe-tables-1.1.0.seraplugin",
+      "sha256": "58f18b5ac0480fce6b3ddaddc888d0a689f6c91d3b0abcfa584955ecbaf59c94"
+    },
+    {
+      "id": "example-source",
+      "name": "Example source",
+      "version": "0.1.0",
+      "api": "^2",
+      "description": "Opens semicolon separated .examplesource files.",
+      "author": "SeraWorkspace",
+      "license": "MIT",
+      "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/examples/source",
+      "category": "Formats",
+      "keywords": [],
+      "capabilities": [],
+      "download": "archives/example-source-0.1.0.seraplugin",
+      "sha256": "080e35b678022c9e01edec7cdca839218ad8bf53e72d7e44d3afba626cf851ee"
+    },
+    {
+      "id": "example-transform",
+      "name": "Example transform",
+      "version": "0.1.0",
+      "api": "^2",
+      "description": "Adds table.double(\"column\") to scripts.",
+      "author": "SeraWorkspace",
+      "license": "MIT",
+      "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/examples/transform",
+      "category": "Cleaning",
+      "keywords": [],
+      "capabilities": [],
+      "download": "archives/example-transform-0.1.0.seraplugin",
+      "sha256": "034d32c38349ef82b0e7ba74c3c2a99dddac560df8600cfc5f30b27b66a80d52"
+    },
+    {
+      "id": "example-exporter",
+      "name": "Example exporter",
+      "version": "0.1.0",
+      "api": "^2",
+      "description": "Saves tables as tab separated .exampleexporter files.",
+      "author": "SeraWorkspace",
+      "license": "MIT",
+      "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/examples/exporter",
+      "category": "Formats",
+      "keywords": [],
+      "capabilities": [],
+      "download": "archives/example-exporter-0.1.0.seraplugin",
+      "sha256": "f6ef0ca5964e276366fed04e82f97f5000583b1ec53f08d4062840237bc8f02b"
+    },
+    {
+      "id": "example-command",
+      "name": "Example command",
+      "version": "0.1.0",
+      "api": "^2",
+      "description": "Adds a command that lowercases every text column.",
+      "author": "SeraWorkspace",
+      "license": "MIT",
+      "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/examples/command",
+      "category": "Cleaning",
+      "keywords": [],
+      "capabilities": [],
+      "download": "archives/example-command-0.1.0.seraplugin",
+      "sha256": "bdbf90ca3ba1df614f16f03f934b077d6e907971c1fefaf3d645f3f5b27c6960"
+    }
+  ]
+}

@@ -7,11 +7,12 @@ use crate::{
     crashes,
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    plugins::{origin, Failure, Plugins},
+    plugins::{catalog, origin, Failure, Plugins},
     Studio,
 };
 
 const SHOWN_ERRORS: usize = 20;
+const SHOWN_CALLS: usize = 40;
 
 fn extensions(entries: &[Entry]) -> Vec<&str> {
     entries
@@ -64,6 +65,26 @@ fn errors(plugin: &Plugin) -> Vec<Value> {
         .collect()
 }
 
+fn timings(studio: &Studio, plugin: &Plugin) -> Vec<Value> {
+    if !Plugins::developer(&studio.settings) {
+        return Vec::new();
+    }
+    let logged = calls::of(&plugin.manifest.id);
+    logged
+        .iter()
+        .skip(logged.len().saturating_sub(SHOWN_CALLS))
+        .map(|call| {
+            json!({
+                "at": call.at,
+                "function": call.function,
+                "took": call.took.as_secs_f64() * 1000.0,
+                "line": call.line,
+                "error": call.error,
+            })
+        })
+        .collect()
+}
+
 fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
     let manifest = &plugin.manifest;
     let state = Plugins::state(&studio.settings, &manifest.id);
@@ -84,6 +105,7 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "enabled": Plugins::enabled(&studio.settings, &manifest.id),
         "origin": state.get("origin"),
         "errors": errors(plugin),
+        "calls": timings(studio, plugin),
         "capabilities": manifest.capabilities.iter().filter_map(|id| capability::find(id)).map(|c| json!({
             "id": c.id(),
             "title": c.title(),
@@ -137,6 +159,7 @@ fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
         "api": API.to_string(),
         "folder": Plugins::folder(&studio.settings),
         "safe": Plugins::safe(&studio.settings),
+        "developer": Plugins::developer(&studio.settings),
         "plugins": plugins,
         "failures": loaded.failures.iter().map(failure).collect::<Vec<_>>(),
         "capabilities": capability::all().iter().map(|c| json!({ "id": c.id(), "title": c.title(), "description": c.description() })).collect::<Vec<_>>(),
@@ -254,6 +277,12 @@ fn safe(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "safe": Plugins::safe(&studio.settings), "detail": if on { "on" } else { "off" } }))
 }
 
+fn develop(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let on: bool = arg(args, "on")?;
+    studio.plugins.develop(&studio.settings, on)?;
+    Ok(json!({ "developer": on, "detail": if on { "on" } else { "off" } }))
+}
+
 fn forget(_: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: String = arg(args, "id")?;
     calls::forget(&id);
@@ -270,7 +299,59 @@ fn browse(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "id": id, "homepage": homepage }))
 }
 
+fn catalog(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let fresh = args["fresh"].as_bool().unwrap_or(false);
+    let query = args["query"].as_str().unwrap_or_default();
+    let installed: Vec<(String, String)> = plugin::installed()
+        .into_iter()
+        .map(|plugin| (plugin.manifest.id.clone(), plugin.manifest.version.clone()))
+        .chain(
+            studio
+                .plugins
+                .loaded()
+                .off
+                .iter()
+                .map(|plugin| (plugin.manifest.id.clone(), plugin.manifest.version.clone())),
+        )
+        .collect();
+    let version = |id: &str| {
+        installed
+            .iter()
+            .find(|(known, _)| known == id)
+            .map(|(_, version)| version.as_str())
+    };
+    Ok(studio.plugins.browse(&studio.settings, fresh, |shelf| {
+        json!({
+            "address": shelf.address,
+            "default": catalog::ADDRESS,
+            "categories": shelf.catalog.categories(),
+            "plugins": shelf
+                .catalog
+                .listings
+                .iter()
+                .filter(|listing| listing.matches(query))
+                .map(|listing| Plugins::described(shelf, listing, version(&listing.id)))
+                .collect::<Vec<_>>(),
+        })
+    })?)
+}
+
+fn get(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    let id = studio.plugins.get(&studio.settings, &id)?;
+    shown(studio, &id)
+}
+
+fn point(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let address: String = arg(args, "address")?;
+    studio.plugins.point(&studio.settings, &address)?;
+    Ok(json!({ "address": Plugins::catalog_address(&studio.settings) }))
+}
+
 inventory::submit! { Endpoint("plugins.list", list) }
+inventory::submit! { Endpoint("plugins.catalog", catalog) }
+inventory::submit! { Endpoint("plugins.get", get) }
+inventory::submit! { Endpoint("plugins.point", point) }
 inventory::submit! { Endpoint("plugins.configure", configure) }
 inventory::submit! { Endpoint("plugins.grant", grant) }
 inventory::submit! { Endpoint("plugins.install", install) }
@@ -279,19 +360,26 @@ inventory::submit! { Endpoint("plugins.uninstall", uninstall) }
 inventory::submit! { Endpoint("plugins.enable", enable) }
 inventory::submit! { Endpoint("plugins.reload", reload) }
 inventory::submit! { Endpoint("plugins.safe", safe) }
+inventory::submit! { Endpoint("plugins.develop", develop) }
 inventory::submit! { Endpoint("plugins.forget", forget) }
 inventory::submit! { Endpoint("plugins.browse", browse) }
 inventory::submit! { Kind("plugins.configure", "Changed a plugin's settings") }
 inventory::submit! { Kind("plugins.grant", "Changed a plugin's permissions") }
 inventory::submit! { Kind("plugins.install", "Installed a plugin") }
+inventory::submit! { Kind("plugins.get", "Installed a plugin from the catalog") }
+inventory::submit! { Kind("plugins.point", "Changed the plugin catalog address") }
 inventory::submit! { Kind("plugins.update", "Updated a plugin") }
 inventory::submit! { Kind("plugins.uninstall", "Uninstalled a plugin") }
 inventory::submit! { Kind("plugins.enable", "Turned a plugin on or off") }
 inventory::submit! { Kind("plugins.safe", "Switched plugin safe mode") }
+inventory::submit! { Kind("plugins.develop", "Switched plugin developer mode") }
 inventory::submit! { Trace("plugins.configure", "plugins.configure", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.grant", "plugins.grant", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.install", "plugins.install", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.get", "plugins.get", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.point", "plugins.point", Source::Result("/address")) }
 inventory::submit! { Trace("plugins.update", "plugins.update", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.uninstall", "plugins.uninstall", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.enable", "plugins.enable", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.safe", "plugins.safe", Source::Result("/detail")) }
+inventory::submit! { Trace("plugins.develop", "plugins.develop", Source::Result("/detail")) }

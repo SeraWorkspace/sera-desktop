@@ -3,14 +3,25 @@ import { store } from "../core/store.js";
 import { actions } from "./actions.js";
 import { Command, commands } from "./registry.js";
 import { scripts } from "./scripts.js";
+import { toasts } from "../views/toast.js";
 
 const PREFIX = "plugin.";
 const EVENT = "plugins";
+const RELOADED = "plugins-reloaded";
 
 class PluginActions {
     async start() {
         await this.refresh();
         listen(EVENT, () => this.refresh());
+        listen(RELOADED, (reloaded) => this.reloaded(reloaded));
+    }
+
+    reloaded(reloaded) {
+        reloaded.forEach(({ id, error }) =>
+            error
+                ? toasts.error(`${id} did not reload: ${error}`)
+                : toasts.show(`Reloaded ${id ?? "the plugins folder"}`),
+        );
     }
 
     async refresh() {
@@ -80,8 +91,24 @@ class PluginActions {
         return this.change("plugins.safe", { on });
     }
 
+    develop(on) {
+        return this.change("plugins.develop", { on });
+    }
+
     forget(id) {
         return this.change("plugins.forget", { id });
+    }
+
+    catalog(fresh) {
+        return call("plugins.catalog", { fresh });
+    }
+
+    get(id) {
+        return this.change("plugins.get", { id });
+    }
+
+    point(address) {
+        return call("plugins.point", { address });
     }
 
     browse(id) {

@@ -1,0 +1,16 @@
+{
+  "id": "example-exporter",
+  "name": "Example exporter",
+  "version": "0.1.0",
+  "api": "^2",
+  "description": "Saves tables as tab separated .exampleexporter files.",
+  "author": "SeraWorkspace",
+  "license": "MIT",
+  "exporters": [
+    {
+      "extension": "exampleexporter",
+      "function": "write",
+      "title": "Example exporter"
+    }
+  ]
+}

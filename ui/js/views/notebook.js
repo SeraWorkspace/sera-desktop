@@ -1,0 +1,286 @@
+import { h, icon } from "../core/dom.js";
+import { bytes } from "../core/format.js";
+import { markdown } from "../core/markdown.js";
+import { store } from "../core/store.js";
+import { notebooks } from "../commands/notebooks.js";
+import { stale } from "../notebook/graph.js";
+import { render } from "../notebook/outputs.js";
+import { toasts } from "./toast.js";
+import { View } from "./view.js";
+
+const INDENT = "    ";
+
+const tool = (glyph, title, run) =>
+    h(
+        "button.tool.icon-only",
+        {
+            type: "button",
+            title,
+            "aria-label": title,
+            onclick: (event) => {
+                event.stopPropagation();
+                Promise.resolve(run()).catch((error) => toasts.error(error));
+            },
+        },
+        icon(glyph),
+    );
+
+const always = () => true;
+
+const CELL_TOOLS = [
+    ["play", "Run cell (Shift+Enter)", (index) => notebooks.run(index), (running) => !running],
+    ["stop", "Interrupt", () => notebooks.interrupt(), (running) => running],
+    ["arrow-up", "Move up", (index) => notebooks.move(index, -1), always],
+    ["arrow-down", "Move down", (index) => notebooks.move(index, 1), always],
+    ["copy", "Duplicate", (index) => notebooks.duplicate(index), always],
+    ["x", "Delete", (index) => notebooks.remove(index), always],
+];
+
+const STATES = [
+    ["running", "[*]", "Running"],
+    ["queued", "[…]", "Queued"],
+];
+
+const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
+
+const FACTS = [
+    [(sera) => sera.elapsed !== undefined, (sera) => `${(sera.elapsed * 1000).toFixed(0)} ms`, "Run time"],
+    [
+        (sera) => Boolean(sera.memory),
+        (sera) => `${signed(sera.memory.delta)} · ${bytes(sera.memory.resident)}`,
+        "Memory change · kernel memory",
+    ],
+];
+
+function grow(area) {
+    area.style.height = "auto";
+    area.style.height = `${area.scrollHeight + 2}px`;
+}
+
+export class NotebookView extends View {
+    constructor(root) {
+        super(root, ["notebook", "cell", "picked", "running", "queued", "editing"]);
+    }
+
+    render() {
+        const notebook = store.notebook;
+        if (!notebook) return this.fill(h("p.notebook-empty", {}, "Open a .ipynb file or create a notebook."));
+        const active = document.activeElement;
+        const focused = active?.closest?.(".notebook-cell")?.dataset.index;
+        const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
+        const outdated = stale(notebook.notebook.cells);
+        this.fill(
+            h(
+                "div.notebook",
+                {},
+                this.header(notebook),
+                h(
+                    "ol.notebook-cells",
+                    { role: "list", "aria-label": "Cells" },
+                    notebook.notebook.cells.map((cell, index) => this.cell(cell, index, outdated.get(index))),
+                ),
+                h(
+                    "div.notebook-add",
+                    {},
+                    h(
+                        "button.tool",
+                        { type: "button", onclick: () => notebooks.add("code", notebooks.cells.length) },
+                        icon("plus"),
+                        "Code",
+                    ),
+                    h(
+                        "button.tool",
+                        { type: "button", onclick: () => notebooks.add("markdown", notebooks.cells.length) },
+                        icon("plus"),
+                        "Markdown",
+                    ),
+                ),
+            ),
+        );
+        const target = store.focus ?? (focused === undefined ? null : Number(focused));
+        const kept = store.focus === null && caret;
+        store.focus = null;
+        const area =
+            target === null ? null : this.root.querySelector(`.notebook-cell[data-index="${target}"] textarea`);
+        area?.focus();
+        area && kept && area.setSelectionRange(...kept);
+    }
+
+    header(notebook) {
+        const kernel = notebook.kernel ?? {};
+        return h(
+            "header.notebook-head",
+            {},
+            h("strong.notebook-name", { title: notebook.path }, notebook.name),
+            h(
+                "span.notebook-kernel",
+                { className: `notebook-kernel${kernel.running ? " on" : ""}` },
+                `${kernel.running ? "Kernel running" : "Kernel idle"} · ${kernel.interpreter ?? "python"}`,
+            ),
+            h(
+                "div.notebook-tools",
+                {},
+                h(
+                    "label.notebook-rerun",
+                    { title: "Run the cells that read what a cell changes, right after it" },
+                    h("input", {
+                        type: "checkbox",
+                        checked: notebooks.rerun,
+                        onchange: () => notebooks.toggleRerun(),
+                    }),
+                    "Re-run dependents",
+                ),
+                h(
+                    "button.tool.primary",
+                    { type: "button", onclick: () => notebooks.runAll() },
+                    icon("play"),
+                    "Run all",
+                ),
+                h("button.tool", { type: "button", onclick: () => notebooks.runSelected() }, "Run selected"),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        disabled: !store.running.length,
+                        onclick: () => notebooks.interrupt().catch((error) => toasts.error(error)),
+                    },
+                    icon("stop"),
+                    "Interrupt",
+                ),
+                h("button.tool", { type: "button", onclick: () => notebooks.restart() }, icon("reset"), "Restart"),
+            ),
+        );
+    }
+
+    cell(cell, index, outdated = []) {
+        const selected = store.cell === index;
+        const picked = store.picked.includes(index);
+        const running = store.running.includes(index);
+        const code = cell.cell_type === "code";
+        const editing = code || store.editing === index || !notebooks.source(cell).trim();
+        const state = code && STATES.find(([key]) => store[key].includes(index));
+        const failed = code && !state && cell.metadata?.sera?.ok === false;
+        const flags = [
+            [selected, "selected"],
+            [picked, "picked"],
+            [state, state?.[0]],
+            [failed, "failed"],
+            [outdated.length, "stale"],
+        ];
+        return h(
+            "li.notebook-cell",
+            {
+                className: [
+                    "notebook-cell",
+                    cell.cell_type,
+                    ...flags.filter(([on]) => on).map(([, name]) => name),
+                ].join(" "),
+                dataset: { index: String(index) },
+                "aria-current": selected ? "true" : null,
+                onclick: (event) => notebooks.select(index, event.shiftKey || event.ctrlKey || event.metaKey),
+            },
+            h(
+                "div.cell-gutter",
+                { "aria-label": state ? state[2] : `Execution ${cell.execution_count ?? "none"}` },
+                code ? (state ? state[1] : `[${cell.execution_count ?? " "}]`) : "",
+            ),
+            h(
+                "div.cell-main",
+                {},
+                editing ? this.editor(cell, index) : this.preview(cell, index),
+                code && this.outputs(cell),
+                code && this.facts(cell, outdated),
+            ),
+            h(
+                "div.cell-tools",
+                {},
+                ...CELL_TOOLS.filter(([, , , shown]) => shown(running)).map(([glyph, title, run]) =>
+                    tool(glyph, title, () => run(index)),
+                ),
+                h(
+                    "select.cell-kind",
+                    {
+                        "aria-label": "Cell type",
+                        onclick: (event) => event.stopPropagation(),
+                        onchange: (event) => notebooks.convert(index, event.target.value),
+                    },
+                    ["code", "markdown"].map((kind) =>
+                        h(
+                            "option",
+                            { value: kind, selected: kind === cell.cell_type },
+                            kind === "code" ? "Code" : "Markdown",
+                        ),
+                    ),
+                ),
+            ),
+        );
+    }
+
+    editor(cell, index) {
+        const area = h("textarea.cell-source", {
+            spellcheck: false,
+            rows: 1,
+            "aria-label": `Cell ${index + 1} source`,
+            value: notebooks.source(cell),
+            oninput: () => {
+                notebooks.edit(index, area.value);
+                grow(area);
+            },
+            onfocus: () => store.cell === index || setTimeout(() => store.set({ cell: index, picked: [] })),
+            onkeydown: (event) => this.key(event, area, index),
+        });
+        area.value = notebooks.source(cell);
+        requestAnimationFrame(() => grow(area));
+        return area;
+    }
+
+    preview(cell, index) {
+        const node = h("div.cell-markdown.markdown", {
+            tabindex: "0",
+            title: "Double-click to edit",
+            ondblclick: () => store.set({ editing: index, cell: index }),
+            onkeydown: (event) => event.key === "Enter" && store.set({ editing: index, cell: index }),
+        });
+        node.innerHTML = markdown(notebooks.source(cell));
+        return node;
+    }
+
+    outputs(cell) {
+        return h("div.cell-outputs", { "aria-live": "polite" }, ...(cell.outputs ?? []).map(render).filter(Boolean));
+    }
+
+    facts(cell, outdated) {
+        const sera = cell.metadata?.sera ?? {};
+        return h(
+            "div.cell-facts",
+            {},
+            outdated.length > 0 &&
+                h(
+                    "span.cell-stale",
+                    { title: "Another cell changed these variables after this cell ran" },
+                    icon("alert"),
+                    `Stale: ${outdated.join(", ")}`,
+                ),
+            ...FACTS.filter(([shown]) => shown(sera)).map(([, label, title]) =>
+                h("span.cell-fact", { title }, label(sera)),
+            ),
+        );
+    }
+
+    key(event, area, index) {
+        if (event.key === "Enter" && event.shiftKey) {
+            event.preventDefault();
+            notebooks.advance().catch((error) => toasts.error(error));
+        } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            notebooks.run(index).catch((error) => toasts.error(error));
+        } else if (event.key === "Tab" && !event.shiftKey) {
+            event.preventDefault();
+            area.setRangeText(INDENT, area.selectionStart, area.selectionEnd, "end");
+            notebooks.edit(index, area.value);
+        } else if (event.key === "Escape") {
+            area.blur();
+            store.set({ editing: null });
+        }
+    }
+}

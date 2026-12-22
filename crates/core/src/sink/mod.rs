@@ -1,3 +1,5 @@
+mod parquet;
+
 use std::io::{self, Write};
 
 use crate::store::{Cell, Table};
@@ -143,6 +145,6 @@ mod tests {
         assert_eq!(rows[0]["sales"], serde_json::json!(3.0));
         assert_eq!(rows[1]["sales"], serde_json::Value::Null);
         assert_eq!(text("jsonl").lines().count(), 2);
-        assert!(find("parquet").is_none());
+        assert!(find("xlsx").is_none());
     }
 }

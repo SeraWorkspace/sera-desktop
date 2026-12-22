@@ -1,5 +1,5 @@
 mod host;
-mod http;
+pub(crate) mod http;
 mod link;
 mod role;
 mod server;

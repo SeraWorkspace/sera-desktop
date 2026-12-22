@@ -1,0 +1,288 @@
+#notebook {
+    overflow: auto;
+}
+
+.notebook {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px 20px 40px;
+    display: grid;
+    gap: 10px;
+}
+
+.notebook-empty {
+    padding: 40px;
+    color: var(--fg-3);
+    text-align: center;
+}
+
+.notebook-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.notebook-kernel {
+    color: var(--fg-3);
+    font-size: 12px;
+}
+
+.notebook-kernel.on::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #2fa36b;
+}
+
+.notebook-tools {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.notebook-cells {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.notebook-cell {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-left: 3px solid transparent;
+    border-radius: var(--radius);
+}
+
+.notebook-cell.selected {
+    border-color: var(--line);
+    border-left-color: var(--focus);
+}
+
+.notebook-cell.picked {
+    background: color-mix(in srgb, var(--focus) 8%, transparent);
+}
+
+.notebook-cell.running .cell-gutter {
+    color: var(--focus);
+    animation: cell-pulse 1s ease-in-out infinite alternate;
+}
+
+.notebook-cell.queued .cell-gutter {
+    color: var(--fg-2);
+}
+
+.notebook-cell.failed {
+    border-left-color: var(--bad);
+}
+
+.notebook-cell.failed .cell-gutter {
+    color: var(--bad);
+}
+
+@keyframes cell-pulse {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notebook-cell.running .cell-gutter {
+        animation: none;
+    }
+}
+
+.cell-gutter {
+    padding-top: 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--fg-3);
+    text-align: right;
+}
+
+.cell-main {
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.cell-source {
+    width: 100%;
+    min-height: 34px;
+    resize: none;
+    overflow: hidden;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    tab-size: 4;
+    outline: none;
+}
+
+.cell-source:focus {
+    border-color: var(--focus);
+}
+
+.notebook-cell.markdown .cell-source {
+    font-family: inherit;
+}
+
+.cell-tools {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    visibility: hidden;
+}
+
+.notebook-cell.selected .cell-tools,
+.notebook-cell:hover .cell-tools {
+    visibility: visible;
+}
+
+.cell-kind {
+    height: 26px;
+    margin-left: 4px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.cell-outputs {
+    display: grid;
+    gap: 4px;
+}
+
+.cell-outputs:empty {
+    display: none;
+}
+
+.output-text {
+    margin: 0;
+    padding: 4px 2px;
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 480px;
+    overflow: auto;
+}
+
+.output-text.stderr {
+    background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+
+.output-text.error {
+    color: var(--bad);
+}
+
+.output-frame {
+    width: 100%;
+    height: 120px;
+    border: 0;
+    background: #fff;
+    border-radius: var(--radius);
+}
+
+.output-image {
+    max-width: 100%;
+    justify-self: start;
+    background: #fff;
+}
+
+.cell-facts {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--fg-3);
+    font-size: 11px;
+}
+
+.cell-facts:empty {
+    display: none;
+}
+
+.cell-fact:first-of-type {
+    margin-left: auto;
+}
+
+.cell-stale {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: var(--radius);
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.cell-stale .icon {
+    width: 12px;
+    height: 12px;
+}
+
+.notebook-rerun {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-2);
+    font-size: 12px;
+}
+
+.cell-markdown {
+    padding: 4px 10px;
+    cursor: text;
+}
+
+.markdown :first-child {
+    margin-top: 0;
+}
+
+.markdown :last-child {
+    margin-bottom: 0;
+}
+
+.markdown pre,
+.markdown code {
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+.markdown pre {
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: auto;
+}
+
+.markdown blockquote {
+    margin: 0;
+    padding-left: 10px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--fg-2);
+}
+
+.notebook-add {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    padding-top: 6px;
+}

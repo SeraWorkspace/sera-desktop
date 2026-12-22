@@ -65,6 +65,51 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do
+              { echo "$name<<SECRET"; printenv "$name"; echo "SECRET"; } >> "$GITHUB_ENV"
+            done
+            echo "::notice::the app and the DMG are signed with $APPLE_SIGNING_IDENTITY"
+          else
+            echo "::warning::APPLE_CERTIFICATE or APPLE_SIGNING_IDENTITY is not set, the macOS build is not signed"
+          fi
+          if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_CERTIFICATE" ]; then
+            for name in APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              { echo "$name<<SECRET"; printenv "$name"; echo "SECRET"; } >> "$GITHUB_ENV"
+            done
+            echo "::notice::the DMG is notarized and stapled"
+          else
+            echo "::warning::APPLE_ID, APPLE_PASSWORD or APPLE_TEAM_ID is not set, the DMG is not notarized"
+          fi
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) {
+            Write-Output "::warning::WINDOWS_CERTIFICATE is not set, the Windows installers are not signed"
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          $windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" }
+          $config = @{ bundle = @{ windows = $windows } } | ConvertTo-Json -Compress -Depth 5
+          "TAURI_CONFIG=$config" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Output "::notice::the MSI and the NSIS installer are signed by $($cert.Subject)"
       - shell: bash
         working-directory: crates/studio
         run: npx --yes @tauri-apps/cli@2 build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
@@ -116,14 +161,109 @@ jobs:
           if [ "${{ matrix.archive }}" = zip ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar czf "$name.tar.gz" "$name"; fi
           gh release upload "$TAG" "$name.${{ matrix.archive }}" --clobber
 
+  homebrew:
+    needs: [draft, installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --pattern '*universal.dmg' --dir dist
+          dmg=$(ls dist/*.dmg | head -1)
+          [ -n "$dmg" ] || { echo "::error::no universal DMG in $TAG"; exit 1; }
+          sed -e "s/@VERSION@/${TAG#v}/g" -e "s/@SHA256@/$(sha256sum "$dmg" | cut -d' ' -f1)/g" -e "s/@DMG@/$(basename "$dmg")/g" \
+            packaging/homebrew/sera-desktop.rb > sera-desktop.rb
+          cat sera-desktop.rb
+          gh release upload "$TAG" sera-desktop.rb --clobber
+
+  winget:
+    needs: [draft, installers]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          gh release download $env:TAG --pattern '*_x64_en-US.msi' --dir dist
+          $msi = Get-ChildItem dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { Write-Output "::error::no x64 MSI in $env:TAG"; exit 1 }
+          $version = $env:TAG.TrimStart("v")
+          $sha = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash
+          $out = Join-Path "manifests" $version
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Get-ChildItem packaging/winget -Filter *.yaml | ForEach-Object {
+            (Get-Content $_.FullName -Raw).Replace("@VERSION@", $version).Replace("@SHA256@", $sha).Replace("@MSI@", $msi.Name) |
+              Set-Content -Path (Join-Path $out $_.Name) -Encoding utf8 -NoNewline
+          }
+          Get-ChildItem $out | ForEach-Object { Get-Content $_.FullName }
+          Compress-Archive -Path "$out/*" -DestinationPath winget-manifests.zip -Force
+          gh release upload $env:TAG winget-manifests.zip --clobber
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:WINGET_TOKEN) {
+            Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+            ./wingetcreate.exe submit --token $env:WINGET_TOKEN $out
+          } else {
+            Write-Output "::notice::manifests attached to the release; set WINGET_TOKEN to submit them to winget-pkgs on tagged releases"
+          }
+
+  flatpak-sources:
+    needs: [draft, installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          TAG: ${{ needs.draft.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern '*_amd64.deb' --dir flatpak
+          deb=$(ls flatpak/*_amd64.deb | head -1)
+          [ -n "$deb" ] || { echo "::error::no amd64 deb in $TAG"; exit 1; }
+          cp packaging/flatpak/*.desktop packaging/flatpak/*.xml flatpak/
+          sed -i -e "s/@VERSION@/${TAG#v}/g" -e "s/@DATE@/$(date -u +%Y-%m-%d)/g" flatpak/*.xml
+          manifest=flatpak/io.github.seraworkspace.desktop.yml
+          sed -e "s/@VERSION@/${TAG#v}/g" -e "s/@SHA256@/$(sha256sum "$deb" | cut -d' ' -f1)/g" -e "s/@DEB@/$(basename "$deb")/g" \
+            packaging/flatpak/io.github.seraworkspace.desktop.yml > "$manifest"
+          tar -czf flathub-manifest.tar.gz -C flatpak "$(basename "$manifest")" io.github.seraworkspace.desktop.desktop io.github.seraworkspace.desktop.metainfo.xml
+          gh release upload "$TAG" flathub-manifest.tar.gz --clobber
+          mv "$deb" flatpak/sera-desktop.deb
+          sed -i -e "s|url: .*|path: sera-desktop.deb|" -e "/sha256:/d" -e "/dest-filename:/d" "$manifest"
+          cat "$manifest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-sources
+          path: flatpak
+
+  flatpak:
+    needs: flatpak-sources
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
+      options: --privileged
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak-sources
+          path: flatpak
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: sera-desktop.flatpak
+          manifest-path: flatpak/io.github.seraworkspace.desktop.yml
+          cache: false
+
   publish:
-    needs: [draft, installers, portable]
+    needs: [draft, installers, portable, homebrew, winget, flatpak]
     runs-on: ubuntu-latest
     steps:
       - shell: bash
         env:
           TAG: ${{ needs.draft.outputs.tag }}
         run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop.flatpak*' --dir bundles
+          find bundles -name '*.flatpak' -exec gh release upload "$TAG" {} --repo "$GITHUB_REPOSITORY" --clobber \;
           mkdir dist && cd dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --skip-existing
           rm -f SHA256SUMS

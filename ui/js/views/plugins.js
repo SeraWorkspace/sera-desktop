@@ -151,6 +151,11 @@ export class PluginManager {
             title: "Turn every plugin off until safe mode is switched off",
             onclick: () => this.protect(),
         });
+        this.developerToggle = h("button.plugin-toggle.plugin-developer", {
+            type: "button",
+            title: "Reinstall plugins installed from a folder when their files change, and time every call",
+            onclick: () => this.develop(),
+        });
         this.list = h("ul.plugin-list", { role: "listbox", "aria-label": "Installed plugins" });
         this.detail = h("div.plugin-detail");
         this.intro = h("p.dialog-text.plugin-intro");
@@ -169,6 +174,7 @@ export class PluginManager {
                 h(
                     "div.plugin-bar-tools",
                     {},
+                    this.developerToggle,
                     this.safeToggle,
                     h("button.tool", { type: "button", onclick: () => this.reload() }, "Reload all"),
                 ),
@@ -234,6 +240,8 @@ export class PluginManager {
         );
         this.safeToggle.textContent = "Safe mode";
         this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
+        this.developerToggle.textContent = "Developer mode";
+        this.developerToggle.setAttribute("aria-pressed", String(Boolean(listed.developer)));
         this.list.replaceChildren(
             ...entries.map((entry) => this.item(entry, listed)),
             ...(entries.length ? [] : [h("li.plugin-none", {}, "No plugins yet")]),
@@ -471,11 +479,40 @@ export class PluginManager {
         );
     }
 
+    calls(plugin) {
+        if (!this.listed.developer) return null;
+        if (!plugin.calls.length)
+            return h("p.plugin-hint", {}, "No call yet. Use the plugin to see each call and its time.");
+        return h(
+            "table.plugin-calls",
+            { "aria-label": `Calls of ${plugin.name}` },
+            h("thead", {}, h("tr", {}, ...["Time", "Function", "Took", "Result"].map((title) => h("th", {}, title)))),
+            h(
+                "tbody",
+                {},
+                ...[...plugin.calls]
+                    .reverse()
+                    .map((call) =>
+                        h(
+                            "tr",
+                            { className: call.error ? "fault" : "" },
+                            h("td.mono", {}, time(call.at)),
+                            h("td.mono", {}, call.function),
+                            h("td.number", {}, `${call.took.toFixed(2)} ms`),
+                            h("td", {}, call.error ? `line ${call.line ?? "?"}: ${call.error}` : "ok"),
+                        ),
+                    ),
+            ),
+        );
+    }
+
     console(plugin) {
-        if (!plugin.errors.length) return h("p.plugin-hint", {}, "No error since the plugin was loaded.");
+        if (!plugin.errors.length)
+            return h("div", {}, h("p.plugin-hint", {}, "No error since the plugin was loaded."), this.calls(plugin));
         return h(
             "div",
             {},
+            this.calls(plugin),
             h(
                 "ol.plugin-console",
                 {},
@@ -543,6 +580,14 @@ export class PluginManager {
 
     reload() {
         return this.run(plugins.reload(), "Reloaded every plugin from its folder");
+    }
+
+    develop() {
+        const on = !this.listed.developer;
+        return this.run(
+            plugins.develop(on),
+            on ? "Developer mode: plugins installed from a folder reload when you save" : "Developer mode is off",
+        );
     }
 
     protect() {

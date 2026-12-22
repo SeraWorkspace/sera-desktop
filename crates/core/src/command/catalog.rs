@@ -73,6 +73,7 @@ inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
+inventory::submit! { Command("view.plugins-browse", Group::View, 11, "Browse plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }

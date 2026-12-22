@@ -27,7 +27,24 @@ REPRICE = 'table.map("revenue", |v| v * 1.08);\ntable.drop_where("region", "=", 
 PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
 PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
+CATALOG = "https://raw.githubusercontent.com/SeraWorkspace/sera-desktop-plugins/main/index.json"
 BROKEN = {"name": "Unit converter", "version": "0.2.0", "description": "Converts miles to kilometres.", "transforms": [{"function": "km", "title": "table.km(\"column\")"}]}
+RATES = {
+    "id": "currency-rates",
+    "name": "Currency rates",
+    "version": "0.4.1",
+    "api": "^2",
+    "description": "Converts amounts with the day's exchange rates.",
+    "author": "Grace Hopper",
+    "license": "Apache-2.0",
+    "capabilities": ["network", "files"],
+    "settings": [
+        {"key": "base", "title": "Base currency", "type": "enum", "options": ["EUR", "USD", "GBP"]},
+        {"key": "decimals", "title": "Decimals", "type": "number", "default": 2, "min": 0, "max": 6},
+        {"key": "cache", "title": "Keep a local copy", "type": "bool", "default": True},
+    ],
+    "transforms": [{"function": "convert", "title": "table.convert(\"column\", \"USD\")"}],
+}
 SALES = "region,month,revenue,units\n" + "".join(
     f"{region},{month},{revenue},{units}\n"
     for month, scale in (("jan", 1.0), ("feb", 1.1), ("mar", 1.25))
@@ -106,6 +123,11 @@ def workspace(folder):
     with open(os.path.join(folder, "config", "settings.json"), "w") as handle:
         json.dump({"updates.checked": int(time.time() * 1000), "updates.prerelease": True}, handle)
     shutil.copytree(PLUGIN, os.path.join(plugins, "pipe-tables"))
+    os.makedirs(os.path.join(plugins, "currency-rates"))
+    with open(os.path.join(plugins, "currency-rates", "plugin.json"), "w") as handle:
+        json.dump(RATES, handle, indent=2)
+    with open(os.path.join(plugins, "currency-rates", "main.rhai"), "w") as handle:
+        handle.write('fn convert(name, to) { this.map(name, |v| v * 1.0); }\n')
     os.makedirs(os.path.join(plugins, "unit-converter"))
     with open(os.path.join(plugins, "unit-converter", "plugin.json"), "w") as handle:
         json.dump(BROKEN, handle)
@@ -513,8 +535,51 @@ def python(studio, page):
 
 def plugins(studio, page):
     studio.run("view.plugins")
-    page.wait_for_selector("#plugins li")
+    page.wait_for_selector("#plugins .plugin-item")
+    page.click("#plugins .plugin-item:has-text('Currency rates')")
+    page.click("#plugins button.plugin-grant:has-text('Network')")
+    page.wait_for_selector("#plugins button.plugin-grant[aria-pressed=true]")
     studio.shot("18-plugins")
+    page.click("#plugins button:text-is('Done')")
+
+
+def plugin_developer(studio, page, folder):
+    source = os.path.join(folder, "unit-tools")
+    shutil.copytree(os.path.join(ROOT, "docs", "plugins", "examples", "transform"), source)
+    studio.run("view.plugins")
+    page.fill("#plugins input.plugin-source", source)
+    page.click("#plugins button:text-is('Install')")
+    page.wait_for_selector("#plugins .plugin-item:has-text('Example transform')")
+    page.click("#plugins button.plugin-developer")
+    page.wait_for_selector("#plugins button.plugin-developer[aria-pressed=true]")
+    page.click("#plugins button:text-is('Done')")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.append({ name: 'Double units', code: 'table.double(\"units\");' }))")
+    page.wait_for_timeout(1500)
+    with open(os.path.join(source, "main.rhai"), "a") as handle:
+        handle.write("\nfn triple(name) {\n    this.map(name, |v| v * 3.0);\n}\n")
+    page.wait_for_selector("text=Reloaded example-transform", timeout=15000)
+    for _ in range(3):
+        page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.fresh())")
+    page.wait_for_timeout(1500)
+    studio.run("view.plugins")
+    page.click("#plugins .plugin-item:has-text('Example transform')")
+    page.wait_for_selector("#plugins .plugin-calls")
+    page.locator("#plugins .plugin-calls").scroll_into_view_if_needed()
+    studio.shot("46-plugin-developer", 1500)
+    page.click("#plugins button.plugin-developer")
+    page.click("#plugins button:text-is('Done')")
+
+
+def plugin_catalog(studio, page):
+    index = os.path.join(ROOT, "docs", "plugins", "catalog", "index.json")
+    page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
+    studio.run("view.plugins-browse")
+    page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
+    page.click("#plugins .plugin-item.listing:has-text('Example transform')")
+    page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
+    page.fill("#plugins .plugin-catalog-address input", CATALOG)
+    page.eval_on_selector("#plugins .plugin-catalog-address input", "input => { input.blur(); input.scrollLeft = 0; }")
+    studio.shot("47-plugin-catalog", 1500)
     page.click("#plugins button:text-is('Done')")
 
 
@@ -709,6 +774,8 @@ def extras(studio, page, browser, folder):
     detached(studio, page, browser)
     python(studio, page)
     plugins(studio, page)
+    plugin_developer(studio, page, folder)
+    plugin_catalog(studio, page)
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)

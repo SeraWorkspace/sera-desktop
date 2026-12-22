@@ -14,6 +14,10 @@ export class Registry {
         return this;
     }
 
+    unregister(id) {
+        return this.#items.delete(id);
+    }
+
     get(id) {
         return this.#items.get(id);
     }

@@ -23,6 +23,8 @@ The picker lists every chart family of the SeraPlot installed on your computer, 
 
 The catalog is cached in the app's settings folder, so the next start is instant, and checked again in the background: a new SeraPlot version, another install or another interpreter swaps it live. When your Python has no SeraPlot, the app downloads the wheel built for it from the latest [Sera-workspace release](https://github.com/SeraWorkspace/Sera-workspace/releases/latest) once and reads the registry from there; without Python at all, it falls back to the registry of the engine bundled with the app.
 
+Everything listed draws. The engine bundled with the app draws instantly in the window; a chart family, variant or chart method that your SeraPlot has and the bundled engine does not (a newer SeraPlot than the app) is drawn by your own SeraPlot, in a Python process the app keeps warm in the background, so it opens just as fast after the first chart.
+
 Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
 
 ## How to

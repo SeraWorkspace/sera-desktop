@@ -1,7 +1,7 @@
 {
   "id": "pipe-tables",
   "name": "Pipe tables",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": "^2",
   "description": "Opens and saves pipe separated text, adds a z-score verb and a command that lowercases names.",
   "author": "SeraWorkspace",
@@ -16,5 +16,21 @@
   "sources": [{ "extensions": ["pipes"], "function": "read" }],
   "transforms": [{ "function": "zscore", "title": "table.zscore(\"column\")", "description": "Replaces a numeric column by its z-score" }],
   "exporters": [{ "extension": "md", "title": "Markdown table", "function": "markdown" }],
-  "commands": [{ "function": "tidy", "title": "Lowercase every text column" }]
+  "commands": [{ "function": "tidy", "title": "Lowercase every text column" }],
+  "contributes": {
+    "columnActions": [{ "title": "Standardize as z-scores", "transform": "zscore", "kinds": ["numeric"] }],
+    "snippets": [
+      {
+        "title": "Read a .pipes file with pandas",
+        "code": "import pandas as pd\n\nframe = pd.read_csv(\"data.pipes\", sep=\"|\")\nframe.head()"
+      }
+    ],
+    "presets": [{ "title": "Bars with value labels", "family": "bar", "methods": [{ "name": "value_labels" }] }],
+    "themes": [
+      {
+        "name": "Pipe ink",
+        "values": { "palette": ["#8a6114", "#3f5e8c", "#6b8f71", "#b4543d"], "font": "Georgia", "gridlines": false }
+      }
+    ]
+  }
 }

@@ -82,6 +82,20 @@ const SECTIONS = [
             ),
     ),
     new Section(
+        "extends",
+        "Extends",
+        (plugin) => Object.values(plugin.contributes ?? {}).some((items) => items.length > 0),
+        (view, plugin) =>
+            h(
+                "dl.plugin-facts",
+                {},
+                Object.entries(plugin.contributes).flatMap(([id, items]) => [
+                    h("dt", { title: view.point(id)?.description ?? "" }, view.point(id)?.title ?? id),
+                    h("dd", {}, items.map((item) => item.title ?? item.name).join(", ")),
+                ]),
+            ),
+    ),
+    new Section(
         "permissions",
         "Permissions",
         (plugin) => plugin.capabilities.length > 0,
@@ -206,6 +220,10 @@ export class PluginManager {
 
     get listed() {
         return store.plugins ?? { plugins: [], failures: [], folder: "", safe: false };
+    }
+
+    point(id) {
+        return (this.listed.points ?? []).find((point) => point.id === id);
     }
 
     get entries() {

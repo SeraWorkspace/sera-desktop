@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod check;
 mod lines;
 mod manifest;
+pub mod point;
 mod problem;
 pub mod setting;
 pub mod template;
@@ -34,7 +35,7 @@ use crate::{
 
 pub use capability::{fetch_with, Capability, Fetch};
 pub use lines::{shown, Lines};
-pub use manifest::{loose, Entry, Manifest, Requirement, API, KINDS};
+pub use manifest::{loose, Doc, Entry, Manifest, Requirement, API, KINDS};
 pub use problem::Problem;
 pub use setting::Setting;
 
@@ -198,6 +199,10 @@ impl Plugin {
         self.manifest.id.clone()
     }
 
+    pub fn contribution(&self, point: &str, at: usize) -> String {
+        format!("plugin.{}.{point}-{at}", self.slug())
+    }
+
     pub fn command(&self, entry: &Entry) -> String {
         format!("plugin.{}.{}", self.slug(), entry.function)
     }
@@ -336,6 +341,40 @@ fn command(plugin: &'static Plugin, (at, entry): (usize, &'static Entry)) -> &'s
     )))
 }
 
+fn contributed(plugin: &'static Plugin) -> Vec<&'static Command> {
+    plugin
+        .manifest
+        .contributes
+        .iter()
+        .filter_map(|(id, items)| Some((id, items, point::find(id)?.group()?)))
+        .flat_map(|(id, items, group)| {
+            items.iter().enumerate().map(move |(at, item)| {
+                &*Box::leak(Box::new(Command(
+                    leak(&plugin.contribution(id, at)),
+                    group,
+                    ORDER.saturating_add(at as u8),
+                    leak(item["title"].as_str().unwrap_or(id)),
+                    None,
+                )))
+            })
+        })
+        .collect()
+}
+
+pub fn contributions(id: &str) -> Vec<(&'static Plugin, usize, &'static Value)> {
+    installed()
+        .into_iter()
+        .flat_map(|plugin| {
+            plugin
+                .manifest
+                .contributed(id)
+                .iter()
+                .enumerate()
+                .map(move |(at, item)| (plugin, at, item))
+        })
+        .collect()
+}
+
 pub fn install(plugin: Plugin) -> &'static Plugin {
     let plugin: &'static Plugin = Box::leak(Box::new(plugin));
     let manifest = &plugin.manifest;
@@ -352,6 +391,7 @@ pub fn install(plugin: Plugin) -> &'static Plugin {
             .iter()
             .enumerate()
             .map(|entry| command(plugin, entry))
+            .chain(contributed(plugin))
             .collect(),
     };
     let mut listing = listing();
@@ -637,6 +677,83 @@ mod tests {
         assert!(problems[0].0 == "old" && problems[0].1.contains("the installed one is 1.2.0"));
         assert!(problems[1].0 == "lonely" && problems[1].1.contains("not loaded"));
         assert!(problems[2].0 == "base" && problems[2].1.contains("already uses"));
+    }
+
+    const POINTS: &str = r##"{
+        "id": "points",
+        "name": "Points",
+        "version": "1.0.0",
+        "api": "^2",
+        "transforms": [{ "function": "clip" }],
+        "contributes": {
+            "columnActions": [{ "title": "Clip outliers", "transform": "clip", "kinds": ["numeric"] }],
+            "snippets": [{ "title": "Describe the frame", "code": "df.describe()" }],
+            "presets": [{ "title": "Revenue bars", "family": "bar", "variant": "horizontal", "params": { "sort": true }, "methods": [{ "name": "title", "args": { "text": "Revenue" } }] }],
+            "themes": [{ "name": "Harbor", "kind": "app", "values": { "accent": "#0f766e" } }]
+        }
+    }"##;
+
+    #[test]
+    fn contributions_reach_their_extension_points() {
+        let plugin = install(
+            Plugin::load(&folder(
+                "points",
+                POINTS,
+                "fn clip(name) { this.map(name, |v| v.min(1.0)); }",
+            ))
+            .unwrap(),
+        );
+        let actions = contributions("columnActions");
+        let (owner, at, action) = actions
+            .iter()
+            .find(|(p, ..)| p.manifest.id == "points")
+            .unwrap();
+        assert_eq!(
+            (
+                owner.manifest.id.as_str(),
+                *at,
+                action["transform"].as_str()
+            ),
+            ("points", 0, Some("clip"))
+        );
+        let snippet = crate::command::find("plugin.points.snippets-0").unwrap();
+        assert_eq!(
+            (snippet.group(), snippet.title()),
+            (Group::Notebook, "Describe the frame")
+        );
+        assert_eq!(
+            crate::command::find("plugin.points.presets-0")
+                .unwrap()
+                .group(),
+            Group::Chart
+        );
+        assert!(crate::command::find("plugin.points.themes-0").is_none());
+        assert_eq!(
+            plugin.manifest.contributed("presets")[0]["methods"][0]["args"]["text"],
+            "Revenue"
+        );
+        assert_eq!(plugin.manifest.contributed("snippets")[0]["kind"], "code");
+        uninstall("points");
+        let wrong = |from: &str, to: &str| Manifest::parse(&POINTS.replace(from, to)).unwrap_err();
+        assert_eq!(
+            wrong("\"snippets\"", "\"panels\"").field,
+            "contributes.panels"
+        );
+        assert!(wrong("\"transform\": \"clip\"", "\"transform\": \"hide\"")
+            .message
+            .contains("transforms"));
+        assert_eq!(
+            wrong("[\"numeric\"]", "[\"money\"]").field,
+            "contributes.columnActions[0].kinds[0]"
+        );
+        assert_eq!(
+            wrong("\"family\": \"bar\", ", "").field,
+            "contributes.presets[0].family"
+        );
+        assert_eq!(
+            wrong("{ \"accent\": \"#0f766e\" }", "{}").field,
+            "contributes.themes[0].values"
+        );
     }
 
     #[test]

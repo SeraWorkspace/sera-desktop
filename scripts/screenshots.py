@@ -297,6 +297,21 @@ def versions_diff(studio, page):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
 
 
+def runs(studio, page):
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": REPRICE, "enabled": True}]})
+    page.wait_for_timeout(1500)
+    page.evaluate("() => import('./js/commands/runs.js').then(m => m.runs.take('repriced'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.reveal('runs'); m.layout.fold('explorer'); m.layout.fold('inspector'); })")
+    page.wait_for_selector("[data-panel=runs] .run")
+    page.hover("[data-panel=runs] .run")
+    page.click("[data-panel=runs] .run button:has-text('Replay')")
+    page.wait_for_selector("[data-panel=runs] .run-verdict strong")
+    page.click("[data-panel=runs] .run-environment summary")
+    studio.shot("46-runs", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.fold('explorer'); m.layout.fold('inspector'); m.layout.fold('runs'); })")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
 def pipeline_flow(studio, page):
     studio.run("data.flow")
     page.click("#flow button:has-text('Run fresh')")
@@ -348,6 +363,15 @@ def dashboard(studio, page):
     keyboard(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def presentation(studio, page):
+    studio.run("view.present")
+    page.wait_for_selector("#present:not([hidden]) .present-frame")
+    page.keyboard.press("End")
+    studio.shot("37-presentation", 3500)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
 
 
 def appearance(studio, page):
@@ -403,6 +427,7 @@ def tour(studio, page, db):
     code_panel(studio, page)
     page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
     versions_diff(studio, page)
+    runs(studio, page)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     pipeline_flow(studio, page)
     studio.store({"mode": "chart"})
@@ -414,6 +439,7 @@ def tour(studio, page, db):
     chart_catalog(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
+    presentation(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")
@@ -606,6 +632,19 @@ def notebook_tools(studio, page):
     page.click("#report button:text-is('Close')")
 
 
+def run_logs(studio, page):
+    studio.run("view.logs")
+    page.wait_for_selector("#logs .logs-table tbody tr")
+    page.check("#logs label:has-text('Group by run') input")
+    page.click("#logs .logs-table tbody tr:not(.logs-group) >> nth=0")
+    studio.shot("44-run-logs", 1500)
+    page.click("#logs .logs-tabs button:has-text('Metrics')")
+    page.click("#logs .logs-lenses button:text-is('Slowest steps')")
+    page.wait_for_selector("#logs .logs-chart iframe")
+    studio.shot("45-run-metrics", 2500)
+    page.click("#logs button:text-is('Close')")
+
+
 def memory(studio, page, folder):
     path = os.path.join(folder, "Projects", "scoring.ipynb").replace("\\", "/")
     page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
@@ -682,6 +721,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)
     live_stream(studio, page, folder)

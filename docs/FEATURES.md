@@ -6,7 +6,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
+| <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, GeoJSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
 | <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, column types and a profile per column |
 | <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows |
 
@@ -18,6 +18,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes with unchanged steps cached, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Add file formats, script verbs, output formats and commands, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
+| <img src="screenshots/features/46-runs.png" width="160" alt=""> | [Reproducible runs](features/reproducibility.md) | Record the data, steps and versions behind a table, replay them later and see what changed |
 
 ## Visualize
 
@@ -27,6 +28,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
+| <img src="screenshots/features/37-presentation.png" width="160" alt=""> | [Presentation](features/presentation.md) | Present every chart and the dashboard full screen, slide by slide |
 | <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, code in five languages, and Python code opened back as a chart |
 
 ## Code with Python
@@ -46,12 +48,13 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/13-live-host.png" width="160" alt=""> | [Live sessions](features/live-sessions.md) | Work on the same data and notebooks with others on your network, like Live Share |
 | <img src="screenshots/features/42-updates.png" width="160" alt=""> | [Updates](features/updates.md) | New versions checked at startup, downloaded in the background, verified and installed on restart |
 | <img src="screenshots/features/08-tabs-activity.png" width="160" alt=""> | [Activity journal](features/activity-journal.md) | Who did what and when, filtered and exported |
+| <img src="screenshots/features/44-run-logs.png" width="160" alt=""> | [Logs and run metrics](features/run-logs.md) | Every run with its duration, CPU, memory, rows, bytes, cache and errors, grouped by run, charted with SeraPlot and exported |
 
 ## Make it yours
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, background images, fonts and app themes, the command palette and the menus |
+| <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, background images, fonts and app themes, English or French, the command palette and the menus |
 | <img src="screenshots/features/12-shortcuts.png" width="160" alt=""> | [Keyboard shortcuts](features/shortcuts.md) | Every default shortcut, how to rebind them, and using the whole app from the keyboard or a screen reader |
 
 ## Writing a feature page

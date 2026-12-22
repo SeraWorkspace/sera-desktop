@@ -58,6 +58,7 @@ impl Harness {
         studio.settings.attach(&config.join("settings.json"));
         studio.crashes.attach(&studio.settings);
         studio.journal.attach(&studio.settings);
+        crate::logs::attach(&studio.settings);
         studio.plugins.load(&studio.settings);
         Ok(Self {
             ui: ui.to_owned(),

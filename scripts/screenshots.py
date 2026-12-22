@@ -375,13 +375,19 @@ def presentation(studio, page):
 
 
 def appearance(studio, page):
-    studio.store({"mode": "table"})
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
     studio.run("view.appearance")
+    page.select_option("#appearance .studio-library select", "preset:harbor")
+    page.wait_for_timeout(600)
     page.evaluate(
-        "() => Promise.all([import('./js/commands/actions.js'), import('./js/engine/appearance.js')]).then(([a, ap]) => { const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); const fill = g.createLinearGradient(0, 0, 480, 320); fill.addColorStop(0, '#ff8a3d'); fill.addColorStop(1, '#6d28d9'); g.fillStyle = fill; g.fillRect(0, 0, 480, 320); const s = a.actions.appearance; const look = (id) => ap.looks.get(id); s.set(look('backdrop'), c.toDataURL()); s.set(look('backdropOpacity'), 40); s.set(look('headingsFont'), 'Georgia'); s.set(look('headingsSize'), 13); s.render(); })"
+        "() => Promise.all([import('./js/commands/actions.js'), import('./js/engine/appearance.js')]).then(([a, ap]) => { const c = document.createElement('canvas'); c.width = 960; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#0c1f2b'; g.fillRect(0, 0, 960, 600); for (let ring = 0; ring < 26; ring++) { g.strokeStyle = ring % 5 ? 'rgba(120, 190, 200, 0.35)' : 'rgba(240, 200, 120, 0.7)'; g.lineWidth = ring % 5 ? 1.2 : 2; g.beginPath(); g.ellipse(620 - ring * 6, 260 + ring * 3, 40 + ring * 22, 24 + ring * 15, 0.35, 0, Math.PI * 2); g.stroke(); } const s = a.actions.appearance; const look = (id) => ap.looks.get(id); s.set(look('backdrop'), c.toDataURL()); s.set(look('backdropVeil'), 78); s.set(look('headingsFont'), 'Georgia'); s.render(); })"
     )
-    page.fill("#appearance input[aria-label='Theme name']", "Sunset")
+    page.fill("#appearance input[aria-label='Theme name']", "Harbor chart room")
     studio.shot("34-appearance", 1500)
+    page.evaluate("() => { document.querySelector('#appearance').hidden = true; }")
+    studio.shot("34-appearance-shell", 2500)
+    page.evaluate("() => { document.querySelector('#appearance').hidden = false; }")
     page.click("#appearance button:text-is('Cancel')")
 
 

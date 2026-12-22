@@ -4,6 +4,8 @@
 
 Every chart type has a 3D twin, drawn as a real 3D scene you can turn, zoom and pan, export as an image, a GIF or a video.
 
+![Switching to a 3D bar chart, orbiting and zooming the camera from the camera pad, then letting it spin](../gifs/3d-charts.gif)
+
 ![Revenue by region as a 3D bar chart on a dark stage](../screenshots/features/05-chart-3d.png)
 
 ## What you can do

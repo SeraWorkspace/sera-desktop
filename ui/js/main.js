@@ -7,10 +7,13 @@ import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
+import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
+import { BoardView } from "./views/board.js";
+import { board } from "./commands/board.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -21,15 +24,26 @@ import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
+import { ColumnDialog } from "./views/column.js";
+import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
+import { KernelDialog } from "./views/kernel.js";
+import { FiguresDialog } from "./views/figures.js";
+import { HistoryDialog } from "./views/history.js";
+import { ReportDialog } from "./views/report.js";
+import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
+import { CodeDialog } from "./views/code.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
+import { ThemeStudio } from "./views/studio.js";
+import { AppearanceStudio } from "./views/appearance.js";
+import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { ConnectDialog } from "./views/connect.js";
 import { Palette } from "./views/palette.js";
@@ -45,27 +59,38 @@ class Shell {
     constructor() {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
+        this.coder = new CodeDialog($("code"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
+        this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
         actions.plugins = new PluginsDialog($("plugins"));
+        actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
+        columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
-        scripts.attach(new ScriptEditor($("script-editor")));
+        actions.kernel = new KernelDialog($("kernel"));
+        actions.figures = new FiguresDialog($("figures"));
+        actions.history = new HistoryDialog($("history"));
+        actions.report = new ReportDialog($("report"));
+        scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
-            chart: new ChartView($("chart")),
+            chart: new ChartView($("chart"), this.exporter),
+            board: new BoardView($("board")),
+            notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
         store.on("chart", () => store.rendered && store.set({ rendered: "" }));
     }
 
     layout() {
-        const screen = store.active === null ? "welcome" : store.mode;
+        const screen =
+            store.mode === "notebook" && store.notebook ? "notebook" : store.active === null ? "welcome" : store.mode;
         document.body.dataset.screen = screen;
         Object.entries(this.screens).forEach(([name, view]) => {
             const visible = name === screen;
@@ -101,8 +126,9 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions);
+        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio, this.coder);
         commands.listen(window);
+        focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
@@ -118,10 +144,12 @@ class Shell {
         ]);
         commands.describe(catalog);
         actions.restoreTheme();
+        wardrobe.restore();
         layout.load();
-        store.set({ info, families, samples, processCatalog, suggestions: [] });
+        store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();
         tabs.start(actions);
+        board.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

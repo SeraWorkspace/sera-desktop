@@ -18,7 +18,11 @@ export class Dock {
     render() {
         const ids = layout.state.docks[this.name];
         const sections = ids.map((id) => panels.get(id).section);
-        sections.forEach((section) => section.classList.toggle("folded", layout.folded(section.dataset.panel)));
+        sections.forEach((section) => {
+            const folded = layout.folded(section.dataset.panel);
+            section.classList.toggle("folded", folded);
+            section.querySelector("button.fold")?.setAttribute("aria-expanded", String(!folded));
+        });
         this.root.replaceChildren(...sections);
         this.root.classList.toggle("empty", ids.length === 0);
         this.root.classList.toggle(

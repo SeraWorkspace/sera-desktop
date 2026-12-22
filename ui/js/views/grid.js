@@ -2,6 +2,7 @@ import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
+import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
 import { processes } from "../commands/processes.js";
 import { FindBar } from "./find.js";
@@ -12,6 +13,15 @@ const PAGE = 256;
 const OVERSCAN = 12;
 const INDEX = 72;
 
+const SCROLLS = new Map([
+    ["ArrowDown", (grid) => ROW],
+    ["ArrowUp", (grid) => -ROW],
+    ["PageDown", (grid) => grid.scroller.clientHeight - ROW],
+    ["PageUp", (grid) => ROW - grid.scroller.clientHeight],
+    ["Home", (grid) => -grid.scroller.scrollHeight],
+    ["End", (grid) => grid.scroller.scrollHeight],
+]);
+
 export class Grid extends View {
     #pages = new Map();
     #frame = 0;
@@ -21,9 +31,14 @@ export class Grid extends View {
         super(root, ["schema", "column", "revision"]);
         this.findbar = new FindBar(h("div.findbar", { role: "search" })).mount();
         store.on("find", () => this.found());
-        this.scroller = h("div.grid-scroll", { onscroll: () => this.schedule() });
-        this.sizer = h("div.grid-sizer");
-        this.head = h("div.grid-head");
+        this.scroller = h("div.grid-scroll", {
+            role: "grid",
+            tabindex: "0",
+            onscroll: () => this.schedule(),
+            onkeydown: (event) => this.key(event),
+        });
+        this.sizer = h("div.grid-sizer", { role: "rowgroup" });
+        this.head = h("div.grid-head", { role: "row", "aria-rowindex": "1" });
         this.body = h("div.grid-body");
         this.sizer.append(this.head, this.body);
         this.scroller.append(this.sizer);
@@ -76,8 +91,15 @@ export class Grid extends View {
     }
 
     cell(value, kind) {
-        if (value === null) return h("span.cell.null", {}, "∅");
-        return h(`span.cell.${kind}`, {}, this.mark(value));
+        if (value === null) return h("span.cell.null", { role: "gridcell", "aria-label": "empty" }, "∅");
+        return h(`span.cell.${kind}`, { role: "gridcell" }, this.mark(value));
+    }
+
+    key(event) {
+        const by = event.target === this.scroller && SCROLLS.get(event.key)?.(this);
+        if (!by) return;
+        event.preventDefault();
+        this.scroller.scrollTop += by;
     }
 
     found() {
@@ -105,15 +127,22 @@ export class Grid extends View {
                     "div.grid-row",
                     {
                         className: `grid-row${finder.row === index ? " found" : ""}`,
+                        role: "row",
+                        "aria-rowindex": String(index + 2),
                         style: { gridTemplateColumns: template, transform: `translateY(${index * ROW}px)` },
                     },
                     row
                         ? h(
                               "button.cell.index",
-                              { title: `Hide row ${row.origin + 1}`, onclick: () => processes.hideRow(row.origin) },
+                              {
+                                  role: "rowheader",
+                                  title: `Hide row ${row.origin + 1}`,
+                                  "aria-label": `Row ${row.origin + 1}, hide it`,
+                                  onclick: () => processes.hideRow(row.origin),
+                              },
                               String(row.origin + 1),
                           )
-                        : h("span.cell.index"),
+                        : h("span.cell.index", { role: "rowheader" }),
                     store.schema.map((column, i) =>
                         row ? this.cell(row.values[i], column.kind) : h("span.cell.loading"),
                     ),
@@ -152,15 +181,21 @@ export class Grid extends View {
         this.sizer.style.height = `${(this.total + 1) * ROW}px`;
         this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (KINDS[c.kind]?.width ?? 140), 0)}px`;
         this.head.style.gridTemplateColumns = this.template();
+        this.scroller.setAttribute("aria-label", `${store.dataset?.name ?? "Table"}, ${this.total} rows`);
+        this.scroller.setAttribute("aria-rowcount", String(this.total + 1));
+        this.scroller.setAttribute("aria-colcount", String(store.schema.length + 1));
         this.head.replaceChildren(
-            h("span.cell.index", {}, "#"),
+            h("span.cell.index", { role: "columnheader" }, "#"),
             ...store.schema.map((column) =>
                 h(
                     "button.cell.header",
                     {
+                        role: "columnheader",
+                        "aria-label": `${column.name}, ${column.kind}`,
                         className: `cell header ${column.kind}${store.column === column.name ? " on" : ""}`,
                         title: `${column.name} · ${column.kind}`,
                         onclick: () => store.set({ column: column.name }),
+                        oncontextmenu: (event) => columns.open(event, column),
                     },
                     h(
                         "span.kind",

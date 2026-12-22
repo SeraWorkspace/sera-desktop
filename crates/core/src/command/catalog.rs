@@ -2,11 +2,12 @@ use super::{Command, Group};
 
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
-inventory::submit! { Command("file.connect", Group::File, 7, "Connect to a database…", None) }
+inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
 inventory::submit! { Command("file.window", Group::File, 6, "New window", Some("Mod+Shift+N")) }
+inventory::submit! { Command("file.notebook", Group::File, 7, "New notebook…", None) }
 inventory::submit! { Command("edit.undo", Group::Edit, 1, "Undo the last process change", Some("Mod+Z")) }
 inventory::submit! { Command("edit.redo", Group::Edit, 2, "Redo the last process change", Some("Mod+Shift+Z")) }
 inventory::submit! { Command("data.paste", Group::Data, 1, "Paste table from clipboard", None) }
@@ -18,12 +19,37 @@ inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…",
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
+inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
+inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
 inventory::submit! { Command("chart.camera-reset", Group::Chart, 5, "Reset the 3D camera", Some("Mod+0")) }
 inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D auto-rotation", None) }
+inventory::submit! { Command("chart.theme-studio", Group::Chart, 7, "Theme studio…", None) }
+inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the dashboard", Some("Mod+Shift+D")) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
+inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
+inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
+inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
+inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
+inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
+inventory::submit! { Command("notebook.add-code", Group::Notebook, 4, "Add a code cell", None) }
+inventory::submit! { Command("notebook.add-markdown", Group::Notebook, 5, "Add a Markdown cell", None) }
+inventory::submit! { Command("notebook.duplicate", Group::Notebook, 6, "Duplicate cell", None) }
+inventory::submit! { Command("notebook.delete", Group::Notebook, 7, "Delete cell", None) }
+inventory::submit! { Command("notebook.move-up", Group::Notebook, 8, "Move cell up", None) }
+inventory::submit! { Command("notebook.move-down", Group::Notebook, 9, "Move cell down", None) }
+inventory::submit! { Command("notebook.restart", Group::Notebook, 10, "Restart kernel", None) }
+inventory::submit! { Command("notebook.interrupt", Group::Notebook, 11, "Interrupt running cell", None) }
+inventory::submit! { Command("notebook.rerun", Group::Notebook, 12, "Toggle re-running dependent cells", None) }
+inventory::submit! { Command("notebook.kernel", Group::Notebook, 13, "Choose Python…", None) }
+inventory::submit! { Command("notebook.install", Group::Notebook, 14, "Install packages…", None) }
+inventory::submit! { Command("notebook.variables", Group::Notebook, 15, "Show variables", None) }
+inventory::submit! { Command("notebook.charts", Group::Notebook, 16, "Show charts…", None) }
+inventory::submit! { Command("notebook.history", Group::Notebook, 17, "Run history…", None) }
+inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export report…", None) }
+inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
@@ -36,6 +62,10 @@ inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab"
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
+inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
+inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
+inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
+inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

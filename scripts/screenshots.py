@@ -1,8 +1,10 @@
 import os
 import shutil
 import sqlite3
+import json
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import urllib.request
@@ -11,7 +13,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = 9333
+PORT = int(os.environ.get("SERA_SCREENSHOTS_PORT", "9333"))
 WIDTH = 1440
 BOOK = os.path.join(ROOT, "crates", "core", "fixtures", "book.xlsx")
 ORDERS = "CREATE TABLE orders(region TEXT, day TEXT, amount REAL, units INTEGER); CREATE TABLE customers(name TEXT, city TEXT); CREATE VIEW big AS SELECT * FROM orders WHERE amount > 50;"
@@ -21,6 +23,34 @@ TIDY = 'table.rename(#{ revenue: "Revenue", units: "Units" });\ntable.lower("cha
 BIG = 'table.keep_where("Revenue", ">", 40000);\ntable.sort("Revenue", "desc");\ntable.save("big-months.csv");\n'
 PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
+PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
+BROKEN = {"name": "Unit converter", "version": "0.2.0", "description": "Converts miles to kilometres.", "transforms": [{"function": "km", "title": "table.km(\"column\")"}]}
+SALES = "region,month,revenue,units\n" + "".join(
+    f"{region},{month},{revenue},{units}\n"
+    for month, scale in (("jan", 1.0), ("feb", 1.1), ("mar", 1.25))
+    for region, revenue, units in (("North", 1200, 40), ("South", 860, 31), ("East", 1430, 52), ("West", 990, 35))
+    for revenue, units in ((round(revenue * scale), round(units * scale)),)
+)
+CELLS = [
+    ("markdown", "# Quarterly sales review\n\nRevenue by region for the first quarter, read from `sales.csv` and charted with **SeraPlot**."),
+    ("code", 'import csv\n\nwith open("sales.csv") as handle:\n    rows = list(csv.DictReader(handle))\nprint(len(rows), "rows,", len({row["region"] for row in rows}), "regions")'),
+    ("code", 'totals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'),
+    ("code", 'import seraplot as sp\n\nsp.bar("Revenue by region", labels=list(totals), values=list(totals.values()))'),
+    ("code", 'best = max(totals, key=totals.get)\nprint(f"Best region: {best} with {totals[best]:,} in revenue")'),
+    ("code", 'import pandas as pd\n\nframe = pd.read_csv("sales.csv")\nframe.groupby(["region", "month"], as_index=False)[["revenue", "units"]].sum()'),
+]
+TARGET = 'totals = {}\nfor row in rows:\n    if row["month"] != "jan":\n        totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'
+PY = 'import seraplot as sp\n\ntotals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + row["Revenue"]\n\nprint(len(rows), "rows, best region:", max(totals, key=totals.get))\nshow(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))\n'
+CRASH = {
+    "kind": "panic",
+    "version": "0.1.0",
+    "os": "windows",
+    "arch": "x86_64",
+    "message": "index out of bounds: the len is 3 but the index is 7",
+    "location": "crates/core/src/table/column.rs:214:9",
+    "trace": "   0: sera_desktop_core::table::column::Column::value\n   1: sera_desktop_core::chart::shape::group\n   2: sera_desktop_studio::shapes::shape\n   3: sera_desktop_studio::ipc::dispatch",
+}
+LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="40" height="40" rx="10" fill="#0f766e"/><path d="M8 26c6-10 12-10 18 0s10 6 6-6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="48" y="27" font-family="Georgia" font-size="18" fill="#0f766e">Harbor</text></svg>'
 
 
 def database(folder):
@@ -34,12 +64,49 @@ def database(folder):
     return path.replace("\\", "/")
 
 
-def launch(exe, folder):
+def workspace(folder):
+    project = os.path.join(folder, "Projects")
+    os.makedirs(project)
+    with open(os.path.join(project, "sales.csv"), "w", newline="\n") as handle:
+        handle.write(SALES)
+    cells = [
+        {"cell_type": kind, "metadata": {}, "source": source.splitlines(True)}
+        | ({"execution_count": None, "outputs": []} if kind == "code" else {})
+        for kind, source in CELLS
+    ]
+    notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
+    with open(os.path.join(project, "sales-review.ipynb"), "w") as handle:
+        json.dump(notebook, handle, indent=1)
+    with open(os.path.join(folder, "harbor.svg"), "w") as handle:
+        handle.write(LOGO)
+    plugins = os.path.join(folder, "config", "plugins")
+    shutil.copytree(PLUGIN, os.path.join(plugins, "pipe-tables"))
+    os.makedirs(os.path.join(plugins, "unit-converter"))
+    with open(os.path.join(plugins, "unit-converter", "plugin.json"), "w") as handle:
+        json.dump(BROKEN, handle)
+    with open(os.path.join(plugins, "unit-converter", "main.rhai"), "w") as handle:
+        handle.write("fn km(name) {\n    this.map(name, |v| v * 1.609\n}\n")
+    subprocess.run([sys.executable, "-m", "venv", os.path.join(project, ".venv")], check=True)
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", os.path.join(folder, ".venv")], check=True)
+    with open(os.path.join(project, ".venv", "Lib", "site-packages", "host.pth"), "w") as handle:
+        handle.write(sysconfig.get_paths()["purelib"])
+    pythons = ("python.exe", "python3.exe", "python", "python3")
+    folders = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and not any(os.path.isfile(os.path.join(p, n)) for n in pythons)]
+    return {
+        "APPDATA": os.path.join(folder, "AppData"),
+        "PROGRAMDATA": os.path.join(folder, "ProgramData"),
+        "PATH": os.pathsep.join([os.path.join(project, ".venv", "Scripts"), *folders]),
+    }
+
+
+def launch(exe, folder, python):
+    hidden = ("VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONHOME", "PYTHONPATH")
     env = dict(
-        os.environ,
+        {key: value for key, value in os.environ.items() if key not in hidden},
+        **python,
         USERNAME="Ada",
         SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}",
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT} --lang=en-US",
         WEBVIEW2_USER_DATA_FOLDER=os.path.join(folder, "webview"),
     )
     process = subprocess.Popen([exe], env=env)
@@ -108,6 +175,109 @@ def chart_methods(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def explorer(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('inspector'))")
+    studio.run("data.explore")
+    page.wait_for_selector("[data-panel=explorer] .explore-pairs li")
+    studio.shot("31-explorer", 1500)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
+
+
+def column_menu(studio, page):
+    header = ".grid-head .header:has-text('revenue')"
+    page.click(header, button="right")
+    studio.shot("32-column-menu")
+    page.click(".context-menu button:has-text('Find anomalies')")
+    page.wait_for_selector("#column .kv")
+    studio.shot("33-column-anomalies")
+    studio.close()
+    page.click(header, button="right")
+    page.click(".context-menu button:has-text('Python code')")
+    page.wait_for_selector("#column .column-code:not(:empty)")
+    studio.shot("34-column-code")
+    studio.close()
+
+
+def theme_studio(studio, page):
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.run("chart.theme-studio")
+    for _ in range(3):
+        page.click(".studio-palette button.tool")
+    page.eval_on_selector_all(
+        ".studio-palette input[type=color]",
+        "(inputs) => ['#0f766e', '#f59e0b', '#be123c'].forEach((color, at) => { inputs[at].value = color; inputs[at].dispatchEvent(new Event('input', { bubbles: true })); })",
+    )
+    page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
+    page.select_option("#theme-studio label:has-text('Gridlines') select", "on")
+    studio.shot("31-theme-studio", 2500)
+    page.click("#theme-studio button:text-is('Cancel')")
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def keyboard(studio, page):
+    page.locator(".tile-head").nth(1).focus()
+    page.keyboard.press("Shift+ArrowLeft")
+    page.keyboard.press("Shift+ArrowRight")
+    studio.shot("38-keyboard", 2500)
+
+
+def dashboard(studio, page):
+    for family in ["Bar", "Pie", "Line"]:
+        page.click(f"button.family:has(span:text-is('{family}'))")
+        page.wait_for_timeout(600)
+        studio.run("chart.pin")
+    studio.store({"mode": "board"})
+    studio.shot("32-dashboard", 3500)
+    page.click(".board-bar button:text-is('Highlight')")
+    page.wait_for_timeout(1500)
+    page.locator(".tile-frame").first.content_frame.locator("[data-lbl='East']").first.click()
+    studio.shot("33-linked-selection", 3000)
+    page.evaluate("() => import('./js/commands/link.js').then(m => m.link.use('off'))")
+    keyboard(studio, page)
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def appearance(studio, page):
+    studio.store({"mode": "table"})
+    studio.run("view.appearance")
+    page.evaluate(
+        "() => Promise.all([import('./js/commands/actions.js'), import('./js/engine/appearance.js')]).then(([a, ap]) => { const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); const fill = g.createLinearGradient(0, 0, 480, 320); fill.addColorStop(0, '#ff8a3d'); fill.addColorStop(1, '#6d28d9'); g.fillStyle = fill; g.fillRect(0, 0, 480, 320); const s = a.actions.appearance; const look = (id) => ap.looks.get(id); s.set(look('backdrop'), c.toDataURL()); s.set(look('backdropOpacity'), 40); s.set(look('headingsFont'), 'Georgia'); s.set(look('headingsSize'), 13); s.render(); })"
+    )
+    page.fill("#appearance input[aria-label='Theme name']", "Sunset")
+    studio.shot("34-appearance", 1500)
+    page.click("#appearance button:text-is('Cancel')")
+
+
+def chart_tools(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart(
+        {
+            "bindings": {"labels": "region", "values": "revenue", "group": "channel"},
+            "methods": [{"name": "callout", "args": {"index": 2, "text": "Online leads", "color": "#e11d48"}, "enabled": True}],
+        }
+    )
+    page.click(".chart-tool.annotate")
+    studio.shot("35-chart-tools", 2500)
+    page.click(".chart-tool.annotate")
+    studio.store_chart({"bindings": {"labels": "region", "values": "revenue", "group": ""}, "methods": []})
+
+
+def chart_code(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart({"methods": [{"name": "value_labels", "enabled": True, "args": {}}]})
+    page.wait_for_timeout(800)
+    page.click(".chart-tool.code")
+    page.wait_for_function("() => document.querySelector('#code .code-source')?.value.includes('sp.bar(')")
+    studio.shot("36-chart-code", 1500)
+    studio.close()
+    studio.store_chart({"methods": []})
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -116,12 +286,16 @@ def tour(studio, page, db):
     studio.shot("02-grid-profiles", 1500)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     studio.shot("03-processes", 1500)
+    explorer(studio, page)
+    column_menu(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
+    theme_studio(studio, page)
+    dashboard(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")
@@ -165,12 +339,175 @@ def tour(studio, page, db):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => { m.scripts.edit(0); })")
     studio.shot("16-scripts", 1500)
     studio.close()
+    appearance(studio, page)
+    chart_tools(studio, page)
+    chart_code(studio, page)
+
+
+def detached(studio, page, browser):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(1500)
+    studio.run("chart.detach")
+    window = None
+    for _ in range(40):
+        window = next((p for p in browser.contexts[0].pages if "chart.html" in p.url), None)
+        if window:
+            break
+        page.wait_for_timeout(250)
+    studio.store_chart({"title": "Revenue by region, 2024"})
+    window.wait_for_timeout(2500)
+    path = os.path.join(studio.out, "17-windows.png")
+    window.screenshot(path=path)
+    shrink(path)
+    print("17-windows")
+    window.close()
+
+
+def python(studio, page):
+    studio.run("data.python")
+    page.fill("#python textarea", PY)
+    page.click("#python button.primary")
+    page.wait_for_selector("#python .python-charts iframe", timeout=60000)
+    studio.shot("19-python", 2500)
+    page.click("#python button:text-is('Close')")
+
+
+def plugins(studio, page):
+    studio.run("view.plugins")
+    page.wait_for_selector("#plugins li")
+    studio.shot("18-plugins")
+    page.click("#plugins button:text-is('Done')")
+
+
+def crashes(studio, page, folder):
+    report = dict(CRASH, id="1766400000000-4242", at=int(time.time() * 1000) - 3600000)
+    path = os.path.join(folder, "config", "crashes")
+    os.makedirs(path, exist_ok=True)
+    with open(os.path.join(path, f"{report['id']}.json"), "w") as handle:
+        json.dump(report, handle)
+    studio.run("view.crashes")
+    page.click("#crashes .crash-list li")
+    studio.shot("20-crashes")
+    page.click("#crashes button:text-is('Close')")
+
+
+def brand(studio, page, folder):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.run("chart.theme-studio")
+    page.select_option("#theme-studio select[aria-label=Kind]", "brand")
+    page.fill("#theme-studio input[aria-label='Theme name']", "Harbor")
+    while page.locator(".studio-palette input[type=color]").count() < 3:
+        page.click(".studio-palette button.tool")
+    page.eval_on_selector_all(
+        ".studio-palette input[type=color]",
+        "(inputs) => ['#0f766e', '#f59e0b', '#be123c'].forEach((color, at) => { inputs[at].value = color; inputs[at].dispatchEvent(new Event('input', { bubbles: true })); })",
+    )
+    page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
+    page.set_input_files("#theme-studio .studio-logo input[type=file]", os.path.join(folder, "harbor.svg"))
+    page.click("#theme-studio button:text-is('Save')")
+    studio.shot("40-brand-kit", 2500)
+    page.click("#theme-studio button:text-is('Use as brand kit')")
+    page.click("#theme-studio button:text-is('Cancel')")
+    studio.run("view.tab-new")
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.shot("41-brand-kit-chart", 2500)
+    studio.run("view.tab-close")
+    studio.run("chart.theme-studio")
+    page.click("#theme-studio button:text-is('Stop using the brand kit')")
+    page.click("#theme-studio button:text-is('Cancel')")
+
+
+def notebook(studio, page, folder):
+    path = os.path.join(folder, "Projects", "sales-review.ipynb").replace("\\", "/")
+    page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
+    page.wait_for_selector(".notebook-cell")
+    studio.run("notebook.run-all")
+    page.wait_for_selector("text=Best region:", timeout=90000)
+    page.wait_for_selector(".output-table", timeout=90000)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(0))")
+    page.wait_for_timeout(500)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
+    studio.shot("21-notebook", 2500)
+    studio.run("view.theme")
+    studio.shot("25-notebook-dark", 2500)
+    studio.run("view.theme")
+    studio.run("notebook.rerun")
+    page.evaluate("(text) => import('./js/commands/notebooks.js').then(m => { m.notebooks.edit(2, text); return m.notebooks.run(2, false); })", TARGET)
+    page.wait_for_selector(".cell-stale", timeout=30000)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='2']\").scrollIntoView({ block: 'start' })")
+    studio.shot("22-notebook-execution", 1500)
+    studio.run("notebook.rerun")
+    studio.run("notebook.kernel")
+    page.wait_for_selector("#kernel .kernel-list li:not(.kernel-empty)", timeout=30000)
+    page.evaluate(
+        "(root) => document.querySelectorAll('#kernel .kernel-list li').forEach((li) => li.querySelector('.kernel-path')?.textContent.includes(root) || li.remove())",
+        os.path.basename(folder),
+    )
+    page.fill("#kernel input.kernel-packages", "pip")
+    page.click("#kernel button:text-is('Install')")
+    page.wait_for_selector("#kernel .kernel-output:has-text('Requirement already satisfied')", timeout=120000)
+    studio.shot("23-notebook-kernel", 1500)
+    page.click("#kernel button:text-is('Close')")
+    studio.run("notebook.variables")
+    page.wait_for_selector(".variables-title")
+    studio.shot("24-notebook-variables", 1500)
+    studio.run("notebook.variables")
+    notebook_tools(studio, page)
+
+
+def notebook_tools(studio, page):
+    page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
+    page.click(".output-table th:has-text('revenue') button")
+    page.click(".output-table th:has-text('revenue') button")
+    studio.shot("26-notebook-table", 1500)
+    studio.run("notebook.charts")
+    page.wait_for_selector("#figures .figure-item[aria-selected='true']")
+    studio.shot("27-notebook-charts", 2500)
+    page.click("#figures button:text-is('Close')")
+    studio.run("notebook.history")
+    page.wait_for_selector("#history .travel-item")
+    page.eval_on_selector(
+        "#history select.travel-against",
+        "(select) => { const found = [...select.options].reverse().find((option) => option.text.includes('totals')); select.value = found.value; select.dispatchEvent(new Event('change')); }",
+    )
+    page.wait_for_selector("#history .travel-cell")
+    studio.shot("28-notebook-history", 1500)
+    studio.run("view.theme")
+    studio.shot("29-notebook-history-dark", 1500)
+    studio.run("view.theme")
+    page.click("#history button:text-is('Close')")
+    studio.run("notebook.report")
+    page.fill("#report input.report-title", "Quarterly sales review")
+    page.wait_for_timeout(1500)
+    studio.shot("30-notebook-report", 3000)
+    page.click("#report button:text-is('Close')")
+
+
+def hero(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('3D bar'))")
+    studio.run("view.theme")
+    studio.shot("00-hero", 4000)
+    studio.run("view.theme")
+
+
+def extras(studio, page, browser, folder):
+    detached(studio, page, browser)
+    python(studio, page)
+    plugins(studio, page)
+    crashes(studio, page, folder)
+    brand(studio, page, folder)
+    notebook(studio, page, folder)
+    hero(studio, page)
 
 
 def main(exe, out):
     os.makedirs(out, exist_ok=True)
-    folder = tempfile.mkdtemp(prefix="sera-screenshots-")
-    process = launch(exe, folder)
+    folder = tempfile.mkdtemp(prefix="sera-screenshots-", dir=os.environ.get("SERA_SCREENSHOTS_ROOT"))
+    python = workspace(folder)
+    process = launch(exe, folder, python)
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
@@ -179,6 +516,7 @@ def main(exe, out):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             tour(Studio(page, out), page, database(folder))
+            extras(Studio(page, out), page, browser, folder)
             browser.close()
             if errors:
                 raise SystemExit("\n".join(errors))

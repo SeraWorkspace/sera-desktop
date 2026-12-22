@@ -1,7 +1,10 @@
 import { call, dialog } from "../core/ipc.js";
-import { bytes } from "../core/format.js";
+import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { Capture } from "../engine/capture.js";
+import { languages } from "../engine/code.js";
+import { families } from "../engine/families.js";
+import { Theme } from "../engine/themes.js";
 import { layout } from "../layout/layout.js";
 import { preferences } from "../layout/preferences.js";
 import { choose } from "../views/builder.js";
@@ -11,7 +14,23 @@ import { loading } from "./loading.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
 import { EXTENSION, project } from "./project.js";
+import { EXTENSION as NOTEBOOK, notebooks } from "./notebooks.js";
 import { toasts } from "../views/toast.js";
+
+const cell = (value) => {
+    const text = value === null || value === undefined ? "" : String(value);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const csv = (columns) => {
+    const names = Object.keys(columns);
+    const rows = Math.max(...names.map((name) => columns[name].length));
+    return [names, ...Array.from({ length: rows }, (_, row) => names.map((name) => columns[name][row]))]
+        .map((values) => values.map(cell).join(","))
+        .join("\n");
+};
+
+const signature = ({ name, args }) => `${name}:${JSON.stringify(args ?? {})}`;
 
 class Actions {
     async refresh() {
@@ -39,8 +58,12 @@ class Actions {
             multiple: true,
             directory: false,
             filters: [
-                { name: "Data or project", extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION] },
+                {
+                    name: "Data, project or notebook",
+                    extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION, NOTEBOOK],
+                },
                 { name: "Sera project", extensions: [EXTENSION] },
+                { name: "Jupyter notebook", extensions: [NOTEBOOK] },
             ],
         });
         const paths = [picked ?? []].flat();
@@ -49,6 +72,7 @@ class Actions {
 
     async openPath(path, section) {
         if (project.is(path)) return project.open(path, this);
+        if (notebooks.is(path)) return notebooks.open(path);
         const started = performance.now();
         const name = [path.split(/[\\/]/).pop(), section].filter(Boolean).join(" › ");
         const dataset = await loading
@@ -66,6 +90,7 @@ class Actions {
         }
         await this.refresh();
         await this.activate(dataset.id);
+        store.mode === "notebook" && store.set({ mode: "table" });
         toasts.show(
             `${dataset.name} · ${dataset.rows.toLocaleString()} rows in ${Math.round(performance.now() - started)} ms`,
         );
@@ -87,6 +112,26 @@ class Actions {
         await this.activate(dataset.id);
         store.set({ mode: "table" });
         toasts.show(`Pasted ${dataset.rows.toLocaleString()} rows × ${dataset.columns} columns`);
+    }
+
+    async chartFrom(source, origin = null) {
+        const read = languages.get("python").read(source);
+        const family = families.get(read.family);
+        if (!family) throw new Error(`sp.${read.family} is not a chart type the studio draws`);
+        const brand = new Set(new Theme(store.brand ?? {}).calls().map(signature));
+        const { columns, chart } = family.restore({
+            ...read,
+            methods: read.methods.filter((call) => !brand.has(signature(call))),
+        });
+        const dataset = await call("datasets.paste", { text: csv(columns), name: chart.title || family.title });
+        await this.refresh();
+        await this.activate(dataset.id);
+        const linked = origin && { ...origin, dataset: dataset.id };
+        store.set({
+            mode: "chart",
+            chart: { theme: store.chart.theme, ...chart, ...(linked ? { origin: linked } : {}) },
+        });
+        toasts.show(`Opened ${family.title} from code · ${dataset.rows.toLocaleString()} rows`);
     }
 
     async pasteClipboard() {
@@ -143,6 +188,18 @@ class Actions {
         toasts.show(
             `Chart copied · ${Math.round(size.width * size.scale)} × ${Math.round(size.height * size.scale)} px`,
         );
+    }
+
+    async exportData() {
+        const dataset = store.dataset;
+        const formats = await call("table.formats");
+        const path = await dialog().save({
+            defaultPath: `${dataset.name.replace(/\.\w+$/, "")}.csv`,
+            filters: formats.map((format) => ({ name: format.title, extensions: [format.extension] })),
+        });
+        if (!path) return;
+        const saved = await call("table.save", { id: dataset.id, path });
+        toasts.show(`Saved ${count(saved.rows)} rows to ${saved.path} · ${bytes(saved.bytes)}`);
     }
 
     async clearCache() {

@@ -2,11 +2,14 @@ import { Bus } from "../core/bus.js";
 import { preferences } from "./preferences.js";
 
 const KEY = "layout";
-const MIN = 200;
-const MAX = 560;
+export const MIN = 200;
+export const MAX = 560;
 
 export const DEFAULT = {
-    docks: { left: ["datasets", "processes", "scripts", "cache", "live"], right: ["inspector", "activity"] },
+    docks: {
+        left: ["datasets", "processes", "scripts", "cache", "live"],
+        right: ["inspector", "explorer", "activity"],
+    },
     sizes: { left: 248, right: 320 },
     folded: ["cache", "activity", "live"],
     toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],

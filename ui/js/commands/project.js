@@ -2,6 +2,7 @@ import { call, dialog } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { toasts } from "../views/toast.js";
 import { history } from "./history.js";
+import { board } from "./board.js";
 import { tabs } from "./tabs.js";
 
 export const EXTENSION = "sera";
@@ -36,6 +37,8 @@ class Project {
             path,
             active: store.active,
             chart: store.chart,
+            themes: store.themes,
+            board: board.saved(),
             ...tabs.saved(),
         });
         this.adopt(saved.path);
@@ -84,6 +87,8 @@ class Project {
         const located = await this.relink(opened.missing);
         await actions.refresh();
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
+        store.set({ themes: opened.themes ?? [] });
+        board.restore(opened.board);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
         await tabs.restore(opened.tabs, opened.tab);

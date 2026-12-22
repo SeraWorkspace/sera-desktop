@@ -1,5 +1,7 @@
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
+import { focus } from "../layout/focus.js";
+import { board } from "./board.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
@@ -9,14 +11,38 @@ import { Command, commands } from "./registry.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
+import { notebooks } from "./notebooks.js";
 
 const hasData = () => store.active !== null;
+const inNotebook = () => store.notebook !== null && store.mode === "notebook";
+
+const NOTEBOOK_COMMANDS = [
+    ["notebook.run", () => notebooks.run()],
+    ["notebook.run-all", () => notebooks.runAll()],
+    ["notebook.run-selected", () => notebooks.runSelected()],
+    ["notebook.add-code", () => notebooks.add("code")],
+    ["notebook.add-markdown", () => notebooks.add("markdown")],
+    ["notebook.duplicate", () => notebooks.duplicate()],
+    ["notebook.delete", () => notebooks.remove()],
+    ["notebook.move-up", () => notebooks.move(store.cell, -1)],
+    ["notebook.move-down", () => notebooks.move(store.cell, 1)],
+    ["notebook.restart", () => notebooks.restart()],
+    ["notebook.interrupt", () => notebooks.interrupt()],
+    ["notebook.rerun", () => notebooks.toggleRerun()],
+    ["notebook.kernel", () => actions.kernel.open()],
+    ["notebook.install", () => actions.kernel.open("install")],
+    ["notebook.variables", () => notebooks.toggleVariables()],
+    ["notebook.charts", () => actions.figures.open()],
+    ["notebook.history", () => actions.history.open()],
+    ["notebook.report", () => actions.report.open()],
+    ["notebook.share", () => notebooks.share()],
+];
 
 const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
@@ -27,6 +53,8 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => hasData() && Boolean(store.rendered),
         ),
         new Command("file.window", () => windows.create()),
+        new Command("file.notebook", () => notebooks.create()),
+        ...NOTEBOOK_COMMANDS.map(([id, run]) => new Command(id, run, inNotebook)),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
         new Command("data.paste", () => actions.pasteClipboard()),
@@ -68,6 +96,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => actions.clearCache(),
             () => Boolean(store.usage?.disk?.files),
         ),
+        new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command(
+            "data.export",
+            () => actions.exportData(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command(
@@ -90,9 +124,29 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => camera.move("spin"),
             () => camera.available,
         ),
+        new Command(
+            "chart.theme-studio",
+            () => studio.open(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command(
+            "chart.pin",
+            () => board.pin(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command(
+            "chart.code",
+            () => coder.open(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command("chart.from-code", () => coder.blank()),
+        new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
+        new Command("view.region-next", () => focus.cycle(1)),
+        new Command("view.region-previous", () => focus.cycle(-1)),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
+        new Command("view.appearance", () => actions.appearance.open()),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),

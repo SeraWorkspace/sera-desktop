@@ -14,49 +14,104 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/chart3d-dark.png" alt="Sera Desktop showing retail revenue by region as a 3D bar chart, with the dataset list on the left and the chart settings on the right">
+  <img src="docs/screenshots/features/00-hero.png" alt="Sera Desktop in the dark theme showing retail revenue by region as a 3D bar chart, with the datasets, processes and scripts on the left and the chart types on the right">
 </p>
 
 ## What it does today
 
-The [feature guide](docs/FEATURES.md) walks through every feature with screenshots and shortcuts.
-
-- **Opens delimited and JSON files** — `.csv`, `.tsv`, `.txt`, `.dat`, `.psv`, `.ssv`, `.tab`, `.json`, `.ndjson`, `.jsonl` — with the delimiter, the encoding (UTF-8, UTF-16, Windows-1252) and the header row detected for you. Nested JSON objects become dotted columns such as `metrics.latency`. Files over 1 MiB are memory-mapped and large ones are parsed on every core: 2 million rows in 150 ms.
-- **Opens spreadsheets** — `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods` — with the header row detected and dates kept as dates. A workbook with several sheets asks which ones to open; each sheet becomes its own dataset, named `book.xlsx › Sheet`, and keeps its sheet in a saved project.
-- **Opens SQLite databases** — `.sqlite`, `.sqlite3`, `.db`, `.db3` — table by table, view by view, or through a SQL query typed in the same picker. The database is read from a private in-memory copy and only queries that read data run, so the file on disk is never touched. Each table or query becomes its own dataset and is kept in a saved project.
-- **Opens data from a URL** — *File › Open from URL…* (Ctrl+Shift+O) downloads any supported file over HTTPS with the system's certificates, shows its progress, can be cancelled at any time and remembers recent addresses. Addresses without an extension are named from the server's content type, and every download is recorded in the activity journal.
-- **Shows every row** in a virtualized grid that only keeps the visible rows in memory, whatever the file size.
-- **Profiles each column**: type, nulls, distinct values, min / mean / max, a histogram for numbers and the most frequent values for text.
-- **Suggests charts** from the shape of the data and renders them with the same SeraPlot engine as the Python, JavaScript, C#, C++ and Java libraries: bar, pie, line, scatter, histogram, 3D bar and 3D scatter, with aggregation and themes.
-- **Filters with processes**: an ordered list of steps per file — keep or drop rows where a condition holds, hide columns, force columns or rows back in, keep only some columns. Each step can be switched off, reordered or copied to another file, and the list is saved and restored with the file. Hide a row or a column straight from the grid. The grid, the profiles and the charts all follow, in about 25 ms on 2 million rows.
-- **Exports** the chart as PNG at any size up to 4× scale, as SVG, as a vector PDF, or as a self-contained interactive HTML file, and copies it to the clipboard as an image.
-- **Works in tabs**: every dataset you open gets a tab above the grid and the chart, and *New tab* (<kbd>Ctrl</kbd> <kbd>T</kbd>) opens another view of the same data, so several charts of one file sit side by side. Each tab keeps its own mode and chart; drag tabs to reorder them, close them with the cross, a middle click or <kbd>Ctrl</kbd> <kbd>W</kbd>, and cycle with <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>PageUp</kbd>. Tabs are saved with the project and the autosave.
-- **Opens several windows**: *New window* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd>) starts another window with its own project, and any chart can move into a window of its own that stays in sync with its tab and the data.
-- **Takes plugins**: a folder with a `plugin.json` and a `main.rhai` adds file formats to open and save, script verbs and commands, sandboxed like scripts. See the [example](docs/plugins/pipe-tables).
-- **Bridges to Python**: *Run Python script…* runs your own Python on the current table (`rows`, `df`, `table_path`) and shows the SeraPlot charts it makes, its output and its errors with their line.
-- **Reports problems responsibly**: crashes are kept as reports on your computer, and nothing is sent unless you open one as a GitHub issue yourself.
-- **Runs your own scripts on the data**: the **Scripts** panel holds an ordered pipeline of small scripts per file, run before the processes. A script gets the table as `table` and cleans or reshapes it — rename, drop or reorder columns, filter rows with a closure or a process operator, group and aggregate, pivot, melt, join another open file, map, add, fill, trim, replace, cast, sort, dedupe — then can `table.save("clean.csv")` to have the result written to the pipeline's output folder (by default next to the file) as CSV, TSV, JSON or JSON lines. Scripts are written in [Rhai](https://rhai.rs), embedded in the app: nothing to install, the same on every system, and no access to files, the network or other programs, so a script can only change the table and ask the app to save it. A broken script shows its line and message and the others still run; a script that runs too long is stopped. The pipeline runs again when it changes, on *Run*, and when the file changes on disk. Keep scripts you reuse in your personal library and add them to any file; pipelines are saved with the file and in projects, journaled, and in a live session they run on the host, only editors change them, and only the host's own runs write files.
-- **Saves projects** as `.sera` files: the open files with paths relative to the project, the bundled samples by name, each file's processes, the chart and the active dataset, in plain versioned JSON that diffs cleanly in git. Open one like any file, or drop it on the window; a file that moved is found again below the project folder, or Sera Desktop asks you to locate it, keeps its processes and updates the project.
-- **Never loses a session**: the open files, their processes and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore everything; a normal exit leaves nothing behind.
-- **Native menus** (File, Edit, Data, Chart, View, Help) are generated from the same command registry as the palette and the shortcuts, and grey out whatever does not apply yet.
-- **Hosts live sessions**, like Live Share: *Live › Start hosting this session…* opens a small server on your local network and shows a join code; nothing listens before that, and *Stop hosting* closes it. Whoever joins with the code (*Live › Join a session…*) sees your datasets, grid, profiles, processes and chart through you — the files never leave your computer — and follows what you do, or stops following. Guests are read-only or can edit processes and the chart; change a guest's role or remove them from the **Live session** panel, which also shows who is connected. Removing a guest renews the join code. Traffic is plain HTTP guarded by a random token and per-guest secrets, so host on networks you trust.
-- **Keeps an activity journal**: opening or closing a file, changing processes, saving or opening a project, changing, copying or exporting the chart, hosting, joining and leaving sessions are appended, with who did it and when (guests' actions under their own name on the host), to `activity.jsonl` next to the settings. The **Activity** panel (*View › Activity journal*) lists it newest first, filters it by text, kind and person, follows new entries live and exports the whole journal as CSV, JSON or JSON lines.
-- **Remembers your workspace**: move panels between the left and right docks, fold them, resize them, reorder the toolbar. The layout and theme are saved and restored on the next launch.
-
 <p align="center">
-  <img src="docs/screenshots/processes-dark.png" alt="The processes panel keeping rows whose species is not cirrus, hiding the petal_width column and the first two rows, with the grid showing 118 of 180 rows">
+  <b>Offline</b> · <b>no account</b> · <b>2 million rows parsed in 150 ms</b> · <b>12 chart types, each with a 3D twin</b> · <b>Python and Jupyter built in</b>
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/table-light.png" alt="Data grid with column profiles in the light theme"></td>
-    <td width="50%"><img src="docs/screenshots/custom-dark.png" alt="A rearranged workspace with the inspector moved to the left dock and a latency line chart"></td>
+    <td width="33%" valign="top">
+      <a href="docs/features/opening-data.md"><img src="docs/screenshots/features/10-sqlite-query.png" alt="Picking the tables of a SQLite database and typing a SQL query"></a><br>
+      <b><a href="docs/features/opening-data.md">Open anything</a></b><br>
+      <sub>CSV, JSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard. Delimiter, encoding, header and dates detected for you.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/features/grid-and-profiles.md"><img src="docs/screenshots/features/02-grid-profiles.png" alt="The data grid with a profile for every column"></a><br>
+      <b><a href="docs/features/grid-and-profiles.md">See every row</a></b><br>
+      <sub>A virtualized grid that stays smooth on any file size, with sorting, search and a profile of every column.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <a href="docs/features/data-explorer.md"><img src="docs/screenshots/features/31-explorer.png" alt="The Data Explorer with missing values, duplicates and a correlation matrix"></a><br>
+      <b><a href="docs/features/data-explorer.md">Explore the data</a></b><br>
+      <sub>Missing values, duplicates and correlations at a glance, outliers and pandas code from a right click, and the cleaned rows exported to CSV, JSON or Parquet.</sub>
+    </td>
   </tr>
   <tr>
-    <td align="center"><sub>Data grid and column profiles</sub></td>
-    <td align="center"><sub>Inspector dragged to the left, other panels folded</sub></td>
+    <td valign="top">
+      <a href="docs/features/processes.md"><img src="docs/screenshots/features/03-processes.png" alt="Processes filtering rows and hiding a column"></a><br>
+      <b><a href="docs/features/processes.md">Filter without code</a></b><br>
+      <sub>Keep or drop rows and columns in steps you can switch off, reorder and undo. The file is never touched.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/scripts.md"><img src="docs/screenshots/features/16-scripts.png" alt="The script editor over a two-step pipeline"></a><br>
+      <b><a href="docs/features/scripts.md">Reshape with scripts</a></b><br>
+      <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Scripts open from and save to <code>.rhai</code> files.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
+      <b><a href="docs/features/charts.md">Build charts</a></b><br>
+      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/3d-charts.md"><img src="docs/screenshots/features/05-chart-3d.png" alt="A 3D bar chart on a dark stage"></a><br>
+      <b><a href="docs/features/3d-charts.md">Go 3D</a></b><br>
+      <sub>Real 3D scenes you rotate, zoom and pan with the mouse or a camera pad.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/themes-and-brand-kits.md"><img src="docs/screenshots/features/31-theme-studio.png" alt="The theme studio with a live preview"></a><br>
+      <b><a href="docs/features/themes-and-brand-kits.md">Style and brand</a></b><br>
+      <sub>A theme studio with live preview, themes saved and shared, and brand kits that put your logo on every chart.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/export.md"><img src="docs/screenshots/features/07-export.png" alt="The export dialog"></a><br>
+      <b><a href="docs/features/export.md">Export anywhere</a></b><br>
+      <sub>PNG, SVG, PDF, interactive HTML, GIF and MP4, or the code that draws it in Python, JavaScript, C#, C++ or Java. SeraPlot code opens back as a chart.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/notebooks.md"><img src="docs/screenshots/features/22-notebook-execution.png" alt="A notebook with stale cells flagged and run times shown"></a><br>
+      <b><a href="docs/features/notebooks.md">Run notebooks</a></b><br>
+      <sub>Jupyter notebooks with smart re-runs, interactive tables, a variable inspector, a run history to go back to, and HTML or PDF reports.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
+      <b><a href="docs/features/python.md">Bring your Python</a></b><br>
+      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/live-sessions.md"><img src="docs/screenshots/features/13-live-host.png" alt="Starting to host a live session"></a><br>
+      <b><a href="docs/features/live-sessions.md">Work together</a></b><br>
+      <sub>Host a live session on your network: guests follow along or edit, notebooks included, and the files never leave your computer.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/tabs-and-windows.md"><img src="docs/screenshots/features/17-windows.png" alt="A chart in its own window"></a><br>
+      <b><a href="docs/features/tabs-and-windows.md">Tabs and windows</a></b><br>
+      <sub>Several charts of one file side by side, a chart on a second screen, two projects at once.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/projects-and-recovery.md"><img src="docs/screenshots/features/14-recovery.png" alt="The dialog offering to restore the last session"></a><br>
+      <b><a href="docs/features/projects-and-recovery.md">Never lose work</a></b><br>
+      <sub>Projects as plain JSON that diffs in git, autosave with crash recovery, and crash reports that stay on your computer.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/dashboards.md"><img src="docs/screenshots/features/33-linked-selection.png" alt="A dashboard where clicking East on the bar chart highlights it on the pie chart"></a><br>
+      <b><a href="docs/features/dashboards.md">Build dashboards</a></b><br>
+      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset.</sub>
+    </td>
   </tr>
 </table>
+
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 
@@ -98,12 +153,13 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 | <kbd>Ctrl</kbd> <kbd>E</kbd> | Export the chart |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> | Copy the chart as an image |
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> | Pin the chart to the dashboard |
 | <kbd>Ctrl</kbd> <kbd>T</kbd> | New tab on the current dataset |
 | <kbd>Ctrl</kbd> <kbd>W</kbd> | Close the tab |
 | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>PageUp</kbd> | Next / previous tab |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Command palette, including *Reset layout* |
 
-On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. Every shortcut can be changed or removed in **View › Keyboard shortcuts…**; a key already taken is refused with the name of the command that owns it, and the menus follow at once.
+On macOS use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. Every shortcut can be changed or removed in **View › Keyboard shortcuts…**; a key already taken is refused with the name of the command that owns it, and the menus follow at once. The [full list](docs/features/shortcuts.md) covers notebooks, scripts and 3D charts too.
 
 ## Command line
 
@@ -131,7 +187,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — Excel and Parquet, transforms, dashboards, installers — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — dashboards, database servers, maps, live streams, auto-update — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

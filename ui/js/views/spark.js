@@ -16,6 +16,7 @@ const SKETCH = { width: 312, height: 132, tall: 300, matrix: 360 };
 const ROOT = document.documentElement;
 const TRIMMED = ":not(defs,style,title,desc,script,rect:first-of-type:not([data-idx]))";
 const TRIM = 4;
+const UNLINED = "rect[data-idx]{stroke:none!important}";
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
 const rgb = (name) => parseInt(token(name).replace("#", ""), 16);
@@ -244,6 +245,10 @@ export class Meter extends Lying {
             width: SKETCH.width,
             height: SKETCH.tall,
         };
+    }
+
+    css() {
+        return `${super.css()}${UNLINED}`;
     }
 }
 

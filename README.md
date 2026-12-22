@@ -50,7 +50,7 @@
     <td valign="top">
       <a href="docs/features/scripts.md"><img src="docs/screenshots/features/16-scripts.png" alt="The script editor over a two-step pipeline"></a><br>
       <b><a href="docs/features/scripts.md">Reshape with scripts</a></b><br>
-      <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes.</sub>
+      <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Scripts open from and save to <code>.rhai</code> files.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
@@ -84,7 +84,7 @@
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
       <b><a href="docs/features/python.md">Bring your Python</a></b><br>
-      <sub>Run your own Python on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
+      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/live-sessions.md"><img src="docs/screenshots/features/13-live-host.png" alt="Starting to host a live session"></a><br>

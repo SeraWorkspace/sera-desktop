@@ -25,7 +25,10 @@ export class Panel {
             const body = h("div.panel-body");
             const header = h(
                 "header.panel-header",
-                { title: "Drag to move this panel" },
+                {
+                    title: "Click to collapse, drag to move",
+                    onclick: (event) => event.target.closest("button") || layout.fold(this.id),
+                },
                 h("span.grip", {}, icon("grip")),
                 h("span.panel-title", {}, this.title),
                 h(

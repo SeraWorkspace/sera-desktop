@@ -75,8 +75,8 @@ mod tests {
     use super::*;
     use crate::ipc::dispatch;
 
-    fn studio() -> (Studio, Value) {
-        let dir = std::env::temp_dir().join(format!("sera-column-{}", std::process::id()));
+    fn studio(tag: &str) -> (Studio, Value) {
+        let dir = std::env::temp_dir().join(format!("sera-column-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("sales.csv");
         std::fs::write(
@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn measures_numeric_columns_only() {
-        let (studio, id) = studio();
+        let (studio, id) = studio("measures");
         let found = dispatch(
             &studio,
             "column.spread",
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn writes_code_in_every_dialect() {
-        let (studio, id) = studio();
+        let (studio, id) = studio("dialects");
         let listed = dispatch(&studio, "column.dialects", &json!({})).unwrap();
         assert_eq!(listed[0]["id"], json!("pandas"));
         let pandas = dispatch(

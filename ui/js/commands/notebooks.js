@@ -30,6 +30,8 @@ const BLANKS = new Map([
 class NotebookActions {
     #timer = 0;
     #queue = Promise.resolve();
+    #dirty = new Set();
+    #seen = 0;
 
     is(path) {
         return String(path).toLowerCase().endsWith(`.${EXTENSION}`);
@@ -44,7 +46,10 @@ class NotebookActions {
     }
 
     adopt(opened) {
+        this.#dirty.clear();
+        this.#seen = 0;
         store.set({
+            presence: [],
             notebook: opened,
             cell: 0,
             picked: [],
@@ -82,10 +87,15 @@ class NotebookActions {
         this.#timer = setTimeout(() => this.save(), SAVE);
     }
 
+    get readonly() {
+        return store.live.mode === "guest" && store.live.role !== "editor";
+    }
+
     save() {
         clearTimeout(this.#timer);
         const notebook = store.notebook;
-        if (!notebook) return Promise.resolve();
+        if (!notebook || this.readonly) return Promise.resolve();
+        this.#dirty.clear();
         this.#queue = this.#queue
             .then(() => call("notebooks.save", { path: notebook.path, notebook: notebook.notebook }))
             .catch((error) => toasts.error(error));
@@ -100,6 +110,7 @@ class NotebookActions {
         const cell = this.cells[index];
         if (!cell) return;
         cell.source = lines(text);
+        this.#dirty.add(index);
         this.schedule();
     }
 
@@ -318,6 +329,46 @@ class NotebookActions {
     async forget() {
         await call("notebooks.forget", { path: store.notebook.path });
         toasts.show("Run history cleared");
+    }
+
+    get shared() {
+        return store.sharing.shared.some((entry) => entry.path === store.notebook?.path);
+    }
+
+    async groups() {
+        store.set({ sharing: await call("notebooks.groups") });
+    }
+
+    async share(path = store.notebook?.path, on = !this.shared) {
+        if (!path) return toasts.show("Open a notebook first");
+        const { groups, detail } = await call("notebooks.share", { path, shared: on });
+        store.set({ sharing: groups });
+        toasts.show(
+            on ? `${detail.split(" · ")[0]} is shared in live sessions` : `${detail.split(" · ")[0]} is private`,
+        );
+    }
+
+    async remote(entry, me) {
+        const presence = (entry?.presence ?? []).filter((person) => person.id !== me);
+        JSON.stringify(presence) === JSON.stringify(store.presence) || store.set({ presence });
+        if (!entry || entry.seq <= this.#seen) return;
+        this.#seen = entry.seq;
+        entry.by === me || (await this.pull());
+    }
+
+    async pull() {
+        const notebook = store.notebook;
+        const fresh = await call("notebooks.read", { path: notebook.path });
+        if (store.notebook?.path !== notebook.path) return;
+        const local = this.cells;
+        const cells = fresh.notebook.cells.map((cell, index) =>
+            this.#dirty.has(index) && local[index] ? { ...cell, source: local[index].source } : cell,
+        );
+        store.set({
+            notebook: { ...store.notebook, notebook: { ...fresh.notebook, cells } },
+            cell: Math.max(0, Math.min(store.cell, cells.length - 1)),
+        });
+        this.#dirty.size && this.schedule();
     }
 
     async restart() {

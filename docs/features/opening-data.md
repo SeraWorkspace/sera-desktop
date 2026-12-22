@@ -4,6 +4,8 @@
 
 Sera Desktop reads delimited text, JSON, GeoJSON, Parquet, Arrow, spreadsheets, SQLite databases and PostgreSQL, MySQL and SQL Server servers, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
 
+![Opening an Excel workbook and picking its sheets, then a SQLite database with a SQL query typed in](../gifs/opening-data.gif)
+
 ![The start screen with Open file, Open from URL, the command palette and the bundled samples](../screenshots/features/01-welcome.png)
 
 ## What you can do

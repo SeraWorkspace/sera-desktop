@@ -11,6 +11,7 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { versions } from "./versions.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -91,6 +92,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => Boolean(store.usage?.disk?.files),
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command(
+            "data.version",
+            () => versions.save().then(() => actions.reveal("versions")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command("data.diff", () => versions.compare(), hasData),
         new Command(
             "data.export",
             () => actions.exportData(),

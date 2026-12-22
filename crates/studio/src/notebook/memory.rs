@@ -96,7 +96,7 @@ fn types(steps: &[Value]) -> Vec<Value> {
         .collect()
 }
 
-fn sizes<'a>(steps: &'a [Value]) -> BTreeMap<&'a str, Vec<i64>> {
+fn sizes(steps: &[Value]) -> BTreeMap<&str, Vec<i64>> {
     steps
         .iter()
         .filter_map(|step| step["objects"].as_object())

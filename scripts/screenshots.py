@@ -442,6 +442,33 @@ def plugins(studio, page):
     page.click("#plugins button:text-is('Done')")
 
 
+def plugin_developer(studio, page, folder):
+    source = os.path.join(folder, "unit-tools")
+    shutil.copytree(os.path.join(ROOT, "docs", "plugins", "examples", "transform"), source)
+    studio.run("view.plugins")
+    page.fill("#plugins input.plugin-source", source)
+    page.click("#plugins button:text-is('Install')")
+    page.wait_for_selector("#plugins .plugin-item:has-text('Example transform')")
+    page.click("#plugins button.plugin-developer")
+    page.wait_for_selector("#plugins button.plugin-developer[aria-pressed=true]")
+    page.click("#plugins button:text-is('Done')")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.append({ name: 'Double units', code: 'table.double(\"units\");' }))")
+    page.wait_for_timeout(1500)
+    with open(os.path.join(source, "main.rhai"), "a") as handle:
+        handle.write("\nfn triple(name) {\n    this.map(name, |v| v * 3.0);\n}\n")
+    page.wait_for_selector("text=Reloaded example-transform", timeout=15000)
+    for _ in range(3):
+        page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.fresh())")
+    page.wait_for_timeout(1500)
+    studio.run("view.plugins")
+    page.click("#plugins .plugin-item:has-text('Example transform')")
+    page.wait_for_selector("#plugins .plugin-calls")
+    page.locator("#plugins .plugin-calls").scroll_into_view_if_needed()
+    studio.shot("46-plugin-developer", 1500)
+    page.click("#plugins button.plugin-developer")
+    page.click("#plugins button:text-is('Done')")
+
+
 def crashes(studio, page, folder):
     report = dict(CRASH, id="1766400000000-4242", at=int(time.time() * 1000) - 3600000)
     path = os.path.join(folder, "config", "crashes")
@@ -559,6 +586,7 @@ def extras(studio, page, browser, folder):
     detached(studio, page, browser)
     python(studio, page)
     plugins(studio, page)
+    plugin_developer(studio, page, folder)
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)

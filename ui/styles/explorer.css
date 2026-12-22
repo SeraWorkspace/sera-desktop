@@ -38,7 +38,6 @@
     color: var(--fg-2);
 }
 
-.explore-bars,
 .explore-pairs {
     list-style: none;
     margin: 0;
@@ -47,7 +46,6 @@
     gap: 2px;
 }
 
-.explore-bars li,
 .explore-pairs li {
     position: relative;
     display: flex;
@@ -57,23 +55,6 @@
     font-size: var(--text-sm);
 }
 
-.explore-bars li {
-    cursor: pointer;
-}
-
-.explore-bars .bar {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--hover);
-    border-radius: var(--radius-sm);
-}
-
-.explore-bars .label,
-.explore-bars .n {
-    position: relative;
-}
-
-.explore-bars .label,
 .explore-pairs .label {
     flex: 1;
     overflow: hidden;
@@ -81,7 +62,6 @@
     white-space: nowrap;
 }
 
-.explore-bars .n,
 .explore-pairs strong {
     color: var(--fg-2);
     font-weight: var(--weight-medium);
@@ -113,22 +93,13 @@
 }
 
 .explore-matrix {
-    display: grid;
-    gap: 1px;
+    aspect-ratio: 1;
     margin: 4px 0 6px;
 }
 
-.explore-cell {
-    aspect-ratio: 1;
-    border-radius: var(--radius-sm);
-    outline: 1px solid var(--line);
-}
-
-.explore-pairs .swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-sm);
-    flex: none;
+.explore-missing li {
+    pointer-events: auto;
+    cursor: pointer;
 }
 
 .explore-export {

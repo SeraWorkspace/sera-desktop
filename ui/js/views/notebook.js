@@ -37,9 +37,19 @@ const tool = (glyph, title, run) =>
     );
 
 const always = () => true;
+const CHART = /\b(?:sp|seraplot)\.\w+\s*\(/;
+
+const studio = (index) =>
+    actions.chartFrom(notebooks.source(notebooks.cells[index]), { path: store.notebook.path, cell: index });
 
 const CELL_TOOLS = [
     ["play", "Run cell (Shift+Enter)", (index) => notebooks.run(index), (running) => !running],
+    [
+        "chart",
+        "Edit this chart in the studio",
+        studio,
+        (running, cell) => cell.cell_type === "code" && CHART.test(notebooks.source(cell)),
+    ],
     ["stop", "Interrupt", () => notebooks.interrupt(), (running) => running],
     ["arrow-up", "Move up", (index) => notebooks.move(index, -1), always],
     ["arrow-down", "Move down", (index) => notebooks.move(index, 1), always],
@@ -412,7 +422,7 @@ export class NotebookView extends View {
                 h(
                     "div.cell-tools",
                     {},
-                    ...CELL_TOOLS.filter(([, , , shown]) => shown(running)).map(([glyph, title, run]) =>
+                    ...CELL_TOOLS.filter(([, , , shown]) => shown(running, cell)).map(([glyph, title, run]) =>
                         tool(glyph, title, () => run(index)),
                     ),
                     h(

@@ -28,6 +28,8 @@ inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D au
 inventory::submit! { Command("chart.theme-studio", Group::Chart, 7, "Theme studio…", None) }
 inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the dashboard", Some("Mod+Shift+D")) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
+inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
+inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
 inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
@@ -62,6 +64,8 @@ inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
+inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
+inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

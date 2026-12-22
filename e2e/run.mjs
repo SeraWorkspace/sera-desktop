@@ -106,6 +106,80 @@ const steps = [
         },
     ]),
     [
+        "every control is named and the workspace works from the keyboard",
+        async (page) => {
+            const unnamed = await page.evaluate(() =>
+                [...document.querySelectorAll("button, input, select, textarea, [role=button], [role=tab]")]
+                    .filter((el) => el.getClientRects().length)
+                    .filter(
+                        (el) =>
+                            !(
+                                el.getAttribute("aria-label") ||
+                                el.textContent.trim() ||
+                                el.getAttribute("title") ||
+                                el.labels?.length ||
+                                el.getAttribute("placeholder")
+                            ),
+                    )
+                    .map((el) => el.outerHTML.slice(0, 120)),
+            );
+            if (unnamed.length) throw new Error(`controls without a name: ${unnamed.join(" | ")}`);
+            const inside = (selector) =>
+                page.evaluate(
+                    (selector) => document.querySelector(selector).contains(document.activeElement),
+                    selector,
+                );
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("F6");
+            if (!(await inside("#dock-left"))) throw new Error("F6 did not reach the left panels");
+            await page.keyboard.press("Shift+F6");
+            if (!(await inside("#toolbar"))) throw new Error("Shift+F6 did not go back to the toolbar");
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("ArrowLeft");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Data",
+            );
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Chart",
+            );
+            const width = async () => Number(await page.getAttribute("#split-left", "aria-valuenow"));
+            const before = await width();
+            await page.focus("#split-left");
+            await page.keyboard.press("ArrowRight");
+            await until(async () => (await width()) === before + 16, "the splitter to widen the panels");
+            await page.focus("[data-panel=datasets] button.fold");
+            await page.keyboard.press("Alt+ArrowRight");
+            await page.waitForSelector("#dock-right [data-panel=datasets]");
+            await page.keyboard.press("Alt+ArrowLeft");
+            await page.waitForSelector("#dock-left [data-panel=datasets]");
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.click("#toolbar [role='tab']:has-text('Dashboard')");
+            const head = page.locator(".tile-head").first();
+            await head.focus();
+            const left = await head.evaluate((el) => el.parentElement.style.left);
+            await page.keyboard.press("ArrowRight");
+            await until(
+                async () => (await head.evaluate((el) => el.parentElement.style.left)) !== left,
+                "the tile to move",
+            );
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
+        "the chart round-trips through its Python code",
+        async (page) => {
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => document.querySelector("#code .code-source")?.value.includes("sp.bar("));
+            const code = await page.inputValue("#code .code-source");
+            await page.fill("#code .code-source", code.replace(/sp\.bar\("[^"]*"/, 'sp.bar("Round trip"'));
+            await page.click("#code button:has-text('Open as chart')");
+            await page.frameLocator(".chart-frame").locator("text=Round trip").first().waitFor({ timeout: 60000 });
+            const bound = await page.evaluate(() => document.querySelector("#code").hidden);
+            if (!bound) throw new Error("the code dialog stayed open");
+        },
+    ],
+    [
         "a Python script opens from disk, runs and is saved again",
         async (page) => {
             const script = resolve(out, "count.py");
@@ -195,6 +269,29 @@ const steps = [
             await page.waitForSelector("#notebook .cell-install:has-text('Install sera_missing_module')", {
                 timeout: 30000,
             });
+        },
+    ],
+    [
+        "a notebook chart opens in the studio and goes back to its cell",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                8,
+                ["import seraplot as sp", 'sp.pie("Share", labels=["a", "b"], values=[3, 5])'].join("\n"),
+            );
+            await page.click(
+                "#notebook .notebook-cell:nth-child(8) button[aria-label='Edit this chart in the studio']",
+            );
+            await page.frameLocator(".chart-frame").locator("text=Share").first().waitFor({ timeout: 60000 });
+            await page.click(".chart-tool.code");
+            await page.click("#code button:has-text('Update cell 8')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(8)");
+            await until(() => readFileSync(notebook, "utf8").includes("chart = ("), "the updated cell");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const source = saved.cells[7].source.join("");
+            if (!source.includes('sp.pie("Share", labels=[') || !source.endsWith("chart"))
+                throw new Error(`unexpected cell ${source}`);
         },
     ],
     [

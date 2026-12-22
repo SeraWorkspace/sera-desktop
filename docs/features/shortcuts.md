@@ -4,11 +4,11 @@
 
 Every command can be bound to a key. Shortcuts are written for Windows and Linux; on macOS, <kbd>Ctrl</kbd> is <kbd>Cmd</kbd>.
 
-![The keyboard shortcuts dialog listing every command with its key](../screenshots/features/12-shortcuts.png)
+![The keyboard shortcuts dialog listing every command grouped by menu with its keycaps](../screenshots/features/12-shortcuts.png)
 
 ## Change a shortcut
 
-*View › Keyboard shortcuts…* lists every command. Click a shortcut and press new keys to rebind it, or clear it to leave the command without one. A key already used elsewhere is refused with the name of the command that owns it. Changes apply at once to the palette, the toolbar hints and the native menus, and **Reset** restores the defaults.
+*View › Keyboard shortcuts…* lists every command, grouped by menu, with its keys drawn as keycaps. Type in the filter to narrow the list; every word must match the command, its menu or its id. Click a shortcut and press new keys to rebind it, press <kbd>Backspace</kbd> to leave the command without one, or hover a command without a shortcut and click **Add**. A changed shortcut shows a reset button that restores its default, and the footer counts how many you changed. A key already used elsewhere is refused with the name of the command that owns it. Changes apply at once to the palette, the toolbar hints and the native menus, and **Reset** restores the defaults.
 
 ## Default shortcuts
 

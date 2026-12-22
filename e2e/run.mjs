@@ -208,6 +208,9 @@ const steps = [
             await page.focus("[data-panel=datasets] button.fold");
             await page.keyboard.press("Alt+ArrowRight");
             await page.waitForSelector("#dock-right [data-panel=datasets]");
+            await page.waitForFunction(() =>
+                document.activeElement?.matches("#dock-right [data-panel=datasets] button.fold"),
+            );
             await page.keyboard.press("Alt+ArrowLeft");
             await page.waitForSelector("#dock-left [data-panel=datasets]");
             await page.keyboard.press("ControlOrMeta+Shift+D");

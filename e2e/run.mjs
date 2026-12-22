@@ -270,6 +270,38 @@ const steps = [
             );
         },
     ],
+    [
+        "the run history compares two runs and goes back to the earlier one",
+        async (page) => {
+            await page.click("#kernel button:has-text('Close')");
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 10, "marker = 1\nmarker");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(10) .output-text:text-is('1')", {
+                timeout: 30000,
+            });
+            await rewrite(page, 10, "marker = 2\nmarker");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(10) .output-text:text-is('2')", {
+                timeout: 30000,
+            });
+            await page.click("#notebook .notebook-head button:has-text('History')");
+            await page.waitForSelector("#history .travel-item:nth-child(2)");
+            await page.click("#history .travel-item:nth-child(2)");
+            await page.waitForSelector("#history .travel-variables td:text-is('marker')");
+            const changed = await page.locator("#history .travel-cell").count();
+            if (changed !== 1) throw new Error(`${changed} cells differ between the two runs`);
+            await page.click("#history button:has-text('Go back here')");
+            await page.waitForFunction(
+                () =>
+                    document.querySelector("#notebook .notebook-cell:nth-child(10) textarea")?.value ===
+                    "marker = 1\nmarker",
+            );
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 11, "marker * 10");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(11) .output-text:text-is('10')", {
+                timeout: 30000,
+            });
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

@@ -37,6 +37,7 @@ CELLS = [
     ("code", 'totals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'),
     ("code", 'import seraplot as sp\n\nsp.bar("Revenue by region", labels=list(totals), values=list(totals.values()))'),
     ("code", 'best = max(totals, key=totals.get)\nprint(f"Best region: {best} with {totals[best]:,} in revenue")'),
+    ("code", 'import pandas as pd\n\nframe = pd.read_csv("sales.csv")\nframe.groupby(["region", "month"], as_index=False)[["revenue", "units"]].sum()'),
 ]
 TARGET = 'totals = {}\nfor row in rows:\n    if row["month"] != "jan":\n        totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'
 PY = 'import seraplot as sp\n\ntotals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + row["Revenue"]\n\nprint(len(rows), "rows, best region:", max(totals, key=totals.get))\nshow(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))\n'
@@ -105,7 +106,7 @@ def launch(exe, folder, python):
         **python,
         USERNAME="Ada",
         SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}",
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT} --lang=en-US",
         WEBVIEW2_USER_DATA_FOLDER=os.path.join(folder, "webview"),
     )
     process = subprocess.Popen([exe], env=env)
@@ -424,6 +425,7 @@ def notebook(studio, page, folder):
     page.wait_for_selector(".notebook-cell")
     studio.run("notebook.run-all")
     page.wait_for_selector("text=Best region:", timeout=90000)
+    page.wait_for_selector(".output-table", timeout=90000)
     page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(0))")
     page.wait_for_timeout(500)
     page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
@@ -452,6 +454,35 @@ def notebook(studio, page, folder):
     page.wait_for_selector(".variables-title")
     studio.shot("24-notebook-variables", 1500)
     studio.run("notebook.variables")
+    notebook_tools(studio, page)
+
+
+def notebook_tools(studio, page):
+    page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
+    page.click(".output-table th:has-text('revenue') button")
+    page.click(".output-table th:has-text('revenue') button")
+    studio.shot("26-notebook-table", 1500)
+    studio.run("notebook.charts")
+    page.wait_for_selector("#figures .figure-item[aria-selected='true']")
+    studio.shot("27-notebook-charts", 2500)
+    page.click("#figures button:text-is('Close')")
+    studio.run("notebook.history")
+    page.wait_for_selector("#history .travel-item")
+    page.eval_on_selector(
+        "#history select.travel-against",
+        "(select) => { const found = [...select.options].reverse().find((option) => option.text.includes('totals')); select.value = found.value; select.dispatchEvent(new Event('change')); }",
+    )
+    page.wait_for_selector("#history .travel-cell")
+    studio.shot("28-notebook-history", 1500)
+    studio.run("view.theme")
+    studio.shot("29-notebook-history-dark", 1500)
+    studio.run("view.theme")
+    page.click("#history button:text-is('Close')")
+    studio.run("notebook.report")
+    page.fill("#report input.report-title", "Quarterly sales review")
+    page.wait_for_timeout(1500)
+    studio.shot("30-notebook-report", 3000)
+    page.click("#report button:text-is('Close')")
 
 
 def hero(studio, page):

@@ -135,6 +135,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         new Command("view.region-previous", () => focus.cycle(-1)),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
+        new Command("view.appearance", () => actions.appearance.open()),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),

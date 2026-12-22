@@ -56,6 +56,7 @@ inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
+inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }

@@ -237,6 +237,17 @@ def dashboard(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def appearance(studio, page):
+    studio.store({"mode": "table"})
+    studio.run("view.appearance")
+    page.evaluate(
+        "() => Promise.all([import('./js/commands/actions.js'), import('./js/engine/appearance.js')]).then(([a, ap]) => { const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); const fill = g.createLinearGradient(0, 0, 480, 320); fill.addColorStop(0, '#ff8a3d'); fill.addColorStop(1, '#6d28d9'); g.fillStyle = fill; g.fillRect(0, 0, 480, 320); const s = a.actions.appearance; const look = (id) => ap.looks.get(id); s.set(look('backdrop'), c.toDataURL()); s.set(look('backdropOpacity'), 40); s.set(look('headingsFont'), 'Georgia'); s.set(look('headingsSize'), 13); s.render(); })"
+    )
+    page.fill("#appearance input[aria-label='Theme name']", "Sunset")
+    studio.shot("34-appearance", 1500)
+    page.click("#appearance button:text-is('Cancel')")
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -298,6 +309,7 @@ def tour(studio, page, db):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => { m.scripts.edit(0); })")
     studio.shot("16-scripts", 1500)
     studio.close()
+    appearance(studio, page)
 
 
 def detached(studio, page, browser):

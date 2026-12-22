@@ -20,7 +20,7 @@
 ## What it does today
 
 <p align="center">
-  <b>Offline</b> · <b>no account</b> · <b>2 million rows parsed in 150 ms</b> · <b>12 chart types, each with a 3D twin</b> · <b>Python and Jupyter built in</b>
+  <b>Offline</b> · <b>no account</b> · <b>2 million rows parsed in 150 ms</b> · <b>Every SeraPlot chart, in 2D, 3D and on maps</b> · <b>Python and Jupyter built in</b>
 </p>
 
 <table>
@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
+      <sub>Every SeraPlot chart, variant and method, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -187,7 +187,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — dashboards, database servers, maps, live streams, auto-update — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — database servers, live streams, localization, auto-update — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

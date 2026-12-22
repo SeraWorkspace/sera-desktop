@@ -1,70 +1,62 @@
 .processes:has(.script) {
-    margin: 0 0 10px;
-    gap: 6px;
+    margin: 0 calc(-1 * var(--space-3)) var(--space-4);
+    gap: 0;
 }
 
 .process.script {
     position: relative;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
-    overflow: hidden;
-}
-
-.process.script::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: var(--ok);
-}
-
-.process.script.off::before {
-    background: var(--line-strong);
-}
-
-.process.script.broken {
-    border-color: color-mix(in srgb, var(--bad) 45%, transparent);
-}
-
-.process.script.broken::before {
-    background: var(--bad);
 }
 
 .process.script:hover {
-    border-color: var(--line-strong);
     background: var(--hover);
 }
 
 .process.script .process-head {
-    padding: 6px 6px 6px 8px;
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-1);
 }
 
 .script-order {
+    position: relative;
     display: grid;
     place-items: center;
-    min-width: 18px;
+    flex: none;
+    width: 18px;
     height: 18px;
-    padding: 0 4px;
-    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
     color: var(--fg-2);
-    background: var(--active);
-    font: 600 10.5px var(--mono);
+    font: var(--weight-medium) var(--text-2xs) var(--mono);
+}
+
+.process.script:not(.off) .script-order {
+    border-color: var(--accent-line);
+    color: var(--accent);
+}
+
+.process.script.off .script-order {
+    border-style: dashed;
+    color: var(--fg-3);
+}
+
+.process.script.broken .script-order {
+    border-color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+    color: var(--bad);
 }
 
 .process.script .process-head input[type="checkbox"] {
-    accent-color: var(--ok);
+    accent-color: var(--accent);
 }
 
 .script-line {
     font-family: var(--mono);
+    font-size: var(--text-2xs);
     color: var(--fg-3);
 }
 
 .process.script .process-fault {
-    padding: 0 10px 8px 34px;
+    padding: 0 var(--space-5) var(--space-4) 52px;
 }
 
 .script-add {
@@ -94,7 +86,7 @@
     padding: 0;
     display: grid;
     gap: 2px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-2);
 }
 
@@ -108,15 +100,19 @@
 }
 
 .script-outputs li {
-    padding: 2px 8px;
-    border-radius: 6px;
-    color: var(--ok);
-    background: color-mix(in srgb, var(--ok) 10%, transparent);
+    padding: var(--space-1) 0;
+    font-family: var(--mono);
+    font-size: var(--text-2xs);
+    color: var(--fg-2);
 }
 
-.script-outputs li.bad {
+.script-outputs li .icon {
+    color: var(--ok);
+}
+
+.script-outputs li.bad,
+.script-outputs li.bad .icon {
     color: var(--bad);
-    background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
 .script-outputs .icon,
@@ -129,7 +125,7 @@
 .script-log,
 .script-library {
     margin-top: 8px;
-    font-size: 11.5px;
+    font-size: var(--text-xs);
     color: var(--fg-2);
 }
 
@@ -145,7 +141,7 @@
     overflow: auto;
     border-radius: var(--radius);
     background: var(--bg);
-    font: 11px/1.5 var(--mono);
+    font: var(--text-xs)/1.5 var(--mono);
     white-space: pre-wrap;
 }
 
@@ -159,7 +155,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11.5px;
+    font-size: var(--text-xs);
     color: var(--fg-2);
 }
 
@@ -173,7 +169,7 @@
     align-items: center;
     gap: 6px;
     margin: 0;
-    font-size: 11.5px;
+    font-size: var(--text-xs);
     color: var(--fg-2);
 }
 
@@ -212,7 +208,7 @@
     flex: 1;
     min-width: 0;
     padding: 3px 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     text-align: left;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -238,10 +234,10 @@
     place-items: center;
     height: 26px;
     padding: 0 8px;
-    border-radius: 7px;
+    border-radius: var(--radius);
     color: var(--code-call);
     background: color-mix(in srgb, var(--code-call) 15%, transparent);
-    font: 600 11px var(--mono);
+    font: var(--weight-strong) var(--text-xs) var(--mono);
 }
 
 .script-name {
@@ -270,7 +266,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     min-height: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--line-strong);
     background: var(--code-bg);
     overflow: hidden;
@@ -325,12 +321,12 @@
 .script-help {
     min-height: 0;
     overflow: auto;
-    font-size: 11.5px;
+    font-size: var(--text-xs);
 }
 
 .script-help h3 {
     margin: 0 0 6px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-3);
     text-transform: uppercase;
@@ -354,7 +350,7 @@
     gap: 2px;
     width: 100%;
     padding: 4px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     text-align: left;
 }
 
@@ -380,7 +376,7 @@
 }
 
 .script-hint {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
 }
 
 .script-editor .dialog-actions .spacer {

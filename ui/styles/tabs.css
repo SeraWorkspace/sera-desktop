@@ -38,7 +38,7 @@
     padding: 0 6px 0 12px;
     border-right: 1px solid var(--line);
     color: var(--fg-2);
-    font-size: 12px;
+    font-size: var(--text-sm);
     cursor: pointer;
     user-select: none;
 }
@@ -83,7 +83,7 @@
     flex: none;
     width: 20px;
     height: 20px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: var(--fg-3);
 }
 

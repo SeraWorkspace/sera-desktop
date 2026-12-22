@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeMap,
     sync::{atomic::AtomicBool, Arc},
     time::{Duration, Instant},
 };
@@ -47,6 +48,24 @@ impl Mark {
     }
 }
 
+#[derive(Default)]
+struct Notebook {
+    seq: u64,
+    by: u64,
+    presence: BTreeMap<u64, (String, usize)>,
+}
+
+impl Notebook {
+    fn json(&self) -> Value {
+        let presence: Vec<Value> = self
+            .presence
+            .iter()
+            .map(|(id, (name, cell))| json!({ "id": id, "name": name, "cell": cell }))
+            .collect();
+        json!({ "seq": self.seq, "by": self.by, "presence": presence })
+    }
+}
+
 pub struct Host {
     pub name: String,
     pub role: Role,
@@ -58,6 +77,7 @@ pub struct Host {
     pub seq: u64,
     view: Mark,
     data: Mark,
+    notebooks: BTreeMap<String, Notebook>,
 }
 
 pub fn named(name: &str) -> Result<String, Fault> {
@@ -86,6 +106,7 @@ impl Host {
             seq: 1,
             view: Mark::default(),
             data: Mark::default(),
+            notebooks: BTreeMap::new(),
         })
     }
 
@@ -139,6 +160,7 @@ impl Host {
     pub fn remove(&mut self, id: u64) -> Option<Guest> {
         let at = self.guests.iter().position(|g| g.id == id)?;
         self.bump();
+        self.forget(&[id]);
         Some(self.guests.remove(at))
     }
 
@@ -165,6 +187,7 @@ impl Host {
         let gone: Vec<Guest> = gone;
         if !gone.is_empty() {
             self.bump();
+            self.forget(&gone.iter().map(|g| g.id).collect::<Vec<_>>());
         }
         gone
     }
@@ -187,6 +210,33 @@ impl Host {
         };
     }
 
+    fn forget(&mut self, ids: &[u64]) {
+        self.notebooks
+            .values_mut()
+            .for_each(|notebook| notebook.presence.retain(|id, _| !ids.contains(id)));
+    }
+
+    pub fn edited(&mut self, path: &str, by: u64) {
+        let seq = self.bump();
+        let notebook = self.notebooks.entry(path.to_owned()).or_default();
+        notebook.seq = seq;
+        notebook.by = by;
+    }
+
+    pub fn point(&mut self, path: &str, actor: &Actor, cell: Option<usize>) {
+        self.bump();
+        self.notebooks
+            .values_mut()
+            .for_each(|notebook| _ = notebook.presence.remove(&actor.id));
+        if let Some(cell) = cell {
+            self.notebooks
+                .entry(path.to_owned())
+                .or_default()
+                .presence
+                .insert(actor.id, (actor.name.clone(), cell));
+        }
+    }
+
     pub fn participants(&self) -> Value {
         std::iter::once(
             json!({ "id": HOST, "name": self.name, "role": Role::Editor, "host": true }),
@@ -202,6 +252,7 @@ impl Host {
             "view": self.view.json(),
             "data": self.data.json(),
             "participants": self.participants(),
+            "notebooks": self.notebooks.iter().map(|(path, notebook)| (path.clone(), notebook.json())).collect::<serde_json::Map<_, _>>(),
         })
     }
 }
@@ -236,7 +287,22 @@ mod tests {
             host.assign(bob, Role::Editor).map(|g| g.role),
             Some(Role::Editor)
         );
+        host.edited("C:/review.ipynb", bob);
+        host.point("C:/review.ipynb", &Actor::guest(bob, "Bob"), Some(2));
+        host.point("C:/review.ipynb", &host.actor(), Some(0));
+        let shared = &host.snapshot()["notebooks"]["C:/review.ipynb"];
+        assert_eq!(shared["by"], json!(bob));
+        assert_eq!(shared["presence"].as_array().unwrap().len(), 2);
+        host.point("C:/other.ipynb", &Actor::guest(bob, "Bob"), Some(1));
+        assert_eq!(
+            host.snapshot()["notebooks"]["C:/review.ipynb"]["presence"][0]["name"],
+            json!("Ada")
+        );
         assert!(host.expel(bob).unwrap().is_some());
+        assert_eq!(
+            host.snapshot()["notebooks"]["C:/other.ipynb"]["presence"],
+            json!([])
+        );
         assert!(!host.present(bob) && host.present(HOST));
         assert!(host.guest(&secret).is_none());
         assert!(host.admit(&token, "Bob").is_err());

@@ -1,5 +1,6 @@
 import { h } from "../core/dom.js";
 import { markdown } from "../core/markdown.js";
+import { TABLE, preview } from "./table.js";
 
 const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
 const MEASURE =
@@ -47,6 +48,7 @@ function framed(html) {
 }
 
 const MIMES = [
+    [TABLE, (value) => preview(value)],
     ["text/html", (value) => framed(text(value))],
     ["image/svg+xml", (value) => framed(text(value))],
     ["image/png", (value) => h("img.output-image", { src: `data:image/png;base64,${text(value).trim()}`, alt: "" })],

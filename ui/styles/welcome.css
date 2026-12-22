@@ -8,14 +8,14 @@
 }
 
 .welcome h1 {
-    font-size: 22px;
-    font-weight: 600;
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-strong);
     margin: 0 0 6px;
 }
 
 .welcome h2 {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--text-md);
+    font-weight: var(--weight-strong);
     margin: 36px 0 8px;
 }
 
@@ -85,7 +85,7 @@
 .sample-list strong {
     width: 170px;
     flex: none;
-    font-weight: 500;
+    font-weight: var(--weight-medium);
 }
 
 .sample-list span {

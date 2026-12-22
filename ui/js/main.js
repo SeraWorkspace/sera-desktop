@@ -7,6 +7,7 @@ import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
+import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
 import { translator } from "./core/i18n.js";
@@ -28,6 +29,9 @@ import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
+import { FiguresDialog } from "./views/figures.js";
+import { HistoryDialog } from "./views/history.js";
+import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
@@ -65,6 +69,9 @@ class Shell {
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));
+        actions.figures = new FiguresDialog($("figures"));
+        actions.history = new HistoryDialog($("history"));
+        actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
@@ -118,6 +125,7 @@ class Shell {
         toasts.attach($("toasts"));
         registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
+        focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;

@@ -1,16 +1,25 @@
+import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
 import { store } from "../core/store.js";
+import { actions } from "../commands/actions.js";
 import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
+import { chart } from "../notebook/charts.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
 const INDENT = "    ";
+const TONES = 6;
+
+const SHARING = new Map([
+    [true, ["shared", "Shared", "Shared in live sessions, click to make it private"]],
+    [false, ["private", "Private", "Only you see it in live sessions, click to share it"]],
+]);
 
 const tool = (glyph, title, run) =>
     h(
@@ -66,7 +75,27 @@ const VARIABLE_COLUMNS = [
     ["Shape", (row) => row.shape ?? ""],
     ["Size", (row) => bytes(row.size ?? 0)],
     ["Value", (row) => row.preview],
+    [
+        "",
+        (row) =>
+            row.table &&
+            h(
+                "button.tool.variable-open",
+                {
+                    type: "button",
+                    title: `Open ${row.name} in the data grid`,
+                    onclick: () => openFrame(row.name).catch((error) => toasts.error(error)),
+                },
+                icon("table"),
+                "Open",
+            ),
+    ],
 ];
+
+async function openFrame(name) {
+    const { file } = await call("notebooks.dataset", { path: store.notebook.path, name });
+    await actions.openPath(file);
+}
 
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
@@ -89,7 +118,18 @@ function grow(area) {
 
 export class NotebookView extends View {
     constructor(root) {
-        super(root, ["notebook", "cell", "picked", "running", "queued", "editing", "variables", "inspecting"]);
+        super(root, [
+            "notebook",
+            "cell",
+            "picked",
+            "running",
+            "queued",
+            "editing",
+            "variables",
+            "inspecting",
+            "presence",
+            "sharing",
+        ]);
     }
 
     render() {
@@ -197,6 +237,7 @@ export class NotebookView extends View {
                     h("span.kernel-state", {}, label),
                     h("span.kernel-python", {}, kernel.interpreter ?? "python"),
                 ),
+                this.sharing(),
             ),
             h(
                 "div.notebook-tools",
@@ -251,8 +292,71 @@ export class NotebookView extends View {
                         "Variables",
                     ),
                 ),
+                h(
+                    "div.tool-group",
+                    {},
+                    h(
+                        "button.tool",
+                        { type: "button", onclick: () => commands.run("notebook.charts") },
+                        icon("chart"),
+                        "Charts",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            title: "Compare earlier runs or go back to one",
+                            onclick: () => commands.run("notebook.history"),
+                        },
+                        icon("history"),
+                        "History",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            title: "Turn the notebook into a web page or a PDF",
+                            onclick: () => commands.run("notebook.report"),
+                        },
+                        icon("download"),
+                        "Report",
+                    ),
+                ),
             ),
         );
+    }
+
+    sharing() {
+        if (store.live.mode === "guest") return h("span.notebook-share.guest", {}, `In ${store.live.host}'s session`);
+        const [state, label, title] = SHARING.get(notebooks.shared);
+        return h(
+            "button.notebook-share",
+            {
+                type: "button",
+                className: `notebook-share ${state}`,
+                title,
+                onclick: () => commands.run("notebook.share"),
+            },
+            icon(notebooks.shared ? "link" : "eye-off"),
+            label,
+        );
+    }
+
+    people(index) {
+        const here = store.presence.filter((person) => person.cell === index);
+        return here.length
+            ? h(
+                  "div.cell-people",
+                  {},
+                  here.map((person) =>
+                      h(
+                          "span.cell-person",
+                          { dataset: { tone: String(person.id % TONES) }, title: `${person.name} is on this cell` },
+                          person.name,
+                      ),
+                  ),
+              )
+            : null;
     }
 
     cell(cell, index, outdated = []) {
@@ -291,8 +395,9 @@ export class NotebookView extends View {
             h(
                 "div.cell-main",
                 {},
+                this.people(index),
                 editing ? this.editor(cell, index) : this.preview(cell, index),
-                code && this.outputs(cell),
+                code && this.outputs(cell, index),
                 code && this.facts(cell, outdated),
                 h(
                     "div.cell-tools",
@@ -322,6 +427,7 @@ export class NotebookView extends View {
 
     editor(cell, index) {
         const area = h("textarea.cell-source", {
+            readOnly: notebooks.readonly,
             spellcheck: false,
             rows: 1,
             "aria-label": `Cell ${index + 1} source`,
@@ -351,12 +457,12 @@ export class NotebookView extends View {
         return node;
     }
 
-    outputs(cell) {
+    outputs(cell, index) {
         const missing = [...new Set((cell.outputs ?? []).map((output) => notebooks.missing(output)).filter(Boolean))];
         return h(
             "div.cell-outputs",
             { "aria-live": "polite" },
-            ...(cell.outputs ?? []).map(render).filter(Boolean),
+            ...(cell.outputs ?? []).map((output, at) => this.output(output, index, at)).filter(Boolean),
             ...missing.map((name) =>
                 h(
                     "button.tool.cell-install",
@@ -367,6 +473,29 @@ export class NotebookView extends View {
                     icon("download"),
                     `Install ${name}`,
                 ),
+            ),
+        );
+    }
+
+    output(output, index, at) {
+        const node = render(output);
+        if (!node || !chart(output)) return node;
+        return h(
+            "div.output-chart",
+            {},
+            node,
+            h(
+                "button.tool.output-open",
+                {
+                    type: "button",
+                    title: "Open in the charts panel to view it large or save it",
+                    onclick: (event) => {
+                        event.stopPropagation();
+                        actions.figures.open(index, at);
+                    },
+                },
+                icon("chart"),
+                "Open",
             ),
         );
     }

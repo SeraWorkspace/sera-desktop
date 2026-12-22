@@ -302,6 +302,36 @@ const steps = [
             });
         },
     ],
+    [
+        "the notebook turns into an HTML and a PDF report",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Report')");
+            await page.waitForSelector("#report .report-cell:nth-child(11)");
+            await page.selectOption("#report .report-cell:nth-child(2) select", "all");
+            await page.selectOption("#report .report-cell:nth-child(3) select", "hidden");
+            const html = resolve(out, "review.html");
+            await page.evaluate((path) => window.harness.answers.save.push(path), html);
+            await page.click("#report button:has-text('Export HTML')");
+            await until(() => existsSync(html), "review.html");
+            const written = readFileSync(html, "utf8");
+            if (
+                !written.includes("<h1>Sales review</h1>") ||
+                !written.includes("DictReader") ||
+                written.includes("'North':")
+            )
+                throw new Error("the HTML report does not follow the chosen cells");
+            const pdf = resolve(out, "review.pdf");
+            await page.evaluate((path) => window.harness.answers.save.push(path), pdf);
+            await page.click("#report button:has-text('Export PDF')");
+            await until(
+                () => existsSync(pdf) && readFileSync(pdf).subarray(0, 5).toString() === "%PDF-",
+                "review.pdf",
+                60000,
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            if (saved.cells[2].metadata?.sera?.report !== "hidden") throw new Error("the report choices are not saved");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

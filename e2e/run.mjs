@@ -106,6 +106,21 @@ const steps = [
         },
     ]),
     [
+        "the interface switches to French and back",
+        async (page) => {
+            const language = async (query) => {
+                await page.keyboard.press("Control+Shift+P");
+                await page.fill(".palette-input", query);
+                await page.keyboard.press("Enter");
+            };
+            await language("Langue : français");
+            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
+            await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await language("Language: English");
+            await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
         "a notebook opens and runs every cell",
         async (page) => {
             await page.evaluate((path) => window.harness.answers.open.push(path), notebook);

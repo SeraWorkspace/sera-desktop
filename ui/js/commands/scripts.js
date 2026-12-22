@@ -9,13 +9,25 @@ const BLANK = { steps: [] };
 
 const named = (path) => String(path).split(/[\\/]/).pop();
 
+const filters = (languages) => [
+    { name: "Script", extensions: languages.map((language) => language.extension) },
+    ...languages.map((language) => ({ name: `${language.title} script`, extensions: [language.extension] })),
+];
+
+const OPENERS = new Map([
+    ["rhai", (actions, file) => actions.create(file)],
+    ["python", (actions, file) => actions.python.open(file)],
+]);
+
 class ScriptActions {
     #editor = null;
     #timer = 0;
     #busy = false;
+    python = null;
 
-    attach(editor) {
+    attach(editor, python) {
         this.#editor = editor;
+        this.python = python;
     }
 
     get editable() {
@@ -27,8 +39,12 @@ class ScriptActions {
     }
 
     async start() {
-        const [scriptCatalog, library] = await Promise.all([call("scripts.catalog"), call("scripts.library")]);
-        store.set({ scriptCatalog, library });
+        const [scriptCatalog, library, scriptLanguages] = await Promise.all([
+            call("scripts.catalog"),
+            call("scripts.library"),
+            call("files.languages"),
+        ]);
+        store.set({ scriptCatalog, library, scriptLanguages });
         clearInterval(this.#timer);
         this.#timer = setInterval(() => this.watch(), WATCH);
     }
@@ -147,12 +163,41 @@ class ScriptActions {
         await this.update(index, { name: saved.name, code: saved.code });
     }
 
-    async create() {
-        const blank = { name: `Script ${this.steps.length + 1}`, code: store.scriptCatalog.example ?? "" };
-        const saved = await this.#editor.edit(blank, null);
+    async create(draft = { name: `Script ${this.steps.length + 1}`, code: store.scriptCatalog.example ?? "" }) {
+        const saved = await this.#editor.edit(draft, null);
         if (!saved) return;
         saved.library && (await this.keep(saved));
         await this.list([...this.steps, { name: saved.name, code: saved.code, enabled: true }]);
+    }
+
+    languages(id) {
+        return store.scriptLanguages.filter((language) => !id || language.id === id);
+    }
+
+    async pick(id) {
+        const languages = this.languages(id);
+        const path = await dialog().open({ multiple: false, directory: false, filters: filters(languages) });
+        const file = path ? await call("files.read", { path }) : null;
+        if (file && !languages.some((language) => language.id === file.language))
+            throw new Error(`${file.file} is not a ${languages.map((language) => language.title).join(" or ")} script`);
+        return file;
+    }
+
+    async import() {
+        const file = await this.pick();
+        file && (await OPENERS.get(file.language)(this, file));
+    }
+
+    async write(name, code, id) {
+        const [language] = this.languages(id);
+        const path = await dialog().save({
+            defaultPath: `${name || "script"}.${language.extension}`,
+            filters: filters([language]),
+        });
+        if (!path) return null;
+        const file = await call("files.write", { path, code });
+        toasts.show(`Saved ${file.file}`);
+        return file;
     }
 
     append({ name, code }) {

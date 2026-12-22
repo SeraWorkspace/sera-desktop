@@ -1,9 +1,33 @@
 import { h } from "../core/dom.js";
 import { markdown } from "../core/markdown.js";
+import { TABLE, preview } from "./table.js";
 
 const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
-const FRAME =
-    "<style>html,body{margin:0;background:#fff}</style><script>addEventListener('load',()=>new ResizeObserver(()=>parent.postMessage({seraHeight:document.body.scrollHeight},'*')).observe(document.body))</script>";
+const MEASURE =
+    "<script>addEventListener('load',()=>new ResizeObserver(()=>parent.postMessage({seraHeight:document.body.scrollHeight},'*')).observe(document.body))</script>";
+
+const PALETTE = [
+    ["fg", "--fg"],
+    ["muted", "--fg-2"],
+    ["line", "--line"],
+    ["hover", "--hover"],
+    ["font", "--font"],
+    ["mono", "--mono"],
+];
+
+function theme() {
+    const style = getComputedStyle(document.documentElement);
+    const c = Object.fromEntries(PALETTE.map(([key, name]) => [key, style.getPropertyValue(name).trim()]));
+    return [
+        `:root{color-scheme:${style.colorScheme || "normal"}}`,
+        `html,body{margin:0;background:transparent;color:${c.fg};font:13px/1.45 ${c.font}}`,
+        `table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}`,
+        `th,td{padding:5px 12px;border-bottom:1px solid ${c.line};text-align:right}`,
+        `thead th{color:${c.muted};font-weight:600;border-bottom-width:2px}`,
+        `tbody tr:hover{background:${c.hover}}`,
+        `pre,code{font-family:${c.mono};font-size:12px}`,
+    ].join("");
+}
 
 const text = (value) => [value ?? ""].flat().join("");
 
@@ -18,12 +42,13 @@ window.addEventListener("message", (event) => {
 
 function framed(html) {
     const frame = h("iframe.output-frame", { sandbox: "allow-scripts", title: "Cell output" });
-    frame.srcdoc = FRAME + html;
+    frame.srcdoc = `<style>${theme()}</style>${MEASURE}${html}`;
     frames.add(frame);
     return frame;
 }
 
 const MIMES = [
+    [TABLE, (value) => preview(value)],
     ["text/html", (value) => framed(text(value))],
     ["image/svg+xml", (value) => framed(text(value))],
     ["image/png", (value) => h("img.output-image", { src: `data:image/png;base64,${text(value).trim()}`, alt: "" })],

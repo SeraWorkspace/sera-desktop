@@ -15,6 +15,7 @@ use crate::{
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
+    streams::Streams,
     update::Updates,
     windows::Launch,
     Fault,
@@ -37,6 +38,7 @@ pub struct Studio {
     pub kernels: Kernels,
     pub loads: Loads,
     pub updates: Arc<Updates>,
+    pub streams: Streams,
 }
 
 impl Studio {

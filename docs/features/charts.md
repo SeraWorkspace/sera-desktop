@@ -50,7 +50,7 @@ Some chart types take an extra column. Drop a text column on **group** for bar a
 
 The tools at the top right of the preview work on the chart itself:
 
-- **Zoom** turns on wheel zoom and drag to pan.
+- **Zoom** turns on wheel zoom and drag to pan. While it is on, the chart also gets SeraPlot's `no_select`, so dragging around never selects its labels.
 - **Select** highlights the bar, slice or point you click; click it again to clear it.
 - **Annotate** asks for a note on the element you click and pins it there as a callout. Notes are listed under **Methods**, where you can edit, hide or remove them.
 - **SVG**, **PNG** and **HTML** open the export dialog on that format.

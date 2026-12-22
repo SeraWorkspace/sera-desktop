@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
+use sera_desktop_core::plugin::{self, Plugin};
+
 use crate::{
     ipc::{arg, Endpoint, Fault},
     Studio,
@@ -21,6 +23,8 @@ pub struct Theme {
     pub kind: String,
     #[serde(default)]
     pub values: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub plugin: String,
 }
 
 impl Theme {
@@ -61,6 +65,16 @@ impl Theme {
         theme.named()
     }
 
+    fn contributed(plugin: &Plugin, item: &Value) -> Option<Self> {
+        let theme: Self = serde_json::from_value(item.clone()).ok()?;
+        Self {
+            plugin: plugin.manifest.name.clone(),
+            ..theme
+        }
+        .named()
+        .ok()
+    }
+
     fn write(&self, path: &Path) -> Result<(), Fault> {
         let text = serde_json::to_string_pretty(self).map_err(|e| Fault::new(e.to_string()))?;
         std::fs::write(path, text)?;
@@ -85,6 +99,13 @@ fn shelf(studio: &Studio) -> Vec<Theme> {
         .filter(|path| path.extension().is_some_and(|e| e == EXTENSION))
         .filter_map(|path| Theme::read(&path).ok())
         .collect();
+    let saved: Vec<String> = themes.iter().map(|t| t.id.clone()).collect();
+    themes.extend(
+        plugin::contributions("themes")
+            .into_iter()
+            .filter_map(|(owner, _, item)| Theme::contributed(owner, item))
+            .filter(|theme| !saved.contains(&theme.id)),
+    );
     themes.sort_by_key(|t| t.name.to_lowercase());
     themes
 }

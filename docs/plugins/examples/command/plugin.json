@@ -1,0 +1,15 @@
+{
+  "id": "example-command",
+  "name": "Example command",
+  "version": "0.1.0",
+  "api": "^2",
+  "description": "Adds a command that lowercases every text column.",
+  "author": "SeraWorkspace",
+  "license": "MIT",
+  "commands": [
+    {
+      "function": "tidy",
+      "title": "Lowercase every text column"
+    }
+  ]
+}

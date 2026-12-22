@@ -5,6 +5,7 @@ mod download;
 pub mod harness;
 mod ipc;
 mod journal;
+mod library;
 mod live;
 mod loads;
 mod logs;
@@ -68,7 +69,24 @@ pub fn run() {
             let handle = app.handle().clone();
             activity::sink::listen(move |entry| drop(handle.emit(logs::EVENT, entry.json())));
             sera_desktop_core::plugin::fetch_with(download::text);
+            studio
+                .library
+                .attach(&studio.settings.directory().join(library::FOLDER));
+            let handle = app.handle().clone();
+            studio
+                .library
+                .listen(move || drop(handle.emit(library::EVENT, ())));
             studio.plugins.load(&studio.settings);
+            let handle = app.handle().clone();
+            studio.plugins.listen(move || {
+                let studio = handle.state::<Studio>();
+                let _ = studio
+                    .menus
+                    .build(&handle, &shortcuts::keymap(&studio))
+                    .and_then(|menu| handle.set_menu(menu));
+                let _ = handle.emit(plugins::EVENT, ());
+            });
+            plugins::develop::watch(app.handle().clone());
             let handle = app.handle().clone();
             studio
                 .journal

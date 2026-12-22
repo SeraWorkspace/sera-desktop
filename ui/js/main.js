@@ -1,8 +1,8 @@
 import { call, desktop, onDrop, onMenu } from "./core/ipc.js";
 import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
-import { discover } from "./engine/families.js";
-import { discover as learn } from "./engine/methods.js";
+import { catalog } from "./engine/catalog.js";
+import { adopt, discover } from "./engine/families.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
@@ -23,7 +23,8 @@ import { project } from "./commands/project.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
-import { PluginsDialog } from "./views/plugins.js";
+import { PluginManager } from "./views/plugins.js";
+import { LibraryDialog } from "./views/library.js";
 import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
 import { versions } from "./commands/versions.js";
@@ -80,7 +81,8 @@ class Shell {
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
         streams.dialog = new StreamDialog($("stream"));
-        actions.plugins = new PluginsDialog($("plugins"));
+        actions.plugins = new PluginManager($("plugins"));
+        actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         actions.diff = new DiffDialog($("diff"));
@@ -162,16 +164,16 @@ class Shell {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
         }
-        const [info, families, samples, catalog, processCatalog] = await Promise.all([
+        const [info, families, samples, menu, processCatalog] = await Promise.all([
             call("app.info"),
-            call("charts.families"),
+            discover(),
             call("samples.list"),
             call("app.commands"),
             call("processes.catalog"),
             plugins.start(),
             preferences.load(),
         ]);
-        commands.describe(catalog);
+        commands.describe(menu);
         translator.on("change", (locale) =>
             call("menu.label", { words: Object.fromEntries(locale.words) }).catch(() => {}),
         );
@@ -181,6 +183,7 @@ class Shell {
         wardrobe.restore();
         layout.load();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
+        catalog.watch((wire) => actions.adopt(adopt(wire)));
         this.workspace();
         tabs.start(actions);
         board.start();
@@ -207,16 +210,13 @@ class Shell {
                 Promise.resolve(),
             ),
         );
-        engine
-            .load()
-            .then(() => Promise.all([discover(store.families).then((all) => store.set({ families: all })), learn()]))
-            .then(
-                () => store.set({ engine: "ready" }),
-                (error) => {
-                    store.set({ engine: "missing" });
-                    toasts.error(error);
-                },
-            );
+        engine.load().then(
+            () => store.set({ engine: "ready" }),
+            (error) => {
+                store.set({ engine: "missing" });
+                toasts.error(error);
+            },
+        );
         await this.recover();
         (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));

@@ -28,8 +28,9 @@ rhai = { version = "1.27", features = ["no_module"] }
 memmap2 = "0.9"
 rayon = "1"
 semver = "1"
-serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+serde_json = { version = "1", features = ["preserve_order"] }
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
 sera-desktop-core = { path = "crates/core" }
 

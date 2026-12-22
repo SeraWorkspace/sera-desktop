@@ -1,26 +1,24 @@
-use super::Family;
+use super::{Family, Variant};
 
-pub struct ChartSpec {
-    pub family: &'static Family,
-    pub bindings: Vec<(&'static str, String)>,
+pub struct ChartSpec<'a> {
+    pub family: &'a Family,
+    pub variant: &'a Variant,
+    pub bindings: Vec<(String, String)>,
+    pub score: i32,
 }
 
-impl ChartSpec {
-    pub fn new(family: &'static Family, bindings: Vec<(&'static str, String)>) -> Self {
-        Self { family, bindings }
-    }
-
-    pub fn column(&self, role: &str) -> Option<&str> {
+impl<'a> ChartSpec<'a> {
+    pub fn column(&self, param: &str) -> Option<&str> {
         self.bindings
             .iter()
-            .find(|(r, _)| *r == role)
+            .find(|(p, _)| p == param)
             .map(|(_, c)| c.as_str())
     }
 
     pub fn describe(&self) -> String {
         self.bindings
             .iter()
-            .map(|(role, column)| format!("{role}={column}"))
+            .map(|(param, column)| format!("{param}={column}"))
             .collect::<Vec<_>>()
             .join(", ")
     }

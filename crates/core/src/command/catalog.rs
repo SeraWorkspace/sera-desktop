@@ -25,6 +25,7 @@ inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", Non
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproducible run", None) }
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
 inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live stream", None) }
 inventory::submit! { Command("data.stream-save", Group::Data, 15, "Save the stream recording…", None) }
@@ -64,6 +65,7 @@ inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dar
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
 inventory::submit! { Command("view.shortcuts", Group::View, 4, "Keyboard shortcuts…", None) }
 inventory::submit! { Command("view.activity", Group::View, 5, "Activity journal", None) }
+inventory::submit! { Command("view.logs", Group::View, 5, "Logs and run metrics…", Some("Mod+Shift+L")) }
 inventory::submit! { Command("view.tab-new", Group::View, 6, "New tab", Some("Mod+T")) }
 inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some("Mod+W")) }
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }
@@ -76,6 +78,9 @@ inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
+inventory::submit! { Command("view.present", Group::View, 17, "Present", Some("F5")) }
+inventory::submit! { Command("view.language-en", Group::View, 20, "Language: English", None) }
+inventory::submit! { Command("view.language-fr", Group::View, 21, "Langue : français", None) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

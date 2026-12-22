@@ -51,7 +51,7 @@ function missing(schema) {
                 "li",
                 { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
                 h("span.bar", { style: { width: percent(c.nulls, c.rows) } }),
-                h("span.label", {}, c.name),
+                h("span.label", { translate: "no" }, c.name),
                 h("span.n", {}, percent(c.nulls, c.rows)),
             ),
         ),

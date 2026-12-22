@@ -9,8 +9,9 @@
 ## What you can do
 
 - Scroll through every row of a file of any size: the grid is virtualized and only draws the visible rows.
+- Compare numbers at a glance: they are right-aligned in a monospaced face, and every value of a column shows the same number of decimals, up to four.
 - Sort by any column, and find a value with *Find in table*.
-- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, most frequent values for text, the date range for dates.
+- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, a bar chart of the most frequent values for text, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
 - Hide a row or a column straight from the grid.
 

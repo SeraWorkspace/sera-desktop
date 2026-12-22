@@ -80,8 +80,8 @@ export class StatusBar extends View {
         const dataset = store.dataset;
         const info = store.info;
         this.fill(
-            store.project && h("span", { title: store.project.path }, store.project.name),
-            dataset && h("span", {}, dataset.name),
+            store.project && h("span", { title: store.project.path, translate: "no" }, store.project.name),
+            dataset && h("span", { translate: "no" }, dataset.name),
             dataset &&
                 h(
                     "span.dim",

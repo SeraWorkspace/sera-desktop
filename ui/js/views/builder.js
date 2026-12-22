@@ -36,7 +36,7 @@ function chip(column) {
             "aria-label": `${column.name}, ${KINDS[column.kind]?.label}`,
         },
         h("span.kind", {}, KINDS[column.kind]?.glyph ?? "?"),
-        h("span.label", {}, column.name),
+        h("span.label", { translate: "no" }, column.name),
     );
     draggable(node, COLUMN, column.name, node, "copy");
     return node;

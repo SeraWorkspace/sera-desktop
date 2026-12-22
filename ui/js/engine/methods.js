@@ -1,5 +1,6 @@
 import { Registry } from "../core/registry.js";
 import { engine } from "./engine.js";
+import { locales } from "../core/i18n.js";
 
 export const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
@@ -9,10 +10,12 @@ export class Param {
         form = "any",
         type = "any",
         doc = "",
+        fr = "",
         optional = false,
         default: fallback = null,
         choices = [],
     }) {
+        locales.learn({ en: doc, fr });
         this.name = name;
         this.form = form;
         this.type = type;
@@ -196,7 +199,8 @@ export function param(spec) {
 }
 
 export class Method {
-    constructor({ id, title, group = "", doc = "", aliases = [], params }) {
+    constructor({ id, title, group = "", doc = "", fr = "", aliases = [], params }) {
+        locales.learn({ en: doc, fr });
         this.id = id;
         this.title = title;
         this.group = group;

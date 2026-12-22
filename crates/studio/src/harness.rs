@@ -62,6 +62,7 @@ impl Harness {
         studio
             .library
             .attach(&studio.settings.directory().join(crate::library::FOLDER));
+        crate::logs::attach(&studio.settings);
         studio.plugins.load(&Plugins::folder(&studio.settings));
         Ok(Self {
             ui: ui.to_owned(),

@@ -10,6 +10,7 @@ import { Dock } from "./layout/dock.js";
 import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
+import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
@@ -27,6 +28,7 @@ import { LibraryDialog } from "./views/library.js";
 import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
 import { versions } from "./commands/versions.js";
+import { runs } from "./commands/runs.js";
 import { FlowDialog } from "./views/flow.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
@@ -35,6 +37,7 @@ import { KernelDialog } from "./views/kernel.js";
 import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
 import { MemoryDialog } from "./views/memory.js";
+import { LogsDialog } from "./views/logs.js";
 import { UpdatesDialog } from "./views/updates.js";
 import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
@@ -43,6 +46,7 @@ import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { CodeDialog } from "./views/code.js";
 import { ExportDialog } from "./views/export.js";
+import { PresentView } from "./views/present.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
@@ -69,6 +73,7 @@ class Shell {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
         this.coder = new CodeDialog($("code"));
+        this.presenter = new PresentView($("present"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         this.studio = new ThemeStudio($("theme-studio"));
@@ -82,6 +87,7 @@ class Shell {
         actions.python = new PythonDialog($("python"));
         actions.diff = new DiffDialog($("diff"));
         versions.attach(actions.diff);
+        runs.attach();
         actions.flow = new FlowDialog($("flow"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
@@ -89,6 +95,7 @@ class Shell {
         actions.figures = new FiguresDialog($("figures"));
         actions.history = new HistoryDialog($("history"));
         actions.memory = new MemoryDialog($("memory"));
+        actions.logs = new LogsDialog($("logs"));
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
@@ -142,7 +149,15 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio, this.coder);
+        registerCommands(
+            this.palette,
+            this.exporter,
+            this.shortcuts,
+            this.sessions,
+            this.studio,
+            this.coder,
+            this.presenter,
+        );
         commands.listen(window);
         focus.start();
         if (!desktop()) {
@@ -159,6 +174,11 @@ class Shell {
             preferences.load(),
         ]);
         commands.describe(menu);
+        translator.on("change", (locale) =>
+            call("menu.label", { words: Object.fromEntries(locale.words) }).catch(() => {}),
+        );
+        preferences.on("language", (id) => translator.use(id));
+        await translator.use(preferences.get("language", "auto"));
         actions.restoreTheme();
         wardrobe.restore();
         layout.load();
@@ -182,6 +202,7 @@ class Shell {
         onMenu((id) => commands.picked(id));
         const sync = () => commands.sync((states) => call("menu.enable", { states })).catch(() => {});
         store.on("change", () => queueMicrotask(sync));
+        translator.on("change", () => queueMicrotask(sync));
         sync();
         onDrop((paths) =>
             paths.reduce(

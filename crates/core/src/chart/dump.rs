@@ -38,6 +38,8 @@ pub struct DocParam {
     pub ty: String,
     #[serde(default)]
     pub en: String,
+    #[serde(default)]
+    pub fr: String,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,6 +51,8 @@ pub struct Doc {
     pub file: String,
     #[serde(default)]
     pub en: String,
+    #[serde(default)]
+    pub fr: String,
     #[serde(default)]
     pub params: Vec<DocParam>,
     #[serde(default)]

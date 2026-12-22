@@ -68,7 +68,7 @@ The line under the chart search, and the engine entry of the status bar, name th
 
 ### Add chart methods
 
-![A bar chart with a subtitle, a target line and value labels, the applied methods and the method browser searched for label](../screenshots/features/30-chart-methods.png)
+![A bar chart with a subtitle and a dashed target line, and the chart methods applied to it in the inspector](../screenshots/features/30-chart-methods.png)
 
 Below the style, **Chart methods** lists every method of the SeraPlot in use, grouped like its documentation (*Chart*, *Compose*, *Export*), with each method's first line of help beside it and its full help and aliases as a tooltip.
 
@@ -86,6 +86,13 @@ Line and area charts never send more than 1 500 points to the chart. **Detail** 
 ### Style it
 
 Colors, fonts, gridlines and logos come from the [theme studio](themes-and-brand-kits.md).
+
+## Good to know
+
+- Bar, pie and the other category charts keep the 23 largest categories and fold the rest into one *Other (n)* category, so a column with thousands of labels still gives a readable chart.
+- A **Group by** column keeps its 8 most frequent groups.
+- Scatter and the other point charts send at most 4,000 points, and families plotted row by row read at most 4,000 rows: filter or aggregate first with [processes](processes.md) or [scripts](scripts.md) to chart a precise slice of a larger table.
+- A title, legend entry or axis label that would be nearly invisible on the chart background, such as a pale legend on a white pie chart, is drawn in a dark ink instead, in the preview, on the dashboard, in presentations and in every export. Labels drawn on top of bars, slices or bubbles keep their colours.
 
 ## Shortcuts
 

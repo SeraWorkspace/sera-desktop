@@ -24,6 +24,8 @@ export class Store extends Bus {
     scriptFaults = [];
     scriptLogs = [];
     versions = [];
+    runs = [];
+    replay = null;
     scriptHits = [];
     scriptOutputs = [];
     scriptFolder = "";

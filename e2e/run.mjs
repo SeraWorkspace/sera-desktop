@@ -108,6 +108,30 @@ const steps = [
         },
     ],
     [
+        "a recorded run replays and its steps come back",
+        async (page) => {
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...drop,
+                targets: [],
+                rows: [],
+            });
+            await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.capture")));
+            const panel = page.locator("[data-panel=runs]");
+            await panel.locator(".run").first().waitFor();
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+            await panel.locator(".run").first().hover();
+            await panel.locator(".run button:has-text('Replay')").first().click();
+            await panel.locator(".run-verdict.same").waitFor();
+            await panel.locator(".run button:has-text('Use steps')").first().click();
+            await until(
+                () => page.evaluate(() => document.querySelector(".process-counter")?.textContent.includes(" of ")),
+                "the steps of the run",
+            );
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+        },
+    ],
+    [
         "the processes become pandas code in a notebook",
         async (page) => {
             await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.code")));
@@ -182,12 +206,23 @@ const steps = [
     [
         "a map variant renders and its own parameters are editable",
         async (page) => {
+            const source = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const previous = await source();
             await page.fill(".catalog-search input", "choropleth bivariate");
             await page.click("button.family:visible >> nth=0");
             await page.waitForSelector("[data-param=secondary_values]");
-            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
-            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
-            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await source()) !== previous && (await page.locator(".chart-overlay.ready").count()) > 0,
+                "the choropleth to render",
+                60000,
+            );
+            const before = await source();
+            const chosen = () =>
+                page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.chart.params?.map));
+            await until(async () => {
+                (await chosen()) === "world" || (await page.selectOption("[data-param=map] select", "world"));
+                return (await chosen()) === "world";
+            }, "the world map to be chosen");
             await until(
                 async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
                 "the map to render again",
@@ -268,6 +303,34 @@ const steps = [
             await page.waitForSelector("#code", { state: "hidden" });
             await page.click(".method-clear");
             await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
+        "the interface switches to French and back",
+        async (page) => {
+            await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
+            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
+            await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
+            await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
+        "the charts and the dashboard are presented full screen",
+        async (page) => {
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.keyboard.press("F5");
+            await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "2 / 2");
+            await page
+                .frameLocator(".present-frame >> nth=0")
+                .locator("svg, canvas")
+                .first()
+                .waitFor({ timeout: 30000 });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#present", { state: "hidden" });
         },
     ],
     [
@@ -742,7 +805,7 @@ async function rewrite(page, nth, code) {
 let failed = false;
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
     for (const [name, step] of steps) {
         const started = Date.now();

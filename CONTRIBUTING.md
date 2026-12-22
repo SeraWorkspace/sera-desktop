@@ -12,6 +12,8 @@
    cargo test --workspace
    ```
 
+   A change on a hot path (parsing, kernels, shapers, processes) should also keep the Criterion suite inside its budget: `cargo bench -p sera-desktop-core --bench engine -- --save-baseline before` on `main`, the same with `--baseline before` on your branch, then `node scripts/budget.mjs target/criterion 0.25`. CI runs the same comparison and fails above a 25 % slowdown.
+
 6. To try the studio without touching your own settings, point `SERA_DESKTOP_CONFIG` at a scratch folder: the settings, the autosave and the activity journal go there. Two instances with different folders can host and join each other's session on one machine (host for *Only this computer*).
 7. The end-to-end tests drive the real interface against the real endpoints in headless Chromium: the `harness` example serves `ui/` with a small stand-in for the Tauri bridge (`e2e/harness.js`) that forwards every call to the same IPC router the app uses, and `e2e/run.mjs` opens `e2e/fixtures/sales.csv` from the *Open* button, builds a bar chart and exports it as PNG, SVG, PDF and HTML. CI runs them on Linux, macOS and Windows; screenshots of each step land in `target/e2e`.
 

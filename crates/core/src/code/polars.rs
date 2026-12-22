@@ -1,4 +1,4 @@
-use super::{Dialect, Grammar, Reader};
+use super::{Cast, Dialect, Grammar, Reader, Test};
 
 static POLARS: Grammar = Grammar {
     import: "import polars as pl",
@@ -22,6 +22,38 @@ static POLARS: Grammar = Grammar {
     outliers: "outliers = df.filter((pl.col({name}) < {low}) | (pl.col({name}) > {high}))\nprint(outliers.height, \"outliers\")",
     histogram: "chart = sp.histogram({name}, values=df[{name}].drop_nulls().to_list())",
     counts: "counts = df[{name}].cast(pl.Utf8).value_counts(sort=True).head(30)\nchart = sp.bar({name}, labels=counts[{name}].to_list(), values=counts[\"count\"].to_list())",
+    numeric: "pl.col({name})",
+    text: "pl.col({name}).cast(pl.Utf8).str.to_lowercase()",
+    tests: &[
+        Test("eq", "({col} == {value}).fill_null(False)"),
+        Test("ne", "({col} != {value}).fill_null(True)"),
+        Test("lt", "({col} < {value}).fill_null(False)"),
+        Test("le", "({col} <= {value}).fill_null(False)"),
+        Test("gt", "({col} > {value}).fill_null(False)"),
+        Test("ge", "({col} >= {value}).fill_null(False)"),
+        Test("contains", "{col}.str.contains({value}, literal=True).fill_null(False)"),
+        Test("starts", "{col}.str.starts_with({value}).fill_null(False)"),
+        Test("in", "{col}.is_in({list}).fill_null(False)"),
+        Test("empty", "{raw}.is_null()"),
+        Test("filled", "{raw}.is_not_null()"),
+    ],
+    start: "keep = pl.lit(True)",
+    keep: "keep = keep & {test}",
+    drop: "keep = keep & ~({test})",
+    hide_rows: "keep = keep & ~pl.int_range(pl.len()).is_in({rows})",
+    show_rows: "keep = keep | pl.int_range(pl.len()).is_in({rows})",
+    filter: "df = df.filter(keep)",
+    sort: "df = df.sort({keys}, descending={flags}, nulls_last=True)",
+    key: "pl.col({name})",
+    text_key: "pl.col({name}).cast(pl.Utf8).str.to_lowercase()",
+    fold: "",
+    ascending: false,
+    casts: &[
+        Cast("numeric", "df = df.with_columns(pl.col({name}).cast(pl.Float64, strict=False))"),
+        Cast("categorical", "df = df.with_columns(pl.col({name}).cast(pl.Utf8))"),
+        Cast("date", "df = df.with_columns(pl.col({name}).cast(pl.Utf8).str.to_datetime(strict=False))"),
+    ],
+    select: "df = df.select({names})",
 };
 
 inventory::submit! { Dialect("polars", "Polars", &POLARS) }

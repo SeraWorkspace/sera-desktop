@@ -9,6 +9,32 @@ pub enum Precision {
     Milli,
 }
 
+impl Precision {
+    pub const METADATA: &'static str = "sera.precision";
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Precision::Month => "month",
+            Precision::Day => "day",
+            Precision::Minute => "minute",
+            Precision::Second => "second",
+            Precision::Milli => "milli",
+        }
+    }
+
+    pub fn from_label(label: &str) -> Option<Precision> {
+        [
+            Precision::Month,
+            Precision::Day,
+            Precision::Minute,
+            Precision::Second,
+            Precision::Milli,
+        ]
+        .into_iter()
+        .find(|precision| precision.label() == label)
+    }
+}
+
 const DAY: i64 = 86_400_000;
 
 #[derive(Default)]

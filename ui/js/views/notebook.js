@@ -4,6 +4,7 @@ import { markdown } from "../core/markdown.js";
 import { store } from "../core/store.js";
 import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
+import { painted } from "../engine/syntax.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -38,13 +39,30 @@ const CELL_TOOLS = [
 ];
 
 const STATES = [
-    ["running", "[*]", "Running"],
-    ["queued", "[…]", "Queued"],
+    ["running", () => h("span.cell-spinner"), "Running"],
+    ["queued", () => h("span.cell-queued", {}, "…"), "Queued"],
 ];
+
+const KERNELS = [
+    [() => store.running.length > 0, "busy", "Busy"],
+    [(kernel) => kernel.running, "on", "Ready"],
+    [always, "off", "Idle"],
+];
+
+const SUMMARY = [
+    [(cells) => cells.length, (n) => `${n} cell${n === 1 ? "" : "s"}`, always],
+    [(cells) => cells.filter((cell) => cell.execution_count != null).length, (n) => `${n} ran`, (n) => n > 0],
+    [(cells) => cells.filter((cell) => cell.metadata?.sera?.ok === false).length, (n) => `${n} failed`, (n) => n > 0],
+];
+
+const LANGUAGES = new Map([
+    ["code", "python"],
+    ["markdown", "markdown"],
+]);
 
 const VARIABLE_COLUMNS = [
     ["Name", (row) => row.name],
-    ["Type", (row) => row.type],
+    ["Type", (row) => h("span.variable-type", {}, row.type)],
     ["Shape", (row) => row.shape ?? ""],
     ["Size", (row) => bytes(row.size ?? 0)],
     ["Value", (row) => row.preview],
@@ -53,17 +71,20 @@ const VARIABLE_COLUMNS = [
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
 const FACTS = [
-    [(sera) => sera.elapsed !== undefined, (sera) => `${(sera.elapsed * 1000).toFixed(0)} ms`, "Run time"],
+    [(sera) => sera.ok === false, () => "Failed", "The last run raised an error", "bad"],
+    [(sera) => sera.ok === true, () => "Done", "The last run finished", "ok"],
+    [(sera) => sera.elapsed !== undefined, (sera) => `${(sera.elapsed * 1000).toFixed(0)} ms`, "Run time", "time"],
     [
         (sera) => Boolean(sera.memory),
         (sera) => `${signed(sera.memory.delta)} · ${bytes(sera.memory.resident)}`,
         "Memory change · kernel memory",
+        "memory",
     ],
 ];
 
 function grow(area) {
     area.style.height = "auto";
-    area.style.height = `${area.scrollHeight + 2}px`;
+    area.style.height = `${area.scrollHeight}px`;
 }
 
 export class NotebookView extends View {
@@ -73,7 +94,7 @@ export class NotebookView extends View {
 
     render() {
         const notebook = store.notebook;
-        if (!notebook) return this.fill(h("p.notebook-empty", {}, "Open a .ipynb file or create a notebook."));
+        if (!notebook) return this.fill(this.empty());
         const active = document.activeElement;
         const focused = active?.closest?.(".notebook-cell")?.dataset.index;
         const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
@@ -89,6 +110,27 @@ export class NotebookView extends View {
             target === null ? null : this.root.querySelector(`.notebook-cell[data-index="${target}"] textarea`);
         area?.focus();
         area && kept && area.setSelectionRange(...kept);
+    }
+
+    empty() {
+        return h(
+            "div.notebook-empty",
+            {},
+            h("span.notebook-badge.large", {}, icon("code")),
+            h("h2", {}, "No notebook open"),
+            h("p", {}, "Open a Jupyter notebook or start a new one. Cells run in your own Python."),
+            h(
+                "div.notebook-empty-actions",
+                {},
+                h(
+                    "button.tool.primary",
+                    { type: "button", onclick: () => commands.run("file.notebook") },
+                    icon("plus"),
+                    "New notebook",
+                ),
+                h("button.tool", { type: "button", onclick: () => commands.run("file.open") }, icon("folder"), "Open…"),
+            ),
+        );
     }
 
     page(notebook, outdated) {
@@ -121,59 +163,93 @@ export class NotebookView extends View {
 
     header(notebook) {
         const kernel = notebook.kernel ?? {};
+        const [, state, label] = KERNELS.find(([on]) => on(kernel));
+        const cells = notebook.notebook.cells;
         return h(
             "header.notebook-head",
             {},
-            h("strong.notebook-name", { title: notebook.path }, notebook.name),
             h(
-                "button.notebook-kernel",
-                {
-                    type: "button",
-                    className: `notebook-kernel${kernel.running ? " on" : ""}`,
-                    title: "Choose the Python that runs this notebook",
-                    onclick: () => commands.run("notebook.kernel"),
-                },
-                `${kernel.running ? "Kernel running" : "Kernel idle"} · ${kernel.interpreter ?? "python"}`,
+                "div.notebook-title",
+                {},
+                h("span.notebook-badge", {}, icon("code")),
+                h(
+                    "div.notebook-names",
+                    {},
+                    h("strong.notebook-name", { title: notebook.path }, notebook.name),
+                    h(
+                        "span.notebook-summary",
+                        {},
+                        SUMMARY.map(([measure, text, shown]) => [measure(cells), text, shown])
+                            .filter(([n, , shown]) => shown(n))
+                            .map(([n, text]) => text(n))
+                            .join(" · "),
+                    ),
+                ),
+                h(
+                    "button.notebook-kernel",
+                    {
+                        type: "button",
+                        className: `notebook-kernel ${state}`,
+                        title: "Choose the Python that runs this notebook",
+                        onclick: () => commands.run("notebook.kernel"),
+                    },
+                    h("span.kernel-dot"),
+                    h("span.kernel-state", {}, label),
+                    h("span.kernel-python", {}, kernel.interpreter ?? "python"),
+                ),
             ),
             h(
                 "div.notebook-tools",
                 {},
                 h(
-                    "label.notebook-rerun",
-                    { title: "Run the cells that read what a cell changes, right after it" },
-                    h("input", {
-                        type: "checkbox",
-                        checked: notebooks.rerun,
-                        onchange: () => notebooks.toggleRerun(),
-                    }),
-                    "Re-run dependents",
+                    "div.tool-group",
+                    {},
+                    h(
+                        "button.tool.primary",
+                        { type: "button", onclick: () => notebooks.runAll() },
+                        icon("play"),
+                        "Run all",
+                    ),
+                    h("button.tool", { type: "button", onclick: () => notebooks.runSelected() }, "Run selected"),
                 ),
                 h(
-                    "button.tool.primary",
-                    { type: "button", onclick: () => notebooks.runAll() },
-                    icon("play"),
-                    "Run all",
+                    "div.tool-group",
+                    {},
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            disabled: !store.running.length,
+                            onclick: () => notebooks.interrupt().catch((error) => toasts.error(error)),
+                        },
+                        icon("stop"),
+                        "Interrupt",
+                    ),
+                    h("button.tool", { type: "button", onclick: () => notebooks.restart() }, icon("reset"), "Restart"),
                 ),
-                h("button.tool", { type: "button", onclick: () => notebooks.runSelected() }, "Run selected"),
                 h(
-                    "button.tool",
-                    {
-                        type: "button",
-                        disabled: !store.running.length,
-                        onclick: () => notebooks.interrupt().catch((error) => toasts.error(error)),
-                    },
-                    icon("stop"),
-                    "Interrupt",
-                ),
-                h("button.tool", { type: "button", onclick: () => notebooks.restart() }, icon("reset"), "Restart"),
-                h(
-                    "button.tool",
-                    {
-                        type: "button",
-                        "aria-pressed": String(store.inspecting),
-                        onclick: () => notebooks.toggleVariables().catch((error) => toasts.error(error)),
-                    },
-                    "Variables",
+                    "div.tool-group",
+                    {},
+                    h(
+                        "label.notebook-rerun",
+                        { title: "Run the cells that read what a cell changes, right after it" },
+                        h("input", {
+                            type: "checkbox",
+                            checked: notebooks.rerun,
+                            onchange: () => notebooks.toggleRerun(),
+                        }),
+                        "Re-run dependents",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            "aria-pressed": String(store.inspecting),
+                            onclick: () => notebooks.toggleVariables().catch((error) => toasts.error(error)),
+                        },
+                        icon("table"),
+                        "Variables",
+                    ),
                 ),
             ),
         );
@@ -193,6 +269,7 @@ export class NotebookView extends View {
             [state, state?.[0]],
             [failed, "failed"],
             [outdated.length, "stale"],
+            [editing, "editing"],
         ];
         return h(
             "li.notebook-cell",
@@ -209,7 +286,7 @@ export class NotebookView extends View {
             h(
                 "div.cell-gutter",
                 { "aria-label": state ? state[2] : `Execution ${cell.execution_count ?? "none"}` },
-                code ? (state ? state[1] : `[${cell.execution_count ?? " "}]`) : "",
+                code ? (state ? state[1]() : `[${cell.execution_count ?? " "}]`) : "",
             ),
             h(
                 "div.cell-main",
@@ -217,25 +294,25 @@ export class NotebookView extends View {
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell),
                 code && this.facts(cell, outdated),
-            ),
-            h(
-                "div.cell-tools",
-                {},
-                ...CELL_TOOLS.filter(([, , , shown]) => shown(running)).map(([glyph, title, run]) =>
-                    tool(glyph, title, () => run(index)),
-                ),
                 h(
-                    "select.cell-kind",
-                    {
-                        "aria-label": "Cell type",
-                        onclick: (event) => event.stopPropagation(),
-                        onchange: (event) => notebooks.convert(index, event.target.value),
-                    },
-                    ["code", "markdown"].map((kind) =>
-                        h(
-                            "option",
-                            { value: kind, selected: kind === cell.cell_type },
-                            kind === "code" ? "Code" : "Markdown",
+                    "div.cell-tools",
+                    {},
+                    ...CELL_TOOLS.filter(([, , , shown]) => shown(running)).map(([glyph, title, run]) =>
+                        tool(glyph, title, () => run(index)),
+                    ),
+                    h(
+                        "select.cell-kind",
+                        {
+                            "aria-label": "Cell type",
+                            onclick: (event) => event.stopPropagation(),
+                            onchange: (event) => notebooks.convert(index, event.target.value),
+                        },
+                        ["code", "markdown"].map((kind) =>
+                            h(
+                                "option",
+                                { value: kind, selected: kind === cell.cell_type },
+                                kind === "code" ? "Python" : "Markdown",
+                            ),
                         ),
                     ),
                 ),
@@ -257,8 +334,9 @@ export class NotebookView extends View {
             onkeydown: (event) => this.key(event, area, index),
         });
         area.value = notebooks.source(cell);
+        const paint = painted(area, LANGUAGES.get(cell.cell_type));
         requestAnimationFrame(() => grow(area));
-        return area;
+        return h("div.code-field.cell-field", {}, paint, area);
     }
 
     preview(cell, index) {
@@ -340,8 +418,8 @@ export class NotebookView extends View {
                     icon("alert"),
                     `Stale: ${outdated.join(", ")}`,
                 ),
-            ...FACTS.filter(([shown]) => shown(sera)).map(([, label, title]) =>
-                h("span.cell-fact", { title }, label(sera)),
+            ...FACTS.filter(([shown]) => shown(sera)).map(([, label, title, kind]) =>
+                h(`span.cell-fact.${kind}`, { title }, label(sera)),
             ),
         );
     }
@@ -356,6 +434,7 @@ export class NotebookView extends View {
         } else if (event.key === "Tab" && !event.shiftKey) {
             event.preventDefault();
             area.setRangeText(INDENT, area.selectionStart, area.selectionEnd, "end");
+            area.repaint();
             notebooks.edit(index, area.value);
         } else if (event.key === "Escape") {
             area.blur();

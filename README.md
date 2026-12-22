@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Suggested from the shape of the data, columns dragged onto roles, every SeraPlot method one click away.</sub>
+      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>

@@ -2,7 +2,9 @@ import { h, icon } from "../core/dom.js";
 import { count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { scripts } from "../commands/scripts.js";
+import { grammars } from "../engine/syntax.js";
 import { draggable, droppable } from "../layout/sortable.js";
+import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
 const TOPICS = [
@@ -62,11 +64,12 @@ export class ScriptPanel extends View {
                     "aria-label": `${step.enabled ? "Turn off" : "Turn on"} ${step.name}`,
                     onchange: () => scripts.toggle(index),
                 }),
+                h("span.script-order", {}, String(index + 1)),
                 h(
                     "button.process-title",
                     { title: editable ? "Edit this script" : "View this script", onclick: () => scripts.edit(index) },
                     h("strong", {}, step.name || `Script ${index + 1}`),
-                    h("span.script-line", {}, firstLine(step.code)),
+                    h("span.script-line", {}, grammars.get("rhai").paint(firstLine(step.code))),
                 ),
                 editable &&
                     h(
@@ -87,6 +90,16 @@ export class ScriptPanel extends View {
             "div.script-add",
             {},
             h("button.link", { type: "button", onclick: () => scripts.create() }, icon("plus"), "New script…"),
+            h(
+                "button.link",
+                {
+                    type: "button",
+                    title: "Open a .rhai script as a new step, or a .py script in the Python runner",
+                    onclick: () => scripts.import().catch((error) => toasts.error(error)),
+                },
+                icon("folder"),
+                "Open file…",
+            ),
             library.length > 0 &&
                 h(
                     "select",
@@ -161,7 +174,7 @@ export class ScriptPanel extends View {
                 "div.process-footer",
                 {},
                 h(
-                    "button.tool.script-run",
+                    "button.tool.primary.script-run",
                     { type: "button", disabled: !editable || !pipeline.steps.length, onclick: () => scripts.run() },
                     icon("play"),
                     "Run",

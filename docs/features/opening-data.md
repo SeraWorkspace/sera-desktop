@@ -14,6 +14,7 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite
 - Download a file over HTTPS with a progress bar and a **Cancel** button.
 - Paste a range copied from Excel, LibreOffice or Google Sheets as a new dataset.
 - Keep working while a large file loads, and reopen it instantly later thanks to the disk cache.
+- Follow live data from a growing file, a TCP or UDP socket or a serial port, record it and replay it later.
 
 ## Supported formats
 
@@ -62,6 +63,22 @@ An address without an extension, such as an API endpoint, is named from the serv
 ### Paste a table
 
 Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere outside a text field, or run *Data › Paste table from clipboard*. The table opens as a new dataset.
+
+### Follow a live stream
+
+*Data › Open a live stream…* opens a table that keeps growing while data arrives. Pick the source and give its address:
+
+| Source | Address | Ends |
+| --- | --- | --- |
+| Growing file | the path of a file another program appends to | never, it keeps following the file |
+| TCP socket | `host:port` of a server that sends lines | when the server closes the connection |
+| UDP port | `address:port` to listen on, one line per datagram | never |
+| Serial port | `COM3` on Windows, `/dev/ttyUSB0` on Linux and macOS | never |
+| Recording | a file saved from an earlier stream | at the end of the file, replayed at a steady pace |
+
+Each line is either a CSV row, with the header as the first line, or a JSON object. The first line decides which. The table, its processes, scripts and the chart built on it refresh twice a second, so a [Pulse](charts.md) or line chart moves as the values come in. The status bar shows *Live* and the number of lines received.
+
+Every line is recorded as it arrives. *Data › Save the stream recording…* keeps a copy anywhere you like, and the **Recording** source plays it back later, so a session captured on the bench can be replayed at the desk. *Data › Stop the live stream* stops reading and keeps what was received. Closing the dataset ends its stream.
 
 ### Reopen large files instantly
 

@@ -52,6 +52,7 @@ export class Store extends Bus {
     tab = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
     loading = null;
+    update = null;
     streams = [];
 
     get dataset() {

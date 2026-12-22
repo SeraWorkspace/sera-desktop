@@ -12,6 +12,7 @@ mod live;
 mod menu;
 mod notebook_history;
 mod notebook_live;
+mod notebook_memory;
 mod notebook_report;
 mod notebooks;
 mod plugins;
@@ -26,6 +27,7 @@ pub mod shortcuts;
 mod streams;
 mod table;
 mod themes;
+mod updates;
 mod windows;
 
 use serde_json::{json, Value};

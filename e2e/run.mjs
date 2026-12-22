@@ -85,6 +85,24 @@ const steps = [
         },
     ],
     [
+        "a saved version is compared with the filtered data",
+        async (page) => {
+            await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.save("raw")));
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...drop,
+                targets: [],
+                rows: [],
+            });
+            await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.compare()));
+            await page.waitForSelector("#diff .diff-chip.bad:has-text('row')");
+            await page.click("#diff .diff-tabs button[data-tab=removed]");
+            await page.waitForSelector("#diff .diff-table td:has-text('west')");
+            await page.keyboard.press("Escape");
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+        },
+    ],
+    [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");

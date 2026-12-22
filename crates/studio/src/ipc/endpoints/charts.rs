@@ -22,6 +22,7 @@ fn role(role: &Role) -> Value {
         "name": role.name(),
         "kinds": role.kinds().iter().map(|k| k.label()).collect::<Vec<_>>(),
         "required": role.required(),
+        "manual": role.manual(),
     })
 }
 
@@ -65,6 +66,7 @@ fn series(series: &Series) -> Value {
     match series {
         Series::Numbers(numbers) => json!(numbers),
         Series::Labels(labels) => json!(labels),
+        Series::Matrix(rows) => json!(rows),
     }
 }
 
@@ -136,8 +138,10 @@ mod tests {
             .unwrap();
         assert_eq!(
             bar["roles"][0],
-            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true })
+            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true, "manual": false })
         );
+        assert_eq!(bar["roles"][2]["name"], "group");
+        assert_eq!(bar["roles"][2]["manual"], true);
     }
 
     #[test]

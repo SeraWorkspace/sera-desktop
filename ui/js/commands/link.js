@@ -1,5 +1,6 @@
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { PICK } from "./tools.js";
 
 export class Linking {
     constructor(id, title) {
@@ -40,15 +41,13 @@ linkings.register(new Linking("off", "Off"));
 linkings.register(new Highlight("highlight", "Highlight"));
 linkings.register(new Filter("filter", "Filter"));
 
-const BRIDGE = `<script>addEventListener("click",(e)=>{const n=e.target.closest("[data-lbl]");n&&parent.postMessage({sera:"pick",label:n.getAttribute("data-lbl")},"*")},true)</script>`;
-
 class Link {
     get mode() {
         return linkings.get(store.link.mode) ?? linkings.get("off");
     }
 
     get bridge() {
-        return store.link.mode === "off" ? "" : BRIDGE;
+        return store.link.mode === "off" ? "" : PICK;
     }
 
     use(mode) {

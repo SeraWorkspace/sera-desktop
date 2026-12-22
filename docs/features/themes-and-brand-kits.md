@@ -40,7 +40,11 @@ Name the theme in the bar at the top of the studio, then:
 2. Pick the colors and the font, and choose a logo image (PNG, JPEG, SVG or WebP).
 3. Press *Use as brand kit*.
 
+![The theme studio set to a brand kit named Harbor, with a teal, amber and crimson palette, the Georgia font and the Harbor logo in the corner of the preview](../screenshots/features/40-brand-kit.png)
+
 From then on every chart, in every tab, export and project, draws with the kit's palette and font, with the logo in its top-right corner, under any chart theme of its own. Brand kits are saved, shared and imported like themes, the kit in use is remembered between launches, and *Stop using the brand kit* turns it off.
+
+![A bar chart in a new tab drawn with the Harbor brand kit: its palette, its font and its logo in the top-right corner](../screenshots/features/41-brand-kit-chart.png)
 
 ## Shortcuts
 

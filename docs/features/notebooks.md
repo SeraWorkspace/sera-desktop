@@ -4,7 +4,7 @@
 
 Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The file stays a standard `.ipynb` (nbformat 4), so it opens unchanged in Jupyter, VS Code or GitHub. On top of that, the runner knows which cells depend on which, so outputs never silently go stale.
 
-![A Jupyter notebook open in Sera Desktop: a Markdown heading, three code cells with their execution counts, printed output, a dictionary result and an HTML output, and a new cell run with Shift+Enter](../screenshots/features/21-notebook.png)
+![A Jupyter notebook open in Sera Desktop: the header with the notebook name, its cell count and the kernel status, a Markdown heading, highlighted code cells with their execution counts, printed output, a dictionary result and a SeraPlot chart](../screenshots/features/21-notebook.png)
 
 ## What you can do
 
@@ -27,25 +27,25 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 
 ### Edit cells
 
-Code cells edit in place, with <kbd>Tab</kbd> to indent. Markdown cells show rendered; double-click one, or press <kbd>Enter</kbd> on it, to edit it again. Add, delete, move and duplicate cells with the buttons beside the selected cell or from the *Notebook* menu, and switch a cell between code and Markdown.
+Code cells edit in place with Python syntax colours, and <kbd>Tab</kbd> indents. Markdown cells show rendered; double-click one, or press <kbd>Enter</kbd> on it, to edit it again. Add, delete, move and duplicate cells with the toolbar that floats over the selected cell or from the *Notebook* menu, and switch a cell between Python and Markdown there.
 
 ### Read outputs
 
-Outputs show under each cell: printed text, warnings, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables), SVG, PNG and matplotlib figures, Markdown, and errors with a traceback that starts in your cell. Every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
+Outputs show under each cell: printed text, warnings on an amber edge, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables, drawn in the app's light or dark colours), SVG, PNG and matplotlib figures, Markdown, and errors on a red edge with a traceback that starts in your cell. Every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
 
 ### Smart execution
 
-![A notebook after a cell was changed with re-running turned off: the two cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](../screenshots/features/22-notebook-execution.png)
+![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale edge, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
 
-- **Run state**: the gutter shows `[*]` with a pulse while a cell runs, `[…]` for cells waiting their turn in *Run all*, and a red edge on a cell whose last run failed.
-- **Run time and memory**: under each cell, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
+- **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red edge and a *Failed* badge. The header sums it up (cells, how many ran, how many failed), and the kernel pill turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
+- **Run time and memory**: under each cell, *Done* or *Failed*, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
 - **Interrupt** (header button, the stop button on a running cell, or *Notebook › Interrupt running cell*) stops the cell and keeps every variable. Code stuck in a call that cannot be interrupted gets three seconds; then the kernel restarts and you are told its variables are cleared.
 - **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
 - **Stale cells**: a cell that read a variable another cell has changed since is flagged *Stale* with the variable names.
 
 ### Choose the Python and install packages
 
-![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
+![The Notebook kernel dialog listing the virtual environments found beside the notebook and in its parent folder, each with its Python version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
 
 Click the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists, each with its version:
 
@@ -77,6 +77,10 @@ The cells run in one Python process per notebook, started on the first run in th
 | Run all cells | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> |
 | Edit a Markdown cell | <kbd>Enter</kbd> or double-click |
 | Indent | <kbd>Tab</kbd> |
+
+The notebook follows the app theme:
+
+![The same notebook in the dark theme, with highlighted code and the chart output in dark colours](../screenshots/features/25-notebook-dark.png)
 
 Every *Notebook* menu command can get its own key in [Keyboard shortcuts](shortcuts.md).
 

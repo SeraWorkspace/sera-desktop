@@ -48,6 +48,7 @@ These keys work where you are and are not rebindable:
 | 3D chart | <kbd>Space</kbd> | Toggle the automatic rotation |
 | 3D chart | <kbd>Shift</kbd>-drag, double-click | Pan, reset the camera |
 | Tab bar | Middle click | Close the tab |
+| Column menu | Arrow keys, <kbd>Escape</kbd> | Move through the actions, close the menu |
 | Dialogs | <kbd>Escape</kbd> | Close |
 
 ## See also

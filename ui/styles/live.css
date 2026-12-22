@@ -126,3 +126,100 @@
     background: var(--focus);
     vertical-align: 1px;
 }
+
+.live-group {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.live-group-title {
+    color: var(--fg-3);
+    font-size: 11px;
+}
+
+.live-notebooks {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    min-height: 34px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    transition:
+        border-color 0.12s ease,
+        background 0.12s ease;
+}
+
+.live-notebooks[data-group="shared"] {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+}
+
+.live-notebooks.over {
+    border-color: var(--focus);
+    background: color-mix(in srgb, var(--focus) 10%, transparent);
+}
+
+.live-notebook {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px;
+    border-radius: var(--radius);
+}
+
+.live-notebook[draggable="true"] {
+    cursor: grab;
+}
+
+.live-notebook:hover {
+    background: var(--hover);
+}
+
+.live-notebook > .icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--fg-3);
+}
+
+.live-notebook-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.live-notebook-name:hover {
+    text-decoration: underline;
+}
+
+.live-notebook-name:disabled {
+    color: var(--fg-3);
+    text-decoration: line-through;
+    cursor: default;
+}
+
+.live-notebook-people {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ok);
+    font-size: 11px;
+}
+
+.live-empty {
+    padding: 6px 4px;
+    color: var(--fg-3);
+    font-size: 11px;
+}

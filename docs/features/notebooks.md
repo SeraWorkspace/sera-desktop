@@ -10,8 +10,12 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 
 - Open a `.ipynb` like any file, or create one with *File › New notebook…*.
 - Edit code and Markdown cells, run one, some or all of them, and see rich outputs: text, tables, SeraPlot charts, images and matplotlib figures.
+- See data frames as sortable, filterable tables, open them in the data grid, and save any chart as PNG, SVG, PDF or HTML.
 - Re-run the cells that depend on the one you changed, and see which outputs are stale.
 - Interrupt a running cell without losing your variables.
+- Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
+- Turn the notebook into a report to share: a web page with live charts, or a PDF.
+- Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 
 ## How to
@@ -32,6 +36,18 @@ Code cells edit in place with Python syntax colours, and <kbd>Tab</kbd> indents.
 ### Read outputs
 
 Outputs show under each cell: printed text, warnings on an amber edge, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables, drawn in the app's light or dark colours), SVG, PNG and matplotlib figures, Markdown, and errors on a red edge with a traceback that starts in your cell. Every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
+
+### Tables and charts
+
+![A pandas data frame shown under its cell as an interactive table grouped by region and channel, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
+
+- **Data frames are detected**: when a cell shows a pandas or polars data frame or series, it appears as an **interactive table** instead of static text. Click a column heading to sort it ascending, descending, then back to the original order; type in *Filter rows* to keep the rows that contain the text; page through 20 rows at a time. The first 500 rows are kept with the output and the heading gives the full size. The `.ipynb` still holds the usual HTML and text versions, so Jupyter shows it as before.
+- **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It loads the data frame as a dataset, with the grid, the inspector, processes and charts, without changing the notebook.
+
+![The Notebook charts panel listing the notebook's charts on the left and showing the selected SeraPlot chart large, with a Save as button](../screenshots/features/27-notebook-charts.png)
+
+- **Charts panel** (*Charts* in the header, *Notebook › Show charts…*, or the *Open* button that appears when you point at a chart output) lists every chart the notebook shows: SeraPlot charts, SVG drawings and images such as matplotlib figures. Select one to see it large.
+- **Export a chart** with *Save as…* in the panel, without editing the notebook: SeraPlot charts save as PNG, SVG, PDF or interactive HTML, through the same exporters as the chart builder; drawings save as `.svg` and images as `.png` or `.jpg`.
 
 ### Smart execution
 
@@ -64,7 +80,38 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 
 **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview. It refreshes after each run; modules, functions and classes are left out.
 
+### Go back to an earlier run
+
+![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the selected run compared with a later one, showing the cell whose code changed side by side and the variable whose value changed](../screenshots/features/28-notebook-history.png)
+
+Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells and of the variables the kernel holds. **History** in the header, or *Notebook › Run history…*, opens the timeline of runs, newest first, each with its time, execution count and first line.
+
+- **Browse**: select a run to see when it happened, how many variables were kept and how much space they take.
+- **Compare**: the selected run is compared with the latest one, or with any other run you pick in *Compared with*. Cells whose code differs show side by side with Python colours; cells that only exist at one point are marked; variables whose type or value changed are listed with both values.
+- **Go back here** puts the cells back as they were at that run and loads its variables into the kernel, dropping those created since. The outputs come back with the cells. The notebook file is saved as usual, so the change is in the next autosave.
+- **Clear history** deletes the snapshots of this notebook.
+
+Variables are kept with Python's `pickle`. Open files, connections, generators and values larger than 64 MiB cannot be kept; the run lists them under *Not kept* and going back leaves them out. The last 40 runs of each notebook are kept, in the app's settings folder, never inside the `.ipynb`.
+
+![The Run history dialog in the dark theme](../screenshots/features/29-notebook-history-dark.png)
+
+### Share a report
+
+![The Notebook report dialog: a title field, a Show code by default box and the list of cells, each with what it shows in the report, beside a live preview of the report with its title, the Markdown text, a SeraPlot chart and a table](../screenshots/features/30-notebook-report.png)
+
+**Report** in the header, or *Notebook › Export report…*, turns the notebook into a document for people who do not run it.
+
+- **Title**: the first `#` heading of the notebook, or its file name, unless you type another one. The heading is not repeated under the title.
+- **What each cell shows**: by default Markdown cells are shown and code cells show only their output. Tick *Show code by default* to show the code too, or pick per cell: *Code and output*, *Output only*, *Code only* or *Hidden*. The choices are saved in the notebook, so the next report looks the same.
+- **Preview**: the right side shows the report as you change it.
+- **Export HTML…** writes a single web page that opens in any browser, with no app or Python needed. SeraPlot charts stay **live**, with their tooltips and zoom; code keeps its colours; data frames show as tables.
+- **Export PDF…** lays the same content out on A4 pages with a footer and page numbers. Charts are drawn as vectors, data frames show their first 25 rows and 8 columns, and long code and outputs wrap and continue on the next page.
+
+![The first page of a PDF report: the title and date, the Markdown text, the printed output, a code cell with its colours and result, a SeraPlot bar chart and a table](../screenshots/features/31-notebook-report-pdf.png)
+
 ## Good to know
+
+In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* pill in the header says whether guests see this notebook, and name tags show who is on which cell.
 
 The cells run in one Python process per notebook, started on the first run in the notebook's folder. Variables live as long as that process, and *Restart kernel* (header, kernel dialog or *Notebook* menu) clears them. Only the computer that opens the notebook runs it.
 

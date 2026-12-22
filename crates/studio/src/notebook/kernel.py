@@ -5,7 +5,9 @@ import builtins
 import contextlib
 import io
 import json
+import math
 import os
+import pickle
 import reprlib
 import signal
 import sys
@@ -21,8 +23,11 @@ DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 IMPORTS = (ast.Import, ast.ImportFrom)
 MUTATIONS = (ast.Subscript, ast.Attribute)
 BUILTINS = frozenset(dir(builtins)) | {"display", "_"}
+TABLE = "application/vnd.sera.table+json"
+ROWS = 500
 HIDDEN = frozenset({"display", "In", "Out", "exit", "quit", "get_ipython"})
 SKIPPED = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
+LARGEST = 64 << 20
 PREVIEW = reprlib.Repr()
 PREVIEW.maxother = PREVIEW.maxstring = 120
 channel = sys.stdout
@@ -32,8 +37,77 @@ busy = threading.Lock()
 working = threading.Event()
 
 
+def clean(value):
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    return str(value)
+
+
+def pandas_frame(value):
+    frame = value.to_frame() if getattr(value, "ndim", 2) == 1 else value
+    named = type(frame.index).__name__ != "RangeIndex" or frame.index.name is not None
+    head = frame.head(ROWS).reset_index() if named else frame.head(ROWS)
+    return {
+        "columns": [str(column) for column in head.columns],
+        "types": [str(kind) for kind in head.dtypes],
+        "rows": [[clean(cell) for cell in row] for row in head.itertuples(index=False, name=None)],
+        "total": len(frame),
+    }
+
+
+def polars_frame(value):
+    frame = value.to_frame() if type(value).__name__ == "Series" else value
+    head = frame.head(ROWS)
+    return {
+        "columns": list(head.columns),
+        "types": [str(kind) for kind in head.dtypes],
+        "rows": [[clean(cell) for cell in row] for row in head.rows()],
+        "total": frame.height,
+    }
+
+
+FRAMES = (
+    ("pandas", ("DataFrame", "Series"), pandas_frame),
+    ("polars", ("DataFrame", "Series"), polars_frame),
+)
+
+
+def framer(value):
+    cls = type(value)
+    root = cls.__module__.split(".")[0]
+    return next((convert for library, names, convert in FRAMES if root == library and cls.__name__ in names), None)
+
+
+def table(value):
+    convert = framer(value)
+    if convert is None:
+        return None
+    with contextlib.suppress(Exception):
+        return convert(value)
+    return None
+
+
+def save(name, target):
+    value = scope[name]
+    convert = framer(value)
+    if convert is None:
+        raise TypeError(f"{name} is not a data frame")
+    frame = value.to_frame() if type(value).__name__ == "Series" else value
+    if convert is pandas_frame:
+        named = type(frame.index).__name__ != "RangeIndex" or frame.index.name is not None
+        frame.to_csv(target, index=named)
+    else:
+        frame.write_csv(target)
+    return target
+
+
 def bundle(value):
     data = {"text/plain": repr(value)}
+    found = table(value)
+    if found is not None:
+        data[TABLE] = found
     html = getattr(value, "html", None)
     if isinstance(html, str):
         data["text/html"] = html
@@ -226,8 +300,53 @@ def variables():
         if name.startswith("_") or name in HIDDEN or isinstance(value, SKIPPED):
             continue
         with contextlib.suppress(Exception):
-            rows.append({"name": name, "type": kind(value), "shape": extent(value), "size": footprint(value), "preview": PREVIEW.repr(value)})
+            rows.append(
+                {
+                    "name": name,
+                    "type": kind(value),
+                    "shape": extent(value),
+                    "size": footprint(value),
+                    "preview": PREVIEW.repr(value),
+                    "table": framer(value) is not None,
+                }
+            )
     return sorted(rows, key=lambda row: row["name"].lower())
+
+
+def kept():
+    return {name: value for name, value in list(scope.items()) if not (name.startswith("_") or name in HIDDEN or isinstance(value, SKIPPED))}
+
+
+def snapshot(target):
+    saved, skipped = {}, []
+    for name, value in kept().items():
+        try:
+            data = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception:
+            skipped.append(name)
+            continue
+        if len(data) > LARGEST:
+            skipped.append(name)
+            continue
+        saved[name] = data
+    with open(target, "wb") as handle:
+        pickle.dump(saved, handle, protocol=pickle.HIGHEST_PROTOCOL)
+    return {"saved": sorted(saved), "skipped": sorted(skipped), "bytes": os.path.getsize(target)}
+
+
+def restore(source):
+    with open(source, "rb") as handle:
+        saved = pickle.load(handle)
+    for name in kept():
+        name in saved or scope.pop(name, None)
+    restored, failed = [], []
+    for name, data in saved.items():
+        try:
+            scope[name] = pickle.loads(data)
+            restored.append(name)
+        except Exception:
+            failed.append(name)
+    return {"restored": sorted(restored), "failed": sorted(failed)}
 
 
 def stream(name, text):
@@ -279,6 +398,24 @@ def send(reply):
             continue
 
 
+REQUESTS = (
+    ("inspect", lambda request: {"variables": variables()}),
+    ("save", lambda request: {"saved": save(request["save"], request["to"])}),
+    ("snapshot", lambda request: snapshot(request["snapshot"])),
+    ("restore", lambda request: restore(request["restore"])),
+)
+
+
+def answer(request):
+    for key, handle in REQUESTS:
+        if request.get(key):
+            try:
+                return {"id": request["id"], **handle(request)}
+            except Exception as error:
+                return {"id": request["id"], "error": f"{type(error).__name__}: {error}"}
+    return None
+
+
 def main():
     os.environ.setdefault("MPLBACKEND", "Agg")
     scope["display"] = display
@@ -287,8 +424,9 @@ def main():
     count = 0
     for line in sys.stdin:
         request = json.loads(line)
-        if request.get("inspect"):
-            send({"id": request["id"], "variables": variables()})
+        reply = answer(request)
+        if reply is not None:
+            send(reply)
             continue
         count += 1
         try:

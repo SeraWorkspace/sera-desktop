@@ -7,6 +7,7 @@ import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
+import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
@@ -123,6 +124,7 @@ class Shell {
         toasts.attach($("toasts"));
         registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
+        focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;

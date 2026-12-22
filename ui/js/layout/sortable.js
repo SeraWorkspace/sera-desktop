@@ -26,6 +26,20 @@ export function clear() {
     document.body.removeAttribute("data-dragging");
 }
 
+const pressed = (event) => [event.altKey && "Alt", event.shiftKey && "Shift", event.key].filter(Boolean).join("+");
+
+export function movable(node, moves, refocus) {
+    node.setAttribute("aria-keyshortcuts", [...moves.keys()].join(" "));
+    node.addEventListener("keydown", (event) => {
+        const move = moves.get(pressed(event));
+        if (!move) return;
+        event.preventDefault();
+        event.stopPropagation();
+        move();
+        requestAnimationFrame(() => refocus()?.focus());
+    });
+}
+
 export function draggable(node, group, id, handle = node, effect = "move") {
     handle.draggable = true;
     handle.addEventListener("dragstart", (event) => {

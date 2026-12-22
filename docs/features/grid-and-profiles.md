@@ -13,6 +13,7 @@
 - Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, most frequent values for text, the date range for dates.
 - Switch a column between number and text with one click.
 - Hide a row or a column straight from the grid.
+- Right-click a column header for its distribution, statistics, outliers, a chart or Python code.
 
 ## How to
 
@@ -29,6 +30,10 @@ The **Inspector** lists every column with its profile. *Data › Column statisti
 Columns are typed when the file is read: numbers, text, and dates and times (ISO, day-month-year and month-day-year, with times and offsets). Dates show with a ◷ glyph in the grid and compare as dates in conditions, such as `month ≥ 2025-07`.
 
 Click the `#` or `Aa` glyph in a header to flip a column between number and text. The change is recorded as a *Set column type* [process](processes.md), so it is saved with the file and can be switched off. Profiles, chart suggestions and charts follow the new type: a numeric `units` column treated as text becomes a category for bar and pie charts.
+
+### Act on a column
+
+Right-click a column header, or a column card in the Inspector, to open the column menu: visualize its distribution, read its statistics, find its outliers, chart it, or get pandas or Polars code for it. The [Data Explorer](data-explorer.md#column-menu) page describes each action.
 
 ### Hide rows and columns
 

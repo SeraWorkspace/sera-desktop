@@ -39,6 +39,10 @@ export class Command {
         this.rank = rank;
     }
 
+    get group() {
+        return this.id.split(".")[0];
+    }
+
     matches(event) {
         return Boolean(this.shortcut) && combo(event) === this.shortcut;
     }
@@ -58,10 +62,11 @@ class Commands extends Registry {
     }
 
     search(query) {
-        const needle = query.trim().toLowerCase();
-        return this.available().filter(
-            (c) => !needle || c.title.toLowerCase().includes(needle) || c.id.includes(needle),
-        );
+        const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        return this.available().filter((c) => {
+            const haystack = `${c.group} ${c.title} ${c.id}`.toLowerCase();
+            return words.every((word) => haystack.includes(word));
+        });
     }
 
     keys(id) {

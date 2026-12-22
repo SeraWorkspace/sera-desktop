@@ -14,6 +14,22 @@ export function h(tag, props = {}, ...children) {
     return node;
 }
 
+const identity = (el) =>
+    [
+        el.tagName,
+        el.getAttribute("role"),
+        el.getAttribute("aria-label") ?? el.title,
+        el.textContent.trim().slice(0, 80),
+    ].join("|");
+
+export function keeping(root, change) {
+    const active = root.contains(document.activeElement) ? document.activeElement : null;
+    const key = active && identity(active);
+    change();
+    if (!key || root.contains(document.activeElement)) return;
+    [...root.querySelectorAll(active.tagName)].find((el) => identity(el) === key)?.focus();
+}
+
 export function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");

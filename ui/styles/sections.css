@@ -40,7 +40,7 @@
     display: grid;
     gap: 6px;
     color: var(--fg-3);
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .sections-query {
@@ -51,7 +51,7 @@
     border: 1px solid var(--line-strong);
     background: var(--bg);
     color: var(--fg);
-    font: 12px/1.5 var(--mono);
+    font: var(--text-sm)/1.5 var(--mono);
     outline: none;
 }
 

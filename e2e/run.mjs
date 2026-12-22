@@ -106,6 +106,67 @@ const steps = [
         },
     ]),
     [
+        "every control is named and the workspace works from the keyboard",
+        async (page) => {
+            const unnamed = await page.evaluate(() =>
+                [...document.querySelectorAll("button, input, select, textarea, [role=button], [role=tab]")]
+                    .filter((el) => el.getClientRects().length)
+                    .filter(
+                        (el) =>
+                            !(
+                                el.getAttribute("aria-label") ||
+                                el.textContent.trim() ||
+                                el.getAttribute("title") ||
+                                el.labels?.length ||
+                                el.getAttribute("placeholder")
+                            ),
+                    )
+                    .map((el) => el.outerHTML.slice(0, 120)),
+            );
+            if (unnamed.length) throw new Error(`controls without a name: ${unnamed.join(" | ")}`);
+            const inside = (selector) =>
+                page.evaluate(
+                    (selector) => document.querySelector(selector).contains(document.activeElement),
+                    selector,
+                );
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("F6");
+            if (!(await inside("#dock-left"))) throw new Error("F6 did not reach the left panels");
+            await page.keyboard.press("Shift+F6");
+            if (!(await inside("#toolbar"))) throw new Error("Shift+F6 did not go back to the toolbar");
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("ArrowLeft");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Data",
+            );
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Chart",
+            );
+            const width = async () => Number(await page.getAttribute("#split-left", "aria-valuenow"));
+            const before = await width();
+            await page.focus("#split-left");
+            await page.keyboard.press("ArrowRight");
+            await until(async () => (await width()) === before + 16, "the splitter to widen the panels");
+            await page.focus("[data-panel=datasets] button.fold");
+            await page.keyboard.press("Alt+ArrowRight");
+            await page.waitForSelector("#dock-right [data-panel=datasets]");
+            await page.keyboard.press("Alt+ArrowLeft");
+            await page.waitForSelector("#dock-left [data-panel=datasets]");
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.click("#toolbar [role='tab']:has-text('Dashboard')");
+            const head = page.locator(".tile-head").first();
+            await head.focus();
+            const left = await head.evaluate((el) => el.parentElement.style.left);
+            await page.keyboard.press("ArrowRight");
+            await until(
+                async () => (await head.evaluate((el) => el.parentElement.style.left)) !== left,
+                "the tile to move",
+            );
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
         "the chart round-trips through its Python code",
         async (page) => {
             await page.click(".chart-tool.code");
@@ -243,8 +304,64 @@ const steps = [
         },
     ],
     [
+        "a data frame shows as an interactive table",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                8,
+                [
+                    "import pandas as pd",
+                    'frame = pd.DataFrame({"region": [r["region"] for r in rows], "revenue": [int(r["revenue"]) for r in rows]})',
+                    "frame",
+                ].join("\n"),
+            );
+            const table = "#notebook .notebook-cell:nth-child(8) .output-table";
+            await page.waitForSelector(table, { timeout: 30000 });
+            await page.click(`${table} th:has-text('revenue') button`);
+            await page.click(`${table} th:has-text('revenue') button`);
+            const top = await page.textContent(`${table} tbody tr:first-child td:last-child`);
+            if (top.trim() !== "200") throw new Error(`sorting gave ${top} first`);
+            await page.fill(`${table} .table-filter`, "west");
+            const kept = await page.locator(`${table} tbody tr`).count();
+            if (kept !== 2) throw new Error(`the filter kept ${kept} rows`);
+        },
+    ],
+    [
+        "a data frame opens in the data grid",
+        async (page) => {
+            await page.click("#notebook .notebook-variables tr:has(td:text-is('frame')) .variable-open");
+            await page.waitForSelector("#tabs :text('frame.csv')", { timeout: 30000 });
+            await page.click("#toolbar button:has-text('Notebook')");
+            await page.waitForSelector("#notebook .notebook-cell");
+        },
+    ],
+    [
+        "charts open in their panel and save without editing the notebook",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                9,
+                [
+                    "class Chart:",
+                    "    def _repr_svg_(self):",
+                    '        return \'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="#4f7cff"/></svg>\'',
+                    "Chart()",
+                ].join("\n"),
+            );
+            await page.click("#notebook .notebook-cell:nth-child(9) .output-open", { force: true, timeout: 30000 });
+            await page.waitForSelector("#figures .figure-item[aria-selected='true']");
+            const target = resolve(out, "figure.svg");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.click("#figures button:has-text('Save as')");
+            await until(() => existsSync(target) && readFileSync(target, "utf8").includes("<rect"), "figure.svg");
+        },
+    ],
+    [
         "the kernel dialog lists Python installs and installs packages",
         async (page) => {
+            await page.click("#figures button:has-text('Close')");
             await page.click("#notebook .notebook-kernel");
             await page.waitForSelector("#kernel .kernel-item", { timeout: 60000 });
             await page.fill("#kernel .kernel-packages", "pip");
@@ -257,6 +374,138 @@ const steps = [
                 null,
                 { timeout: 120000 },
             );
+        },
+    ],
+    [
+        "the run history compares two runs and goes back to the earlier one",
+        async (page) => {
+            await page.click("#kernel button:has-text('Close')");
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 10, "marker = 1\nmarker");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(10) .output-text:text-is('1')", {
+                timeout: 30000,
+            });
+            await rewrite(page, 10, "marker = 2\nmarker");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(10) .output-text:text-is('2')", {
+                timeout: 30000,
+            });
+            await page.click("#notebook .notebook-head button:has-text('History')");
+            await page.waitForSelector("#history .travel-item:nth-child(2)");
+            await page.click("#history .travel-item:nth-child(2)");
+            await page.waitForSelector("#history .travel-variables td:text-is('marker')");
+            const changed = await page.locator("#history .travel-cell").count();
+            if (changed !== 1) throw new Error(`${changed} cells differ between the two runs`);
+            await page.click("#history button:has-text('Go back here')");
+            await page.waitForFunction(
+                () =>
+                    document.querySelector("#notebook .notebook-cell:nth-child(10) textarea")?.value ===
+                    "marker = 1\nmarker",
+            );
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 11, "marker * 10");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(11) .output-text:text-is('10')", {
+                timeout: 30000,
+            });
+        },
+    ],
+    [
+        "the notebook turns into an HTML and a PDF report",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Report')");
+            await page.waitForSelector("#report .report-cell:nth-child(11)");
+            await page.selectOption("#report .report-cell:nth-child(2) select", "all");
+            await page.selectOption("#report .report-cell:nth-child(3) select", "hidden");
+            const html = resolve(out, "review.html");
+            await page.evaluate((path) => window.harness.answers.save.push(path), html);
+            await page.click("#report button:has-text('Export HTML')");
+            await until(() => existsSync(html), "review.html");
+            const written = readFileSync(html, "utf8");
+            if (
+                !written.includes("<h1>Sales review</h1>") ||
+                !written.includes("DictReader") ||
+                written.includes("'North':")
+            )
+                throw new Error("the HTML report does not follow the chosen cells");
+            const pdf = resolve(out, "review.pdf");
+            await page.evaluate((path) => window.harness.answers.save.push(path), pdf);
+            await page.click("#report button:has-text('Export PDF')");
+            await until(
+                () => existsSync(pdf) && readFileSync(pdf).subarray(0, 5).toString() === "%PDF-",
+                "review.pdf",
+                60000,
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            if (saved.cells[2].metadata?.sera?.report !== "hidden") throw new Error("the report choices are not saved");
+        },
+    ],
+    [
+        "a guest edits a shared notebook in a live session",
+        async (page) => {
+            await page.click("#report button:has-text('Close')");
+            const guestPort = port + 1;
+            const guest = spawn(
+                harness,
+                [
+                    "--port",
+                    String(guestPort),
+                    "--ui",
+                    "ui",
+                    "--shim",
+                    "e2e/harness.js",
+                    "--config",
+                    resolve(out, "guest"),
+                ],
+                { cwd: root, stdio: "inherit" },
+            );
+            const other = await page.context().browser().newPage();
+            try {
+                const home = `http://127.0.0.1:${guestPort}/index.html`;
+                await until(
+                    () =>
+                        fetch(home).then(
+                            (r) => r.ok,
+                            () => false,
+                        ),
+                    "the guest harness",
+                );
+                await page.click("#notebook .notebook-share");
+                await page.waitForSelector("#notebook .notebook-share.shared");
+                await page.evaluate(() =>
+                    import("./js/commands/live.js").then((m) => m.live.host("Ada", "editor", "local")),
+                );
+                const code = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.live.code));
+                await other.goto(home);
+                await other.waitForFunction(() => document.querySelector("#toolbar")?.childElementCount > 0);
+                await other.evaluate(
+                    (join) => import("./js/commands/live.js").then((m) => m.live.join(join, "Bob")),
+                    code,
+                );
+                await other.waitForSelector(".live-notebook-name:has-text('review.ipynb')", {
+                    state: "attached",
+                    timeout: 20000,
+                });
+                await other.evaluate(() =>
+                    Promise.all([import("./js/core/store.js"), import("./js/commands/notebooks.js")]).then(([s, n]) =>
+                        n.notebooks.open(s.store.sharing.shared[0].path),
+                    ),
+                );
+                const area = other.locator("#notebook .notebook-cell:nth-child(3) textarea");
+                await area.click();
+                await area.fill("totals = {'shared': 1}\ntotals");
+                await page.waitForSelector("#notebook .cell-person:has-text('Bob')", { timeout: 20000 });
+                await page.waitForFunction(
+                    () =>
+                        document
+                            .querySelector("#notebook .notebook-cell:nth-child(3) textarea")
+                            ?.value.includes("'shared'"),
+                    null,
+                    { timeout: 20000 },
+                );
+                await page.evaluate(() => import("./js/commands/live.js").then((m) => m.live.stop()));
+            } finally {
+                await other.close();
+                guest.kill();
+            }
         },
     ],
 ];

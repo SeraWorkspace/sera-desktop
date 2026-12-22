@@ -9,6 +9,7 @@ import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
+import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
@@ -131,6 +132,11 @@ class Shell {
             preferences.load(),
         ]);
         commands.describe(catalog);
+        translator.on("change", (locale) =>
+            call("menu.label", { words: Object.fromEntries(locale.words) }).catch(() => {}),
+        );
+        preferences.on("language", (id) => translator.use(id));
+        await translator.use(preferences.get("language", "auto"));
         actions.restoreTheme();
         wardrobe.restore();
         layout.load();
@@ -153,6 +159,7 @@ class Shell {
         onMenu((id) => commands.picked(id));
         const sync = () => commands.sync((states) => call("menu.enable", { states })).catch(() => {});
         store.on("change", () => queueMicrotask(sync));
+        translator.on("change", () => queueMicrotask(sync));
         sync();
         onDrop((paths) =>
             paths.reduce(

@@ -65,12 +65,12 @@ class Reel:
         self.cdp.send("Page.startScreencast", {"format": "png", "everyNthFrame": 1})
         self.page.wait_for_timeout(600)
 
-    def stop(self, name, crop=None):
+    def stop(self, name, crop=None, width=WIDTH):
         self.page.wait_for_timeout(HOLD)
         box = self.box(crop)
         self.cdp.send("Page.stopScreencast")
         self.recording = False
-        self.encode(os.path.join(self.out, f"{name}.gif"), box)
+        self.encode(os.path.join(self.out, f"{name}.gif"), box, width)
         print(name)
 
     def box(self, crop):
@@ -98,6 +98,11 @@ class Reel:
             self.page.mouse.click(x, y)
             self.page.wait_for_timeout(350)
 
+    def write(self, text):
+        for at in range(0, len(text), 3):
+            self.page.keyboard.insert_text(text[at : at + 3])
+            self.page.wait_for_timeout(30)
+
     def hide(self):
         self.page.evaluate("() => window.__reel.move(-40, -40)")
 
@@ -117,7 +122,7 @@ class Reel:
             picked.append(cursor)
         return picked
 
-    def images(self, box):
+    def images(self, box, width):
         cache, size = {}, None
         viewport = self.page.viewport_size or self.page.evaluate("() => ({ width: innerWidth, height: innerHeight })")
         for index in self.grid():
@@ -126,17 +131,17 @@ class Reel:
                 if box:
                     scale = image.width / viewport["width"]
                     image = image.crop(tuple(round(v * scale) for v in box))
-                size = size or (min(image.width, WIDTH), round(image.height * min(image.width, WIDTH) / image.width))
+                size = size or (min(image.width, width), round(image.height * min(image.width, width) / image.width))
                 if image.size != size:
                     image = image.resize(size, Image.LANCZOS)
                 cache[index] = image
             yield cache[index]
 
-    def encode(self, path, box):
+    def encode(self, path, box, width):
         frames, durations = [], []
         tick = round(1000 / FPS)
         idle = 0
-        for image in self.images(box):
+        for image in self.images(box, width):
             if frames:
                 change = ImageChops.difference(frames[-1], image).getbbox()
                 area = 0 if change is None else (change[2] - change[0]) * (change[3] - change[1])
@@ -332,6 +337,196 @@ def live_stream(reel, studio, page, folder):
     studio.run("data.stream-stop")
 
 
+def chart3d(reel, studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(1200)
+    reel.start()
+    reel.point("button.family:has(span:text-is('3D bar'))")
+    page.wait_for_timeout(2600)
+    for move in ("orbit-left", "orbit-left", "zoom-in"):
+        reel.point(f"button.camera-move.{move}")
+        page.wait_for_timeout(500)
+    reel.point("button.camera-move.spin")
+    page.wait_for_timeout(3000)
+    reel.point("button.camera-move.spin")
+    page.wait_for_timeout(600)
+    reel.stop("3d-charts", ["#tabs", "#chart"], 820)
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+
+
+def grid(reel, studio, page):
+    studio.store({"mode": "table"})
+    page.wait_for_timeout(800)
+    reel.start()
+    reel.point(".grid-head .header:has-text('revenue')")
+    page.wait_for_timeout(900)
+    reel.point(".grid-head .header:has-text('revenue')")
+    page.wait_for_timeout(900)
+    body = page.locator("#table").first
+    body.hover()
+    for _ in range(5):
+        page.mouse.wheel(0, 320)
+        page.wait_for_timeout(260)
+    page.wait_for_timeout(700)
+    reel.point(".grid-head .header:has-text('channel')")
+    page.wait_for_timeout(1600)
+    reel.stop("grid-and-profiles", ["#tabs", "#table", "#dock-right"])
+    page.locator("#table").first.hover()
+    page.mouse.wheel(0, -5000)
+
+
+def code(reel, studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(1200)
+    reel.start()
+    reel.point(".chart-tool.code")
+    page.wait_for_function("() => document.querySelector('#code .code-source')?.value.includes('sp.bar(')")
+    page.wait_for_timeout(2400)
+    studio.close()
+    reel.point("#toolbar button:has-text('Export')")
+    page.wait_for_timeout(2600)
+    reel.stop("export")
+    studio.close()
+
+
+def versions(reel, studio, page):
+    studio.store({"mode": "table"})
+    page.evaluate("() => import('./js/commands/versions.js').then(m => m.versions.save('raw'))")
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": shots.REPRICE, "enabled": True}]})
+    page.wait_for_timeout(1500)
+    page.evaluate("() => import('./js/commands/versions.js').then(m => m.versions.save('repriced'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('versions'))")
+    page.wait_for_selector("[data-panel=versions] .version")
+    page.wait_for_timeout(800)
+    reel.start()
+    reel.point("[data-panel=versions] .version:has-text('raw') button:has-text('Diff')")
+    page.wait_for_selector("#diff .diff-table")
+    page.wait_for_timeout(2200)
+    reel.point("#diff .diff-key-field")
+    page.wait_for_timeout(1400)
+    reel.point("#diff .diff-key-field")
+    reel.point("#diff .diff-tabs button[data-tab=spreads]")
+    page.wait_for_selector("#diff .diff-spread iframe")
+    page.wait_for_timeout(2600)
+    reel.stop("versions-and-diff")
+    studio.close()
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
+def runs(reel, studio, page):
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": shots.REPRICE, "enabled": True}]})
+    page.wait_for_timeout(1500)
+    page.evaluate("() => import('./js/commands/runs.js').then(m => m.runs.take('repriced'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.reveal('runs'); m.layout.fold('explorer'); m.layout.fold('inspector'); })")
+    page.wait_for_selector("[data-panel=runs] .run")
+    page.wait_for_timeout(800)
+    reel.start()
+    reel.point("[data-panel=runs] .run", click=False)
+    reel.point("[data-panel=runs] .run button:has-text('Replay')")
+    page.wait_for_selector("[data-panel=runs] .run-verdict strong")
+    page.wait_for_timeout(1500)
+    reel.point("[data-panel=runs] .run-environment summary")
+    page.wait_for_timeout(2400)
+    reel.stop("reproducibility", ["#tabs", "#table", "#dock-right"])
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.fold('runs'); m.layout.reveal('explorer'); m.layout.reveal('inspector'); })")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
+def logs(reel, studio, page):
+    studio.run("view.logs")
+    page.wait_for_selector("#logs .logs-table tbody tr")
+    page.wait_for_timeout(800)
+    reel.start()
+    reel.point("#logs label:has-text('Group by run') input")
+    page.wait_for_timeout(900)
+    reel.point("#logs .logs-table tbody tr:not(.logs-group) >> nth=0")
+    page.wait_for_timeout(1600)
+    reel.point("#logs .logs-tabs button:has-text('Metrics')")
+    page.wait_for_timeout(1200)
+    reel.point("#logs .logs-lenses button:text-is('Slowest steps')")
+    page.wait_for_selector("#logs .logs-chart iframe")
+    page.wait_for_timeout(2600)
+    reel.stop("run-logs")
+    page.click("#logs button:text-is('Close')")
+
+
+def scripts(reel, studio, page):
+    studio.store({"mode": "table"})
+    page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+    page.wait_for_timeout(1200)
+    reel.start()
+    reel.point("button.link:has-text('New script')")
+    page.wait_for_selector("textarea.script-code")
+    reel.point("textarea.script-code")
+    page.keyboard.press("Control+A")
+    reel.write(shots.TIDY)
+    page.wait_for_timeout(700)
+    reel.point("button.tool.primary:has-text('Save and run')")
+    page.wait_for_selector(".grid-head .header:has-text('price')")
+    page.wait_for_timeout(2200)
+    reel.stop("scripts")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
+def themes(reel, studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.run("chart.theme-studio")
+    page.wait_for_timeout(1200)
+    reel.start()
+    for _ in range(3):
+        reel.point(".studio-palette button.tool")
+        page.wait_for_timeout(300)
+    page.eval_on_selector_all(
+        ".studio-palette input[type=color]",
+        "(inputs) => ['#0f766e', '#f59e0b', '#be123c'].forEach((color, at) => { inputs[at].value = color; inputs[at].dispatchEvent(new Event('input', { bubbles: true })); })",
+    )
+    page.wait_for_timeout(1400)
+    reel.point("#theme-studio label:has-text('Font') select", click=False)
+    page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
+    page.wait_for_timeout(1400)
+    reel.point("#theme-studio label:has-text('Gridlines') select", click=False)
+    page.select_option("#theme-studio label:has-text('Gridlines') select", "on")
+    page.wait_for_timeout(2200)
+    reel.stop("themes-and-brand-kits")
+    page.click("#theme-studio button:text-is('Cancel')")
+
+
+def python(reel, studio, page):
+    studio.run("data.python")
+    page.wait_for_timeout(800)
+    page.fill("#python textarea", shots.PY.replace('row["Revenue"]', 'row["revenue"]'))
+    page.wait_for_timeout(600)
+    reel.start()
+    reel.point("#python button.primary")
+    page.wait_for_selector("#python .python-charts iframe", timeout=60000)
+    page.wait_for_timeout(2800)
+    reel.stop("python")
+    page.click("#python button:text-is('Close')")
+
+
+def sources(reel, studio, page, folder):
+    db = shots.database(folder)
+    reel.start()
+    studio.open(shots.BOOK.replace("\\", "/"))
+    page.wait_for_timeout(1200)
+    reel.point("#sections input[value='Grid']")
+    page.wait_for_timeout(1600)
+    studio.close()
+    studio.open(db)
+    page.wait_for_timeout(800)
+    reel.point("#sections textarea")
+    page.locator("#sections textarea").focus()
+    reel.write(shots.QUERY)
+    page.wait_for_timeout(1800)
+    reel.stop("opening-data")
+    studio.close()
+
+
 STORIES = {
     "charts": lambda reel, studio, page, folder: charts(reel, studio, page),
     "data-explorer": lambda reel, studio, page, folder: explorer(reel, studio, page),
@@ -341,6 +536,16 @@ STORIES = {
     "workspace": lambda reel, studio, page, folder: appearance(reel, studio, page),
     "notebooks": notebooks,
     "live-streams": live_stream,
+    "3d-charts": lambda reel, studio, page, folder: chart3d(reel, studio, page),
+    "grid-and-profiles": lambda reel, studio, page, folder: grid(reel, studio, page),
+    "export": lambda reel, studio, page, folder: code(reel, studio, page),
+    "versions-and-diff": lambda reel, studio, page, folder: versions(reel, studio, page),
+    "reproducibility": lambda reel, studio, page, folder: runs(reel, studio, page),
+    "run-logs": lambda reel, studio, page, folder: logs(reel, studio, page),
+    "scripts": lambda reel, studio, page, folder: scripts(reel, studio, page),
+    "themes-and-brand-kits": lambda reel, studio, page, folder: themes(reel, studio, page),
+    "python": lambda reel, studio, page, folder: python(reel, studio, page),
+    "opening-data": sources,
 }
 
 

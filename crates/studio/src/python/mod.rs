@@ -41,6 +41,17 @@ pub struct Bridge {
     pub timeout: Duration,
 }
 
+pub const SETTING: &str = "python";
+
+pub fn chosen(settings: &crate::Settings, asked: Option<&str>) -> String {
+    let saved = settings.get(SETTING);
+    let picked = asked.or_else(|| saved.as_ref().and_then(Value::as_str));
+    picked
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map_or_else(|| interpreter().to_owned(), str::to_owned)
+}
+
 pub fn interpreter() -> &'static str {
     match cfg!(windows) {
         true => "python",
@@ -48,7 +59,7 @@ pub fn interpreter() -> &'static str {
     }
 }
 
-fn clip(text: String) -> String {
+pub(crate) fn clip(text: String) -> String {
     let from = text.len().saturating_sub(LIMIT);
     let from = (from..=text.len())
         .find(|at| text.is_char_boundary(*at))

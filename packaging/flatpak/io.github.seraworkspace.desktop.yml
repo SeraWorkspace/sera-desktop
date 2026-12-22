@@ -1,0 +1,33 @@
+app-id: io.github.seraworkspace.desktop
+runtime: org.gnome.Platform
+runtime-version: "47"
+sdk: org.gnome.Sdk
+command: sera-studio
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: sera-desktop
+    buildsystem: simple
+    sources:
+      - type: file
+        url: https://github.com/SeraWorkspace/sera-desktop/releases/download/v@VERSION@/@DEB@
+        sha256: "@SHA256@"
+        dest-filename: sera-desktop.deb
+        only-arches: [x86_64]
+      - type: file
+        path: io.github.seraworkspace.desktop.desktop
+      - type: file
+        path: io.github.seraworkspace.desktop.metainfo.xml
+    build-commands:
+      - ar -x sera-desktop.deb
+      - tar -xf data.tar.*
+      - install -Dm755 usr/bin/sera-studio /app/bin/sera-studio
+      - install -Dm644 "$(find usr/share/icons -path '*128x128/apps/*.png' | head -1)" /app/share/icons/hicolor/128x128/apps/io.github.seraworkspace.desktop.png
+      - install -Dm644 io.github.seraworkspace.desktop.desktop /app/share/applications/io.github.seraworkspace.desktop.desktop
+      - install -Dm644 io.github.seraworkspace.desktop.metainfo.xml /app/share/metainfo/io.github.seraworkspace.desktop.metainfo.xml

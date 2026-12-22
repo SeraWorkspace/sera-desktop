@@ -13,6 +13,7 @@
     --on-solid: #18191b;
     --ok: #5fbf8c;
     --bad: #e5737b;
+    --warn: #e0a34a;
     --bar: #6b6d75;
     --radius: 6px;
     --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
@@ -35,6 +36,7 @@
     --on-solid: #ffffff;
     --ok: #2e8b57;
     --bad: #c5383f;
+    --warn: #9a6210;
     --bar: #a3a4a9;
     color-scheme: light;
 }

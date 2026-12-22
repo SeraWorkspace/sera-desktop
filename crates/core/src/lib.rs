@@ -1,5 +1,6 @@
 pub mod cache;
 pub mod chart;
+pub mod code;
 pub mod command;
 pub mod kernel;
 pub mod plugin;

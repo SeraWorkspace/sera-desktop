@@ -4,7 +4,7 @@
 
 A plugin is a small folder that adds file formats, script verbs, output formats and commands to Sera Desktop. Plugins use the same registries as the app itself and run in the same sandbox as [scripts](scripts.md).
 
-![The plugins dialog listing a plugin with its icon, author and settings, another one asking for permissions, and a broken one with the file, line and field at fault](../screenshots/features/18-plugins.png)
+![The plugin manager: installed plugins on the left with their state, the selected plugin's permissions, settings, error console and origin on the right](../screenshots/features/18-plugins.png)
 
 ## What you can do
 
@@ -17,10 +17,25 @@ A plugin is a small folder that adds file formats, script verbs, output formats 
 
 ## How to
 
-1. Create a folder in the `plugins` folder next to your settings.
-2. Add a `plugin.json` that lists what the plugin adds, and a `main.rhai` with the functions.
-3. Restart Sera Desktop: plugins load at start.
-4. Open *View › Plugins…* to see what each plugin adds, its permissions and settings, and why a broken one did not load, with the file, line and field at fault.
+1. Open *View › Plugins…*.
+2. Install a plugin: paste a folder, a `.seraplugin` archive, a web address ending in `.seraplugin` or a git repository address and press *Install*, or pick one with *Folder…* or *Archive…*.
+3. Approve the permissions it asks for, or choose *Not now* to keep it in its sandbox.
+4. Use it: its file formats, script verbs and commands are there at once, without restarting.
+
+A plugin is a folder holding a `plugin.json` that lists what it adds and a `main.rhai` with the functions. Folders dropped by hand into the `plugins` folder next to your settings load too: press *Reload all* after changing one.
+
+## The plugin manager
+
+| Action | What it does |
+| --- | --- |
+| **Install** | Checks the manifest and the code before anything is copied, then places the plugin in the `plugins` folder under its id. Installing a plugin that is already there replaces it and keeps its permissions and settings. |
+| **On / Off** | Turns a plugin off without removing it: its formats, verbs, commands and menu entries leave at once and come back when it is turned on. |
+| **Update** | Installs the plugin again from where it came from: the same folder, archive, web address or repository. |
+| **Uninstall** | Click twice: removes the folder, the permissions and the settings. |
+| **Reload all** | Reads every plugin folder again, for plugins edited by hand. |
+| **Safe mode** | Turns every plugin off until it is switched off again, to rule plugins out when something goes wrong. Starting Sera Desktop with `SERA_DESKTOP_SAFE_MODE=1` does the same for one run. |
+
+Each plugin shows a dot in the list: green when on, orange when it has recorded errors, hollow when off, red when it did not load. The **error console** lists the last errors of the plugin's functions with the time, the function and the line in `main.rhai`; a plugin that did not load shows the file, line and field at fault.
 
 [docs/plugins/pipe-tables](../plugins/pipe-tables) is a complete example: it opens `.pipes` files with a configurable delimiter, adds a `zscore` verb, saves Markdown tables and adds a command that lowercases every text column.
 
@@ -89,6 +104,8 @@ Each setting has a `key`, a `type` and an optional `title`, `description` and `d
 A default that does not fit its type, an unknown type or two settings with the same key are reported with the line and the field, for example `plugin.json line 13, settings[1].type: no setting type named slider, use bool, color, enum, number, text`.
 
 ## Good to know
+
+- Installing from a git repository needs `git` on the `PATH`. Archives are zip files with `plugin.json` at their root or in a single folder, up to 64 MB unpacked.
 
 - Without capabilities, plugins have no access to files, the network or other programs: like scripts, they only see the table they are given.
 - Each plugin runs in its own scope: script steps only see the transforms and commands it lists, never its helper functions, and two plugins can use the same helper names.

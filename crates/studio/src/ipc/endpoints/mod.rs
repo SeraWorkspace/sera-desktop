@@ -1,5 +1,6 @@
 mod app;
 mod charts;
+mod code;
 mod column;
 mod connections;
 mod crashes;

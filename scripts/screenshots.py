@@ -25,6 +25,22 @@ PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"n
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
 PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
 BROKEN = {"name": "Unit converter", "version": "0.2.0", "description": "Converts miles to kilometres.", "transforms": [{"function": "km", "title": "table.km(\"column\")"}]}
+RATES = {
+    "id": "currency-rates",
+    "name": "Currency rates",
+    "version": "0.4.1",
+    "api": "^2",
+    "description": "Converts amounts with the day's exchange rates.",
+    "author": "Grace Hopper",
+    "license": "Apache-2.0",
+    "capabilities": ["network", "files"],
+    "settings": [
+        {"key": "base", "title": "Base currency", "type": "enum", "options": ["EUR", "USD", "GBP"]},
+        {"key": "decimals", "title": "Decimals", "type": "number", "default": 2, "min": 0, "max": 6},
+        {"key": "cache", "title": "Keep a local copy", "type": "bool", "default": True},
+    ],
+    "transforms": [{"function": "convert", "title": "table.convert(\"column\", \"USD\")"}],
+}
 SALES = "region,month,revenue,units\n" + "".join(
     f"{region},{month},{revenue},{units}\n"
     for month, scale in (("jan", 1.0), ("feb", 1.1), ("mar", 1.25))
@@ -81,6 +97,11 @@ def workspace(folder):
         handle.write(LOGO)
     plugins = os.path.join(folder, "config", "plugins")
     shutil.copytree(PLUGIN, os.path.join(plugins, "pipe-tables"))
+    os.makedirs(os.path.join(plugins, "currency-rates"))
+    with open(os.path.join(plugins, "currency-rates", "plugin.json"), "w") as handle:
+        json.dump(RATES, handle, indent=2)
+    with open(os.path.join(plugins, "currency-rates", "main.rhai"), "w") as handle:
+        handle.write('fn convert(name, to) { this.map(name, |v| v * 1.0); }\n')
     os.makedirs(os.path.join(plugins, "unit-converter"))
     with open(os.path.join(plugins, "unit-converter", "plugin.json"), "w") as handle:
         json.dump(BROKEN, handle)
@@ -391,6 +412,8 @@ def python(studio, page):
 def plugins(studio, page):
     studio.run("view.plugins")
     page.wait_for_selector("#plugins li")
+    page.click("#plugins button.plugin-grant:has-text('Network')")
+    page.wait_for_selector("#plugins button.plugin-grant[aria-pressed=true]")
     studio.shot("18-plugins")
     page.click("#plugins button:text-is('Done')")
 

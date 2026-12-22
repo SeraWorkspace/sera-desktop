@@ -2,27 +2,18 @@ import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
-import { Bars, histogram } from "./spark.js";
+import { histogram, ranked } from "./spark.js";
 
 function stat(label, value) {
     return h("div.stat", {}, h("span", {}, label), h("strong", {}, value));
 }
 
 function categories(column) {
-    const frequencies = new Bars(
-        column.top.map(([label]) => label),
-        column.top.map(([, n]) => n),
+    return ranked(
+        column.top.map(([label, n]) => [label, n, count(n)]),
         `Most frequent values of ${column.name}`,
         { color: store.column === column.name ? "--chart-focus" : "--chart-mark" },
     );
-    return [
-        frequencies.element,
-        h(
-            "ol.top",
-            {},
-            column.top.map(([label, n]) => h("li", {}, h("span.label", {}, label), h("span.n", {}, count(n)))),
-        ),
-    ];
 }
 
 export function card(column) {

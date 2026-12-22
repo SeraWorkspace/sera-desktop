@@ -54,5 +54,6 @@ Colors, fonts, gridlines and logos come from the [theme studio](themes-and-brand
 
 - [3D charts](3d-charts.md)
 - [Themes and brand kits](themes-and-brand-kits.md)
+- [Dashboards](dashboards.md) to arrange and link several charts
 - [Export and copy](export.md)
 - [Tabs and windows](tabs-and-windows.md) to keep several charts side by side

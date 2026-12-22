@@ -17,7 +17,7 @@ A `.sera` project saves everything you set up around your files, in plain JSON t
 
 ### Save and open a project
 
-*File › Save project* (<kbd>Ctrl</kbd> <kbd>S</kbd>) and *Save project as…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd>) write a `.sera` file. It holds the open files with paths relative to the project, bundled samples by name, the sheet or query of each dataset, each dataset's processes and scripts, the tabs, the charts, the themes saved in the project and the active dataset.
+*File › Save project* (<kbd>Ctrl</kbd> <kbd>S</kbd>) and *Save project as…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd>) write a `.sera` file. It holds the open files with paths relative to the project, bundled samples by name, the sheet or query of each dataset, each dataset's processes and scripts, the tabs, the charts, the dashboard, the themes saved in the project and the active dataset.
 
 Open a project like any file, or drop it on the window; the status bar shows its name. A file that moved is searched for below the project folder; if it cannot be found, Sera Desktop asks you to locate it, keeps its processes and updates the project.
 

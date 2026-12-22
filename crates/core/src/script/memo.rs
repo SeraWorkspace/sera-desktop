@@ -31,18 +31,21 @@ impl Weigh for Done {
 pub struct Seed(pub Fingerprint);
 
 impl Seed {
+    pub fn of(source: Fingerprint) -> Self {
+        let library: Vec<_> = plugin::installed().iter().map(|p| &p.code).collect();
+        Self(source.combine(Fingerprint::of(&library)))
+    }
+
     pub fn keys<'a>(
         self,
         scripts: &'a [Script],
         others: &'a [(String, Fingerprint)],
     ) -> impl Iterator<Item = (usize, Fingerprint)> + 'a {
-        let library: Vec<_> = plugin::installed().iter().map(|p| &p.code).collect();
-        let start = self.0.combine(Fingerprint::of(&library));
         scripts
             .iter()
             .enumerate()
             .filter(|(_, script)| script.enabled)
-            .scan(start, move |key, (index, script)| {
+            .scan(self.0, move |key, (index, script)| {
                 *key = others
                     .iter()
                     .filter(|(name, _)| script.code.contains(name.as_str()))

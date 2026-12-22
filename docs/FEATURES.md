@@ -16,7 +16,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | --- | --- | --- |
 | <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
 | <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes with unchanged steps cached, kept as `.rhai` files |
-| <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Add file formats, script verbs, output formats and commands |
+| <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Install, turn on or off, update and remove plugins without restarting; file formats, script verbs, output formats and commands with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
 | <img src="screenshots/features/46-runs.png" width="160" alt=""> | [Reproducible runs](features/reproducibility.md) | Record the data, steps and versions behind a table, replay them later and see what changed |
 

@@ -4563,9 +4563,12 @@ dependencies = [
  "rayon",
  "rhai",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]

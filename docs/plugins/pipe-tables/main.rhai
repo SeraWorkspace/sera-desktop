@@ -1,9 +1,11 @@
 fn read(text) {
+    let delimiter = setting("delimiter");
+    if delimiter == "" { delimiter = "|"; }
     let rows = [];
     for line in text.split("\n") {
         let line = line;
         line.trim();
-        if line != "" { rows.push(line.split("|")); }
+        if line != "" { rows.push(line.split(delimiter)); }
     }
     let names = rows.remove(0);
     table_of(names, rows)

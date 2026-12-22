@@ -137,11 +137,12 @@ export class Theme {
         return new (kinds.get(theme.kind) ?? Theme)(theme);
     }
 
-    constructor({ id = "", name = "", kind = "theme", values = {} } = {}) {
+    constructor({ id = "", name = "", kind = "theme", values = {}, plugin = "" } = {}) {
         this.id = id;
         this.name = name;
         this.kind = kind;
         this.values = values;
+        this.plugin = plugin;
     }
 
     get brand() {

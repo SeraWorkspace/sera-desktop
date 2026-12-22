@@ -7,6 +7,8 @@ pub enum Kind {
 }
 
 impl Kind {
+    pub const ALL: [Kind; 4] = [Kind::Numeric, Kind::Categorical, Kind::Date, Kind::Empty];
+
     pub fn label(self) -> &'static str {
         match self {
             Kind::Numeric => "numeric",
@@ -17,8 +19,6 @@ impl Kind {
     }
 
     pub fn from_label(label: &str) -> Option<Kind> {
-        [Kind::Numeric, Kind::Categorical, Kind::Date, Kind::Empty]
-            .into_iter()
-            .find(|kind| kind.label() == label)
+        Self::ALL.into_iter().find(|kind| kind.label() == label)
     }
 }

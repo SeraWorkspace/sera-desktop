@@ -27,6 +27,43 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 copyFileSync(resolve(root, "e2e", "fixtures", "review.ipynb"), notebook);
 copyFileSync(fixture, resolve(out, "sales.csv"));
+const addon = resolve(out, "config", "plugins", "tuned");
+mkdirSync(addon, { recursive: true });
+writeFileSync(
+    resolve(addon, "plugin.json"),
+    JSON.stringify({
+        id: "tuned",
+        name: "Tuned",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["files", "network"],
+        settings: [
+            { key: "factor", title: "Factor", type: "number", default: 2, min: 1, max: 10 },
+            { key: "unit", title: "Unit", type: "enum", options: ["km", "mi"] },
+            { key: "accent", title: "Accent", type: "color", default: "#336699" },
+        ],
+        transforms: [{ function: "scale", title: 'table.scale("column")' }],
+        contributes: {
+            columnActions: [{ title: "Scale by the factor", transform: "scale", kinds: ["numeric"] }],
+            snippets: [{ title: "Peek at the frame", code: "frame.head()" }],
+        },
+    }),
+);
+writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
+const shared = resolve(out, "shared-plugin");
+mkdirSync(shared, { recursive: true });
+writeFileSync(
+    resolve(shared, "plugin.json"),
+    JSON.stringify({
+        id: "shared",
+        name: "Shared lines",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["network"],
+        commands: [{ function: "tidy", title: "Tidy shared lines" }],
+    }),
+);
+writeFileSync(resolve(shared, "main.rhai"), 'fn tidy() { this.lower("region"); }\n');
 
 const server = spawn(
     harness,
@@ -87,6 +124,126 @@ const steps = [
             await page.click(".context-menu button:has-text('Statistics')");
             await page.waitForSelector("#column .kv:has-text('Median')");
             await page.keyboard.press("Escape");
+        },
+    ],
+    [
+        "a plugin's permissions and settings change without a restart",
+        async (page) => {
+            const listed = () =>
+                page.evaluate(() =>
+                    import("./js/core/ipc.js")
+                        .then((m) => m.call("plugins.list"))
+                        .then((list) => list.plugins.find((p) => p.id === "tuned")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            const files = page.locator("#plugins button.plugin-grant:has-text('Read files')");
+            await files.waitFor();
+            if ((await files.getAttribute("aria-pressed")) !== "false") throw new Error("granted by default");
+            await files.click();
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Read files')");
+            await page.fill("#plugins label:has-text('Factor') input", "7");
+            await page.selectOption("#plugins label:has-text('Unit') select", "mi");
+            await page.click("#plugins button:has-text('Save settings')");
+            await until(async () => (await listed())?.settings[0].value === 7, "the saved factor");
+            const tuned = await listed();
+            const granted = tuned.capabilities.filter((c) => c.granted).map((c) => c.id);
+            if (granted.join() !== "files" || tuned.settings[1].value !== "mi")
+                throw new Error(`unexpected plugin state ${JSON.stringify(tuned)}`);
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin's column action adds its step and its snippet becomes a command",
+        async (page) => {
+            await page.click(".grid-head .header:has-text('region')", { button: "right" });
+            const action = page.locator(".context-menu button:has-text('Scale by the factor')");
+            if (!(await action.isDisabled())) throw new Error("the column action offered on a text column");
+            await page.keyboard.press("Escape");
+            await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
+            await page.click(".context-menu button:has-text('Scale by the factor')");
+            const scaled = () =>
+                page.evaluate(() =>
+                    import("./js/core/store.js").then((m) =>
+                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    ),
+                );
+            await until(scaled, "the column action step");
+            await page.evaluate(() =>
+                Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
+                    m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
+                ),
+            );
+            await until(async () => !(await scaled()), "the column action step to leave");
+            const snippet = await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
+            );
+            if (!snippet) throw new Error("the snippet command is missing");
+        },
+    ],
+    [
+        "a plugin installs from a folder, asks for its permissions, turns off and uninstalls",
+        async (page) => {
+            const command = () =>
+                page.evaluate(() =>
+                    import("./js/commands/registry.js").then((m) => m.commands.has("plugin.shared.tidy")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            await page.evaluate((path) => window.harness.answers.open.push(path), shared);
+            await page.click("#plugins button:has-text('Folder…')");
+            await page.waitForSelector("#plugins .plugin-ask:has-text('Shared lines asks for a permission')");
+            await page.click("#plugins .plugin-ask button:has-text('Allow selected')");
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Network')");
+            await until(command, "the plugin command in the palette");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.off:has-text('Shared lines')");
+            await until(async () => !(await command()), "the command to leave with the plugin");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Shared lines')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Shared lines')").count()) === 0,
+                "the plugin to leave the list",
+            );
+            if (existsSync(resolve(out, "config", "plugins", "shared")))
+                throw new Error("the plugin folder is still there");
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin installs from the community catalog after its checksum is verified",
+        async (page) => {
+            const index = resolve(root, "docs", "plugins", "catalog", "index.json");
+            await page.evaluate(
+                (address) => import("./js/commands/plugins.js").then((m) => m.plugins.point(address)),
+                index,
+            );
+            await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins-browse")),
+            );
+            await page.waitForSelector("#plugins .plugin-item.listing:has-text('Pipe tables')");
+            await page.fill("#plugins input[type=search]", "lowercase");
+            await page.click("#plugins .plugin-item.listing:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:text-is('Install')");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Example command')");
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/commands/registry.js").then((m) => m.commands.has("plugin.example-command.tidy")),
+                    ),
+                "the catalog plugin command",
+            );
+            await page.click("#plugins .plugin-tabs button:text-is('Browse')");
+            await page.waitForSelector("#plugins .plugin-item.listing.installed:has-text('Example command')");
+            await page.click("#plugins .plugin-tabs button:text-is('Installed')");
+            await page.click("#plugins .plugin-item:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Example command')").count()) === 0,
+                "the catalog plugin to leave the list",
+            );
+            await page.click("#plugins button:text-is('Done')");
         },
     ],
     [

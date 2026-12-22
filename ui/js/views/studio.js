@@ -125,7 +125,11 @@ export class Studio {
         const shelf = await library.list().catch((error) => (toasts.error(error), []));
         this.shelf = shelf.filter((theme) => this.accepts(theme));
         const option = (theme, prefix) =>
-            h("option", { value: prefix + theme.id, selected: prefix + theme.id === selected }, theme.name);
+            h(
+                "option",
+                { value: prefix + theme.id, selected: prefix + theme.id === selected },
+                theme.plugin ? `${theme.name} · ${theme.plugin}` : theme.name,
+            );
         this.saved.replaceChildren(
             h("option", { value: "" }, "Saved themes…"),
             ...this.groups()

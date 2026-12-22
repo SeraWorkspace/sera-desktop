@@ -23,7 +23,7 @@ import { project } from "./commands/project.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
-import { PluginsDialog } from "./views/plugins.js";
+import { PluginManager } from "./views/plugins.js";
 import { LibraryDialog } from "./views/library.js";
 import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
@@ -81,7 +81,7 @@ class Shell {
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
         streams.dialog = new StreamDialog($("stream"));
-        actions.plugins = new PluginsDialog($("plugins"));
+        actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));

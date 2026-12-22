@@ -2,7 +2,7 @@
 
 [Feature guide](../FEATURES.md) › Opening data
 
-Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite databases, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
+Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets, SQLite databases and PostgreSQL, MySQL and SQL Server servers, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
 
 ![The start screen with Open file, Open from URL, the command palette and the bundled samples](../screenshots/features/01-welcome.png)
 
@@ -11,6 +11,7 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite
 - Open one or several files at once, or drop them anywhere on the window.
 - Try the app on a bundled sample: flower measurements, server latency or retail sales.
 - Pick the sheets of a workbook, or the tables, views and SQL queries of a database.
+- Connect to PostgreSQL, MySQL, MariaDB or SQL Server, with the password kept in the system keychain.
 - Download a file over HTTPS with a progress bar and a **Cancel** button.
 - Paste a range copied from Excel, LibreOffice or Google Sheets as a new dataset.
 - Keep working while a large file loads, and reopen it instantly later thanks to the disk cache.
@@ -25,6 +26,7 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite
 | Parquet and Arrow | `.parquet` `.arrow` `.feather` `.ipc` `.arrows` | Loaded column by column; Snappy, LZ4, Zstandard and gzip read as they are |
 | Spreadsheets | `.xlsx` `.xlsm` `.xlsb` `.xls` `.ods` | Header row detected, dates kept as dates, one dataset per sheet |
 | SQLite | `.sqlite` `.sqlite3` `.db` `.db3` | Tables, views or a read-only SQL query, one dataset each |
+| Database servers | `.seradb` | PostgreSQL, MySQL and MariaDB, SQL Server: tables, views or a read-only query |
 | Projects | `.sera` | See [Projects and recovery](projects-and-recovery.md) |
 | Notebooks | `.ipynb` | See [Notebooks](notebooks.md) |
 
@@ -51,6 +53,12 @@ When a workbook has several sheets, Sera Desktop asks which ones to open: tick o
 A database opens the same dialog with its tables and views, plus a **SQL query** field. Tick tables, type a query, or both; <kbd>Ctrl</kbd> <kbd>Enter</kbd> in the query field opens everything. Long queries get a short name such as `shop.db › SELECT region, ROUND(SUM(amount)…`.
 
 The database is read from a private in-memory copy and only statements that read data are allowed, so the file on disk is never modified. A query that writes, or that names a missing table, shows *the query cannot run* with SQLite's reason.
+
+### Connect to a database server
+
+*File › Connect to a database…* (also on the start screen) connects to PostgreSQL, MySQL or MariaDB, and SQL Server. Fill in the host, port (the default is shown), database, user and password, tick **Encrypt the connection** for TLS, and press **Save and open**. The connection is saved by name and listed at the top of the dialog next time: click it to open it again, the pencil to edit it, the cross to remove it. Passwords never touch the disk: they are kept in the system keychain (Windows Credential Manager, macOS Keychain, the Secret Service on Linux).
+
+Opening a connection shows the same dialog as a SQLite file: tick tables and views, type a query, or both. Queries run in a read-only transaction that is rolled back afterwards, and only statements that read data are accepted. Rows stream into the table as they arrive and the status bar can cancel a long query. A saved project reopens the connection and the query.
 
 ### Open a file from a URL
 

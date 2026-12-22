@@ -50,7 +50,14 @@ class ScriptActions {
     }
 
     clear() {
-        store.set({ pipeline: BLANK, scriptFaults: [], scriptLogs: [], scriptOutputs: [], scriptFolder: "" });
+        store.set({
+            pipeline: BLANK,
+            scriptFaults: [],
+            scriptLogs: [],
+            scriptHits: [],
+            scriptOutputs: [],
+            scriptFolder: "",
+        });
     }
 
     adopt(state) {
@@ -58,6 +65,7 @@ class ScriptActions {
             pipeline: { ...BLANK, ...state.pipeline },
             scriptFaults: state.faults,
             scriptLogs: state.logs,
+            scriptHits: state.hits ?? [],
             scriptFolder: state.folder,
             scriptOutputs: state.outputs?.length ? state.outputs : store.scriptOutputs,
         });
@@ -87,6 +95,7 @@ class ScriptActions {
         if (id !== store.active) return;
         this.adopt(state);
         this.report(state.outputs);
+        store.set({ usage: await call("app.usage") });
         await processes.load(id);
         await processes.settle(id, state.dataset);
     }
@@ -102,6 +111,17 @@ class ScriptActions {
         const id = store.active;
         if (id === null) return;
         await this.settle(id, await call("scripts.run", { id }));
+    }
+
+    async fresh() {
+        const id = store.active;
+        if (id === null) return;
+        await this.settle(id, await call("scripts.fresh", { id }));
+        toasts.show("Ran every script again, without the cache");
+    }
+
+    cached(index) {
+        return store.scriptHits.includes(index);
     }
 
     change(patch) {

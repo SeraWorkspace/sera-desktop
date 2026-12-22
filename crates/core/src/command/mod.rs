@@ -145,7 +145,8 @@ mod tests {
                 "file.save-as",
                 "file.export",
                 "file.window",
-                "file.notebook"
+                "file.notebook",
+                "file.connect"
             ]
         );
     }

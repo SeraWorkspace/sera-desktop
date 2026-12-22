@@ -32,6 +32,7 @@ import { SectionsDialog } from "./views/sections.js";
 import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
+import { ThemeStudio } from "./views/studio.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -48,6 +49,7 @@ class Shell {
         this.exporter = new ExportDialog($("export"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
+        this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
@@ -104,7 +106,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions);
+        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");

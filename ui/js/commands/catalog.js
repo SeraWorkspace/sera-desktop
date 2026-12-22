@@ -36,7 +36,7 @@ const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
@@ -89,6 +89,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             () => actions.clearCache(),
             () => Boolean(store.usage?.disk?.files),
         ),
+        new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command(
+            "data.export",
+            () => actions.exportData(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
         new Command(
@@ -110,6 +116,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions) {
             "chart.camera-spin",
             () => camera.move("spin"),
             () => camera.available,
+        ),
+        new Command(
+            "chart.theme-studio",
+            () => studio.open(),
+            () => hasData() && Boolean(store.chart.family),
         ),
         new Command("view.palette", () => palette.open()),
         new Command("view.shortcuts", () => shortcuts.open()),

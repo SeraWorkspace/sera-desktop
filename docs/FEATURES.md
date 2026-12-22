@@ -10,10 +10,12 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
   - [Data from a URL](#data-from-a-url)
   - [Pasting a table](#pasting-a-table)
 - [The grid and column profiles](#the-grid-and-column-profiles)
+- [Data Explorer](#data-explorer)
 - [Processes](#processes)
 - [Scripts](#scripts)
 - [Charts](#charts)
 - [Chart methods](#chart-methods)
+- [Theme studio](#theme-studio)
 - [3D charts](#3d-charts)
 - [Export and copy](#export-and-copy)
 - [Tabs](#tabs)
@@ -82,6 +84,21 @@ Copy a range in Excel, LibreOffice or Google Sheets and press <kbd>Ctrl</kbd> <k
 
 The **Inspector** profiles each column: its type (number, text, date), nulls, distinct values, memory, the minimum, mean and maximum with a histogram for numbers, and the most frequent values for text. *Data › Column statistics* and *Data › Show cache usage* open the same information from the palette.
 
+## Data Explorer
+
+![The Explorer panel on the retail sample, with the column types, missing values, duplicates and a correlation matrix of the numeric columns](screenshots/features/31-explorer.png)
+
+The **Explorer** panel, under the Inspector, sums up the open dataset as it stands after its processes, and stays instant on files of several gigabytes:
+
+- **Rows, columns and types**: how many columns were detected as numbers, text or dates.
+- **Missing values**: the share of empty cells in the whole table, and the columns with the most gaps. Click one to profile it in the Inspector.
+- **Duplicates**: how many rows repeat an earlier row, in how many groups. Every row is hashed in parallel, so 3 million rows take about 65 ms. Click a row number to jump to it in the grid.
+- **Correlations**: a Pearson matrix of the numeric columns, blue for positive and red for negative, and the strongest pairs below it. On very large tables the matrix is measured on an evenly spaced sample of up to a million rows, and the panel says so.
+
+Search, filters and multi-column sorts come from [Find in table](#the-grid-and-column-profiles) and [Processes](#processes); the distribution and histogram of each column are in the Inspector. *Data › Explore data* opens the panel.
+
+*Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet (compressed with Zstandard), or to any format a plugin adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
+
 ## Processes
 
 ![The processes panel keeping rows where region is not North and hiding the margin column, with the grid showing 96 of 120 rows](screenshots/features/03-processes.png)
@@ -135,6 +152,12 @@ Below the data bindings, **Methods** adds SeraPlot's chainable methods to the ch
 ### Huge series
 
 Line and area charts never send more than 1 500 points to the chart, whatever the file size. **Detail** picks how they are reduced: *Largest triangle* keeps the visual shape and its peaks, *Min and max per bucket* keeps every bucket's lowest and highest value. **From** and **To** zoom into part of the x axis: the zoomed range is reduced again from the full data, so the closer you zoom the more detail appears, down to every single row.
+
+## Theme studio
+
+![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](screenshots/features/31-theme-studio.png)
+
+*Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
 
 ## 3D charts
 
@@ -283,6 +306,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| Export data | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd> |
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
 | Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |

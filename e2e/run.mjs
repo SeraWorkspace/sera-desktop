@@ -42,7 +42,16 @@ const steps = [
     [
         "the shell starts",
         async (page) => {
-            await page.goto(`http://127.0.0.1:${port}/index.html`);
+            const home = `http://127.0.0.1:${port}/index.html`;
+            await until(
+                () =>
+                    fetch(home).then(
+                        (r) => r.ok,
+                        () => false,
+                    ),
+                "the harness to listen",
+            );
+            await page.goto(home);
             await page.waitForFunction(() => document.querySelector("#toolbar")?.childElementCount > 0);
         },
     ],
@@ -53,6 +62,17 @@ const steps = [
             await page.click("#toolbar button:has-text('Open')");
             await page.waitForSelector("text=sales.csv");
             await until(async () => (await page.locator("#table .grid-row").count()) > 3, "the grid rows");
+        },
+    ],
+    [
+        "the explorer scans the data and exports it as parquet",
+        async (page) => {
+            const panel = page.locator("[data-panel=explorer]");
+            await until(async () => /duplicate rows/i.test(await panel.innerText()), "the duplicate scan");
+            const target = resolve(out, "data.parquet");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await panel.locator(".explore-export").click();
+            await until(async () => existsSync(target) && statSync(target).size > 200, "data.parquet");
         },
     ],
     [

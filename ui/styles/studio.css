@@ -96,3 +96,25 @@
 .dialog.studio .spacer {
     flex: 1;
 }
+
+.studio-library {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.studio-library select,
+.studio-library input {
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    outline: none;
+}
+
+.studio-library input {
+    flex: 1;
+    min-width: 140px;
+}

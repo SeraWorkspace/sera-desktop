@@ -74,7 +74,9 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
         arg(args, "tab").ok().flatten(),
         index,
     );
-    let project = Project::new(entries, active, chart).with_tabs(tabs, tab);
+    let project = Project::new(entries, active, chart)
+        .with_tabs(tabs, tab)
+        .with_themes(arg(args, "themes").unwrap_or_default());
     path.parent().map(std::fs::create_dir_all).transpose()?;
     std::fs::write(path, project.text())?;
     Ok(json!({ "path": path, "datasets": datasets.len() }))
@@ -167,6 +169,7 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
         "active": active,
         "tabs": tabs,
         "tab": tab,
+        "themes": project.themes,
         "datasets": session.datasets().iter().map(summary).collect::<Vec<_>>(),
         "missing": missing,
         "relinked": relinked,
@@ -204,10 +207,11 @@ mod tests {
             { "dataset": file["id"], "mode": "table", "chart": null },
             { "dataset": 999, "mode": "table" },
         ]);
+        let themes = json!([{ "id": "house", "name": "House", "kind": "theme", "values": { "font": "Inter" } }]);
         let saved = dispatch(
             &studio,
             "project.save",
-            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1 }),
+            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1, "themes": themes }),
         )
         .unwrap();
         let path = PathBuf::from(saved["path"].as_str().unwrap());
@@ -231,6 +235,7 @@ mod tests {
         );
         assert_eq!(opened["active"], datasets[1]["id"]);
         assert_eq!(opened["tab"], json!(1));
+        assert_eq!(opened["themes"], themes);
         assert_eq!(
             opened["tabs"],
             json!([

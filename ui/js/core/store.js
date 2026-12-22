@@ -38,6 +38,7 @@ export class Store extends Bus {
     history = { undo: false, redo: false };
     keymap = 0;
     tabs = [];
+    themes = [];
     live = { mode: "off", participants: [], follow: true };
     tab = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };

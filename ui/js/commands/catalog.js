@@ -14,6 +14,7 @@ import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
+import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -36,6 +37,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.variables", () => notebooks.toggleVariables()],
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
+    ["notebook.memory", () => actions.memory.open()],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
 ];
@@ -44,10 +46,11 @@ const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions, studio) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
+        new Command("file.connect", () => actions.connect()),
         new Command(
             "file.export",
             () => exporter.open(),
@@ -55,6 +58,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         ),
         new Command("file.window", () => windows.create()),
         new Command("file.notebook", () => notebooks.create()),
+        new Command("help.updates", () => actions.updates.open()),
         ...NOTEBOOK_COMMANDS.map(([id, run]) => new Command(id, run, inNotebook)),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
@@ -85,6 +89,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => scripts.run(),
             () => hasData() && scripts.editable && scripts.steps.length > 0,
         ),
+        new Command(
+            "data.scripts-fresh",
+            () => scripts.fresh(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(
@@ -102,6 +111,21 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             "data.export",
             () => actions.exportData(),
             () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream",
+            () => streams.start(actions),
+            () => store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream-stop",
+            () => streams.stop(),
+            () => Boolean(streams.active?.running),
+        ),
+        new Command(
+            "data.stream-save",
+            () => streams.save(),
+            () => Boolean(streams.active),
         ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
@@ -135,6 +159,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => board.pin(),
             () => hasData() && Boolean(store.chart.family),
         ),
+        new Command(
+            "chart.code",
+            () => coder.open(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command("chart.from-code", () => coder.blank()),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
         new Command("view.region-next", () => focus.cycle(1)),
@@ -158,6 +188,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         new Command(
             "data.python",
             () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.flow",
+            () => actions.flow.open(),
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("view.tab-new", () => tabs.open(), hasData),

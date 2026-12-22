@@ -25,16 +25,21 @@ import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
+import { FlowDialog } from "./views/flow.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
 import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
+import { MemoryDialog } from "./views/memory.js";
+import { UpdatesDialog } from "./views/updates.js";
+import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
+import { CodeDialog } from "./views/code.js";
 import { ExportDialog } from "./views/export.js";
 import { RecoveryDialog } from "./views/recovery.js";
 import { SectionsDialog } from "./views/sections.js";
@@ -45,6 +50,9 @@ import { ThemeStudio } from "./views/studio.js";
 import { AppearanceStudio } from "./views/appearance.js";
 import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
+import { ConnectDialog } from "./views/connect.js";
+import { StreamDialog } from "./views/stream.js";
+import { streams } from "./commands/streams.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { TabStrip } from "./views/tabs.js";
@@ -58,19 +66,25 @@ class Shell {
     constructor() {
         this.palette = new Palette($("palette"));
         this.exporter = new ExportDialog($("export"));
+        this.coder = new CodeDialog($("code"));
         this.recovery = new RecoveryDialog($("recovery"));
         this.shortcuts = new ShortcutsDialog($("shortcuts"));
         this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        actions.connections = new ConnectDialog($("connect"));
+        streams.dialog = new StreamDialog($("stream"));
         actions.plugins = new PluginsDialog($("plugins"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
+        actions.flow = new FlowDialog($("flow"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));
         actions.figures = new FiguresDialog($("figures"));
         actions.history = new HistoryDialog($("history"));
+        actions.memory = new MemoryDialog($("memory"));
+        actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
@@ -123,7 +137,7 @@ class Shell {
 
     async boot() {
         toasts.attach($("toasts"));
-        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
+        registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio, this.coder);
         commands.listen(window);
         focus.start();
         if (!desktop()) {
@@ -177,7 +191,7 @@ class Shell {
         );
         engine
             .load()
-            .then(() => Promise.all([discover(store.families), learn()]))
+            .then(() => Promise.all([discover(store.families).then((all) => store.set({ families: all })), learn()]))
             .then(
                 () => store.set({ engine: "ready" }),
                 (error) => {
@@ -188,6 +202,7 @@ class Shell {
         await this.recover();
         (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));
+        launch.detached || updates.startup().catch(() => null);
     }
 }
 

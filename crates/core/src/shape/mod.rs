@@ -1,5 +1,6 @@
 mod aggregate;
 mod category;
+mod columns;
 mod distribution;
 mod lttb;
 mod pivot;
@@ -64,7 +65,7 @@ mod tests {
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|o| *o == id).count() == 1));
-        assert_eq!(ids.len(), 4);
+        assert_eq!(ids.len(), 5);
     }
 
     #[test]

@@ -27,6 +27,7 @@ pub struct Dataset {
     pub scripts: Vec<Script>,
     pub failures: Vec<script::Fault>,
     pub logs: Vec<script::Log>,
+    pub hits: Vec<usize>,
     pub state: Fingerprint,
 }
 
@@ -61,6 +62,7 @@ impl Dataset {
             scripts: Vec::new(),
             failures: Vec::new(),
             logs: Vec::new(),
+            hits: Vec::new(),
             state: fingerprint,
         }
     }
@@ -119,6 +121,7 @@ impl Dataset {
         self.scripts = scripts;
         self.failures = outcome.faults;
         self.logs = outcome.logs;
+        self.hits = outcome.hits;
         let processes = std::mem::take(&mut self.processes);
         self.process(processes);
         outcome.outputs

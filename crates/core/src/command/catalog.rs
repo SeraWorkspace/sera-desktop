@@ -2,6 +2,7 @@ use super::{Command, Group};
 
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
+inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
@@ -17,9 +18,14 @@ inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", N
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
+inventory::submit! { Command("data.scripts-fresh", Group::Data, 7, "Run scripts without the cache", None) }
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
+inventory::submit! { Command("data.flow", Group::Data, 8, "Visualize a Python pipeline…", None) }
 inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
+inventory::submit! { Command("data.stream", Group::Data, 11, "Open a live stream…", None) }
+inventory::submit! { Command("data.stream-stop", Group::Data, 12, "Stop the live stream", None) }
+inventory::submit! { Command("data.stream-save", Group::Data, 13, "Save the stream recording…", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
@@ -28,6 +34,8 @@ inventory::submit! { Command("chart.camera-spin", Group::Chart, 6, "Toggle 3D au
 inventory::submit! { Command("chart.theme-studio", Group::Chart, 7, "Theme studio…", None) }
 inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the dashboard", Some("Mod+Shift+D")) }
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
+inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
+inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
 inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
@@ -47,6 +55,7 @@ inventory::submit! { Command("notebook.charts", Group::Notebook, 16, "Show chart
 inventory::submit! { Command("notebook.history", Group::Notebook, 17, "Run history…", None) }
 inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export report…", None) }
 inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
+inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
@@ -71,3 +80,4 @@ inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", 
 inventory::submit! { Command("live.follow", Group::Live, 4, "Follow the host", None) }
 inventory::submit! { Command("live.stop", Group::Live, 5, "Stop hosting or leave the session", None) }
 inventory::submit! { Command("help.docs", Group::Help, 1, "Open SeraPlot documentation", Some("F1")) }
+inventory::submit! { Command("help.updates", Group::Help, 2, "Check for updates…", None) }

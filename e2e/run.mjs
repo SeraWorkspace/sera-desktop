@@ -776,7 +776,7 @@ async function rewrite(page, nth, code) {
 let failed = false;
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
     for (const [name, step] of steps) {
         const started = Date.now();

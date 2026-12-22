@@ -169,13 +169,11 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    padding-left: 8px;
-    border-left: 1px solid var(--line);
+    margin-left: var(--space-5);
 }
 
 .tool-group:first-child {
-    padding-left: 0;
-    border-left: 0;
+    margin-left: 0;
 }
 
 .notebook-tools .tool {
@@ -491,14 +489,12 @@
 .output-text.stderr {
     padding: 6px 10px;
     border-radius: 6px;
-    border-left: 3px solid var(--warn);
     background: color-mix(in srgb, var(--warn) 9%, transparent);
 }
 
 .output-text.error {
     padding: 8px 12px;
     border-radius: 6px;
-    border-left: 3px solid var(--bad);
     color: var(--bad);
     background: color-mix(in srgb, var(--bad) 9%, transparent);
 }
@@ -675,8 +671,9 @@
 
 .markdown blockquote {
     margin: 0;
-    padding-left: 12px;
-    border-left: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius);
+    background: var(--hover);
     color: var(--fg-2);
 }
 

@@ -4,7 +4,7 @@
 
 Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The file stays a standard `.ipynb` (nbformat 4), so it opens unchanged in Jupyter, VS Code or GitHub. On top of that, the runner knows which cells depend on which, so outputs never silently go stale.
 
-![A Jupyter notebook open in Sera Desktop: a Markdown heading, three code cells with their execution counts, printed output, a dictionary result and an HTML output, and a new cell run with Shift+Enter](../screenshots/features/21-notebook.png)
+![A Jupyter notebook open in Sera Desktop: code cells with their execution counts, printed output, a dictionary result and a SeraPlot bar chart, each with its run time and memory change](../screenshots/features/21-notebook.png)
 
 ## What you can do
 
@@ -35,7 +35,7 @@ Outputs show under each cell: printed text, warnings, the value of the last line
 
 ### Smart execution
 
-![A notebook after a cell was changed with re-running turned off: the two cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](../screenshots/features/22-notebook-execution.png)
+![A notebook after a cell was changed with re-running turned off: the cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](../screenshots/features/22-notebook-execution.png)
 
 - **Run state**: the gutter shows `[*]` with a pulse while a cell runs, `[…]` for cells waiting their turn in *Run all*, and a red edge on a cell whose last run failed.
 - **Run time and memory**: under each cell, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
@@ -45,7 +45,7 @@ Outputs show under each cell: printed text, warnings, the value of the last line
 
 ### Choose the Python and install packages
 
-![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
+![The Notebook kernel dialog listing the virtual environments found beside the notebook and in its parent folder, each with its Python version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
 
 Click the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists, each with its version:
 

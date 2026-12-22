@@ -16,6 +16,7 @@ mod samples;
 mod settings;
 mod shapes;
 mod studio;
+mod versions;
 mod windows;
 
 pub use ipc::{Endpoint, Fault};

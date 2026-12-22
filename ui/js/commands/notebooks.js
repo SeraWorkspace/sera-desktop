@@ -151,14 +151,38 @@ class NotebookActions {
         return store.notebook?.notebook.metadata?.sera?.rerun !== false;
     }
 
-    toggleRerun() {
+    annotate(patch) {
         const notebook = store.notebook;
-        if (!notebook) return;
         const metadata = notebook.notebook.metadata ?? {};
-        const sera = { ...metadata.sera, rerun: !this.rerun };
+        const sera = { ...metadata.sera, ...patch };
         store.set({ notebook: { ...notebook, notebook: { ...notebook.notebook, metadata: { ...metadata, sera } } } });
         this.schedule();
-        toasts.show(sera.rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+        return sera;
+    }
+
+    toggleRerun() {
+        if (!store.notebook) return;
+        const { rerun } = this.annotate({ rerun: !this.rerun });
+        toasts.show(rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+    }
+
+    get report() {
+        return { title: "", code: false, ...store.notebook?.notebook.metadata?.sera?.report };
+    }
+
+    configure(patch) {
+        return this.annotate({ report: { ...this.report, ...patch } }).report;
+    }
+
+    include(index, part) {
+        const cells = [...this.cells];
+        const cell = cells[index];
+        const sera = { ...cell.metadata?.sera, report: part };
+        part === null && delete sera.report;
+        const metadata = { ...cell.metadata, sera };
+        Object.keys(sera).length || delete metadata.sera;
+        cells[index] = { ...cell, metadata };
+        this.publish(cells);
     }
 
     async interrupt() {

@@ -2,6 +2,7 @@ import { h } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
 import { commands } from "../commands/registry.js";
+import { glyph } from "./glyph.js";
 import { View } from "./view.js";
 
 function row(label, value) {
@@ -16,9 +17,17 @@ export class CachePanel extends View {
     render() {
         const usage = store.usage;
         if (!usage) return;
-        const ratio = Math.min(1, usage.used / usage.budget);
         this.fill(
-            h("div.meter", {}, h("div.meter-fill", { style: { width: `${(ratio * 100).toFixed(1)}%` } })),
+            glyph(
+                "meter",
+                {
+                    labels: ["In memory"],
+                    values: [Math.min(usage.used, usage.budget)],
+                    limits: [usage.budget],
+                    shown: [`${bytes(usage.used)} of ${bytes(usage.budget)}`],
+                },
+                { label: "Memory used by the cache", className: "meter" },
+            ),
             row("In memory", `${bytes(usage.used)} of ${bytes(usage.budget)}`),
             row("Tables", String(usage.entries)),
             row("Hits / misses", `${usage.hits} / ${usage.misses}`),

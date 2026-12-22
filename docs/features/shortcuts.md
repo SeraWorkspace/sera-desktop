@@ -29,6 +29,7 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | Chart | Pin chart to the dashboard | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> |
 | Notebook | Run all cells | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> |
 | View | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
+| View | Data view / Chart view / Dashboard | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | View | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
 | Help | SeraPlot documentation | <kbd>F1</kbd> |

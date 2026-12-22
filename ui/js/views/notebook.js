@@ -273,6 +273,10 @@ export class NotebookView extends View {
                         icon("table"),
                         "Variables",
                     ),
+                ),
+                h(
+                    "div.tool-group",
+                    {},
                     h(
                         "button.tool",
                         { type: "button", onclick: () => commands.run("notebook.charts") },
@@ -288,6 +292,16 @@ export class NotebookView extends View {
                         },
                         icon("history"),
                         "History",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            title: "Turn the notebook into a web page or a PDF",
+                            onclick: () => commands.run("notebook.report"),
+                        },
+                        icon("download"),
+                        "Report",
                     ),
                 ),
             ),

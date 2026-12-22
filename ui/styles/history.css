@@ -12,10 +12,11 @@
 .travel-list {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 var(--space-5);
+    padding: 0;
     overflow: auto;
     display: grid;
     align-content: start;
+    gap: var(--space-1);
 }
 
 .travel-item {
@@ -27,23 +28,6 @@
     border-radius: var(--radius);
     cursor: pointer;
     font-size: 12px;
-}
-
-.travel-item::before {
-    content: "";
-    position: absolute;
-    left: -19px;
-    top: 12px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--line-strong);
-    background: var(--surface);
-}
-
-.travel-item:first-child::before {
-    border-color: var(--focus);
-    background: var(--focus);
 }
 
 .travel-item:hover {
@@ -58,6 +42,11 @@
 .travel-time {
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
+}
+
+.travel-item:first-child .travel-time {
+    color: var(--fg);
+    font-weight: var(--weight-medium);
 }
 
 .travel-count {

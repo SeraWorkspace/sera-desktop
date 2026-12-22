@@ -6,6 +6,8 @@ import { settingField } from "./controls.js";
 import { toasts } from "./toast.js";
 
 const ARMED = 4000;
+const FOLLOW = 1500;
+const IDLE = 10000;
 const ARCHIVES = [{ name: "Sera Desktop plugin", extensions: ["seraplugin", "zip"] }];
 
 const ADDS = [
@@ -136,6 +138,8 @@ export class PluginManager {
     #selected = null;
     #asking = null;
     #armed = null;
+    #timer = 0;
+    #shown = "";
 
     constructor(root) {
         this.root = root;
@@ -197,7 +201,7 @@ export class PluginManager {
         );
         this.root.append(this.dialog);
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
-        store.on("plugins", () => !this.root.hidden && this.render());
+        store.on("plugins", () => !this.root.hidden && this.changed() && this.render());
     }
 
     get listed() {
@@ -216,11 +220,27 @@ export class PluginManager {
         this.render();
         this.root.hidden = false;
         this.source.focus();
+        this.follow();
+    }
+
+    changed() {
+        const key = JSON.stringify(store.plugins);
+        const changed = key !== this.#shown;
+        this.#shown = key;
+        return changed;
+    }
+
+    follow() {
+        clearTimeout(this.#timer);
+        if (this.root.hidden) return;
+        plugins.refresh().catch(() => null);
+        this.#timer = setTimeout(() => this.follow(), this.listed.developer ? FOLLOW : IDLE);
     }
 
     close() {
         this.root.hidden = true;
         this.#asking = null;
+        clearTimeout(this.#timer);
     }
 
     select(key) {

@@ -69,7 +69,9 @@
 .activity-time {
     grid-row: span 2;
     font: var(--text-2xs) var(--mono);
+    font-variant-numeric: tabular-nums;
     color: var(--fg-3);
+    white-space: nowrap;
 }
 
 .activity-kind {

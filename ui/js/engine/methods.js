@@ -1,20 +1,33 @@
 import { Registry } from "../core/registry.js";
 import { engine } from "./engine.js";
 
-const HIDDEN = new Set(["save", "export_png", "export_svg", "to_svg", "dev", "csp_safe", "frames"]);
-
 export const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 export class Param {
-    constructor({ name, ty, en }) {
+    constructor({
+        name,
+        form = "any",
+        type = "any",
+        doc = "",
+        optional = false,
+        default: fallback = null,
+        choices = [],
+    }) {
         this.name = name;
-        this.type = ty;
-        this.doc = en;
-        this.optional = /\|\s*None$/.test(ty);
+        this.form = form;
+        this.type = type;
+        this.doc = doc;
+        this.optional = optional;
+        this.fallback = fallback;
+        this.choices = choices;
     }
 
     get input() {
         return "text";
+    }
+
+    get sample() {
+        return "A";
     }
 
     parse(text) {
@@ -28,23 +41,35 @@ export class Param {
     empty(text) {
         return text === "";
     }
-
-    get kinds() {
-        return [];
-    }
-
-    get multiple() {
-        return false;
-    }
-
-    cast(values) {
-        return values;
-    }
 }
 
 export class TextParam extends Param {}
 
+export class ColorParam extends Param {
+    get input() {
+        return "color";
+    }
+
+    get sample() {
+        return "#e11d48";
+    }
+}
+
+export class ChoiceParam extends Param {
+    get input() {
+        return "select";
+    }
+
+    get sample() {
+        return this.choices[0];
+    }
+}
+
 export class ValueParam extends Param {
+    get sample() {
+        return 0;
+    }
+
     parse(text) {
         try {
             return JSON.parse(text);
@@ -56,11 +81,19 @@ export class ValueParam extends Param {
     show(value) {
         return typeof value === "string" ? value : value === undefined ? "" : JSON.stringify(value);
     }
+
+    empty(text) {
+        return String(text).trim() === "";
+    }
 }
 
 export class NumberParam extends Param {
     get input() {
         return "number";
+    }
+
+    get sample() {
+        return 1;
     }
 
     parse(text) {
@@ -69,6 +102,10 @@ export class NumberParam extends Param {
 }
 
 export class IntegerParam extends NumberParam {
+    get sample() {
+        return 0;
+    }
+
     parse(text) {
         return Math.round(Number(text));
     }
@@ -77,6 +114,10 @@ export class IntegerParam extends NumberParam {
 export class FlagParam extends Param {
     get input() {
         return "checkbox";
+    }
+
+    get sample() {
+        return true;
     }
 
     parse(checked) {
@@ -89,6 +130,14 @@ export class FlagParam extends Param {
 }
 
 export class ListParam extends Param {
+    get input() {
+        return "list";
+    }
+
+    get sample() {
+        return [this.item("A")];
+    }
+
     item(text) {
         return text;
     }
@@ -102,90 +151,73 @@ export class ListParam extends Param {
     }
 
     show(value) {
-        return (value ?? []).join(", ");
+        return Array.isArray(value) ? value.join(", ") : (value ?? "");
     }
 
     empty(text) {
         return this.parse(text).length === 0;
     }
-
-    get kinds() {
-        return ["categorical", "date", "numeric"];
-    }
-
-    cast(values) {
-        return values.map((value) => this.item(String(value)));
-    }
 }
 
 export class NumbersParam extends ListParam {
-    item(text) {
-        return Number(text);
+    get sample() {
+        return [1];
     }
 
-    get kinds() {
-        return ["numeric"];
+    item(text) {
+        return Number(text);
     }
 }
 
 export class IntegersParam extends ListParam {
+    get sample() {
+        return [0];
+    }
+
     item(text) {
         return Math.round(Number(text));
     }
 }
 
-export class MatrixParam extends ValueParam {
-    constructor(spec) {
-        super(spec);
-        this.row = param({ ...spec, ty: spec.ty.replace(/^list\[(.*)\](\s*\|\s*None)?$/, "$1") });
-    }
-
-    get kinds() {
-        return this.row.kinds;
-    }
-
-    get multiple() {
-        return true;
-    }
-
-    empty(text) {
-        return text.trim() === "";
-    }
-
-    cast(columns) {
-        return columns.map((values) => this.row.cast(values));
-    }
-}
-
-const PARAMS = new Map([
-    ["str", TextParam],
-    ["float", NumberParam],
-    ["int", IntegerParam],
-    ["bool", FlagParam],
-    ["list[str]", ListParam],
-    ["list[float]", NumbersParam],
-    ["list[int]", IntegersParam],
-    ["list[list[float]]", MatrixParam],
-    ["list[list[str]]", MatrixParam],
-    ["any", ValueParam],
+const FORMS = new Map([
+    ["text", TextParam],
+    ["color", ColorParam],
+    ["number", NumberParam],
+    ["integer", IntegerParam],
+    ["flag", FlagParam],
+    ["texts", ListParam],
+    ["numbers", NumbersParam],
+    ["integers", IntegersParam],
 ]);
 
-const base = (type) => type.replace(/\s*\|\s*None$/, "");
-
 export function param(spec) {
-    return new (PARAMS.get(base(spec.ty)) ?? ValueParam)(spec);
+    if (spec.choices?.length) return new ChoiceParam(spec);
+    return new (FORMS.get(spec.form) ?? ValueParam)(spec);
 }
 
 export class Method {
-    constructor({ name, en, params }) {
-        this.id = name;
-        this.title = words(name);
-        this.doc = en;
+    constructor({ id, title, group = "", doc = "", aliases = [], params }) {
+        this.id = id;
+        this.title = title;
+        this.group = group;
+        this.doc = doc;
+        this.aliases = aliases;
         this.params = params.map(param);
+        this.terms = [id, title, ...aliases, doc].join(" ").replace(/_/g, " ").toLowerCase();
     }
 
-    static supports({ name, params }) {
-        return !HIDDEN.has(name) && !name.includes(".") && params.every((param) => PARAMS.has(base(param.ty)));
+    get summary() {
+        return this.doc.split(/(?<=\.)\s/)[0] ?? "";
+    }
+
+    get sample() {
+        return Object.fromEntries(
+            this.params.filter((param) => !param.optional).map((param) => [param.name, param.sample]),
+        );
+    }
+
+    matches(words) {
+        return words.every((word) => this.terms.includes(word));
     }
 
     apply(html, args) {
@@ -198,13 +230,6 @@ export class Method {
 }
 
 export const methods = new Registry();
-
-export async function discover() {
-    const docs = await engine.table("docs");
-    docs.filter((doc) => doc.category === "chart_method" && Method.supports(doc))
-        .filter((doc) => !methods.has(doc.name))
-        .forEach((doc) => methods.register(new Method(doc)));
-}
 
 export function decorate(html, calls = []) {
     return calls

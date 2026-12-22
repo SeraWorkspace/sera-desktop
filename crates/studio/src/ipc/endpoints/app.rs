@@ -26,8 +26,16 @@ fn usage(studio: &Studio, _: &Value) -> Result<Value, Fault> {
         let stored = disk.usage();
         json!({ "files": stored.0, "bytes": stored.1, "budget": disk.budget() })
     });
+    let steps = studio.memo.usage();
     Ok(json!({
         "disk": disk,
+        "steps": {
+            "entries": steps.entries,
+            "used": steps.used,
+            "budget": steps.budget,
+            "hits": steps.hits,
+            "misses": steps.misses,
+        },
         "entries": usage.entries,
         "used": usage.used,
         "budget": usage.budget,

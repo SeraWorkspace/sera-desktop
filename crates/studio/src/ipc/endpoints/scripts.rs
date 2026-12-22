@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 
 use sera_desktop_core::{
     plugin,
-    script::{self, Limits, Output, Script},
-    sink, Dataset, DatasetId, Fingerprint, Session,
+    script::{self, Limits, Output, Script, Seed},
+    sink, Dataset, DatasetId, Fingerprint, Session, Table,
 };
 
 use super::summary;
@@ -145,6 +145,7 @@ fn state(studio: &Studio, dataset: &Dataset, written: Vec<Value>) -> Value {
             "message": f.message,
         })).collect::<Vec<_>>(),
         "logs": dataset.logs.iter().map(|l| json!({ "index": l.index, "text": l.text })).collect::<Vec<_>>(),
+        "hits": dataset.hits,
         "outputs": written,
     })
 }
@@ -235,23 +236,53 @@ pub fn restore(studio: &Studio, session: &mut Session, id: DatasetId) -> Result<
     Ok(())
 }
 
+struct Inputs {
+    source: Arc<Table>,
+    seed: Seed,
+    tables: Vec<(String, Arc<Table>)>,
+    others: Vec<(String, Fingerprint)>,
+}
+
+impl Inputs {
+    fn of(studio: &Studio, id: usize) -> Result<Self, Fault> {
+        let mut session = studio.session();
+        let (tables, others) = session
+            .datasets()
+            .iter()
+            .filter(|d| d.id.0 != id)
+            .map(|d| ((d.name(), d.table.clone()), (d.name(), d.state)))
+            .unzip();
+        let dataset = opened(&mut session, id)?;
+        Ok(Self {
+            source: Arc::clone(&dataset.source),
+            seed: Seed::of(dataset.fingerprint),
+            tables,
+            others,
+        })
+    }
+}
+
 pub fn rerun(
     studio: &Studio,
     id: usize,
     scripts: Vec<Script>,
     write: bool,
 ) -> Result<Value, Fault> {
-    let (source, others) = {
-        let mut session = studio.session();
-        let others: Vec<_> = session
-            .datasets()
-            .iter()
-            .filter(|d| d.id.0 != id)
-            .map(|d| (d.name(), d.table.clone()))
-            .collect();
-        (Arc::clone(&opened(&mut session, id)?.source), others)
-    };
-    let outcome = script::run_with(&source, &scripts, Limits::default(), others);
+    let Inputs {
+        source,
+        seed,
+        tables,
+        others,
+    } = Inputs::of(studio, id)?;
+    let outcome = script::run_memo(
+        &source,
+        &scripts,
+        Limits::default(),
+        tables,
+        &studio.memo,
+        seed,
+        &others,
+    );
     let mut session = studio.session();
     let dataset = opened(&mut session, id)?;
     let outputs = match Arc::ptr_eq(&dataset.source, &source) {
@@ -317,6 +348,14 @@ fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         opened(&mut session, id)?.scripts.clone()
     };
     rerun(studio, id, scripts, true)
+}
+
+fn fresh(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: usize = arg(args, "id")?;
+    let scripts = opened(&mut studio.session(), id)?.scripts.clone();
+    let inputs = Inputs::of(studio, id)?;
+    studio.memo.forget(inputs.seed, &scripts, &inputs.others);
+    run(studio, args)
 }
 
 pub fn reload(studio: &Studio, args: &Value) -> Result<Value, Fault> {
@@ -389,14 +428,17 @@ inventory::submit! { Endpoint("scripts.catalog", catalog) }
 inventory::submit! { Endpoint("scripts.get", get) }
 inventory::submit! { Endpoint("scripts.set", set) }
 inventory::submit! { Endpoint("scripts.run", run) }
+inventory::submit! { Endpoint("scripts.fresh", fresh) }
 inventory::submit! { Endpoint("scripts.library", listed) }
 inventory::submit! { Endpoint("scripts.keep", keep) }
 inventory::submit! { Endpoint("scripts.forget", forget) }
 inventory::submit! { Grant("scripts.get", Role::Viewer) }
 inventory::submit! { Grant("scripts.set", Role::Editor) }
 inventory::submit! { Grant("scripts.run", Role::Editor) }
+inventory::submit! { Grant("scripts.fresh", Role::Editor) }
 inventory::submit! { Trace("scripts.set", "scripts.change", Source::Result("/dataset/name")) }
 inventory::submit! { Trace("scripts.run", "scripts.run", Source::Result("/dataset/name")) }
+inventory::submit! { Trace("scripts.fresh", "scripts.run", Source::Result("/dataset/name")) }
 inventory::submit! { Trace("scripts.keep", "scripts.library", Source::Result("/name")) }
 inventory::submit! { Trace("scripts.forget", "scripts.library", Source::Result("/name")) }
 
@@ -654,5 +696,40 @@ mod tests {
             .unwrap()
             .iter()
             .any(|f| f["extension"] == "json"));
+    }
+
+    #[test]
+    fn unchanged_steps_are_reused_until_asked_to_run_fresh() {
+        let dir = folder("memo");
+        let data = dir.join("shop.csv");
+        std::fs::write(&data, "city,Sales\nparis,3\n,\nlyon,5\nnice,9\n").unwrap();
+        let studio = Studio::default();
+        let id = open(&studio, &data)["id"].clone();
+        let set = |steps: Value| {
+            dispatch(
+                &studio,
+                "scripts.set",
+                &json!({ "id": id, "pipeline": { "steps": steps } }),
+            )
+            .unwrap()
+        };
+        let pipeline = json!([
+            { "name": "Clean", "code": CLEAN },
+            { "name": "Big", "code": "table.keep_where(\"sales\", \">\", 4);" },
+        ]);
+        assert_eq!(set(pipeline.clone())["hits"], json!([]));
+        let again = set(pipeline.clone());
+        assert_eq!(again["hits"], json!([0, 1]));
+        assert_eq!(again["dataset"]["rows"], json!(2));
+        assert_eq!(again["outputs"][0]["rows"], json!(3));
+        let mut edited = pipeline.clone();
+        edited[1]["code"] = json!("table.keep_where(\"sales\", \">\", 6);");
+        assert_eq!(set(edited)["hits"], json!([0]));
+        set(pipeline);
+        let fresh = dispatch(&studio, "scripts.fresh", &json!({ "id": id })).unwrap();
+        assert_eq!(fresh["hits"], json!([]));
+        assert_eq!(fresh["dataset"]["rows"], json!(2));
+        let usage = dispatch(&studio, "app.usage", &json!({})).unwrap();
+        assert!(usage["steps"]["hits"].as_u64().unwrap() >= 3);
     }
 }

@@ -102,6 +102,11 @@ class Actions {
         downloaded && (await this.openPath(downloaded.path));
     }
 
+    async connect() {
+        const path = await this.connections.ask();
+        path && (await this.openPath(path));
+    }
+
     async paste(text) {
         const dataset = await call("datasets.paste", { text });
         await this.refresh();

@@ -32,6 +32,7 @@ sera-desktop
 │   ├── ipc/                    endpoint registry behind one `call` command
 │   │   └── endpoints/          datasets, table, charts, processes, scripts, samples, settings, export, menu, project, recovery, journal, live, app
 │   ├── journal/                append-only activity journal: actors, activity kinds, traces declared next to endpoints
+│   ├── database/               `.seradb` connection files as a source: driver registry (PostgreSQL, MySQL, SQL Server), rows streamed into column builders, passwords in the OS keychain
 │   ├── live/                   hosted sessions: std-only HTTP server and client, routes, roles and endpoint grants, join tokens
 │   ├── menu.rs                 native menus generated from the command registry, synced enabled state
 │   ├── project.rs              the versioned `.sera` project format, its relative paths and its tabs

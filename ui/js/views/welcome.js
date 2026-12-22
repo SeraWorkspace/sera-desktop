@@ -40,6 +40,12 @@ export class Welcome extends View {
                     ),
                     h(
                         "button.action",
+                        { onclick: () => actions.connect() },
+                        icon("grid"),
+                        h("span", {}, "Connect to a database…"),
+                    ),
+                    h(
+                        "button.action",
                         { onclick: () => commands.run("view.palette") },
                         icon("search"),
                         h("span", {}, "Show all commands"),

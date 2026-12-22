@@ -22,6 +22,7 @@ export class Store extends Bus {
     pipeline = { steps: [] };
     scriptFaults = [];
     scriptLogs = [];
+    scriptHits = [];
     scriptOutputs = [];
     scriptFolder = "";
     library = [];

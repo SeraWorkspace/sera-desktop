@@ -2,9 +2,10 @@ use std::{fs, io, path::Path};
 
 use serde_json::{json, Value};
 
-use super::{check::TESTS, CODE, MANIFEST};
+use super::{check::TESTS, language, Language, Runtime, MANIFEST};
 
 pub struct Template(
+    pub &'static str,
     pub &'static str,
     pub &'static str,
     pub &'static str,
@@ -26,6 +27,10 @@ impl Template {
         self.2
     }
 
+    pub fn language(&self) -> &'static Language {
+        language::find(self.6).expect("a registered language")
+    }
+
     fn filled(text: &str, id: &str, name: &str) -> String {
         text.replace("{id}", id)
             .replace("{name}", name)
@@ -45,6 +50,10 @@ impl Template {
             "license": "MIT",
         });
         manifest[self.key()] = json!([entry]);
+        if let Some(capability) = self.language().capability() {
+            manifest["capabilities"] = json!([capability]);
+            manifest["environment"] = json!({ "frame": "pandas", "packages": ["pandas>=2"] });
+        }
         manifest
     }
 
@@ -67,8 +76,10 @@ impl Template {
         fs::create_dir_all(folder)?;
         let manifest = serde_json::to_string_pretty(&self.manifest(&id, name))?;
         fs::write(folder.join(MANIFEST), manifest + "\n")?;
-        fs::write(folder.join(CODE), self.code(&id, name))?;
-        fs::write(folder.join(TESTS), self.tests(&id, name))?;
+        fs::write(folder.join(self.language().file()), self.code(&id, name))?;
+        if self.language().runtime() == Runtime::Embedded {
+            fs::write(folder.join(TESTS), self.tests(&id, name))?;
+        }
         Ok(id)
     }
 }
@@ -126,6 +137,7 @@ inventory::submit! {
     expect(table.columns[1] == "sales", "the second column is sales");
 }
 "#,
+        "rhai",
     )
 }
 
@@ -145,6 +157,7 @@ inventory::submit! {
     expect(table.column("sales")[0] == 3.0, "1.5 doubled is 3");
 }
 "#,
+        "rhai",
     )
 }
 
@@ -171,6 +184,7 @@ inventory::submit! {
     expect(text.starts_with("region\tsales"), "the header comes first");
 }
 "#,
+        "rhai",
     )
 }
 
@@ -190,6 +204,26 @@ inventory::submit! {
     expect(table.column("region")[0] == "north", "NORTH becomes north");
 }
 "#,
+        "rhai",
+    )
+}
+
+inventory::submit! {
+    Template(
+        "python",
+        "Adds a script verb written in Python with pandas",
+        "transforms",
+        r#"{ "function": "zscore", "title": "table.zscore(\"column\")", "description": "Standardises a numeric column with pandas" }"#,
+        r#"import pandas as pd
+
+
+def zscore(frame: pd.DataFrame, name: str) -> pd.DataFrame:
+    column = frame[name]
+    frame[name] = (column - column.mean()) / column.std(ddof=0)
+    return frame
+"#,
+        "",
+        "python",
     )
 }
 
@@ -207,8 +241,9 @@ mod tests {
             let id = template.write(&folder, "Sample Kit").unwrap();
             assert_eq!(id, "sample-kit");
             let report = super::super::check::check(&folder).unwrap();
+            let embedded = template.language().runtime() == Runtime::Embedded;
             assert!(
-                !report.outcomes.is_empty() && report.passed(),
+                report.outcomes.is_empty() != embedded && report.passed(),
                 "{}: {:?}",
                 template.kind(),
                 report.outcomes

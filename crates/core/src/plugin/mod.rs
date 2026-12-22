@@ -3,6 +3,7 @@ pub mod calls;
 pub mod capability;
 pub mod catalog;
 pub mod check;
+pub mod language;
 mod lines;
 mod manifest;
 pub mod point;
@@ -13,7 +14,6 @@ pub mod template;
 use std::{
     any::TypeId,
     cell::RefCell,
-    collections::HashSet,
     io::{self, Write},
     iter,
     path::{Path, PathBuf},
@@ -34,19 +34,22 @@ use crate::{
 };
 
 pub use capability::{fetch_with, Capability, Fetch};
+pub use language::{Answer, Call, Language, Runtime};
 pub use lines::{shown, Lines};
-pub use manifest::{loose, Doc, Entry, Manifest, Requirement, API, KINDS};
+pub use manifest::{loose, Doc, Entry, Environment, Manifest, Requirement, API, FRAMES, KINDS};
 pub use problem::Problem;
 pub use setting::Setting;
 
 pub const MANIFEST: &str = "plugin.json";
 pub const CODE: &str = "main.rhai";
 const ORDER: u8 = 100;
+const HOSTED_ARITY: usize = 3;
 
 #[derive(Debug)]
 pub struct Plugin {
     pub folder: PathBuf,
     pub manifest: Manifest,
+    pub language: &'static Language,
     pub code: String,
     pub granted: Vec<String>,
     pub values: Map<String, Value>,
@@ -137,10 +140,12 @@ impl Plugin {
                 .map_err(|error| Problem::in_file(name, error.to_string()))
         };
         let manifest = Manifest::parse(&read(MANIFEST)?)?;
+        let language = language::of(folder)?;
         let plugin = Self {
             values: setting::values(&manifest.settings, &Map::new()),
             manifest,
-            code: read(CODE)?,
+            code: read(language.file())?,
+            language,
             folder: folder.to_owned(),
             granted: Vec::new(),
         };
@@ -170,22 +175,34 @@ impl Plugin {
     }
 
     fn check(&self) -> Result<(), Problem> {
-        let ast = script::compile(&self.code)
-            .map_err(|fault| Problem::new(CODE, fault.line, "", fault.message))?;
-        let defined: HashSet<_> = ast
-            .iter_functions()
-            .map(|f| (f.name.to_owned(), f.params.len()))
-            .collect();
-        let named: HashSet<_> = defined.iter().map(|(name, _)| name.as_str()).collect();
+        let file = self.language.file();
+        if let Some(capability) = self
+            .language
+            .capability()
+            .filter(|c| !self.manifest.wants(c))
+        {
+            return Err(Problem::new(
+                MANIFEST,
+                None,
+                "capabilities",
+                format!("a plugin written in {file} must ask for the {capability} capability"),
+            ));
+        }
+        let defined = self
+            .language
+            .scan(&self.code)
+            .map_err(|fault| Problem::new(file, fault.line, "", fault.message))?;
+        let has = |name: &str, wanted: Option<usize>| {
+            defined.iter().any(|(found, arity)| {
+                found == name && (arity.is_none() || wanted.is_none() || *arity == wanted)
+            })
+        };
         self.manifest
             .entries()
-            .find(|(entry, arity)| match arity {
-                Some(arity) => !defined.contains(&(entry.function.clone(), *arity)),
-                None => !named.contains(entry.function.as_str()),
-            })
+            .find(|(entry, arity)| !has(&entry.function, *arity))
             .map_or(Ok(()), |(entry, arity)| {
                 Err(Problem::in_file(
-                    CODE,
+                    file,
                     format!(
                         "has no function {}{}",
                         entry.function,
@@ -223,30 +240,86 @@ impl Plugin {
         result.map_err(|fault| format!("{} plugin, {fault}", self.manifest.name))
     }
 
+    fn hosted(&'static self, function: &str, call: Call<'_>) -> Result<Answer, String> {
+        self.traced(function, || language::run(self, function, call))
+    }
+
     fn read(&'static self, function: &str, bytes: &[u8]) -> Result<Table, SourceError> {
         let text = String::from_utf8_lossy(bytes).into_owned();
+        let refused = || {
+            SourceError::Malformed(format!(
+                "{} plugin, {function} must return a table",
+                self.manifest.name
+            ))
+        };
+        if self.language.runtime() == Runtime::Hosted {
+            return match self.hosted(function, Call::Read(&text)) {
+                Ok(Answer::Table(table)) => Ok(table),
+                Ok(Answer::Text(_)) => Err(refused()),
+                Err(message) => Err(SourceError::Malformed(message)),
+            };
+        }
         self.traced(function, || {
             script::call(&self.code, function, (text,), Limits::default())
         })
         .map_err(SourceError::Malformed)?
         .try_cast::<Frame>()
         .map(|frame| Table::clone(frame.table()))
-        .ok_or_else(|| {
-            SourceError::Malformed(format!(
-                "{} plugin, {function} must return a table built with table_of",
-                self.manifest.name
-            ))
-        })
+        .ok_or_else(refused)
     }
 
     fn export(&'static self, function: &str, table: &Table, out: &mut dyn Write) -> io::Result<()> {
-        let frame = Frame::new(table.clone());
-        let text = self
-            .traced(function, || {
-                script::call(&self.code, function, (frame,), Limits::default())
-            })
-            .map_err(io::Error::other)?;
-        out.write_all(text.to_string().as_bytes())
+        let text = match self.language.runtime() {
+            Runtime::Hosted => match self.hosted(function, Call::Export(table)) {
+                Ok(Answer::Text(text)) => text,
+                Ok(Answer::Table(_)) => {
+                    return Err(io::Error::other(format!(
+                        "{} plugin, {function} must return the file's text",
+                        self.manifest.name
+                    )))
+                }
+                Err(message) => return Err(io::Error::other(message)),
+            },
+            Runtime::Embedded => {
+                let frame = Frame::new(table.clone());
+                self.traced(function, || {
+                    script::call(&self.code, function, (frame,), Limits::default())
+                })
+                .map_err(io::Error::other)?
+                .to_string()
+            }
+        };
+        out.write_all(text.as_bytes())
+    }
+
+    fn bind_hosted(&'static self, engine: &mut Engine, function: &str, arity: usize) {
+        let types: Vec<TypeId> = iter::once(TypeId::of::<Frame>())
+            .chain(iter::repeat(TypeId::of::<Dynamic>()).take(arity))
+            .collect();
+        let name = function.to_owned();
+        engine.register_raw_fn(function, types, move |_, args| {
+            let (this, rest) = args.split_first_mut().expect("a bound table");
+            let given: Vec<Value> = rest.iter().map(|arg| plain(arg)).collect();
+            let table = this
+                .clone()
+                .try_cast::<Frame>()
+                .map(|frame| Table::clone(frame.table()))
+                .unwrap_or_default();
+            let fail = |message: String| {
+                Box::new(EvalAltResult::ErrorRuntime(message.into(), Position::NONE))
+            };
+            match self.hosted(&name, Call::Apply(&table, &given)) {
+                Ok(Answer::Table(changed)) => {
+                    **this = Dynamic::from(Frame::new(changed));
+                    Ok(Dynamic::UNIT)
+                }
+                Ok(Answer::Text(_)) => Err(fail(format!(
+                    "{} plugin, {name} must return a data frame",
+                    self.manifest.name
+                ))),
+                Err(message) => Err(fail(message)),
+            }
+        });
     }
 
     fn bind(&'static self, engine: &mut Engine, ast: &Rc<AST>, function: &str, arity: usize) {
@@ -271,6 +344,19 @@ impl Plugin {
     }
 
     fn register(&'static self, engine: &mut Engine) {
+        let verbs = || {
+            self.manifest
+                .transforms
+                .iter()
+                .chain(&self.manifest.commands)
+        };
+        if self.language.runtime() == Runtime::Hosted {
+            verbs().for_each(|entry| {
+                (0..=HOSTED_ARITY)
+                    .for_each(|arity| self.bind_hosted(engine, &entry.function, arity))
+            });
+            return;
+        }
         let Ok(ast) = engine.compile(&self.code) else {
             return;
         };
@@ -279,13 +365,26 @@ impl Plugin {
             .iter_functions()
             .map(|f| (f.name.to_owned(), f.params.len()))
             .collect();
-        self.manifest
-            .transforms
-            .iter()
-            .chain(&self.manifest.commands)
+        verbs()
             .flat_map(|entry| arities.iter().filter(|(name, _)| *name == entry.function))
             .for_each(|(name, arity)| self.bind(engine, &ast, name, *arity));
     }
+}
+
+fn plain(value: &Dynamic) -> Value {
+    if let Some(number) = value.clone().try_cast::<f64>() {
+        return serde_json::json!(number);
+    }
+    if let Some(number) = value.clone().try_cast::<i64>() {
+        return serde_json::json!(number);
+    }
+    if let Some(flag) = value.clone().try_cast::<bool>() {
+        return Value::Bool(flag);
+    }
+    if value.is_unit() {
+        return Value::Null;
+    }
+    Value::String(value.to_string())
 }
 
 pub fn register(engine: &mut Engine) {
@@ -653,6 +752,7 @@ mod tests {
                 r#"{{ "id": "{id}", "name": "{id}", "version": "{version}", "api": "^2", "requires": {{ {requires} }} }}"#
             ))
             .unwrap(),
+            language: language::find("rhai").unwrap(),
             code: String::new(),
             granted: Vec::new(),
             values: Map::new(),
@@ -754,6 +854,89 @@ mod tests {
             wrong("{ \"accent\": \"#0f766e\" }", "{}").field,
             "contributes.themes[0].values"
         );
+    }
+
+    const HOSTED: &str = r#"{
+        "id": "hosted",
+        "name": "Hosted",
+        "version": "1.0.0",
+        "api": "^2",
+        "capabilities": ["python"],
+        "sources": [{ "extensions": ["hosted"], "function": "read" }],
+        "transforms": [{ "function": "scale" }],
+        "exporters": [{ "extension": "hosted", "function": "write" }]
+    }"#;
+
+    fn hosted_folder(manifest: &str) -> PathBuf {
+        let folder =
+            std::env::temp_dir().join(format!("sera-plugin-hosted-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(MANIFEST), manifest).unwrap();
+        std::fs::write(
+            folder.join("main.py"),
+            "def read(text):\n    pass\n\ndef scale(frame, name, by):\n    pass\n\ndef write(frame):\n    pass\n",
+        )
+        .unwrap();
+        folder
+    }
+
+    #[test]
+    fn a_hosted_plugin_runs_through_its_language_host_once_granted() {
+        language::host(
+            "python",
+            Box::new(|plugin, function, call| match call {
+                Call::Read(text) => {
+                    let mut builder = crate::store::TableBuilder::new(["value"]);
+                    text.lines().for_each(|line| builder.push_row([line]));
+                    Ok(Answer::Table(builder.finish()))
+                }
+                Call::Apply(table, args) => {
+                    let by = args[1].as_f64().unwrap_or(1.0);
+                    let mut builder = crate::store::TableBuilder::new(["value"]);
+                    (0..table.shape().0).for_each(|row| {
+                        let value: f64 =
+                            table.row(row).next().unwrap().to_string().parse().unwrap();
+                        builder.push_row([(value * by).to_string()]);
+                    });
+                    Ok(Answer::Table(builder.finish()))
+                }
+                Call::Export(table) => Ok(Answer::Text(format!(
+                    "{} {function} {} rows",
+                    plugin.manifest.id,
+                    table.shape().0
+                ))),
+            }),
+        );
+        let unasked =
+            Plugin::load(&hosted_folder(&HOSTED.replace("\"python\"", "\"files\""))).unwrap_err();
+        assert!(unasked.message.contains("python capability"));
+        let folder = hosted_folder(HOSTED);
+        let plugin = Plugin::load(&folder).unwrap();
+        assert_eq!(plugin.language.file(), "main.py");
+        install(plugin);
+        let file = folder.join("numbers.hosted");
+        std::fs::write(&file, "2\n5\n").unwrap();
+        let refused = source::open(&file).unwrap_err().to_string();
+        assert!(refused.contains("Run Python"), "{refused}");
+        install(Plugin::load(&folder).unwrap().grant(&["python".into()]));
+        let table = source::open(&file).unwrap();
+        assert_eq!(table.shape(), (2, 1));
+        let script = Script {
+            name: "x".into(),
+            code: "table.scale(\"value\", 3);".into(),
+            enabled: true,
+        };
+        let scaled = run(&table, &[script], Limits::default()).table.unwrap();
+        assert_eq!(scaled.row(1).next().unwrap().to_string(), "15");
+        let written = sink::find("hosted").unwrap().bytes(&scaled).unwrap();
+        assert_eq!(String::from_utf8(written).unwrap(), "hosted write 2 rows");
+        std::fs::write(folder.join(super::CODE), "fn read(text) { text }").unwrap();
+        assert!(Plugin::load(&folder)
+            .unwrap_err()
+            .message
+            .contains("keep only one"));
+        uninstall("hosted");
     }
 
     #[test]

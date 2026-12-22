@@ -125,6 +125,12 @@ const SECTIONS = [
                     h("dt", {}, "Needs"),
                     h("dd", {}, plugin.requires.map((r) => `${r.id} ${r.range}`).join(", ")),
                 ],
+                h("dt", {}, "Code"),
+                h("dd", {}, h("code", {}, plugin.code)),
+                plugin.environment.packages.length > 0 && [
+                    h("dt", {}, "Python packages"),
+                    h("dd", {}, `${plugin.environment.packages.join(", ")} with ${plugin.environment.frame}`),
+                ],
                 plugin.category && [h("dt", {}, "Category"), h("dd", {}, plugin.category)],
                 plugin.keywords.length > 0 && [h("dt", {}, "Keywords"), h("dd", {}, plugin.keywords.join(", "))],
                 h("dt", {}, "Installed from"),
@@ -484,7 +490,15 @@ export class PluginManager {
                         checked: true,
                         onchange: (e) => (e.target.checked ? picked.add(capability.id) : picked.delete(capability.id)),
                     }),
-                    h("span", {}, capability.title, h("small", {}, capability.description)),
+                    h(
+                        "span",
+                        {},
+                        capability.title,
+                        h("small", {}, capability.description),
+                        capability.id === plugin.runs &&
+                            plugin.environment.packages.length > 0 &&
+                            h("small", {}, `Allowing it installs ${plugin.environment.packages.join(", ")}`),
+                    ),
                 ),
             ),
             h(

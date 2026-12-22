@@ -5,7 +5,7 @@ use sera_desktop_core::{
         archive,
         catalog::{self, Catalog, Listing},
         check::{self, Report},
-        template, Plugin,
+        template, Plugin, Runtime,
     },
     Session,
 };
@@ -95,9 +95,10 @@ fn new(args: &[String]) -> Result<String, String> {
     let id = made.write(&target, name).map_err(|e| e.to_string())?;
     let report = check::check(&target).map_err(|p| p.to_string())?;
     Ok(format!(
-        "wrote {id} in {}\n{}\nnext: edit main.rhai, run `sera-desktop plugin check {}`, then install the folder from View, Plugins",
+        "wrote {id} in {}\n{}\nnext: edit {}, run `sera-desktop plugin check {}`, then install the folder from View, Plugins",
         target.display(),
         summary(&report),
+        made.language().file(),
         target.display()
     ))
 }
@@ -115,6 +116,11 @@ fn summary(report: &Report) -> String {
         ]
     }));
     let verdict = match (report.outcomes.len(), report.failed()) {
+        (0, _) if report.language.runtime() == Runtime::Hosted => format!(
+            "{} checked, its functions run with {} once the plugin is installed",
+            report.language.file(),
+            report.language.title()
+        ),
         (0, _) => "no test found, add fn test_something() to tests.rhai".to_owned(),
         (all, 0) => format!("{all} passed"),
         (all, failed) => format!("{failed} of {all} failed"),

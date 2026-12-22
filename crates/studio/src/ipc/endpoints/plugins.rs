@@ -9,7 +9,8 @@ use crate::{
     crashes,
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    plugins::{catalog, origin, Failure, Plugins},
+    notebook::interpreters,
+    plugins::{catalog, origin, python, Failure, Plugins},
     Studio,
 };
 
@@ -103,6 +104,13 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "category": manifest.category,
         "keywords": manifest.keywords,
         "folder": plugin.folder,
+        "language": plugin.language.id(),
+        "code": plugin.language.file(),
+        "runs": plugin.language.capability(),
+        "environment": json!({
+            "frame": manifest.environment.frame,
+            "packages": manifest.environment.packages,
+        }),
         "loaded": loaded,
         "enabled": Plugins::enabled(&studio.settings, &manifest.id),
         "origin": state.get("origin"),
@@ -245,6 +253,23 @@ fn grant(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             .cloned()
             .collect::<Vec<_>>())
     })??;
+    let packages = with(studio, &id, |plugin| {
+        match allowed && plugin.language.capability() == Some(capability.as_str()) {
+            true => plugin.manifest.environment.packages.clone(),
+            false => Vec::new(),
+        }
+    })?;
+    if !packages.is_empty() {
+        let interpreter = python::interpreter();
+        let installed = interpreters::install(&interpreter, &packages).map_err(Fault::new)?;
+        if !installed.ok {
+            return Err(Fault::new(format!(
+                "could not install {} into {interpreter}: {}",
+                packages.join(", "),
+                installed.output.lines().last().unwrap_or_default()
+            )));
+        }
+    }
     changed(studio, &id, "granted", json!(granted))
 }
 

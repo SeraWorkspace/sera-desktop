@@ -8,7 +8,7 @@ const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Eng
 
 export class StatusBar extends View {
     constructor(root) {
-        super(root, ["active", "datasets", "info", "engine", "project", "live", "loading"]);
+        super(root, ["active", "datasets", "info", "engine", "project", "live", "loading", "streams"]);
     }
 
     live() {
@@ -17,6 +17,16 @@ export class StatusBar extends View {
         if (live.mode === "host")
             return h("span.live", { title: live.code }, `Hosting · ${guests} guest${guests === 1 ? "" : "s"}`);
         return live.mode === "guest" && h("span.live", { title: live.address }, `In ${live.host}'s session`);
+    }
+
+    stream() {
+        const stream = store.streams.find((s) => s.dataset === store.active);
+        if (!stream) return null;
+        return h(
+            `span.stream${stream.running ? ".running" : ""}`,
+            { title: stream.error ?? stream.target },
+            `${stream.running ? "Live" : "Stopped"} · ${count(stream.lines)} lines`,
+        );
     }
 
     progress() {
@@ -46,6 +56,7 @@ export class StatusBar extends View {
                 ),
             dataset?.processes > 0 &&
                 h("span.dim", {}, `${dataset.processes} active process${dataset.processes > 1 ? "es" : ""}`),
+            this.stream(),
             this.progress(),
             h("div.spacer"),
             this.live(),

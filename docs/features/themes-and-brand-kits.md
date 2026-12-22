@@ -46,6 +46,12 @@ From then on every chart, in every tab, export and project, draws with the kit's
 
 ![A bar chart in a new tab drawn with the Harbor brand kit: its palette, its font and its logo in the top-right corner](../screenshots/features/41-brand-kit-chart.png)
 
+## Good to know
+
+- A theme is a list of SeraPlot chart methods (`palette`, `set_font_size`, `title_size`, `title_color`, `set_bg`, `gridlines`, `animate`, and `add_media` for a brand kit's logo), so a themed chart exported as code carries the same calls and looks the same outside the app.
+- Fields left on *Default* add no method: the chart keeps SeraPlot's own default for them.
+- A brand kit sits under any chart theme: a chart with its own theme keeps the theme's choices and takes the rest, logo included, from the kit.
+
 ## Shortcuts
 
 The theme studio has no default shortcut; give it one in [Keyboard shortcuts](shortcuts.md).

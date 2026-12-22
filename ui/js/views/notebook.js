@@ -315,6 +315,16 @@ export class NotebookView extends View {
                         "button.tool",
                         {
                             type: "button",
+                            title: "See what uses memory and catch leaks",
+                            onclick: () => commands.run("notebook.memory"),
+                        },
+                        icon("memory"),
+                        "Memory",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
                             title: "Turn the notebook into a web page or a PDF",
                             onclick: () => commands.run("notebook.report"),
                         },

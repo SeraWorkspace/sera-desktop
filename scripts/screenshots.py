@@ -276,6 +276,21 @@ def versions_diff(studio, page):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
 
 
+def runs(studio, page):
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": REPRICE, "enabled": True}]})
+    page.wait_for_timeout(1500)
+    page.evaluate("() => import('./js/commands/runs.js').then(m => m.runs.take('repriced'))")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.reveal('runs'); m.layout.fold('explorer'); m.layout.fold('inspector'); })")
+    page.wait_for_selector("[data-panel=runs] .run")
+    page.hover("[data-panel=runs] .run")
+    page.click("[data-panel=runs] .run button:has-text('Replay')")
+    page.wait_for_selector("[data-panel=runs] .run-verdict strong")
+    page.click("[data-panel=runs] .run-environment summary")
+    studio.shot("46-runs", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.fold('explorer'); m.layout.fold('inspector'); m.layout.fold('runs'); })")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
 def pipeline_flow(studio, page):
     studio.run("data.flow")
     page.click("#flow button:has-text('Run fresh')")
@@ -391,6 +406,7 @@ def tour(studio, page, db):
     code_panel(studio, page)
     page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
     versions_diff(studio, page)
+    runs(studio, page)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     pipeline_flow(studio, page)
     studio.store({"mode": "chart"})

@@ -5,7 +5,6 @@
 
 .process.script {
     position: relative;
-    overflow: hidden;
 }
 
 .process.script:hover {
@@ -28,29 +27,6 @@
     background: var(--surface);
     color: var(--fg-2);
     font: var(--weight-medium) var(--text-2xs) var(--mono);
-}
-
-.script-order::before,
-.script-order::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    width: 1px;
-    height: 120px;
-    background: var(--line-strong);
-}
-
-.script-order::before {
-    bottom: calc(100% + 1px);
-}
-
-.script-order::after {
-    top: calc(100% + 1px);
-}
-
-.process.script:first-child .script-order::before,
-.process.script:last-child .script-order::after {
-    display: none;
 }
 
 .process.script:not(.off) .script-order {

@@ -1,6 +1,7 @@
 pub mod history;
 pub mod interpreters;
 mod kernel;
+pub mod sharing;
 
 use std::{
     collections::HashMap,

@@ -9,6 +9,7 @@ mod files;
 mod journal;
 mod live;
 mod menu;
+mod notebook_history;
 mod notebooks;
 mod plugins;
 pub mod processes;

@@ -33,6 +33,7 @@ inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the das
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
 inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
+inventory::submit! { Command("chart.library", Group::Chart, 11, "SeraPlot library…", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
 inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }

@@ -103,6 +103,30 @@ const steps = [
         },
     ],
     [
+        "a recorded run replays and its steps come back",
+        async (page) => {
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...drop,
+                targets: [],
+                rows: [],
+            });
+            await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.capture")));
+            const panel = page.locator("[data-panel=runs]");
+            await panel.locator(".run").first().waitFor();
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+            await panel.locator(".run").first().hover();
+            await panel.locator(".run button:has-text('Replay')").first().click();
+            await panel.locator(".run-verdict.same").waitFor();
+            await panel.locator(".run button:has-text('Use steps')").first().click();
+            await until(
+                () => page.evaluate(() => document.querySelector(".process-counter")?.textContent.includes(" of ")),
+                "the steps of the run",
+            );
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+        },
+    ],
+    [
         "the processes become pandas code in a notebook",
         async (page) => {
             await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.code")));

@@ -78,6 +78,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => scripts.run(),
             () => hasData() && scripts.editable && scripts.steps.length > 0,
         ),
+        new Command(
+            "data.scripts-fresh",
+            () => scripts.fresh(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(

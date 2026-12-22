@@ -508,6 +508,24 @@ const steps = [
             }
         },
     ],
+    [
+        "a recording replays as a live stream into a growing table",
+        async (page) => {
+            const recording = resolve(out, "recording.csv");
+            const rows = Array.from({ length: 40 }, (_, i) => `${i},${(i * 7) % 13}`);
+            writeFileSync(recording, ["t,value", ...rows, ""].join("\n"));
+            await page.evaluate(() => window.harness.emit("menu", "data.stream"));
+            await page.selectOption("#stream .stream-feed", "replay");
+            await page.fill("#stream .stream-input >> nth=0", recording);
+            await page.click("#stream button[type='submit']");
+            await page.waitForSelector("#status .stream");
+            await until(
+                async () => /Stopped · 41 lines/.test(await page.textContent("#status .stream")),
+                "the replay to end",
+            );
+            await until(async () => /\b40 rows/.test(await page.textContent("#status")), "the table to hold every row");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

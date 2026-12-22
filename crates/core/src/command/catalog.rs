@@ -75,6 +75,7 @@ inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
+inventory::submit! { Command("view.present", Group::View, 17, "Present", Some("F5")) }
 inventory::submit! { Command("view.language-en", Group::View, 20, "Language: English", None) }
 inventory::submit! { Command("view.language-fr", Group::View, 21, "Langue : français", None) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }

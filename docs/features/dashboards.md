@@ -12,6 +12,7 @@ The **Dashboard** is the third mode next to Data and Chart: pin charts to it, ar
 - Move and resize charts on a twelve-column grid with snapping and alignment guides.
 - Link the charts of a dataset: highlight or filter them all from one click.
 - Save the dashboard in the project.
+- [Present](presentation.md) the dashboard full screen.
 
 ## How to
 

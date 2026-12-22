@@ -17,6 +17,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Turn the notebook into a report to share: a web page with live charts, or a PDF.
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
+- Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
 
 ## How to
 
@@ -134,3 +135,4 @@ Every *Notebook* menu command can get its own key in [Keyboard shortcuts](shortc
 ## See also
 
 - [Python](python.md) to run a single script against the open table
+- [Chart to code and back](export.md#chart-to-code-and-back)

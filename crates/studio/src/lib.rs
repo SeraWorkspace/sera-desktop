@@ -58,6 +58,15 @@ pub fn run() {
             sera_desktop_core::plugin::fetch_with(download::text);
             studio.plugins.load(&studio.settings);
             let handle = app.handle().clone();
+            studio.plugins.listen(move || {
+                let studio = handle.state::<Studio>();
+                let _ = studio
+                    .menus
+                    .build(&handle, &shortcuts::keymap(&studio))
+                    .and_then(|menu| handle.set_menu(menu));
+                let _ = handle.emit(plugins::EVENT, ());
+            });
+            let handle = app.handle().clone();
             studio
                 .journal
                 .listen(move |entry| drop(handle.emit(journal::EVENT, entry)));

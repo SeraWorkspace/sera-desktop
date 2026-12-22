@@ -2,7 +2,14 @@ use crate::store::{Kind, Table};
 
 use super::{fit, ChartSpec, Shape};
 
-pub struct Role(pub &'static str, pub &'static [Kind], pub bool);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Need {
+    Required,
+    Optional,
+    Manual,
+}
+
+pub struct Role(pub &'static str, pub &'static [Kind], pub Need);
 
 impl Role {
     pub fn name(&self) -> &'static str {
@@ -18,7 +25,11 @@ impl Role {
     }
 
     pub fn required(&self) -> bool {
-        self.2
+        self.2 == Need::Required
+    }
+
+    pub fn manual(&self) -> bool {
+        self.2 == Need::Manual
     }
 }
 
@@ -64,6 +75,7 @@ impl Family {
         let bindings = self
             .roles()
             .iter()
+            .filter(|role| !role.manual())
             .filter_map(|role| {
                 let column = role.kinds().iter().find_map(|kind| {
                     table

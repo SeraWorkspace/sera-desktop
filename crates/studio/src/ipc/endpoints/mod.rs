@@ -24,8 +24,10 @@ mod samples;
 pub mod scripts;
 mod settings;
 pub mod shortcuts;
+mod streams;
 mod table;
 mod themes;
+mod updates;
 mod windows;
 
 use serde_json::{json, Value};

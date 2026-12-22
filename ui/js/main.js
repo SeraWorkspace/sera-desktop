@@ -31,6 +31,8 @@ import { KernelDialog } from "./views/kernel.js";
 import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
 import { MemoryDialog } from "./views/memory.js";
+import { UpdatesDialog } from "./views/updates.js";
+import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
@@ -46,6 +48,8 @@ import { ThemeStudio } from "./views/studio.js";
 import { AppearanceStudio } from "./views/appearance.js";
 import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
+import { StreamDialog } from "./views/stream.js";
+import { streams } from "./commands/streams.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
 import { TabStrip } from "./views/tabs.js";
@@ -65,6 +69,7 @@ class Shell {
         this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
+        streams.dialog = new StreamDialog($("stream"));
         actions.plugins = new PluginsDialog($("plugins"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
@@ -74,6 +79,7 @@ class Shell {
         actions.figures = new FiguresDialog($("figures"));
         actions.history = new HistoryDialog($("history"));
         actions.memory = new MemoryDialog($("memory"));
+        actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
@@ -185,6 +191,7 @@ class Shell {
         await this.recover();
         (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));
+        launch.detached || updates.startup().catch(() => null);
     }
 }
 

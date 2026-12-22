@@ -28,7 +28,7 @@ Drag a panel by its header to the other dock, click the header to fold it, and d
 
 ![The appearance dialog over the data grid, with a gradient background behind the workspace and Georgia headings](../screenshots/features/34-appearance.png)
 
-*View › Appearance…* dresses the app itself. Pick a background image or animated GIF to show behind the workspace, then choose how it fits (fill, fit, tile or center), its opacity and its blur. The opacity is capped so that text stays readable. Each text role (interface, headings, table and code) gets its own font, size and weight. Every change shows on the app as you edit; *Cancel* puts back what was there and *Apply* keeps it for the next launches. The background fades into the light or dark theme's own colors, so both modes stay legible.
+*View › Appearance…* dresses the app itself. Under **Background**, choose an image or animated GIF to show behind the workspace (a thumbnail shows the one in use), then how it fits (fill, fit, tile or center), its opacity and its blur, each slider showing its value. The opacity is capped so that text stays readable. Under **Type**, a small table gives each text role (interface, headings, table and code) its own font, size and weight on one row; empty sizes stay automatic. Every change shows on the app as you edit; *Cancel* puts back what was there and *Apply* keeps it for the next launches. The background fades into the light or dark theme's own colors, so both modes stay legible.
 
 The bar at the top saves the look as a named app theme. You can rename, duplicate or delete it, and *Import…* and *Export…* share it as a `.json` file. App themes are stored next to chart themes but are listed apart from them.
 

@@ -99,6 +99,18 @@ class PluginActions {
         return this.change("plugins.forget", { id });
     }
 
+    catalog(fresh) {
+        return call("plugins.catalog", { fresh });
+    }
+
+    get(id) {
+        return this.change("plugins.get", { id });
+    }
+
+    point(address) {
+        return call("plugins.point", { address });
+    }
+
     browse(id) {
         return call("plugins.browse", { id });
     }

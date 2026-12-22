@@ -51,7 +51,7 @@ The editor colours the code and lists every verb with an example, and the datase
 
 ### Manage the pipeline
 
-The panel draws the pipeline as a rail: each script is a numbered step on it, with its name and first line, an on/off checkbox, a drag handle and a remove button. A step's number is in the accent color when it is on, dashed when it is off and red, with the error under it, when it failed. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
+The panel lists the pipeline as numbered steps: each script shows its order with its name and first line, an on/off checkbox, a drag handle and a remove button. A step's number is in the accent color when it is on, dashed when it is off and red, with the error under it, when it failed. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
 
 ### Save the result
 

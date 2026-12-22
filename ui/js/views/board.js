@@ -3,7 +3,15 @@ import { store } from "../core/store.js";
 import { board, COLUMNS } from "../commands/board.js";
 import { link, linkings } from "../commands/link.js";
 import { draw, families } from "../engine/families.js";
+import { movable } from "../layout/sortable.js";
 import { View } from "./view.js";
+
+const NUDGES = [
+    ["ArrowLeft", { x: -1 }, { w: -1 }],
+    ["ArrowRight", { x: 1 }, { w: 1 }],
+    ["ArrowUp", { y: -1 }, { h: -1 }],
+    ["ArrowDown", { y: 1 }, { h: 1 }],
+];
 
 const ROW = 52;
 const GAP = 10;
@@ -61,6 +69,10 @@ export class BoardView extends View {
         store.board.forEach((tile) => {
             const cell = this.#cells.get(tile.key) ?? this.cell(tile);
             cell.label.textContent = this.title(tile);
+            cell.head.setAttribute(
+                "aria-label",
+                `${this.title(tile)}: arrow keys move it, Shift and arrow keys resize it`,
+            );
             this.position(cell.node, tile);
             this.paint(cell, tile);
         });
@@ -120,11 +132,30 @@ export class BoardView extends View {
             title: "Resize",
             onpointerdown: (e) => this.drag(tile.key, "size", e),
         });
+        head.tabIndex = 0;
+        movable(head, this.nudges(tile.key), () => this.#cells.get(tile.key)?.head);
         const node = h("div.tile", { dataset: { key: tile.key } }, head, frame, grip);
-        const cell = { node, frame, label, signature: "", url: null };
+        const cell = { node, head, frame, label, signature: "", url: null };
         this.#cells.set(tile.key, cell);
         this.canvas.append(node);
         return cell;
+    }
+
+    nudges(key) {
+        const nudge = (patch) => {
+            const tile = store.board.find((t) => t.key === key);
+            tile &&
+                board.place(
+                    key,
+                    Object.fromEntries(Object.entries(patch).map(([side, by]) => [side, tile[side] + by])),
+                );
+        };
+        return new Map(
+            NUDGES.flatMap(([arrow, move, size]) => [
+                [arrow, () => nudge(move)],
+                [`Shift+${arrow}`, () => nudge(size)],
+            ]),
+        );
     }
 
     async paint(cell, tile) {

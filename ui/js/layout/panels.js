@@ -9,7 +9,7 @@ import { ProcessPanel } from "../views/processes.js";
 import { ScriptPanel } from "../views/scripts.js";
 import { Sidebar } from "../views/sidebar.js";
 import { layout } from "./layout.js";
-import { draggable } from "./sortable.js";
+import { draggable, movable } from "./sortable.js";
 
 export class Panel {
     #section = null;
@@ -36,9 +36,25 @@ export class Panel {
             );
             this.#section = h("section.panel", { dataset: { panel: this.id } }, header, body);
             draggable(this.#section, "panel", this.id, header);
+            movable(header, this.moves(), () => this.#section.querySelector("button.fold"));
             new this.View(body).mount();
         }
         return this.#section;
+    }
+
+    shift(by) {
+        const dock = layout.dockOf(this.id);
+        const at = layout.state.docks[dock].indexOf(this.id);
+        layout.move(this.id, dock, Math.max(0, at + by));
+    }
+
+    moves() {
+        return new Map([
+            ["Alt+ArrowUp", () => this.shift(-1)],
+            ["Alt+ArrowDown", () => this.shift(1)],
+            ["Alt+ArrowLeft", () => layout.move(this.id, "left", layout.state.docks.left.length)],
+            ["Alt+ArrowRight", () => layout.move(this.id, "right", layout.state.docks.right.length)],
+        ]);
     }
 }
 

@@ -69,6 +69,11 @@ impl Harness {
 
     pub fn serve(self, listener: TcpListener) {
         let harness = Arc::new(self);
+        let bound = harness.clone();
+        harness
+            .studio
+            .live
+            .bind(Arc::new(move |run| run(&bound.studio)));
         for stream in listener.incoming().flatten() {
             let harness = harness.clone();
             thread::spawn(move || harness.answer(&stream));

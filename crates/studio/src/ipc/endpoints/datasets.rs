@@ -67,15 +67,25 @@ const PASTED: &str = "pasted";
 
 fn paste(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let text: String = arg(args, "text")?;
+    let name: Option<String> = arg(args, "name")?;
     let delimiter = source::delimiter(&text);
     let rows = text.lines().filter(|line| !line.trim().is_empty()).take(2);
-    if rows.filter(|line| line.contains(delimiter as char)).count() < 2 {
+    if name.is_none() && rows.filter(|line| line.contains(delimiter as char)).count() < 2 {
         return Err(Fault::new("the clipboard does not hold a table"));
     }
     let dir = studio.settings.directory().join(PASTED);
     std::fs::create_dir_all(&dir).map_err(|e| Fault::new(e.to_string()))?;
+    let stem: String = name
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+        .collect();
+    let stem = match stem.trim() {
+        "" => "pasted",
+        named => named,
+    };
     let path = dir.join(format!(
-        "pasted-{}.txt",
+        "{stem}-{}.txt",
         &Fingerprint::bytes(text.as_bytes()).to_string()[..8]
     ));
     std::fs::write(&path, text).map_err(|e| Fault::new(e.to_string()))?;
@@ -135,6 +145,14 @@ mod tests {
             (Some(2), Some(2))
         );
         assert!(dispatch(&studio, "datasets.paste", &json!({ "text": "just words" })).is_err());
+        let named = dispatch(
+            &studio,
+            "datasets.paste",
+            &json!({ "text": "values\n4\n7\n9\n", "name": "Ages: 2026/Q3" }),
+        )
+        .unwrap();
+        assert_eq!(named["rows"].as_u64(), Some(3));
+        assert!(named["name"].as_str().unwrap().starts_with("Ages 2026Q3-"));
         assert!(dispatch(
             &studio,
             "datasets.open",

@@ -1,102 +1,144 @@
-use crate::store::{Kind, Table};
+use serde::Serialize;
 
-use super::{fit, ChartSpec, Shape};
+use crate::store::Kind;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Need {
-    Required,
-    Optional,
-    Manual,
+use super::{Form, Purpose};
+
+const DEPTH: [&str; 2] = ["_3d", "3d"];
+
+pub fn words(key: &str) -> String {
+    let spaced = key.replace('_', " ");
+    let mut chars = spaced.trim().chars();
+    chars
+        .next()
+        .map(|first| first.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
 }
 
-pub struct Role(pub &'static str, pub &'static [Kind], pub Need);
+pub fn title(id: &str) -> String {
+    let flat = DEPTH
+        .iter()
+        .find_map(|suffix| id.strip_suffix(suffix))
+        .filter(|base| !base.is_empty())
+        .map(|base| format!("3D {}", words(base).to_lowercase()));
+    flat.unwrap_or_else(|| words(id))
+}
 
-impl Role {
-    pub fn name(&self) -> &'static str {
-        self.0
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Param {
+    pub name: String,
+    pub form: Form,
+    #[serde(rename = "type")]
+    pub ty: &'static str,
+    pub purpose: Purpose,
+    #[serde(serialize_with = "labels")]
+    pub kinds: Vec<Kind>,
+    #[serde(serialize_with = "labels")]
+    pub prefers: Vec<Kind>,
+    pub required: bool,
+    pub multiple: bool,
+}
+
+fn labels<S: serde::Serializer>(kinds: &[Kind], serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_seq(kinds.iter().map(|kind| kind.label()))
+}
+
+impl Param {
+    pub fn new(name: &str, form: Form, required: bool) -> Self {
+        let purpose = Purpose::of(name, form);
+        let form = purpose.form(form.refine(name, None));
+        Self {
+            name: name.to_owned(),
+            form,
+            ty: form.label(),
+            purpose,
+            kinds: purpose.kinds(form),
+            prefers: purpose.prefers(form),
+            required,
+            multiple: form.multiple(),
+        }
     }
 
-    pub fn kinds(&self) -> &'static [Kind] {
-        self.1
+    pub fn data(&self) -> bool {
+        !self.kinds.is_empty()
     }
 
     pub fn accepts(&self, kind: Kind) -> bool {
-        self.1.contains(&kind)
-    }
-
-    pub fn required(&self) -> bool {
-        self.2 == Need::Required
-    }
-
-    pub fn manual(&self) -> bool {
-        self.2 == Need::Manual
+        self.kinds.contains(&kind)
     }
 }
 
-pub struct Score(pub fn(&Shape) -> i32, pub i32);
-
-impl Score {
-    pub fn of(&self, shape: &Shape) -> i32 {
-        (self.0)(shape) + self.1
-    }
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Variant {
+    pub key: String,
+    pub aliases: Vec<String>,
+    pub signature: usize,
+    pub example: usize,
 }
 
-pub struct Family(
-    pub &'static str,
-    pub &'static str,
-    pub &'static str,
-    pub &'static [Role],
-    pub Score,
-);
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Axis {
+    pub name: String,
+    pub default: String,
+    pub keys: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Family {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub default: String,
+    pub selector: String,
+    pub shaper: &'static str,
+    pub lineage: usize,
+    pub variants: Vec<Variant>,
+    pub axes: Vec<Axis>,
+}
 
 impl Family {
-    pub fn id(&self) -> &'static str {
-        self.0
+    pub fn id(&self) -> &str {
+        &self.id
     }
 
-    pub fn title(&self) -> &'static str {
-        self.1
-    }
-
-    pub fn shaper(&self) -> &'static str {
-        self.2
-    }
-
-    pub fn roles(&self) -> &'static [Role] {
-        self.3
-    }
-
-    pub fn score(&self, shape: &Shape) -> i32 {
-        self.4.of(shape)
-    }
-
-    pub fn bind(&'static self, table: &Table) -> Option<ChartSpec> {
-        let mut taken: Vec<&str> = Vec::new();
-        let bindings = self
-            .roles()
+    pub fn variant(&self, key: &str) -> Option<&Variant> {
+        self.variants
             .iter()
-            .filter(|role| !role.manual())
-            .filter_map(|role| {
-                let column = role.kinds().iter().find_map(|kind| {
-                    table
-                        .names()
-                        .iter()
-                        .map(String::as_str)
-                        .filter(|c| !taken.contains(c) && table.kind(c) == Some(*kind))
-                        .min_by_key(|c| !fit::readable(table, c))
-                });
-                match (column, role.required()) {
-                    (Some(column), _) => {
-                        taken.push(column);
-                        Some(Some((role.name(), column.to_owned())))
-                    }
-                    (None, true) => Some(None),
-                    (None, false) => None,
-                }
-            })
-            .collect::<Option<Vec<_>>>()?;
-        Some(ChartSpec::new(self, bindings))
+            .find(|variant| variant.key == key || variant.aliases.iter().any(|a| a == key))
+            .or_else(|| self.variants.iter().find(|v| v.key == self.default))
+            .or_else(|| self.variants.first())
+    }
+
+    pub fn spatial(&self) -> bool {
+        self.kind == "3d"
     }
 }
 
-inventory::collect!(Family);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn titles_read_like_words() {
+        assert_eq!(title("bar"), "Bar");
+        assert_eq!(title("arc_diagram"), "Arc diagram");
+        assert_eq!(title("bar_3d"), "3D bar");
+        assert_eq!(title("arc_diagram3d"), "3D arc diagram");
+        assert_eq!(title("globe"), "Globe");
+        assert_eq!(title("choropleth3d"), "3D choropleth");
+    }
+
+    #[test]
+    fn params_take_their_purpose_and_kinds_from_the_rules() {
+        let edges = Param::new("edges_i", Form::Integers, true);
+        assert_eq!((edges.purpose, edges.form), (Purpose::Link, Form::Integers));
+        let values = Param::new("values", Form::Integers, true);
+        assert_eq!(
+            (values.purpose, values.ty),
+            (Purpose::Measure, "list[float]")
+        );
+        let labels = Param::new("labels", Form::Texts, false);
+        assert_eq!(labels.kinds[0], Kind::Categorical);
+        assert!(!Param::new("bins", Form::Integer, false).data());
+    }
+}

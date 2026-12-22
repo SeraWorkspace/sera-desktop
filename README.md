@@ -28,7 +28,7 @@
     <td width="33%" valign="top">
       <a href="docs/features/opening-data.md"><img src="docs/screenshots/features/10-sqlite-query.png" alt="Picking the tables of a SQLite database and typing a SQL query"></a><br>
       <b><a href="docs/features/opening-data.md">Open anything</a></b><br>
-      <sub>CSV, JSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard. Delimiter, encoding, header and dates detected for you.</sub>
+      <sub>CSV, JSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard, and live streams from a file, a socket or a serial port. Delimiter, encoding, header and dates detected for you.</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/features/grid-and-profiles.md"><img src="docs/screenshots/features/02-grid-profiles.png" alt="The data grid with a profile for every column"></a><br>
@@ -53,7 +53,7 @@
       <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Scripts open from and save to <code>.rhai</code> files.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
+      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle and a dashed target line"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
       <sub>Every SeraPlot chart, variant and method, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 
@@ -187,7 +187,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — database servers, live streams, localization, auto-update — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — database servers and localization — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

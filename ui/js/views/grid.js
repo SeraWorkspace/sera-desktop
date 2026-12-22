@@ -25,7 +25,7 @@ export class Grid extends View {
         this.scroller = h("div.grid-scroll", { onscroll: () => this.schedule() });
         this.sizer = h("div.grid-sizer");
         this.head = h("div.grid-head");
-        this.body = h("div.grid-body");
+        this.body = h("div.grid-body", { translate: "no" });
         this.sizer.append(this.head, this.body);
         this.scroller.append(this.sizer);
         new ResizeObserver(() => this.schedule()).observe(this.scroller);
@@ -180,7 +180,7 @@ export class Grid extends View {
                         },
                         KINDS[column.kind]?.glyph ?? "?",
                     ),
-                    h("span.label", {}, column.name),
+                    h("span.label", { translate: "no" }, column.name),
                     this.sorter(column),
                     h(
                         "span.hide",

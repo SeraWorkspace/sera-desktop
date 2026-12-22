@@ -74,6 +74,7 @@ pub struct Variant {
     pub aliases: Vec<String>,
     pub signature: usize,
     pub example: usize,
+    pub demo: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

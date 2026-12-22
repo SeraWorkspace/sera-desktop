@@ -16,7 +16,7 @@ export class Sidebar extends View {
             h(
                 "button.entry",
                 { onclick: () => actions.activate(dataset.id), title: dataset.path },
-                h("span.name", {}, dataset.name),
+                h("span.name", { translate: "no" }, dataset.name),
                 h(
                     "span.meta",
                     {},

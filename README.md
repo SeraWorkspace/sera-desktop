@@ -28,7 +28,7 @@
     <td width="33%" valign="top">
       <a href="docs/features/opening-data.md"><img src="docs/screenshots/features/10-sqlite-query.png" alt="Picking the tables of a SQLite database and typing a SQL query"></a><br>
       <b><a href="docs/features/opening-data.md">Open anything</a></b><br>
-      <sub>CSV, JSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard, PostgreSQL, MySQL and SQL Server servers, and live streams from a file, a socket or a serial port. Delimiter, encoding, header and dates detected for you.</sub>
+      <sub>CSV, JSON, GeoJSON, Parquet, Arrow, Excel and SQLite, from disk, a URL or the clipboard, PostgreSQL, MySQL and SQL Server servers, and live streams from a file, a socket or a serial port. Delimiter, encoding, header and dates detected for you.</sub>
     </td>
     <td width="33%" valign="top">
       <a href="docs/features/grid-and-profiles.md"><img src="docs/screenshots/features/02-grid-profiles.png" alt="The data grid with a profile for every column"></a><br>
@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [reproducible runs](docs/features/reproducibility.md) that replay the recorded steps and name what changed, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 

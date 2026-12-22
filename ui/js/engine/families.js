@@ -3,6 +3,7 @@ import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { SUPPLIED, Variant, catalog } from "./catalog.js";
 import { engine } from "./engine.js";
+import { legibility } from "./legible.js";
 import { decorate } from "./methods.js";
 import { Theme } from "./themes.js";
 
@@ -246,6 +247,8 @@ export async function draw(width, height, chart = store.chart, dataset = store.a
     const drawn = families.get(family);
     const blocked = drawn.explain(chart, kwargs);
     if (blocked) throw blocked;
-    const html = await engine.render(family, kwargs);
-    return decorate(html, methods);
+    const html = await engine.render(family, kwargs).catch((error) => {
+        throw drawn.explain(chart, kwargs) ?? error;
+    });
+    return legibility.apply(decorate(html, methods));
 }

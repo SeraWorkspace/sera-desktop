@@ -8,6 +8,7 @@ import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
 import { layout } from "./layout/layout.js";
+import { overlays } from "./layout/overlays.js";
 import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
@@ -18,6 +19,7 @@ import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
+import { recent } from "./commands/recent.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
@@ -111,6 +113,7 @@ class Shell {
         toasts.attach($("toasts"));
         registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
+        overlays.watch(window);
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
@@ -127,6 +130,7 @@ class Shell {
         commands.describe(catalog);
         actions.restoreTheme();
         layout.load();
+        recent.start();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();
         tabs.start(actions);

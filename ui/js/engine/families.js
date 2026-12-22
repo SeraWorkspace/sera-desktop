@@ -245,6 +245,44 @@ export class LibraryFamily extends Family {
         return this.explain(chart, kwargs);
     }
 
+    table(kwargs) {
+        const flat = Object.entries(kwargs).filter(
+            ([, value]) => Array.isArray(value) && value.length && value.every((item) => !Array.isArray(item)),
+        );
+        const sizes = Map.groupBy(flat, ([, value]) => value.length);
+        const [, widest = []] = [...sizes].sort(([, a], [, b]) => b.length - a.length)[0] ?? [];
+        return Object.fromEntries(widest);
+    }
+
+    restore({ kwargs, methods }) {
+        const columns = this.table(kwargs);
+        if (!Object.keys(columns).length) throw new Error(`the code holds no data for a ${this.title} chart`);
+        const options = this.axes.filter((axis) => axis.name !== this.selector).map((axis) => axis.name);
+        const chosen = this.entry.variants?.find((variant) => variant.value === kwargs[this.selector]);
+        const params = Object.fromEntries(
+            Object.entries(kwargs).filter(
+                ([name]) => !(name in columns) && !options.includes(name) && this.entry.accepts(name),
+            ),
+        );
+        return {
+            columns,
+            chart: {
+                family: this.id,
+                title: kwargs.title ?? "",
+                bindings: Object.fromEntries(Object.keys(columns).map((name) => [name, name])),
+                params,
+                example: false,
+                ...(chosen ? { [this.selector]: chosen.key } : {}),
+                ...Object.fromEntries(
+                    this.axes
+                        .filter((axis) => options.includes(axis.name) && axis.keys.includes(kwargs[axis.name]))
+                        .map((axis) => [axis.name, kwargs[axis.name]]),
+                ),
+                methods: methods.map((call) => ({ ...call, enabled: true })),
+            },
+        };
+    }
+
     fit(schema, chart) {
         const taken = new Set();
         const settings = this.variant(chart).settings.filter((setting) => setting.data);

@@ -60,6 +60,10 @@ impl Actor {
         run()
     }
 
+    pub fn is_guest(&self) -> bool {
+        self.role == GUEST
+    }
+
     pub fn guest(id: u64, name: &str) -> Self {
         Self {
             id,

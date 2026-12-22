@@ -43,6 +43,10 @@ inventory::submit! { Command("notebook.rerun", Group::Notebook, 12, "Toggle re-r
 inventory::submit! { Command("notebook.kernel", Group::Notebook, 13, "Choose Python…", None) }
 inventory::submit! { Command("notebook.install", Group::Notebook, 14, "Install packages…", None) }
 inventory::submit! { Command("notebook.variables", Group::Notebook, 15, "Show variables", None) }
+inventory::submit! { Command("notebook.charts", Group::Notebook, 16, "Show charts…", None) }
+inventory::submit! { Command("notebook.history", Group::Notebook, 17, "Run history…", None) }
+inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export report…", None) }
+inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
@@ -57,7 +61,9 @@ inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
-inventory::submit! { Command("view.present", Group::View, 15, "Present", Some("F5")) }
+inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
+inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }
+inventory::submit! { Command("view.present", Group::View, 17, "Present", Some("F5")) }
 inventory::submit! { Command("live.host", Group::Live, 1, "Start hosting this session…", None) }
 inventory::submit! { Command("live.join", Group::Live, 2, "Join a session…", None) }
 inventory::submit! { Command("live.copy", Group::Live, 3, "Copy the join code", None) }

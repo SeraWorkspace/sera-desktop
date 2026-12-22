@@ -7,6 +7,7 @@ mod token;
 
 use std::{
     net::{IpAddr, Ipv4Addr, TcpListener, TcpStream, UdpSocket},
+    path::Path,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
@@ -187,6 +188,20 @@ impl Live {
         }
         if let Some(host) = self.hosting().as_mut() {
             host.changed(actor.id, kind);
+        }
+        self.notify();
+    }
+
+    pub fn edited(&self, actor: &Actor, notebook: &Path) {
+        if let Some(host) = self.hosting().as_mut() {
+            host.edited(&notebook.display().to_string(), actor.id);
+        }
+        self.notify();
+    }
+
+    pub fn point(&self, actor: &Actor, notebook: &Path, cell: Option<usize>) {
+        if let Some(host) = self.hosting().as_mut() {
+            host.point(&notebook.display().to_string(), actor, cell);
         }
         self.notify();
     }

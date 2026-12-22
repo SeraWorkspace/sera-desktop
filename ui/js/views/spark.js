@@ -1,4 +1,5 @@
 import { h } from "../core/dom.js";
+import { catalog } from "../engine/catalog.js";
 import { engine } from "../engine/engine.js";
 
 const STILL = "svg *{animation:none!important;transition:none!important}";
@@ -12,10 +13,17 @@ const INKED = ".sp-xt,.sp-yt,.sp-cb text,svg>text:not([class])";
 const SCRIPT = /<script\b[\s\S]*?<\/script>/gi;
 const HEADROOM = 0.18;
 const FIT = /<svg([^>]*?)\swidth="[\d.]+"\sheight="[\d.]+"/;
-const SKETCH = { width: 312, height: 132, tall: 300, matrix: 360 };
+const SKETCH = { width: 312, height: 132, tall: 300, matrix: 360, glyph: 360 };
 const ROOT = document.documentElement;
 const TRIMMED = ":not(defs,style,title,desc,script,rect:first-of-type:not([data-idx]))";
 const TRIM = 4;
+const DEPTH = /_?3d$/;
+const FLAT = new Map([["globe", "choropleth"]]);
+const TONES = ["--chart-focus", "--chart-mark", "--chart-pos", "--chart-neg"];
+const OPENED = /<svg\b[^>]*>/;
+const SIZING = /\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/g;
+const MARKS = "svg :is(path,circle,ellipse,polygon,polyline,line,image,rect[data-idx])";
+const BARE = ":host{display:block;overflow:hidden}text,foreignObject{display:none!important}";
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
 const rgb = (name) => parseInt(token(name).replace("#", ""), 16);
@@ -66,8 +74,16 @@ export class MiniChart {
 
     constructor(chart, label, { sandbox = "" } = {}) {
         this.chart = chart;
-        this.frame = h(`iframe.mini-chart.${chart}`, { sandbox, title: label, tabIndex: -1 });
+        this.frame = this.host(label, sandbox);
         painter.watch(this);
+    }
+
+    host(label, sandbox) {
+        return h(`iframe.mini-chart.${this.chart}`, { sandbox, title: label, tabIndex: -1 });
+    }
+
+    show(html) {
+        this.frame.srcdoc = html;
     }
 
     get element() {
@@ -111,11 +127,15 @@ export class MiniChart {
         const key = JSON.stringify([this.chart, kwargs, methods]);
         if (key === this.#painted) return;
         this.#painted = key;
+        this.show(await this.draw(key, kwargs, methods));
+    }
+
+    async draw(key, kwargs, methods) {
         const html = methods.reduce(
             (page, [name, args]) => engine.apply(page, name, args),
             await engine.render(this.chart, kwargs),
         );
-        this.frame.srcdoc = this.fit(html).replace(SCRIPT, "");
+        return this.fit(html).replace(SCRIPT, "");
     }
 }
 
@@ -244,6 +264,57 @@ export class Meter extends Lying {
             width: SKETCH.width,
             height: SKETCH.tall,
         };
+    }
+}
+
+export class Glyph extends MiniChart {
+    static #drawn = new Map();
+
+    constructor(family, label) {
+        super(FLAT.get(family) ?? family.replace(DEPTH, ""), label);
+    }
+
+    host(label) {
+        const node = h("span.glyph", { role: "img", "aria-label": label });
+        node.attachShadow({ mode: "open" });
+        return node;
+    }
+
+    show(html) {
+        this.frame.shadowRoot.innerHTML = html;
+        this.frame.shadowRoot.querySelector(MARKS) && (this.frame.dataset.painted = "");
+    }
+
+    kwargs() {
+        const entry = catalog.get(this.chart);
+        const demo = entry.variant(entry.default).demo.kwargs;
+        return { ...demo, width: SKETCH.glyph, height: (SKETCH.glyph * 3) / 4 };
+    }
+
+    methods() {
+        return [...super.methods(), ["no_axes", {}], ["no_hover", {}], ["palette", { colors: TONES.map(rgb) }]];
+    }
+
+    css() {
+        return `${super.css()}${BARE}`;
+    }
+
+    fit(html) {
+        const tag = html.match(OPENED)?.[0];
+        if (!tag) throw new Error(`${this.chart} draws no svg`);
+        const read = (name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+        const plot = (read("data-sp") ?? "").split(",").map(Number);
+        const view =
+            plot.length === 4 && plot.every(Number.isFinite) && plot[2] > 0 && plot[3] > 0
+                ? plot.join(" ")
+                : (read("viewBox") ?? `0 0 ${read("width")} ${read("height")}`);
+        const sized = tag.replace(SIZING, "").replace("<svg", `<svg width="100%" height="100%" viewBox="${view}"`);
+        return html.replace(tag, sized);
+    }
+
+    draw(key, kwargs, methods) {
+        Glyph.#drawn.has(key) || Glyph.#drawn.set(key, super.draw(key, kwargs, methods));
+        return Glyph.#drawn.get(key);
     }
 }
 

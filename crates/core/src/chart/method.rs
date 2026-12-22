@@ -21,6 +21,7 @@ pub struct Argument {
     pub default: Value,
     pub optional: bool,
     pub doc: String,
+    pub fr: String,
     pub choices: Vec<String>,
 }
 
@@ -30,6 +31,7 @@ pub struct Method {
     pub title: String,
     pub group: String,
     pub doc: String,
+    pub fr: String,
     pub aliases: Vec<String>,
     pub params: Vec<Argument>,
 }
@@ -94,6 +96,7 @@ impl Argument {
             optional: default.is_some(),
             default: default.unwrap_or(Value::Null),
             doc: doc.to_owned(),
+            fr: String::new(),
             choices,
         }
     }
@@ -115,6 +118,7 @@ fn documented(doc: &Doc, defaults: &BTreeMap<String, Option<Value>>) -> Vec<Argu
             let mut argument =
                 Argument::new(&param.name, Form::parse(&param.ty), default, &param.en);
             argument.optional = optional;
+            argument.fr = param.fr.clone();
             argument
         })
         .collect()
@@ -143,6 +147,7 @@ impl Method {
             title: words(name),
             group: group(doc),
             doc: doc.map(|doc| doc.en.clone()).unwrap_or_default(),
+            fr: doc.map(|doc| doc.fr.clone()).unwrap_or_default(),
             aliases: doc.map_or(aliases, |doc| doc.aliases.clone()),
             params,
         }
@@ -207,6 +212,7 @@ mod tests {
             name: name.into(),
             ty: ty.into(),
             en: en.into(),
+            ..DocParam::default()
         }
     }
 
@@ -231,6 +237,7 @@ mod tests {
                         param("color", "str | None", ""),
                     ],
                     aliases: vec!["hl".into()],
+                    ..Doc::default()
                 },
                 Doc {
                     name: "sort_by".into(),
@@ -243,6 +250,7 @@ mod tests {
                         "Either 'asc' or 'desc'. Default: 'desc'.",
                     )],
                     aliases: vec![],
+                    ..Doc::default()
                 },
             ],
             signatures: [

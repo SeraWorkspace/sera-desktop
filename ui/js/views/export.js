@@ -9,7 +9,9 @@ import { toasts } from "./toast.js";
 const SCALES = [1, 2, 3, 4];
 const LIMIT = [160, 8000];
 
-const clamp = (value, fallback) => Math.min(LIMIT[1], Math.max(LIMIT[0], Math.round(Number(value)) || fallback));
+const STEP = 10;
+const clamp = (value, fallback) =>
+    Math.min(LIMIT[1], Math.max(LIMIT[0], Math.round((Number(value) || fallback) / STEP) * STEP));
 
 export class ExportDialog {
     constructor(root) {
@@ -19,12 +21,18 @@ export class ExportDialog {
             { onchange: () => this.sync() },
             exporters.all().map((exporter) => h("option", { value: exporter.id }, exporter.title)),
         );
-        this.width = h("input", { type: "number", min: LIMIT[0], max: LIMIT[1], step: 10, oninput: () => this.sync() });
+        this.width = h("input", {
+            type: "number",
+            min: LIMIT[0],
+            max: LIMIT[1],
+            step: STEP,
+            oninput: () => this.sync(),
+        });
         this.height = h("input", {
             type: "number",
             min: LIMIT[0],
             max: LIMIT[1],
-            step: 10,
+            step: STEP,
             oninput: () => this.sync(),
         });
         this.scale = h(

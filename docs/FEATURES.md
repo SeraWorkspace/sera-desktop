@@ -10,6 +10,7 @@ Everything Sera Desktop can do today, one section per feature, with a screenshot
   - [Data from a URL](#data-from-a-url)
   - [Pasting a table](#pasting-a-table)
 - [The grid and column profiles](#the-grid-and-column-profiles)
+- [Data Explorer](#data-explorer)
 - [Processes](#processes)
 - [Scripts](#scripts)
 - [Charts](#charts)
@@ -83,6 +84,21 @@ Copy a range in Excel, LibreOffice or Google Sheets and press <kbd>Ctrl</kbd> <k
 **Data** mode shows every row in a virtualized grid: only the visible rows are drawn, whatever the size of the file. Click a header to sort, and use *Data › Find in table* (<kbd>Ctrl</kbd> <kbd>F</kbd>) to jump between matches.
 
 The **Inspector** profiles each column: its type (number, text, date), nulls, distinct values, memory, the minimum, mean and maximum with a histogram for numbers, and the most frequent values for text. *Data › Column statistics* and *Data › Show cache usage* open the same information from the palette.
+
+## Data Explorer
+
+![The Explorer panel on the retail sample, with the column types, missing values, duplicates and a correlation matrix of the numeric columns](screenshots/features/31-explorer.png)
+
+The **Explorer** panel, under the Inspector, sums up the open dataset as it stands after its processes, and stays instant on files of several gigabytes:
+
+- **Rows, columns and types**: how many columns were detected as numbers, text or dates.
+- **Missing values**: the share of empty cells in the whole table, and the columns with the most gaps. Click one to profile it in the Inspector.
+- **Duplicates**: how many rows repeat an earlier row, in how many groups. Every row is hashed in parallel, so 3 million rows take about 65 ms. Click a row number to jump to it in the grid.
+- **Correlations**: a Pearson matrix of the numeric columns, blue for positive and red for negative, and the strongest pairs below it. On very large tables the matrix is measured on an evenly spaced sample of up to a million rows, and the panel says so.
+
+Search, filters and multi-column sorts come from [Find in table](#the-grid-and-column-profiles) and [Processes](#processes); the distribution and histogram of each column are in the Inspector. *Data › Explore data* opens the panel.
+
+*Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet (compressed with Zstandard), or to any format a plugin adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
 
 ## Processes
 
@@ -227,6 +243,42 @@ Open a project like any file, or drop it on the window. A file that moved is sea
 
 The open files, their processes, the tabs and the chart are autosaved a few seconds after every change. If Sera Desktop does not close normally, the next launch offers to restore the session; **Discard** starts fresh. A normal exit leaves nothing behind.
 
+## Notebooks
+
+![A Jupyter notebook open in Sera Desktop: a Markdown heading, three code cells with their execution counts, printed output, a dictionary result and an HTML output, and a new cell run with Shift+Enter](screenshots/features/21-notebook.png)
+
+Open a `.ipynb` file like any other file (*Open*, drag and drop) or create one with *File › New notebook…*. It opens in the **Notebook** view and stays a standard Jupyter notebook: Sera Desktop reads and writes nbformat 4 as Jupyter does, so the file opens unchanged in Jupyter, VS Code or GitHub.
+
+- **Run** a cell with <kbd>Shift</kbd> <kbd>Enter</kbd>, which moves to the next cell or adds one at the end, or with <kbd>Ctrl</kbd> <kbd>Enter</kbd>, which stays put. **Run all** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd>) runs every cell in order and stops at the first error. <kbd>Shift</kbd>- or <kbd>Ctrl</kbd>-click cells and **Run selected** runs only those.
+- **Edit** code cells in place, with <kbd>Tab</kbd> to indent. Markdown cells show rendered; double-click one, or press <kbd>Enter</kbd> on it, to edit it again.
+- **Add, delete, move and duplicate** cells from the buttons beside the selected cell or from the *Notebook* menu, and switch a cell between code and Markdown.
+- **Outputs** show under each cell: printed text, warnings, the value of the last line, `display()` calls, HTML (SeraPlot charts and pandas tables), SVG, PNG and matplotlib figures, Markdown, and errors with a traceback that starts in your cell. Each cell shows how long it took.
+- **Autosave**: every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
+
+The cells run in one Python process per notebook, started on the first run in the notebook's folder with the interpreter chosen for Python scripts. Variables live as long as that process, and *Restart kernel* clears them. Only the computer that opens the notebook runs it.
+
+### Smart execution
+
+![A notebook after a cell was changed with re-running turned off: the two cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](screenshots/features/22-notebook-execution.png)
+
+- **Run state**: the gutter shows `[*]` with a pulse while a cell runs, `[…]` for cells waiting their turn in *Run all*, and a red edge on a cell whose last run failed.
+- **Run time and memory**: under each cell, how long its last run took, how much the kernel's memory grew or shrank during it, and the kernel's total memory.
+- **Interrupt** (header button, the stop button on a running cell, or *Notebook › Interrupt running cell*) stops the cell and keeps every variable. Code stuck in a call that cannot be interrupted is given three seconds; then the kernel is restarted and you are told its variables are cleared.
+- **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, and so on down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
+- **Stale cells**: a cell that read a variable another cell has changed since is flagged *Stale* with the variable names, so you know its output no longer matches.
+
+### Kernel and variables
+
+![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](screenshots/features/23-notebook-kernel.png)
+
+- **Choose the Python** that runs a notebook by clicking the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists the virtual environments beside the notebook and in its parent folders (`.venv`, `venv`, `env`), the active virtual or Conda environment, Conda installs and their environments, Jupyter kernels whose language is Python, and the Pythons on your `PATH`, each with its version. Pick one, or type or browse to any other `python` executable. The choice is remembered for that notebook on this computer, never written into the `.ipynb`, and switching restarts the kernel.
+- **Install packages** into that Python from the same dialog (*Notebook › Install packages…*): type names with optional versions, such as `pandas scikit-learn==1.5`, and pip's output shows below. When a cell fails with `ModuleNotFoundError`, an *Install* button appears under the error, with the usual package name for well-known modules (`sklearn` installs `scikit-learn`, `cv2` installs `opencv-python`).
+- **Restart the kernel** from the header, the dialog or the *Notebook* menu.
+
+![The variable inspector open under the notebook header, listing each variable with its type, shape, size in memory and a preview of its value](screenshots/features/24-notebook-variables.png)
+
+- **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview of its value. It refreshes after each run. Modules, functions and classes are left out.
+
 ## Python
 
 ![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)
@@ -284,6 +336,7 @@ Guests use *Live › Join a session…* with the code. They see your datasets, g
 | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Undo / Redo a process change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| Export data | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd> |
 | Run scripts | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd> |
 | New chart | <kbd>Ctrl</kbd> <kbd>N</kbd> |
 | Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |

@@ -18,6 +18,7 @@
         <link rel="stylesheet" href="styles/appearance.css" />
         <link rel="stylesheet" href="styles/board.css" />
         <link rel="stylesheet" href="styles/processes.css" />
+        <link rel="stylesheet" href="styles/explorer.css" />
         <link rel="stylesheet" href="styles/scripts.css" />
         <link rel="stylesheet" href="styles/find.css" />
         <link rel="stylesheet" href="styles/chart.css" />
@@ -27,6 +28,8 @@
         <link rel="stylesheet" href="styles/plugins.css" />
         <link rel="stylesheet" href="styles/python.css" />
         <link rel="stylesheet" href="styles/crashes.css" />
+        <link rel="stylesheet" href="styles/notebook.css" />
+        <link rel="stylesheet" href="styles/kernel.css" />
         <link rel="stylesheet" href="styles/sections.css" />
         <link rel="stylesheet" href="styles/url.css" />
         <link rel="stylesheet" href="styles/activity.css" />
@@ -121,6 +124,7 @@
                 <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" /></symbol>
                 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></symbol>
                 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" /></symbol>
+                <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" /></symbol>
                 <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></symbol>
                 <symbol id="i-alert" viewBox="0 0 24 24">
                     <path d="M12 4 2.5 20h19z" />
@@ -140,6 +144,7 @@
                         <section id="table" class="screen" hidden></section>
                         <section id="chart" class="screen" hidden></section>
                         <section id="board" class="screen" hidden></section>
+                        <section id="notebook" class="screen" hidden></section>
                     </div>
                 </main>
                 <div id="split-right" class="splitter" role="separator" aria-orientation="vertical"></div>
@@ -156,6 +161,7 @@
         <div id="plugins" class="palette-backdrop" hidden></div>
         <div id="python" class="palette-backdrop" hidden></div>
         <div id="crashes" class="palette-backdrop" hidden></div>
+        <div id="kernel" class="palette-backdrop" hidden></div>
         <div id="sections" class="palette-backdrop" hidden></div>
         <div id="url" class="palette-backdrop" hidden></div>
         <div id="host" class="palette-backdrop" hidden></div>

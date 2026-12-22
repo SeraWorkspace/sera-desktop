@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sera Desktop
+Comment=Open data, build SeraPlot charts, export them
+Exec=sera-studio %F
+Icon=io.github.seraworkspace.desktop
+Terminal=false
+Categories=Office;Science;DataVisualization;
+MimeType=text/csv;text/tab-separated-values;application/json;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.sqlite3;

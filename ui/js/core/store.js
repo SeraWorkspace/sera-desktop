@@ -31,6 +31,7 @@ export class Store extends Bus {
     cell = 0;
     picked = [];
     running = [];
+    queued = [];
     editing = null;
     focus = null;
     revision = 0;

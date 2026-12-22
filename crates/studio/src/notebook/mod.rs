@@ -10,16 +10,16 @@ use std::{
 use serde::Serialize;
 use serde_json::{json, ser::PrettyFormatter, Serializer, Value};
 
-pub use kernel::Kernel;
+pub use kernel::{Kernel, Signal};
 
 pub const EXTENSION: &str = "ipynb";
 
 pub type Shared = Arc<Mutex<Kernel>>;
 
 #[derive(Default)]
-pub struct Kernels(Mutex<HashMap<PathBuf, Shared>>);
+pub struct Kernels(Mutex<HashMap<PathBuf, (Shared, Signal)>>);
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -30,19 +30,15 @@ impl Kernels {
         let mut kernels = lock(&self.0);
         let running = kernels
             .get(path)
-            .filter(|kernel| {
-                let mut kernel = lock(kernel);
-                kernel.interpreter == interpreter && kernel.alive()
-            })
-            .cloned();
+            .filter(|(_, signal)| signal.interpreter == interpreter && signal.alive())
+            .map(|(kernel, _)| kernel.clone());
         match running {
             Some(kernel) => Ok(kernel),
             None => {
-                let kernel = Arc::new(Mutex::new(Kernel::start(
-                    interpreter,
-                    path.parent().unwrap_or(Path::new(".")),
-                )?));
-                kernels.insert(path.to_owned(), kernel.clone());
+                let started = Kernel::start(interpreter, path.parent().unwrap_or(Path::new(".")))?;
+                let signal = started.signal();
+                let kernel = Arc::new(Mutex::new(started));
+                kernels.insert(path.to_owned(), (kernel.clone(), signal));
                 Ok(kernel)
             }
         }
@@ -51,7 +47,12 @@ impl Kernels {
     pub fn running(&self, path: &Path) -> bool {
         lock(&self.0)
             .get(path)
-            .is_some_and(|kernel| lock(kernel).alive())
+            .is_some_and(|(_, signal)| signal.alive())
+    }
+
+    pub fn interrupt(&self, path: &Path) -> io::Result<bool> {
+        let signal = lock(&self.0).get(path).map(|(_, signal)| signal.clone());
+        signal.map_or(Ok(false), |signal| signal.interrupt())
     }
 
     pub fn stop(&self, path: &Path) -> bool {
@@ -156,8 +157,35 @@ mod tests {
         assert!(!error["traceback"].to_string().contains("kernel"));
         let third = run(&kernel, "class C:\n    html = '<b>c</b>'\nC()").unwrap();
         assert_eq!(third["outputs"][0]["data"]["text/html"], "<b>c</b>");
+        assert_eq!(first["writes"], json!(["x"]));
+        assert_eq!(second["reads"], json!(["x"]));
+        assert!(first["memory"]["resident"]
+            .as_u64()
+            .is_some_and(|bytes| bytes > 0));
         assert!(run(&kernel, "exit()").is_ok());
         assert!(kernels.running(&path));
         assert!(kernels.stop(&path) && !kernels.running(&path));
+    }
+
+    #[test]
+    fn interrupts_a_running_cell_and_keeps_the_variables() {
+        let Some(python) = python() else { return };
+        let kernels = Kernels::default();
+        let path = std::env::temp_dir().join("sera-interrupt-test.ipynb");
+        let kernel = kernels.get(&path, python).unwrap();
+        run(&kernel, "kept = 7").unwrap();
+        assert!(!kernels.interrupt(&path).unwrap());
+        let looping = kernel.clone();
+        let worker = std::thread::spawn(move || run(&looping, "while True:\n    pass"));
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        assert!(kernels.interrupt(&path).unwrap());
+        let reply = worker.join().unwrap().unwrap();
+        assert_eq!(reply["ok"], false);
+        assert_eq!(reply["outputs"][0]["ename"], "KeyboardInterrupt");
+        assert_eq!(
+            run(&kernel, "kept").unwrap()["outputs"][0]["data"]["text/plain"],
+            "7"
+        );
+        kernels.stop(&path);
     }
 }

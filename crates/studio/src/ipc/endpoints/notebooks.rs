@@ -64,6 +64,11 @@ fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "reply": reply?, "kernel": { "running": true, "interpreter": interpreter } }))
 }
 
+fn interrupt(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let path = path(args)?;
+    Ok(json!({ "interrupted": studio.kernels.interrupt(&path)? }))
+}
+
 fn restart(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path = path(args)?;
     let stopped = studio.kernels.stop(&path);
@@ -76,6 +81,7 @@ inventory::submit! { Endpoint("notebooks.open", open) }
 inventory::submit! { Endpoint("notebooks.create", create) }
 inventory::submit! { Endpoint("notebooks.save", save) }
 inventory::submit! { Endpoint("notebooks.run", run) }
+inventory::submit! { Endpoint("notebooks.interrupt", interrupt) }
 inventory::submit! { Endpoint("notebooks.restart", restart) }
 inventory::submit! { Trace("notebooks.open", "notebook.open", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.create", "notebook.open", Source::Result("/name")) }

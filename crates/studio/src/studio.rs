@@ -12,6 +12,7 @@ use crate::{
     notebook::Kernels,
     pipelines::Pipelines,
     plugins::Plugins,
+    python::Flows,
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
@@ -35,6 +36,7 @@ pub struct Studio {
     pub crashes: Crashes,
     pub kernels: Kernels,
     pub loads: Loads,
+    pub flows: Flows,
 }
 
 impl Studio {

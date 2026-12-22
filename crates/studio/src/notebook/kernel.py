@@ -7,6 +7,7 @@ import io
 import json
 import math
 import os
+import pickle
 import reprlib
 import signal
 import sys
@@ -26,6 +27,7 @@ TABLE = "application/vnd.sera.table+json"
 ROWS = 500
 HIDDEN = frozenset({"display", "In", "Out", "exit", "quit", "get_ipython"})
 SKIPPED = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
+LARGEST = 64 << 20
 PREVIEW = reprlib.Repr()
 PREVIEW.maxother = PREVIEW.maxstring = 120
 channel = sys.stdout
@@ -311,6 +313,42 @@ def variables():
     return sorted(rows, key=lambda row: row["name"].lower())
 
 
+def kept():
+    return {name: value for name, value in list(scope.items()) if not (name.startswith("_") or name in HIDDEN or isinstance(value, SKIPPED))}
+
+
+def snapshot(target):
+    saved, skipped = {}, []
+    for name, value in kept().items():
+        try:
+            data = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception:
+            skipped.append(name)
+            continue
+        if len(data) > LARGEST:
+            skipped.append(name)
+            continue
+        saved[name] = data
+    with open(target, "wb") as handle:
+        pickle.dump(saved, handle, protocol=pickle.HIGHEST_PROTOCOL)
+    return {"saved": sorted(saved), "skipped": sorted(skipped), "bytes": os.path.getsize(target)}
+
+
+def restore(source):
+    with open(source, "rb") as handle:
+        saved = pickle.load(handle)
+    for name in kept():
+        name in saved or scope.pop(name, None)
+    restored, failed = [], []
+    for name, data in saved.items():
+        try:
+            scope[name] = pickle.loads(data)
+            restored.append(name)
+        except Exception:
+            failed.append(name)
+    return {"restored": sorted(restored), "failed": sorted(failed)}
+
+
 def stream(name, text):
     return [{"output_type": "stream", "name": name, "text": text}] if text else []
 
@@ -360,6 +398,24 @@ def send(reply):
             continue
 
 
+REQUESTS = (
+    ("inspect", lambda request: {"variables": variables()}),
+    ("save", lambda request: {"saved": save(request["save"], request["to"])}),
+    ("snapshot", lambda request: snapshot(request["snapshot"])),
+    ("restore", lambda request: restore(request["restore"])),
+)
+
+
+def answer(request):
+    for key, handle in REQUESTS:
+        if request.get(key):
+            try:
+                return {"id": request["id"], **handle(request)}
+            except Exception as error:
+                return {"id": request["id"], "error": f"{type(error).__name__}: {error}"}
+    return None
+
+
 def main():
     os.environ.setdefault("MPLBACKEND", "Agg")
     scope["display"] = display
@@ -368,14 +424,9 @@ def main():
     count = 0
     for line in sys.stdin:
         request = json.loads(line)
-        if request.get("inspect"):
-            send({"id": request["id"], "variables": variables()})
-            continue
-        if request.get("save"):
-            try:
-                send({"id": request["id"], "saved": save(request["save"], request["to"])})
-            except Exception as error:
-                send({"id": request["id"], "error": f"{type(error).__name__}: {error}"})
+        reply = answer(request)
+        if reply is not None:
+            send(reply)
             continue
         count += 1
         try:

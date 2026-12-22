@@ -7,7 +7,7 @@ use arrow_array::{
 };
 use arrow_cast::cast;
 use arrow_ipc::reader::{FileReader, StreamReader};
-use arrow_schema::{ArrowError, DataType, SchemaRef, TimeUnit};
+use arrow_schema::{ArrowError, DataType, Field, SchemaRef, TimeUnit};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 
 use crate::store::{Cell, ColumnBuilder, Precision, Table, TableBuilder};
@@ -30,7 +30,18 @@ enum Lane {
 }
 
 impl Lane {
-    fn of(kind: &DataType) -> Self {
+    fn of(field: &Field) -> Self {
+        let stored = field
+            .metadata()
+            .get(Precision::METADATA)
+            .and_then(|label| Precision::from_label(label));
+        match (Self::typed(field.data_type()), stored) {
+            (Lane::Date(_), Some(precision)) => Lane::Date(precision),
+            (lane, _) => lane,
+        }
+    }
+
+    fn typed(kind: &DataType) -> Self {
         match kind {
             DataType::Date32 | DataType::Date64 => Lane::Date(Precision::Day),
             DataType::Timestamp(TimeUnit::Second, _) => Lane::Date(Precision::Second),
@@ -120,11 +131,7 @@ impl Source for Columnar {
         if header.is_empty() {
             return Err(SourceError::Empty);
         }
-        let lanes: Vec<Lane> = schema
-            .fields()
-            .iter()
-            .map(|f| Lane::of(f.data_type()))
-            .collect();
+        let lanes: Vec<Lane> = schema.fields().iter().map(|f| Lane::of(f)).collect();
         let mut builders: Vec<ColumnBuilder> =
             lanes.iter().map(|_| ColumnBuilder::default()).collect();
         let mut rows = 0;

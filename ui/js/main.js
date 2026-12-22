@@ -23,6 +23,8 @@ import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
+import { DiffDialog } from "./views/diff.js";
+import { versions } from "./commands/versions.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
@@ -61,6 +63,8 @@ class Shell {
         actions.plugins = new PluginsDialog($("plugins"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
+        actions.diff = new DiffDialog($("diff"));
+        versions.attach(actions.diff);
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));

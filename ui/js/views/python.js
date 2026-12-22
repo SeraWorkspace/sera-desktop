@@ -1,6 +1,8 @@
 import { call } from "../core/ipc.js";
-import { h } from "../core/dom.js";
+import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { scripts } from "../commands/scripts.js";
+import { painted } from "../engine/syntax.js";
 import { preferences } from "../layout/preferences.js";
 import { toasts } from "./toast.js";
 
@@ -13,7 +15,17 @@ for row in rows:
 show(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))
 `;
 
+const SCRIPT = "pythonScript";
+const UNSAVED = "Unsaved script";
 const FRAME_STYLE = "<style>html,body{margin:0;height:100%;overflow:hidden}</style>";
+
+const OUTCOMES = [
+    [(run) => run.stopped, "failed", () => "Stopped, it ran too long"],
+    [(run) => run.ok, "ok", () => "Done"],
+    [() => true, "failed", (run) => `Failed · exit ${run.status}`],
+];
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export class PythonDialog {
     #urls = [];
@@ -22,14 +34,25 @@ export class PythonDialog {
         this.root = root;
         this.code = h("textarea.python-code", {
             spellcheck: false,
+            wrap: "off",
             "aria-label": "Python script",
             onkeydown: (e) => this.key(e),
+            oninput: () => this.number(),
+            onscroll: () => (this.lines.scrollTop = this.code.scrollTop),
         });
+        this.lines = h("pre.python-gutter", { "aria-hidden": "true" });
+        this.paint = painted(this.code, "python");
+        this.file = h("span.python-file", {}, UNSAVED);
         this.interpreter = h("input.python-interpreter", { "aria-label": "Python interpreter", placeholder: "python" });
         this.status = h("span.python-status");
         this.log = h("pre.python-log");
         this.charts = h("div.python-charts");
-        this.button = h("button.tool.primary", { type: "button", onclick: () => this.run() }, "Run");
+        this.button = h(
+            "button.tool.primary.python-run",
+            { type: "button", onclick: () => this.run() },
+            icon("play"),
+            "Run",
+        );
         this.dialog = h(
             "div.dialog.python",
             {
@@ -38,7 +61,34 @@ export class PythonDialog {
                 "aria-label": "Run a Python script",
                 onkeydown: (e) => e.key === "Escape" && this.close(),
             },
-            h("h2.dialog-title", {}, "Run a Python script"),
+            h(
+                "header.python-head",
+                {},
+                h("span.python-badge", {}, "py"),
+                h("div.python-names", {}, h("h2.dialog-title", {}, "Run a Python script"), this.file),
+                h(
+                    "div.python-files",
+                    {},
+                    h(
+                        "button.tool",
+                        { type: "button", title: "Open a .py file from your computer", onclick: () => this.load() },
+                        icon("folder"),
+                        "Open .py…",
+                    ),
+                    h(
+                        "button.tool",
+                        { type: "button", title: "Save this script as a .py file", onclick: () => this.store() },
+                        icon("download"),
+                        "Save as…",
+                    ),
+                    h(
+                        "button.tool",
+                        { type: "button", title: "Start again from the example", onclick: () => this.reset() },
+                        icon("reset"),
+                        "Example",
+                    ),
+                ),
+            ),
             h(
                 "p.dialog-text",
                 {},
@@ -52,12 +102,26 @@ export class PythonDialog {
                 h("code", {}, "show(chart, title)"),
                 ", or leave them in variables. It runs with your Python, in the file's folder.",
             ),
-            h("div.python-body", {}, this.code, h("div.python-output", {}, this.charts, this.log)),
+            h(
+                "div.python-body",
+                {},
+                h(
+                    "section.python-pane",
+                    { "aria-label": "Script" },
+                    h("div.pane-head", {}, h("span", {}, "Script"), h("kbd", {}, "Ctrl+Enter to run")),
+                    h("div.python-editor", {}, this.lines, h("div.code-field.nowrap", {}, this.paint, this.code)),
+                ),
+                h(
+                    "section.python-pane",
+                    { "aria-label": "Output" },
+                    h("div.pane-head", {}, h("span", {}, "Output"), this.status),
+                    h("div.python-output", {}, this.charts, this.log),
+                ),
+            ),
             h(
                 "div.dialog-actions",
                 {},
                 h("label.python-field", {}, "Interpreter", this.interpreter),
-                this.status,
                 h("button.tool", { type: "button", onclick: () => this.close() }, "Close"),
                 this.button,
             ),
@@ -65,16 +129,65 @@ export class PythonDialog {
         this.root.append(this.dialog);
     }
 
-    async open(code) {
+    async open(source = null) {
         const { interpreter } = await call("python.setup");
         this.interpreter.value = interpreter;
-        this.code.value = code ?? preferences.get("python", EXAMPLE);
+        const file = typeof source === "string" ? { code: source, file: UNSAVED, path: UNSAVED } : source;
+        file ? this.adopt(file) : this.write(preferences.get(SCRIPT, EXAMPLE), this.file.textContent);
         this.root.hidden = false;
         this.code.focus();
     }
 
     close() {
         this.root.hidden = true;
+    }
+
+    write(code, name = UNSAVED) {
+        this.code.value = code;
+        this.file.textContent = name;
+        this.file.title = name;
+        this.code.repaint();
+        this.number();
+    }
+
+    adopt(file) {
+        this.write(file.code, file.file);
+        this.file.title = file.path;
+        preferences.set(SCRIPT, file.code);
+    }
+
+    reset() {
+        this.write(EXAMPLE);
+        preferences.set(SCRIPT, EXAMPLE);
+        this.code.focus();
+    }
+
+    async load() {
+        try {
+            const file = await scripts.pick("python");
+            file && this.adopt(file);
+        } catch (error) {
+            toasts.error(error);
+        }
+        this.code.focus();
+    }
+
+    async store() {
+        const name = this.file.textContent === UNSAVED ? "script" : this.file.textContent.replace(/\.py$/i, "");
+        try {
+            const file = await scripts.write(name, this.code.value, "python");
+            if (!file) return;
+            this.file.textContent = file.file;
+            this.file.title = file.path;
+        } catch (error) {
+            toasts.error(error);
+        }
+    }
+
+    number() {
+        const lines = this.code.value.split("\n").length;
+        this.lines.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n");
+        this.lines.scrollTop = this.code.scrollTop;
     }
 
     key(event) {
@@ -84,14 +197,20 @@ export class PythonDialog {
         } else if (event.key === "Tab") {
             event.preventDefault();
             this.code.setRangeText("    ", this.code.selectionStart, this.code.selectionEnd, "end");
+            this.code.repaint();
         }
+    }
+
+    state(kind, text) {
+        this.status.className = `python-status ${kind}`;
+        this.status.textContent = text;
     }
 
     async run() {
         if (store.active === null) return toasts.error("Open a file first");
-        preferences.set("python", this.code.value);
+        preferences.set(SCRIPT, this.code.value);
         this.button.disabled = true;
-        this.status.textContent = "Running…";
+        this.state("running", "Running…");
         try {
             const result = await call("python.run", {
                 id: store.active,
@@ -100,7 +219,7 @@ export class PythonDialog {
             });
             this.show(result.run);
         } catch (error) {
-            this.status.textContent = "";
+            this.state("failed", "Could not run");
             this.log.textContent = String(error?.message ?? error);
             this.log.className = "python-log failed";
         } finally {
@@ -109,8 +228,8 @@ export class PythonDialog {
     }
 
     show(run) {
-        const outcome = run.stopped ? "stopped, it ran too long" : run.ok ? "done" : `failed (exit ${run.status})`;
-        this.status.textContent = `${outcome} · ${run.elapsed.toFixed(1)} s · ${run.charts.length} chart${run.charts.length === 1 ? "" : "s"}`;
+        const [, kind, outcome] = OUTCOMES.find(([matches]) => matches(run));
+        this.state(kind, `${outcome(run)} · ${run.elapsed.toFixed(1)} s · ${plural(run.charts.length, "chart")}`);
         this.log.textContent = [run.stdout, run.stderr].filter(Boolean).join("\n") || "No output";
         this.log.className = `python-log${run.ok ? "" : " failed"}`;
         this.#urls.forEach((url) => URL.revokeObjectURL(url));

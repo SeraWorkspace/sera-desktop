@@ -6,6 +6,7 @@ use crate::{
     crashes::Crashes,
     download::Downloads,
     journal::{Actor, Journal},
+    library::Library,
     live::Live,
     loads::Loads,
     menu::Menus,
@@ -42,6 +43,7 @@ pub struct Studio {
     pub memo: Memo,
     pub updates: Arc<Updates>,
     pub streams: Streams,
+    pub library: Library,
 }
 
 impl Studio {

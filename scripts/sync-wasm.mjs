@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { write } from "./registry.mjs";
 
 const source = resolve(process.argv[2] ?? "../Sera-workspace");
 const vendor = resolve("ui", "vendor");
@@ -25,3 +26,6 @@ for (const [from, to] of pairs) {
     copyFileSync(from, to);
     console.log(`${from} -> ${to}`);
 }
+
+const dump = await write(vendor, resolve("crates", "core", "src", "chart", "engine.json"));
+console.log(`engine registry: SeraPlot ${dump.version}, ${Object.keys(dump.families).length} families`);

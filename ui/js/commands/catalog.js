@@ -179,6 +179,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && Boolean(store.chart.family),
         ),
         new Command("chart.from-code", () => coder.blank()),
+        new Command("chart.library", () => actions.library.open(), solo),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command(
             "view.present",

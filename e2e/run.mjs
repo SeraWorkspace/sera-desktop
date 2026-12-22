@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve(import.meta.dirname, "..");
@@ -11,6 +11,11 @@ const harness =
     resolve(root, "target", "debug", "examples", process.platform === "win32" ? "harness.exe" : "harness");
 const fixture = resolve(root, "e2e", "fixtures", "sales.csv");
 const notebook = resolve(out, "review.ipynb");
+const REGISTRY = [
+    "import json, seraplot as sp",
+    "native = getattr(sp, '_chart_variants_json', None)",
+    "print(native() if native else json.dumps(sp.chart_variants()))",
+].join("; ");
 const exports = [
     ["png", 1000],
     ["svg", 500],
@@ -302,7 +307,7 @@ const steps = [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");
-            await page.click("button.family:has-text('Bar')");
+            await page.click("button.family:has(span:text-is('Bar'))");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
             const frame = page.frameLocator(".chart-frame");
             await frame.locator("svg, canvas").first().waitFor({ timeout: 30000 });
@@ -320,39 +325,61 @@ const steps = [
         },
     ]),
     [
-        "the chart catalog matches the SeraPlot library count for count",
+        "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
-            const counted = () =>
-                page.evaluate(async () => {
-                    const { families } = await import("./js/engine/families.js");
-                    const library = JSON.parse(window.SeraplotWASM.chartVariants());
-                    const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
-                    return {
-                        app: listed(families.all().map((family) => [family.id, family.variants.join(",")])),
-                        library: listed(
-                            Object.entries(library).map(([id, entry]) => [
-                                id,
-                                entry.variants.map((v) => v.key).join(","),
-                            ]),
-                        ),
-                        cards: document.querySelectorAll("[data-panel=inspector] button.family").length,
-                        size: Object.keys(library).length,
-                    };
-                });
-            await until(async () => (await counted()).cards === (await counted()).size, "every family in the picker");
-            const { app, library } = await counted();
-            if (app !== library) throw new Error(`the app catalog differs from the library\n${app}\n${library}`);
+            const served = await page.evaluate(async () => {
+                const { catalog } = await import("./js/engine/catalog.js");
+                const { families } = await import("./js/engine/families.js");
+                await catalog.load(true);
+                return {
+                    source: catalog.source,
+                    title: catalog.title,
+                    app: families.all().map((family) => [family.id, family.variants.map((v) => v.key)]),
+                    engine: JSON.parse(window.SeraplotWASM.chartVariants()),
+                };
+            });
+            const python = (flags, env) =>
+                JSON.parse(
+                    execFileSync(served.source.interpreter, [...flags, "-c", REGISTRY], { encoding: "utf8", env }),
+                );
+            const registry =
+                served.source.origin === "device"
+                    ? python(["-I"], process.env)
+                    : served.source.origin === "release"
+                      ? python([], { ...process.env, PYTHONPATH: dirname(served.source.package) })
+                      : served.engine;
+            const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
+            const app = listed(served.app.map(([id, keys]) => [id, keys.join(",")]));
+            const library = listed(
+                Object.entries(registry).map(([id, entry]) => [id, entry.variants.map((v) => v.key).join(",")]),
+            );
+            if (app !== library) throw new Error(`${served.title} differs from the app catalog\n${app}\n${library}`);
+            const cards = () => page.locator("[data-panel=inspector] button.family").count();
+            await until(async () => (await cards()) === served.app.length, "every family in the picker");
+            await page.waitForSelector(`.catalog-source:text-is('${served.title}')`);
+            await page.waitForSelector(`#status button.engine:has-text('${served.title}')`);
         },
     ],
     [
         "a map variant renders and its own parameters are editable",
         async (page) => {
+            const source = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const previous = await source();
             await page.fill(".catalog-search input", "choropleth bivariate");
             await page.click("button.family:visible >> nth=0");
             await page.waitForSelector("[data-param=secondary_values]");
-            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
-            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
-            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await source()) !== previous && (await page.locator(".chart-overlay.ready").count()) > 0,
+                "the choropleth to render",
+                60000,
+            );
+            const before = await source();
+            const chosen = () =>
+                page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.chart.params?.map));
+            await until(async () => {
+                (await chosen()) === "world" || (await page.selectOption("[data-param=map] select", "world"));
+                return (await chosen()) === "world";
+            }, "the world map to be chosen");
             await until(
                 async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
                 "the map to render again",
@@ -374,6 +401,36 @@ const steps = [
             await page.fill(".catalog-search input", "");
             await page.click("button.family:has(span:text-is('Bar'))");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
+        "chart methods from the library apply in order and reach the code",
+        async (page) => {
+            const add = async (query, title) => {
+                await page.fill(".method-search input", query);
+                await page.click(`.method-option:has(.method-name:text-is('${title}'))`);
+                await page.waitForSelector(`.methods .method strong:text-is('${title}')`);
+                await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            };
+            await page.waitForSelector(".method-filter small:not(:has-text('measuring'))", { timeout: 60000 });
+            const frame = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const plain = await frame();
+            await add("highlight", "Highlight");
+            await until(async () => (await frame()) !== plain, "the highlighted chart");
+            await add("trendline", "Trendline");
+            await page.fill(".method-search input", "");
+            await page.focus(".methods .method >> nth=1");
+            await page.keyboard.press("Alt+ArrowUp");
+            await page.waitForSelector(".methods .method >> nth=0 >> strong:text-is('Trendline')");
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => {
+                const code = document.querySelector("#code .code-source")?.value ?? "";
+                return code.indexOf(".trendline(") > 0 && code.indexOf(".trendline(") < code.indexOf(".highlight(");
+            });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#code", { state: "hidden" });
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
         },
     ],
     [
@@ -876,7 +933,7 @@ async function rewrite(page, nth, code) {
 let failed = false;
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
     for (const [name, step] of steps) {
         const started = Date.now();

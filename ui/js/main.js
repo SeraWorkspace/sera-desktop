@@ -7,6 +7,7 @@ import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
+import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
@@ -27,6 +28,9 @@ import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
+import { FiguresDialog } from "./views/figures.js";
+import { HistoryDialog } from "./views/history.js";
+import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
@@ -37,6 +41,8 @@ import { HostDialog, JoinDialog } from "./views/session.js";
 import { live } from "./commands/live.js";
 import { ShortcutsDialog } from "./views/shortcuts.js";
 import { ThemeStudio } from "./views/studio.js";
+import { AppearanceStudio } from "./views/appearance.js";
+import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { Palette } from "./views/palette.js";
 import { StatusBar } from "./views/statusbar.js";
@@ -57,16 +63,20 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.plugins = new PluginsDialog($("plugins"));
+        actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));
-        scripts.attach(new ScriptEditor($("script-editor")));
+        actions.figures = new FiguresDialog($("figures"));
+        actions.history = new HistoryDialog($("history"));
+        actions.report = new ReportDialog($("report"));
+        scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
-            chart: new ChartView($("chart")),
+            chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
             notebook: new NotebookView($("notebook")),
         };
@@ -114,6 +124,7 @@ class Shell {
         toasts.attach($("toasts"));
         registerCommands(this.palette, this.exporter, this.shortcuts, this.sessions, this.studio);
         commands.listen(window);
+        focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
@@ -129,6 +140,7 @@ class Shell {
         ]);
         commands.describe(catalog);
         actions.restoreTheme();
+        wardrobe.restore();
         layout.load();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();

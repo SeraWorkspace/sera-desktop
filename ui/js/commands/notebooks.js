@@ -30,6 +30,8 @@ const BLANKS = new Map([
 class NotebookActions {
     #timer = 0;
     #queue = Promise.resolve();
+    #dirty = new Set();
+    #seen = 0;
 
     is(path) {
         return String(path).toLowerCase().endsWith(`.${EXTENSION}`);
@@ -44,7 +46,10 @@ class NotebookActions {
     }
 
     adopt(opened) {
+        this.#dirty.clear();
+        this.#seen = 0;
         store.set({
+            presence: [],
             notebook: opened,
             cell: 0,
             picked: [],
@@ -82,10 +87,15 @@ class NotebookActions {
         this.#timer = setTimeout(() => this.save(), SAVE);
     }
 
+    get readonly() {
+        return store.live.mode === "guest" && store.live.role !== "editor";
+    }
+
     save() {
         clearTimeout(this.#timer);
         const notebook = store.notebook;
-        if (!notebook) return Promise.resolve();
+        if (!notebook || this.readonly) return Promise.resolve();
+        this.#dirty.clear();
         this.#queue = this.#queue
             .then(() => call("notebooks.save", { path: notebook.path, notebook: notebook.notebook }))
             .catch((error) => toasts.error(error));
@@ -100,6 +110,7 @@ class NotebookActions {
         const cell = this.cells[index];
         if (!cell) return;
         cell.source = lines(text);
+        this.#dirty.add(index);
         this.schedule();
     }
 
@@ -161,14 +172,38 @@ class NotebookActions {
         return store.notebook?.notebook.metadata?.sera?.rerun !== false;
     }
 
-    toggleRerun() {
+    annotate(patch) {
         const notebook = store.notebook;
-        if (!notebook) return;
         const metadata = notebook.notebook.metadata ?? {};
-        const sera = { ...metadata.sera, rerun: !this.rerun };
+        const sera = { ...metadata.sera, ...patch };
         store.set({ notebook: { ...notebook, notebook: { ...notebook.notebook, metadata: { ...metadata, sera } } } });
         this.schedule();
-        toasts.show(sera.rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+        return sera;
+    }
+
+    toggleRerun() {
+        if (!store.notebook) return;
+        const { rerun } = this.annotate({ rerun: !this.rerun });
+        toasts.show(rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+    }
+
+    get report() {
+        return { title: "", code: false, ...store.notebook?.notebook.metadata?.sera?.report };
+    }
+
+    configure(patch) {
+        return this.annotate({ report: { ...this.report, ...patch } }).report;
+    }
+
+    include(index, part) {
+        const cells = [...this.cells];
+        const cell = cells[index];
+        const sera = { ...cell.metadata?.sera, report: part };
+        part === null && delete sera.report;
+        const metadata = { ...cell.metadata, sera };
+        Object.keys(sera).length || delete metadata.sera;
+        cells[index] = { ...cell, metadata };
+        this.publish(cells);
     }
 
     async interrupt() {
@@ -238,6 +273,7 @@ class NotebookActions {
             cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
             this.kernel(kernel);
             this.publish(cells);
+            await this.remember(index);
             this.inspect().catch((error) => toasts.error(error));
             const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];
             return next.length ? this.runAll(next) : ok;
@@ -273,6 +309,76 @@ class NotebookActions {
             ? this.add("code")
             : store.set({ cell: store.cell + 1, focus: store.cell + 1 });
         return ok;
+    }
+
+    remember(index) {
+        const { path, notebook } = store.notebook;
+        return call("notebooks.snapshot", { path, cells: notebook.cells, cell: index }).catch(() => null);
+    }
+
+    async snapshots() {
+        const { snapshots } = await call("notebooks.history", { path: store.notebook.path });
+        return snapshots;
+    }
+
+    compare(before, after) {
+        return call("notebooks.compare", { path: store.notebook.path, before, after });
+    }
+
+    async travel(id) {
+        await this.flush();
+        const back = await call("notebooks.restore", { path: store.notebook.path, id });
+        this.kernel(back.kernel);
+        this.publish(back.cells, { cell: back.entry.cell, picked: [], queued: [], variables: [] });
+        await this.inspect();
+        const failed = back.failed.length ? `, ${back.failed.join(", ")} could not be restored` : "";
+        toasts.show(`Back to cell [${back.entry.count ?? " "}] with ${back.restored.length} variables${failed}`);
+        return back;
+    }
+
+    async forget() {
+        await call("notebooks.forget", { path: store.notebook.path });
+        toasts.show("Run history cleared");
+    }
+
+    get shared() {
+        return store.sharing.shared.some((entry) => entry.path === store.notebook?.path);
+    }
+
+    async groups() {
+        store.set({ sharing: await call("notebooks.groups") });
+    }
+
+    async share(path = store.notebook?.path, on = !this.shared) {
+        if (!path) return toasts.show("Open a notebook first");
+        const { groups, detail } = await call("notebooks.share", { path, shared: on });
+        store.set({ sharing: groups });
+        toasts.show(
+            on ? `${detail.split(" · ")[0]} is shared in live sessions` : `${detail.split(" · ")[0]} is private`,
+        );
+    }
+
+    async remote(entry, me) {
+        const presence = (entry?.presence ?? []).filter((person) => person.id !== me);
+        JSON.stringify(presence) === JSON.stringify(store.presence) || store.set({ presence });
+        if (!entry || entry.seq <= this.#seen) return;
+        this.#seen = entry.seq;
+        entry.by === me || (await this.pull());
+    }
+
+    async pull() {
+        const notebook = store.notebook;
+        const fresh = await call("notebooks.read", { path: notebook.path });
+        if (store.notebook?.path !== notebook.path) return;
+        const local = this.cells;
+        const cells = fresh.notebook.cells.map((cell, index) =>
+            this.#dirty.has(index) && local[index] ? { ...cell, source: local[index].source } : cell,
+        );
+        store.set({
+            notebook: { ...store.notebook, notebook: { ...fresh.notebook, cells } },
+            cell: Math.max(0, Math.min(store.cell, cells.length - 1)),
+        });
+        this.#dirty.size && this.schedule();
     }
 
     async restart() {

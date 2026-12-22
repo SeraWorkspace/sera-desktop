@@ -38,6 +38,14 @@ export class Family {
         return false;
     }
 
+    get groupings() {
+        return [];
+    }
+
+    grouped(data, options) {
+        return data.series && !this.groupings.includes(options.variant) ? { variant: this.groupings[0] } : {};
+    }
+
     detail() {
         return {};
     }
@@ -61,13 +69,18 @@ export class Family {
             ...this.detail(chart),
             ...(chart.where?.length ? { where: chart.where } : {}),
         });
-        return { title: chart.title, ...data, ...this.options(chart) };
+        const options = this.options(chart);
+        return { title: chart.title, ...data, ...options, ...this.grouped(data, options) };
     }
 }
 
 export class CategoryFamily extends Family {
     get aggregated() {
         return true;
+    }
+
+    get groupings() {
+        return ["grouped", "stacked", "relative"];
     }
 }
 
@@ -78,6 +91,15 @@ export class SeriesFamily extends Family {
 
     get zoomable() {
         return true;
+    }
+
+    get groupings() {
+        return ["multi", "connected_scatter", "dashed", "filled", "gapped", "neon", "sparkline"];
+    }
+
+    grouped(data, options) {
+        const grouped = super.grouped(data, options);
+        return data.series ? { ...grouped, x_labels: data.labels } : grouped;
     }
 
     detail(chart) {

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/chart3d-dark.png" alt="Sera Desktop showing retail revenue by region as a 3D bar chart, with the dataset list on the left and the chart settings on the right">
+  <img src="docs/screenshots/features/00-hero.png" alt="Sera Desktop in the dark theme showing retail revenue by region as a 3D bar chart, with the datasets, processes and scripts on the left and the chart types on the right">
 </p>
 
 ## What it does today
@@ -38,7 +38,7 @@
     <td width="33%" valign="top">
       <a href="docs/features/data-explorer.md"><img src="docs/screenshots/features/31-explorer.png" alt="The Data Explorer with missing values, duplicates and a correlation matrix"></a><br>
       <b><a href="docs/features/data-explorer.md">Explore the data</a></b><br>
-      <sub>Missing values, duplicates and correlations at a glance, then export the cleaned rows to CSV, JSON or Parquet.</sub>
+      <sub>Missing values, duplicates and correlations at a glance, outliers and pandas code from a right click, and the cleaned rows exported to CSV, JSON or Parquet.</sub>
     </td>
   </tr>
   <tr>
@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Suggested from the shape of the data, columns dragged onto roles, every SeraPlot method one click away.</sub>
+      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 

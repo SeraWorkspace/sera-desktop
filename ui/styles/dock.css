@@ -70,8 +70,8 @@ body.dragging[data-dragging="panel"] .dock.empty {
     height: 30px;
     padding: 0 4px 0 6px;
     flex: none;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
     color: var(--fg-2);
     cursor: grab;
 }
@@ -99,7 +99,7 @@ body.dragging[data-dragging="panel"] .dock.empty {
     place-items: center;
     width: 22px;
     height: 22px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: var(--fg-3);
 }
 

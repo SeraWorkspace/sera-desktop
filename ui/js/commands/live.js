@@ -2,9 +2,11 @@ import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { toasts } from "../views/toast.js";
 import { journal } from "./journal.js";
+import { notebooks } from "./notebooks.js";
 import { tabs } from "./tabs.js";
 
 const SHARED = ["active", "mode", "chart"];
+const AIMED = ["notebook", "cell", "mode"];
 const DELAY = 150;
 const RETRY = 2000;
 
@@ -26,11 +28,16 @@ class Live {
     #sent = "";
     #applying = false;
     #timer = 0;
+    #aim = 0;
+    #pointed = null;
+    #marks = "";
 
     async start(actions) {
         this.#actions = actions;
         SHARED.forEach((key) => store.on(key, () => this.schedule()));
+        AIMED.forEach((key) => store.on(key, () => this.aim()));
         this.adopt(await call("live.status"));
+        await notebooks.groups().catch(() => null);
     }
 
     get mode() {
@@ -70,7 +77,14 @@ class Live {
         const guest = this.mode === "guest";
         this.#session++;
         this.adopt(await call("live.stop"));
+        await this.settle();
         guest ? await this.home() : toasts.show("Hosting stopped");
+    }
+
+    async settle() {
+        this.#pointed = null;
+        store.set({ presence: [] });
+        await notebooks.groups().catch(() => null);
     }
 
     async home() {
@@ -84,7 +98,10 @@ class Live {
         this.#seen = { view: 0, data: 0 };
         this.#view = null;
         this.#sent = "";
+        this.#pointed = null;
+        this.#marks = "";
         this.loop(++this.#session);
+        this.aim();
     }
 
     async loop(session) {
@@ -108,6 +125,7 @@ class Live {
         this.#session++;
         const guest = this.mode === "guest";
         this.adopt(await call("live.status"));
+        await this.settle();
         if (!guest) return;
         toasts.show(`You left ${store.live.host ?? "the"} session · ${reason}`, "error");
         await this.home();
@@ -121,9 +139,11 @@ class Live {
             live: {
                 ...store.live,
                 participants: snapshot.participants,
+                notebooks: snapshot.notebooks ?? {},
                 role: this.mode === "guest" ? (self?.role ?? store.live.role) : store.live.role,
             },
         });
+        await this.notebooks(snapshot.notebooks ?? {}, me);
         const { data, view } = snapshot;
         if (data.seq > this.#seen.data) {
             this.#seen.data = data.seq;
@@ -136,6 +156,32 @@ class Live {
                 store.live.follow && (await this.follow(view.value));
             }
         }
+    }
+
+    async notebooks(shared, me) {
+        const marks = JSON.stringify(Object.entries(shared).map(([path, entry]) => [path, entry.seq]));
+        if (marks !== this.#marks) {
+            this.#marks = marks;
+            await notebooks.groups().catch(() => null);
+        }
+        store.notebook && (await notebooks.remote(shared[store.notebook.path], me));
+    }
+
+    aim() {
+        if (this.mode === "off") return;
+        clearTimeout(this.#aim);
+        this.#aim = setTimeout(() => this.point(), DELAY);
+    }
+
+    point() {
+        if (this.mode === "off") return;
+        const path = store.mode === "notebook" ? store.notebook?.path : null;
+        const next = path ? { path, cell: store.cell } : null;
+        const was = this.#pointed;
+        if (JSON.stringify(next) === JSON.stringify(was)) return;
+        this.#pointed = next;
+        const target = next ?? was;
+        target && call("notebooks.presence", { path: target.path, cell: next?.cell ?? null }).catch(() => null);
     }
 
     async follow(view) {

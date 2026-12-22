@@ -4,10 +4,12 @@ use serde_json::{json, Map, Value};
 
 use sera_desktop_core::{
     chart::{self, Role},
+    process,
     shape::{self, Detail, Request, Series},
     ChartSpec, Family, Fingerprint,
 };
 
+use super::processes;
 use crate::{
     ipc::{arg, Endpoint, Fault},
     live::{self, Grant},
@@ -73,16 +75,25 @@ fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let bindings: BTreeMap<String, String> = arg(args, "bindings")?;
     let aggregate = arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into());
     let budget = arg::<Option<usize>>(args, "budget")?.unwrap_or_default();
+    let narrowed = match args.get("where") {
+        Some(steps) if !steps.is_null() => processes::decode(steps.clone())?,
+        _ => Vec::new(),
+    };
     let reduce = arg::<Option<String>>(args, "reduce")?.unwrap_or_default();
     let window = arg::<Option<(f64, f64)>>(args, "window")?.unwrap_or((0.0, 1.0));
     let detail = Detail::new(&reduce, window.0, window.1);
     let key = Fingerprint::of(&(
         (dataset.state.0, &shaper, &bindings, &aggregate, budget),
         (detail.0, detail.1.to_bits(), detail.2.to_bits()),
+        &narrowed,
     ));
     let shape = studio.shapes.get_or_insert_with(key, || {
+        let filtered = match narrowed.is_empty() {
+            true => None,
+            false => process::apply(&dataset.table, &narrowed).table,
+        };
         let request = Request {
-            table: &dataset.table,
+            table: filtered.as_ref().unwrap_or(&dataset.table),
             bindings: bindings
                 .iter()
                 .map(|(r, c)| (r.as_str(), c.as_str()))
@@ -185,5 +196,13 @@ mod tests {
         let missing =
             json!({ "id": opened["id"], "shaper": "series", "bindings": { "x": "month" } });
         assert!(dispatch(&studio, "charts.shape", &missing).is_err());
+        let south = json!({ "action": "keep_where", "enabled": true, "column": "region", "operator": "eq", "value": "South", "targets": [], "rows": [] });
+        let narrowed = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "shaper": "category", "bindings": { "labels": "region", "values": "revenue" }, "where": [south] }),
+        )
+        .unwrap();
+        assert_eq!(narrowed["labels"], json!(["South"]));
     }
 }

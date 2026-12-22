@@ -20,5 +20,6 @@ The journal is stored as `activity.jsonl` next to the settings, one JSON object 
 
 ## See also
 
+- [Logs and run metrics](run-logs.md)
 - [Live sessions](live-sessions.md)
 - [Projects and recovery](projects-and-recovery.md)

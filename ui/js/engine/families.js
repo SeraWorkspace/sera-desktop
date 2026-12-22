@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { wardrobe } from "./appearance.js";
 import { catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
@@ -373,6 +374,7 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const titled = { ...chart, title: chart.title || name.replace(/\.\w+$/, "") };
     const kwargs = { ...(await family.kwargs(dataset, titled)), width, height };
     const style = [
+        ...wardrobe.ambience({ ...(store.brand?.values ?? {}), ...(chart.style ?? {}) }),
         ...new Theme(store.brand ?? {}).calls(),
         ...new Theme({ kind: chart.styleKind, values: chart.style ?? {} }).calls(),
     ];

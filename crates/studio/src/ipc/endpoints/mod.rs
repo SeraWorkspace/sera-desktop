@@ -10,6 +10,7 @@ mod journal;
 mod live;
 mod menu;
 mod notebook_history;
+mod notebook_report;
 mod notebooks;
 mod plugins;
 pub mod processes;

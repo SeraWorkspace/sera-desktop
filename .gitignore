@@ -4,3 +4,4 @@
 /crates/studio/gen
 /ui/vendor
 /e2e/node_modules
+__pycache__/

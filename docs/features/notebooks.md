@@ -15,6 +15,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Interrupt a running cell without losing your variables.
 - Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
 - Turn the notebook into a report to share: a web page with live charts, or a PDF.
+- See what uses memory, run by run and variable by variable, and catch cells that leak.
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 - Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
@@ -40,7 +41,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Tables and charts
 
-![A pandas data frame shown under its cell as an interactive table grouped by region and channel, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
+![A pandas data frame shown under its cell as an interactive table grouped by region and month, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
 
 - **Data frames are detected**: when a cell shows a pandas or polars data frame or series, it appears as an **interactive table** instead of static text. Click a column heading to sort it ascending, descending, then back to the original order; type in *Filter rows* to keep the rows that contain the text; page through 20 rows at a time. The first 500 rows are kept with the output and the heading gives the full size. The `.ipynb` still holds the usual HTML and text versions, so Jupyter shows it as before.
 - **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It loads the data frame as a dataset, with the grid, the inspector, processes and charts, without changing the notebook.
@@ -52,7 +53,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Smart execution
 
-![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale edge, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
+![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
 
 - **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red edge and a *Failed* badge. The header sums it up (cells, how many ran, how many failed), and the kernel pill turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
 - **Run time and memory**: under each cell, *Done* or *Failed*, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
@@ -83,7 +84,7 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 
 ### Go back to an earlier run
 
-![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the selected run compared with a later one, showing the cell whose code changed side by side and the variable whose value changed](../screenshots/features/28-notebook-history.png)
+![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the latest run compared with an earlier one, showing the cell whose code changed side by side and the variables whose values changed](../screenshots/features/28-notebook-history.png)
 
 Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells and of the variables the kernel holds. **History** in the header, or *Notebook › Run history…*, opens the timeline of runs, newest first, each with its time, execution count and first line.
 
@@ -95,6 +96,31 @@ Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells an
 Variables are kept with Python's `pickle`. Open files, connections, generators and values larger than 64 MiB cannot be kept; the run lists them under *Not kept* and going back leaves them out. The last 40 runs of each notebook are kept, in the app's settings folder, never inside the `.ipynb`.
 
 ![The Run history dialog in the dark theme](../screenshots/features/29-notebook-history-dark.png)
+
+### Find what uses memory
+
+![The Memory profiler: the kernel's memory now and at its peak, two leak warnings, one for a cell that grows memory every time it runs and one for objects that pile up, and a SeraPlot area chart of the kernel's memory after each run above the list of runs](../screenshots/features/36-notebook-memory.png)
+
+**Memory** in the header, or *Notebook › Memory profiler…*, records the kernel's memory after every run, from the moment the kernel starts. The top row gives the kernel's memory now, its peak, the number of runs recorded and the space the variables take. Four views, each with a SeraPlot chart and the numbers below it:
+
+- **Timeline**: the kernel's memory after each run, as an area chart, with the cell that ran and its share of the peak.
+- **By run**: how much each run added or freed, as a waterfall, and the runs that moved memory the most with their run time.
+- **By object**: every variable by size, with its type, shape and share of the total. Data frames count their columns and index, arrays their buffer.
+- **By type**: the Python objects alive in the kernel, by type, and how many the last run added.
+
+![The By run view: a SeraPlot waterfall of the memory each run added or freed, above the runs sorted by how much memory they moved, with their run time](../screenshots/features/37-notebook-memory-steps.png)
+
+**Leaks** are flagged above the views when a pattern shows up:
+
+| Warning | When |
+| --- | --- |
+| *cell* grows memory every time it runs | the same code ran at least three times and each re-run kept at least 1 MiB more |
+| *type* objects pile up | each re-run of the same code left at least 100 more objects of that type alive |
+| *variable* keeps growing | a variable got bigger at each of its last three changes, by 64 KiB or more in all |
+
+Running a cell once to load data is not a leak: only re-runs of the same code count, and failed runs are left out. **Refresh** reads the kernel again without closing the dialog. Restarting the kernel starts a new record; the last 400 runs are kept.
+
+![The By object view: a SeraPlot bar chart of the variables by size, above the list of variables with their type, shape, size and share](../screenshots/features/38-notebook-memory-objects.png)
 
 ### Share a report
 
@@ -111,6 +137,8 @@ Variables are kept with Python's `pickle`. Open files, connections, generators a
 ![The first page of a PDF report: the title and date, the Markdown text, the printed output, a code cell with its colours and result, a SeraPlot bar chart and a table](../screenshots/features/31-notebook-report-pdf.png)
 
 ## Good to know
+
+The memory profiler reads the kernel's own numbers: the resident memory of the Python process, the size of each variable as `sys.getsizeof` or the library reports it, and the objects Python's garbage collector tracks. Small numbers, strings and objects that hold no references are not tracked one by one, but the memory they use still shows in the timeline.
 
 In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* pill in the header says whether guests see this notebook, and name tags show who is on which cell.
 

@@ -12,10 +12,13 @@ use serde_json::Value;
 
 use sera_desktop_core::{sink, store::Table};
 
-const BRIDGE: &str = include_str!("bridge.py");
+pub mod flow;
+
+pub use flow::Flows;
+
 const LIMIT: usize = 1 << 16;
 const POLL: Duration = Duration::from_millis(40);
-const FILES: [&str; 3] = ["bridge.py", "script.py", "table.csv"];
+const INPUTS: [&str; 2] = ["script.py", "table.csv"];
 
 static RUNS: AtomicUsize = AtomicUsize::new(0);
 
@@ -34,6 +37,19 @@ pub struct Run {
     pub charts: Vec<Chart>,
     pub elapsed: f64,
     pub stopped: bool,
+}
+
+pub struct Runner(pub &'static str, pub &'static str);
+
+pub const SCRIPT: Runner = Runner("bridge.py", include_str!("bridge.py"));
+pub const FLOW: Runner = Runner("flow.py", include_str!("flow.py"));
+
+pub struct Job<'a> {
+    pub runner: &'a Runner,
+    pub table: &'a Table,
+    pub code: &'a str,
+    pub working: Option<&'a Path>,
+    pub extra: &'a [String],
 }
 
 pub struct Bridge {
@@ -93,38 +109,45 @@ impl Default for Bridge {
 
 impl Bridge {
     pub fn run(&self, table: &Table, code: &str, working: Option<&Path>) -> io::Result<Run> {
+        let job = Job {
+            runner: &SCRIPT,
+            table,
+            code,
+            working,
+            extra: &[],
+        };
+        self.launch(&job, |_| {})
+    }
+
+    pub fn launch(&self, job: &Job, tick: impl FnMut(&Path)) -> io::Result<Run> {
         let folder = std::env::temp_dir().join(format!(
             "sera-python-{}-{}",
             std::process::id(),
             RUNS.fetch_add(1, Ordering::SeqCst)
         ));
         fs::create_dir_all(folder.join("output"))?;
-        let result = self.within(&folder, table, code, working);
+        let result = self.within(&folder, job, tick);
         let _ = fs::remove_dir_all(&folder);
         result
     }
 
-    fn within(
-        &self,
-        folder: &Path,
-        table: &Table,
-        code: &str,
-        working: Option<&Path>,
-    ) -> io::Result<Run> {
+    fn within(&self, folder: &Path, job: &Job, mut tick: impl FnMut(&Path)) -> io::Result<Run> {
         let csv = sink::find("csv")
             .ok_or_else(|| io::Error::other("no csv writer"))?
-            .bytes(table)?;
-        let contents: [&[u8]; 3] = [BRIDGE.as_bytes(), code.as_bytes(), &csv];
-        FILES
+            .bytes(job.table)?;
+        let files = [job.runner.0, INPUTS[0], INPUTS[1]];
+        let contents: [&[u8]; 3] = [job.runner.1.as_bytes(), job.code.as_bytes(), &csv];
+        files
             .iter()
             .zip(contents)
             .try_for_each(|(name, bytes)| fs::write(folder.join(name), bytes))?;
         let output = folder.join("output");
         let started = Instant::now();
         let mut child = Command::new(&self.interpreter)
-            .args(FILES.iter().map(|name| folder.join(name)))
+            .args(files.iter().map(|name| folder.join(name)))
             .arg(&output)
-            .current_dir(working.filter(|w| w.is_dir()).unwrap_or(folder))
+            .args(job.extra)
+            .current_dir(job.working.filter(|w| w.is_dir()).unwrap_or(folder))
             .env("PYTHONIOENCODING", "utf-8")
             .stdin(Stdio::null())
             .stdout(fs::File::create(folder.join("stdout.txt"))?)
@@ -137,6 +160,7 @@ impl Bridge {
                 )
             })?;
         let status = loop {
+            tick(&output);
             if let Some(status) = child.try_wait()? {
                 break Some(status);
             }
@@ -147,6 +171,7 @@ impl Bridge {
             }
             thread::sleep(POLL);
         };
+        tick(&output);
         let read = |name: &str| clip(fs::read_to_string(folder.join(name)).unwrap_or_default());
         Ok(Run {
             ok: status.is_some_and(|s| s.success()),

@@ -22,7 +22,7 @@ import { project } from "./commands/project.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
-import { PluginsDialog } from "./views/plugins.js";
+import { PluginManager } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
@@ -64,7 +64,7 @@ class Shell {
         this.studio = new ThemeStudio($("theme-studio"));
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
-        actions.plugins = new PluginsDialog($("plugins"));
+        actions.plugins = new PluginManager($("plugins"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         columns.attach(new ColumnDialog($("column"), actions.python));

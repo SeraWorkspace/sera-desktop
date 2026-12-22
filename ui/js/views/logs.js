@@ -115,6 +115,7 @@ lenses.register(
 lenses.register(
     new Lens("slowest", "Slowest steps", "bar", (m) => ({
         title: "Slowest steps (ms)",
+        variant: "horizontal",
         labels: m.slowest.map((s) => (s.detail ? `${s.action} · ${s.detail}` : s.action)),
         values: m.slowest.map((s) => Number(s.duration.toFixed(2))),
     })),
@@ -137,10 +138,11 @@ lenses.register(
     new Lens(
         "cache",
         "Cache",
-        "donut",
+        "bar",
         (m) =>
             m.cache.hits + m.cache.misses > 0 && {
-                title: `Cache hit ratio · ${ratio(m.cache.hits, m.cache.misses)}`,
+                title: `Cache lookups · ${ratio(m.cache.hits, m.cache.misses)} served from the cache`,
+                variant: "horizontal",
                 labels: ["Hits", "Misses"],
                 values: [m.cache.hits, m.cache.misses],
             },
@@ -150,6 +152,7 @@ lenses.register(
 lenses.register(
     new Lens("sources", "By source", "bar", (m) => ({
         title: "Time spent per source (ms)",
+        variant: "horizontal",
         labels: m.sources.map((s) => `${s.source} (${s.count})`),
         values: m.sources.map((s) => Number(s.duration.toFixed(1))),
     })),

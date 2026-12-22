@@ -351,27 +351,8 @@
         0 4px 14px rgba(0, 0, 0, 0.1);
 }
 
-.cell-main::before {
-    content: "";
-    position: absolute;
-    left: -1px;
-    top: 10px;
-    bottom: 10px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: transparent;
-}
-
-.notebook-cell.selected .cell-main::before {
-    background: var(--focus);
-}
-
-.notebook-cell.stale .cell-main::before {
-    background: var(--warn);
-}
-
-.notebook-cell.failed .cell-main::before {
-    background: var(--bad);
+.notebook-cell.stale:not(.selected) .cell-main {
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
 }
 
 .notebook-cell.failed:not(.selected) .cell-main {

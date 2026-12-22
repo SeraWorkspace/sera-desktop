@@ -27,7 +27,7 @@ The **Data**, **Chart** and **Dashboard** switch in the toolbar shows each view'
 
 ### Switch the theme
 
-*View › Toggle light and dark theme*, or the contrast button at the top right. Chart themes are separate: see [Themes and brand kits](themes-and-brand-kits.md).
+*View › Toggle light and dark theme*, or the contrast button at the top right. The dark theme is graphite ink, the light theme warm drafting paper, and both share one brass accent for primary actions, focus and selection. The interface is set in IBM Plex Sans and code in IBM Plex Mono, both bundled with the app, with figures that line up in the grid and the stats. Chart themes are separate: see [Themes and brand kits](themes-and-brand-kits.md).
 
 ### Change the appearance
 

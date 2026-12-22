@@ -198,6 +198,14 @@ def explorer(studio, page):
     page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
 
 
+def script_cache(studio, page):
+    studio.run("data.scripts-run")
+    page.wait_for_selector("[data-panel=scripts] .script-cached")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.resize('left', 400); m.layout.reveal('cache'); ['datasets', 'processes'].forEach((id) => m.layout.fold(id)); })")
+    studio.shot("36-scripts-cache", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { ['datasets', 'processes', 'cache'].forEach((id) => m.layout.fold(id)); m.layout.resize('left', 248); })")
+
+
 def column_menu(studio, page):
     header = ".grid-head .header:has-text('revenue')"
     page.click(header, button="right")
@@ -232,6 +240,19 @@ def versions_diff(studio, page):
     studio.shot("45-data-diff-drift", 2500)
     studio.close()
     page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.apply({ steps: [] }))")
+
+
+def pipeline_flow(studio, page):
+    studio.run("data.flow")
+    page.click("#flow button:has-text('Run fresh')")
+    page.wait_for_selector("#flow .flow-chart iframe", state="attached", timeout=90000)
+    page.click("#flow .flow-tabs button:has-text('Time')")
+    page.click("#flow .flow-node:has-text('Best months')")
+    studio.shot("37-pipeline-flow", 2500)
+    page.click("#flow .flow-tabs button:has-text('Debugger')")
+    page.click("#flow .flow-node:has-text('Growth')")
+    studio.shot("38-data-debugger", 800)
+    studio.close()
 
 
 def theme_studio(studio, page):
@@ -327,6 +348,7 @@ def tour(studio, page, db):
     page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
     versions_diff(studio, page)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
+    pipeline_flow(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)
@@ -379,6 +401,7 @@ def tour(studio, page, db):
     page.evaluate("() => import('./js/commands/scripts.js').then(m => { m.scripts.edit(0); })")
     studio.shot("16-scripts", 1500)
     studio.close()
+    script_cache(studio, page)
     appearance(studio, page)
     chart_tools(studio, page)
     chart_code(studio, page)

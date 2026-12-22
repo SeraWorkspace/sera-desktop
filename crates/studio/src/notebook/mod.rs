@@ -1,6 +1,7 @@
 pub mod history;
 pub mod interpreters;
 mod kernel;
+pub mod memory;
 pub mod sharing;
 
 use std::{
@@ -87,6 +88,10 @@ pub fn snapshot(kernel: &Shared, target: &Path) -> io::Result<Value> {
 
 pub fn restore(kernel: &Shared, source: &Path) -> io::Result<Value> {
     lock(kernel).restore(source)
+}
+
+pub fn memory(kernel: &Shared) -> io::Result<Value> {
+    lock(kernel).memory()
 }
 
 static SAVED: AtomicU64 = AtomicU64::new(0);

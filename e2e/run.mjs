@@ -208,6 +208,9 @@ const steps = [
             await page.focus("[data-panel=datasets] button.fold");
             await page.keyboard.press("Alt+ArrowRight");
             await page.waitForSelector("#dock-right [data-panel=datasets]");
+            await page.waitForFunction(() =>
+                document.activeElement?.matches("#dock-right [data-panel=datasets] button.fold"),
+            );
             await page.keyboard.press("Alt+ArrowLeft");
             await page.waitForSelector("#dock-left [data-panel=datasets]");
             await page.keyboard.press("ControlOrMeta+Shift+D");
@@ -581,6 +584,41 @@ const steps = [
                 await other.close();
                 guest.kill();
             }
+        },
+    ],
+    [
+        "the memory profiler shows each run, the variables and the types",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Memory')");
+            await page.waitForSelector("#memory .memory-chart iframe", { timeout: 30000 });
+            const runs = Number(await page.textContent("#memory .memory-facts dd:nth-of-type(3)"));
+            if (!(runs >= 5)) throw new Error(`${runs} runs are recorded`);
+            await page.click("#memory .memory-tabs button:has-text('By object')");
+            await page.waitForSelector("#memory .memory-table td:text-is('totals')", { timeout: 30000 });
+            await page.click("#memory .memory-tabs button:has-text('By type')");
+            await page.waitForSelector("#memory .memory-table td:text-is('dict')", { timeout: 30000 });
+            await page.click("#memory button:has-text('Close')");
+        },
+    ],
+    [
+        "a recording replays as a live stream into a growing table",
+        async (page) => {
+            const recording = resolve(out, "recording.csv");
+            const rows = Array.from({ length: 40 }, (_, i) => `${i},${(i * 7) % 13}`);
+            writeFileSync(recording, ["t,value", ...rows, ""].join("\n"));
+            await page.evaluate(() => window.harness.emit("menu", "data.stream"));
+            await page.selectOption("#stream .stream-feed", "replay");
+            await page.fill("#stream .stream-input >> nth=0", recording);
+            await page.click("#stream button[type='submit']");
+            await page.waitForSelector("#status .stream");
+            await until(
+                async () => /Stopped · 41 lines/.test(await page.textContent("#status .stream")),
+                "the replay to end",
+            );
+            await until(
+                async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
+                "the table to hold every row",
+            );
         },
     ],
 ];

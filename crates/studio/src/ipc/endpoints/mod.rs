@@ -1,6 +1,7 @@
 mod app;
 mod charts;
 mod column;
+mod connections;
 mod crashes;
 mod datasets;
 mod downloads;
@@ -12,6 +13,7 @@ mod live;
 mod menu;
 mod notebook_history;
 mod notebook_live;
+mod notebook_memory;
 mod notebook_report;
 mod notebooks;
 mod plugins;
@@ -23,8 +25,10 @@ mod samples;
 pub mod scripts;
 mod settings;
 pub mod shortcuts;
+mod streams;
 mod table;
 mod themes;
+mod updates;
 mod windows;
 
 use serde_json::{json, Value};

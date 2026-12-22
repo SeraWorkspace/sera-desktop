@@ -1037,5 +1037,11 @@
     "Stop the live stream": "Arrêter le flux en direct",
     "Save the stream recording…": "Enregistrer l'enregistrement du flux…",
     "Memory profiler…": "Profileur de mémoire…",
-    "Check for updates…": "Rechercher des mises à jour…"
+    "Check for updates…": "Rechercher des mises à jour…",
+    "Added the code to {name}": "Code ajouté à {name}",
+    "{steps} lines follow the processes": "{steps} lignes suivent les traitements",
+    "{steps} line follow the processes": "{steps} ligne suit les traitements",
+    "No process yet: the code reads the whole file": "Aucun traitement pour l'instant : le code lit tout le fichier",
+    "Open a dataset to see its filters as pandas or Polars code.": "Ouvrez un jeu de données pour voir ses filtres en code pandas ou Polars.",
+    "Show the filters as pandas or Polars code": "Afficher les filtres en code pandas ou Polars"
 }

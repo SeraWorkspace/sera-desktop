@@ -3,6 +3,7 @@ import { h, icon } from "../core/dom.js";
 import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { engine } from "../engine/engine.js";
+import { framed } from "../engine/frames.js";
 import { preferences } from "../layout/preferences.js";
 import { toasts } from "./toast.js";
 
@@ -11,7 +12,6 @@ const POLL = 120;
 const FRESH = -1;
 const CHART = { width: 420, height: 160 };
 const BEND = 40;
-const FRAME_STYLE = "<style>html,body{margin:0;height:100%;overflow:hidden;background:#fff}</style>";
 const GIVEN = new Set(["df", "rows", "table_path"]);
 const EXAMPLE = `import pandas as pd
 
@@ -535,9 +535,7 @@ export class FlowDialog {
             values: steps.map(value),
             ...CHART,
         });
-        const frame = h("iframe", { title, sandbox: "allow-scripts" });
-        frame.srcdoc = FRAME_STYLE + html;
-        return h("figure.flow-chart", {}, frame);
+        return h("figure.flow-chart", {}, framed(title, html));
     }
 
     async plot() {

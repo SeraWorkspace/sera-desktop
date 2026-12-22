@@ -28,11 +28,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.memory-facts dt:not(:first-of-type),
-.memory-facts dd:not(:first-of-type) {
-    border-left: 1px solid var(--line);
-}
-
 .memory-leaks {
     list-style: none;
     margin: 0;
@@ -47,7 +42,6 @@
     gap: 1px 10px;
     padding: 8px 12px;
     border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
-    border-left: 3px solid var(--warn);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--warn) 8%, var(--surface));
     font-size: 12px;
@@ -55,7 +49,6 @@
 
 .memory-leak[data-detector="cell"] {
     border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
-    border-left-color: var(--bad);
     background: color-mix(in srgb, var(--bad) 7%, var(--surface));
 }
 

@@ -13,6 +13,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - See data frames as sortable, filterable tables, open them in the data grid, and save any chart as PNG, SVG, PDF or HTML.
 - Re-run the cells that depend on the one you changed, and see which outputs are stale.
 - Interrupt a running cell without losing your variables.
+- Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 
 ## How to
@@ -76,6 +77,21 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 ![The variable inspector open under the notebook header, listing each variable with its type, shape, size in memory and a preview of its value](../screenshots/features/24-notebook-variables.png)
 
 **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview. It refreshes after each run; modules, functions and classes are left out.
+
+### Go back to an earlier run
+
+![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the selected run compared with a later one, showing the cell whose code changed side by side and the variable whose value changed](../screenshots/features/28-notebook-history.png)
+
+Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells and of the variables the kernel holds. **History** in the header, or *Notebook › Run history…*, opens the timeline of runs, newest first, each with its time, execution count and first line.
+
+- **Browse**: select a run to see when it happened, how many variables were kept and how much space they take.
+- **Compare**: the selected run is compared with the latest one, or with any other run you pick in *Compared with*. Cells whose code differs show side by side with Python colours; cells that only exist at one point are marked; variables whose type or value changed are listed with both values.
+- **Go back here** puts the cells back as they were at that run and loads its variables into the kernel, dropping those created since. The outputs come back with the cells. The notebook file is saved as usual, so the change is in the next autosave.
+- **Clear history** deletes the snapshots of this notebook.
+
+Variables are kept with Python's `pickle`. Open files, connections, generators and values larger than 64 MiB cannot be kept; the run lists them under *Not kept* and going back leaves them out. The last 40 runs of each notebook are kept, in the app's settings folder, never inside the `.ipynb`.
+
+![The Run history dialog in the dark theme](../screenshots/features/29-notebook-history-dark.png)
 
 ## Good to know
 

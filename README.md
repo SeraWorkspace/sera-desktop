@@ -106,7 +106,7 @@
     <td valign="top">
       <a href="docs/features/dashboards.md"><img src="docs/screenshots/features/33-linked-selection.png" alt="A dashboard where clicking East on the bar chart highlights it on the pie chart"></a><br>
       <b><a href="docs/features/dashboards.md">Build dashboards</a></b><br>
-      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset.</sub>
+      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset. Then <a href="docs/features/presentation.md">present</a> them full screen, slide by slide.</sub>
     </td>
   </tr>
 </table>

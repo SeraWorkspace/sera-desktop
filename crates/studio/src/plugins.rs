@@ -1,3 +1,4 @@
+pub mod develop;
 pub mod origin;
 
 use std::{
@@ -254,7 +255,7 @@ mod tests {
 
     static SERIAL: Mutex<()> = Mutex::new(());
 
-    fn serial() -> MutexGuard<'static, ()> {
+    pub(super) fn serial() -> MutexGuard<'static, ()> {
         guard(&SERIAL)
     }
 

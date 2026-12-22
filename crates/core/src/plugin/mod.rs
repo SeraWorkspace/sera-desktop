@@ -1,10 +1,12 @@
 pub mod archive;
 pub mod calls;
 pub mod capability;
+pub mod check;
 mod lines;
 mod manifest;
 mod problem;
 pub mod setting;
+pub mod template;
 
 use std::{
     any::TypeId,

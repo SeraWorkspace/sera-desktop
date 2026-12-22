@@ -1,0 +1,18 @@
+{
+  "id": "example-source",
+  "name": "Example source",
+  "version": "0.1.0",
+  "api": "^2",
+  "description": "Opens semicolon separated .examplesource files.",
+  "author": "SeraWorkspace",
+  "license": "MIT",
+  "sources": [
+    {
+      "extensions": [
+        "examplesource"
+      ],
+      "function": "read",
+      "title": "Example source files"
+    }
+  ]
+}

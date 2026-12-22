@@ -12,6 +12,7 @@ use crate::{
 };
 
 const SHOWN_ERRORS: usize = 20;
+const SHOWN_CALLS: usize = 40;
 
 fn extensions(entries: &[Entry]) -> Vec<&str> {
     entries
@@ -64,6 +65,26 @@ fn errors(plugin: &Plugin) -> Vec<Value> {
         .collect()
 }
 
+fn timings(studio: &Studio, plugin: &Plugin) -> Vec<Value> {
+    if !Plugins::developer(&studio.settings) {
+        return Vec::new();
+    }
+    let logged = calls::of(&plugin.manifest.id);
+    logged
+        .iter()
+        .skip(logged.len().saturating_sub(SHOWN_CALLS))
+        .map(|call| {
+            json!({
+                "at": call.at,
+                "function": call.function,
+                "took": call.took.as_secs_f64() * 1000.0,
+                "line": call.line,
+                "error": call.error,
+            })
+        })
+        .collect()
+}
+
 fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
     let manifest = &plugin.manifest;
     let state = Plugins::state(&studio.settings, &manifest.id);
@@ -84,6 +105,7 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "enabled": Plugins::enabled(&studio.settings, &manifest.id),
         "origin": state.get("origin"),
         "errors": errors(plugin),
+        "calls": timings(studio, plugin),
         "capabilities": manifest.capabilities.iter().filter_map(|id| capability::find(id)).map(|c| json!({
             "id": c.id(),
             "title": c.title(),
@@ -137,6 +159,7 @@ fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
         "api": API.to_string(),
         "folder": Plugins::folder(&studio.settings),
         "safe": Plugins::safe(&studio.settings),
+        "developer": Plugins::developer(&studio.settings),
         "plugins": plugins,
         "failures": loaded.failures.iter().map(failure).collect::<Vec<_>>(),
         "capabilities": capability::all().iter().map(|c| json!({ "id": c.id(), "title": c.title(), "description": c.description() })).collect::<Vec<_>>(),
@@ -254,6 +277,12 @@ fn safe(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "safe": Plugins::safe(&studio.settings), "detail": if on { "on" } else { "off" } }))
 }
 
+fn develop(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let on: bool = arg(args, "on")?;
+    studio.plugins.develop(&studio.settings, on)?;
+    Ok(json!({ "developer": on, "detail": if on { "on" } else { "off" } }))
+}
+
 fn forget(_: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: String = arg(args, "id")?;
     calls::forget(&id);
@@ -279,6 +308,7 @@ inventory::submit! { Endpoint("plugins.uninstall", uninstall) }
 inventory::submit! { Endpoint("plugins.enable", enable) }
 inventory::submit! { Endpoint("plugins.reload", reload) }
 inventory::submit! { Endpoint("plugins.safe", safe) }
+inventory::submit! { Endpoint("plugins.develop", develop) }
 inventory::submit! { Endpoint("plugins.forget", forget) }
 inventory::submit! { Endpoint("plugins.browse", browse) }
 inventory::submit! { Kind("plugins.configure", "Changed a plugin's settings") }
@@ -288,6 +318,7 @@ inventory::submit! { Kind("plugins.update", "Updated a plugin") }
 inventory::submit! { Kind("plugins.uninstall", "Uninstalled a plugin") }
 inventory::submit! { Kind("plugins.enable", "Turned a plugin on or off") }
 inventory::submit! { Kind("plugins.safe", "Switched plugin safe mode") }
+inventory::submit! { Kind("plugins.develop", "Switched plugin developer mode") }
 inventory::submit! { Trace("plugins.configure", "plugins.configure", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.grant", "plugins.grant", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.install", "plugins.install", Source::Result("/name")) }
@@ -295,3 +326,4 @@ inventory::submit! { Trace("plugins.update", "plugins.update", Source::Result("/
 inventory::submit! { Trace("plugins.uninstall", "plugins.uninstall", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.enable", "plugins.enable", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.safe", "plugins.safe", Source::Result("/detail")) }
+inventory::submit! { Trace("plugins.develop", "plugins.develop", Source::Result("/detail")) }

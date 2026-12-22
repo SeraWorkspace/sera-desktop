@@ -198,7 +198,35 @@ export class Matrix extends MiniChart {
     }
 }
 
-export class Meter extends Spark {
+class Lying extends Spark {
+    fit(html) {
+        return html.replace(PLOT, (_, attributes, ...box) => {
+            const [x, y, w, h] = box.slice(0, 4).map(Number);
+            return `<svg${attributes} width="100%" height="100%" preserveAspectRatio="none" viewBox="${x} ${y} ${w} ${h}"`;
+        });
+    }
+}
+
+export class Ranking extends Lying {
+    constructor(labels, values, label, options) {
+        super("bar", label, options);
+        this.frame.classList.add("ranking");
+        this.labels = labels.map(String);
+        this.values = values;
+    }
+
+    kwargs() {
+        return {
+            labels: this.labels,
+            values: this.values,
+            orientation: "h",
+            width: SKETCH.width,
+            height: SKETCH.tall,
+        };
+    }
+}
+
+export class Meter extends Lying {
     constructor(labels, used, label) {
         super("bar", label, { colors: ["--chart-focus", "--chart-mark-soft"] });
         this.frame.classList.add("meter");
@@ -208,8 +236,8 @@ export class Meter extends Spark {
 
     kwargs() {
         return {
-            labels: [...this.labels].reverse(),
-            series: [[...this.used].reverse(), this.used.map((share) => 100 - share).reverse()],
+            labels: this.labels,
+            series: [this.used, this.used.map((share) => 100 - share)],
             series_names: ["Used", "Free"],
             variant: "stacked",
             orientation: "h",
@@ -217,13 +245,25 @@ export class Meter extends Spark {
             height: SKETCH.tall,
         };
     }
+}
 
-    fit(html) {
-        return html.replace(PLOT, (_, attributes, ...box) => {
-            const [x, y, w, h] = box.slice(0, 4).map(Number);
-            return `<svg${attributes} width="100%" height="100%" preserveAspectRatio="none" viewBox="${x} ${y} ${w} ${h}"`;
-        });
-    }
+export function ranked(rows, label, { color = "--chart-mark", pick = null } = {}) {
+    const chart = new Ranking(
+        rows.map(([name]) => name),
+        rows.map(([, value]) => value),
+        label,
+        { color },
+    );
+    chart.element.style.gridRow = `1 / span ${rows.length}`;
+    return h(
+        pick ? "div.ranked.pickable" : "div.ranked",
+        {},
+        chart.element,
+        rows.flatMap(([name, , shown]) => [
+            h("span.label", { title: name, onclick: pick && (() => pick(name)) }, name),
+            h("span.n", {}, shown),
+        ]),
+    );
 }
 
 export function histogram(counts, { focus = false } = {}) {

@@ -11,6 +11,8 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { locales, translator } from "../core/i18n.js";
+import { preferences } from "../layout/preferences.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -133,6 +135,14 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.appearance", () => actions.appearance.open()),
+        ...locales.all().map(
+            (locale) =>
+                new Command(
+                    `view.language-${locale.id}`,
+                    () => preferences.set("language", locale.id),
+                    () => translator.locale !== locale,
+                ),
+        ),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
         new Command("view.scripts", () => actions.reveal("scripts")),

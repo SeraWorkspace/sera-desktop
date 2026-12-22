@@ -1,0 +1,82 @@
+# Opening data
+
+[Feature guide](../FEATURES.md) › Opening data
+
+Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite databases, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
+
+![The start screen with Open file, Open from URL, the command palette and the bundled samples](../screenshots/features/01-welcome.png)
+
+## What you can do
+
+- Open one or several files at once, or drop them anywhere on the window.
+- Try the app on a bundled sample: flower measurements, server latency or retail sales.
+- Pick the sheets of a workbook, or the tables, views and SQL queries of a database.
+- Download a file over HTTPS with a progress bar and a **Cancel** button.
+- Paste a range copied from Excel, LibreOffice or Google Sheets as a new dataset.
+- Keep working while a large file loads, and reopen it instantly later thanks to the disk cache.
+
+## Supported formats
+
+| Kind | Extensions | Notes |
+| --- | --- | --- |
+| Delimited text | `.csv` `.tsv` `.txt` `.dat` `.psv` `.ssv` `.tab` | Delimiter, encoding (UTF-8, UTF-16, Windows-1252) and header row detected |
+| JSON | `.json` `.ndjson` `.jsonl` | Nested objects become dotted columns such as `metrics.latency` |
+| Parquet and Arrow | `.parquet` `.arrow` `.feather` `.ipc` `.arrows` | Loaded column by column; Snappy, LZ4, Zstandard and gzip read as they are |
+| Spreadsheets | `.xlsx` `.xlsm` `.xlsb` `.xls` `.ods` | Header row detected, dates kept as dates, one dataset per sheet |
+| SQLite | `.sqlite` `.sqlite3` `.db` `.db3` | Tables, views or a read-only SQL query, one dataset each |
+| Projects | `.sera` | See [Projects and recovery](projects-and-recovery.md) |
+| Notebooks | `.ipynb` | See [Notebooks](notebooks.md) |
+
+[Plugins](plugins.md) can add more formats; they join the open dialog and drag and drop.
+
+## How to
+
+### Open a file
+
+*File › Open dataset or project…* (<kbd>Ctrl</kbd> <kbd>O</kbd>) opens one or several files. Each file becomes a dataset in the **Datasets** panel; opening a file that is already open just selects it.
+
+Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got, with a **Cancel** button that stops it at once. Files over 1 MiB are memory-mapped and parsed on every core: 2 million rows take about 150 ms.
+
+### Pick sheets from a workbook
+
+![The sections dialog listing the Sales, Grid and Empty sheets of a workbook](../screenshots/features/09-excel-sheets.png)
+
+When a workbook has several sheets, Sera Desktop asks which ones to open: tick one or more and press **Open**. Each sheet becomes its own dataset, named `book.xlsx › Sheet`, with its own processes, and a saved project remembers the sheet.
+
+### Query a SQLite database
+
+![The sections dialog listing the tables and views of a SQLite database with a SQL query typed below](../screenshots/features/10-sqlite-query.png)
+
+A database opens the same dialog with its tables and views, plus a **SQL query** field. Tick tables, type a query, or both; <kbd>Ctrl</kbd> <kbd>Enter</kbd> in the query field opens everything. Long queries get a short name such as `shop.db › SELECT region, ROUND(SUM(amount)…`.
+
+The database is read from a private in-memory copy and only statements that read data are allowed, so the file on disk is never modified. A query that writes, or that names a missing table, shows *the query cannot run* with SQLite's reason.
+
+### Open a file from a URL
+
+![The Open from URL dialog with an HTTPS address typed in](../screenshots/features/11-open-url.png)
+
+*File › Open from URL…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd>) downloads any readable file over HTTPS with the operating system's certificates. A progress bar shows how much has arrived; **Cancel** stops it and removes the partial file. Server errors show in the dialog so you can fix the address, and recent addresses are suggested as you type.
+
+An address without an extension, such as an API endpoint, is named from the server's content type (`text/csv` becomes a `.csv` file). Downloaded workbooks and databases still ask for their sheets or tables. Downloads are kept in the `downloads` folder next to the settings and recorded in the [activity journal](activity-journal.md).
+
+### Paste a table
+
+Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere outside a text field, or run *Data › Paste table from clipboard*. The table opens as a new dataset.
+
+### Reopen large files instantly
+
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is stored (up to 4 GiB, oldest out first) and *Data › Clear disk cache* empties it.
+
+## Shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Open dataset or project | <kbd>Ctrl</kbd> <kbd>O</kbd> |
+| Open from URL | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> |
+| Paste a table | <kbd>Ctrl</kbd> <kbd>V</kbd> outside a text field |
+| Open the ticked sections and the query | <kbd>Ctrl</kbd> <kbd>Enter</kbd> in the SQL field |
+
+## See also
+
+- [Grid and column profiles](grid-and-profiles.md) for what you see once the data is open
+- [Projects and recovery](projects-and-recovery.md) to save the set of open files

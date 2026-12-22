@@ -1,5 +1,6 @@
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
+import { board } from "./board.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
@@ -122,6 +123,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => studio.open(),
             () => hasData() && Boolean(store.chart.family),
         ),
+        new Command(
+            "chart.pin",
+            () => board.pin(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),

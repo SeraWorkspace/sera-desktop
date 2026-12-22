@@ -11,6 +11,8 @@ import { layout } from "./layout/layout.js";
 import { preferences } from "./layout/preferences.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
+import { BoardView } from "./views/board.js";
+import { board } from "./commands/board.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -65,6 +67,7 @@ class Shell {
             welcome: new Welcome($("welcome")),
             table: new Grid($("table")),
             chart: new ChartView($("chart")),
+            board: new BoardView($("board")),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -130,6 +133,7 @@ class Shell {
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();
         tabs.start(actions);
+        board.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

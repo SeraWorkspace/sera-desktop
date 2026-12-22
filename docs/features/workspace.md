@@ -38,6 +38,12 @@ The bar at the top saves the look as a named app theme. You can rename, duplicat
 
 *View › Command palette* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>) finds any command by typing part of its name and shows its shortcut. The native menus (File, Edit, Data, Chart, Notebook, View, Live, Help) are generated from the same command list and grey out whatever does not apply yet. [Plugin](plugins.md) commands join them. *Help › Open SeraPlot documentation* (<kbd>F1</kbd>) opens the chart library's documentation.
 
+## Good to know
+
+- The background opacity goes from 5 to 60 % and the blur up to 20 px; font sizes go from 8 to 32 px.
+- The layout, the theme, the appearance and the shortcuts are kept in the app's settings folder. Set `SERA_DESKTOP_CONFIG` to another folder to run Sera Desktop with separate settings, for example from a USB stick.
+- Chart themes and app themes are separate: changing the app's look never changes how charts are exported.
+
 ## Shortcuts
 
 | Action | Shortcut |

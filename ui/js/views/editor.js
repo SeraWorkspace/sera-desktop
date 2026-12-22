@@ -1,6 +1,9 @@
-import { h } from "../core/dom.js";
+import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { scripts } from "../commands/scripts.js";
+import { grammars, painted } from "../engine/syntax.js";
 import { where } from "./scripts.js";
+import { toasts } from "./toast.js";
 
 const INDENT = "    ";
 const PADDING = 8;
@@ -26,20 +29,46 @@ export class ScriptEditor {
             onscroll: () => this.scroll(),
             onkeydown: (event) => this.key(event),
         });
+        this.paint = painted(this.code, "rhai");
         this.fault = h("p.script-fault", { role: "alert" });
         this.columns = h("div.chips.script-columns");
         this.verbs = h("ul.script-verbs");
         this.keep = h("button.tool", { type: "button" }, "Save to library");
+        this.load = h(
+            "button.tool",
+            { type: "button", title: "Replace the code with a .rhai file", onclick: () => this.open() },
+            icon("folder"),
+            "Open file…",
+        );
+        this.export = h(
+            "button.tool",
+            { type: "button", title: "Save the code as a .rhai file", onclick: () => this.store() },
+            icon("download"),
+            "Save as…",
+        );
         this.cancel = h("button.tool", { type: "button" }, "Cancel");
         this.save = h("button.tool.primary", { type: "submit" }, "Save and run");
         this.dialog = h(
             "form.dialog.script-editor",
             { role: "dialog", "aria-modal": "true", "aria-label": "Script editor" },
-            h("div.script-top", {}, h("h2.dialog-title", {}, "Script"), this.name),
+            h(
+                "div.script-top",
+                {},
+                h("span.script-badge", {}, "rhai"),
+                h("h2.dialog-title", {}, "Script"),
+                this.name,
+                this.load,
+                this.export,
+            ),
             h(
                 "div.script-body",
                 {},
-                h("div.script-area", {}, this.numbers, h("div.script-field", {}, this.mark, this.code)),
+                h(
+                    "div.script-area",
+                    {},
+                    this.numbers,
+                    h("div.script-field.code-field.nowrap", {}, this.mark, this.paint, this.code),
+                ),
                 h("aside.script-help", {}, h("h3", {}, "Columns"), this.columns, h("h3", {}, "Verbs"), this.verbs),
             ),
             this.fault,
@@ -76,7 +105,30 @@ export class ScriptEditor {
         if (this.code.readOnly) return;
         this.code.focus();
         this.code.setRangeText(text, this.code.selectionStart, this.code.selectionEnd, "end");
+        this.code.repaint();
         this.number();
+    }
+
+    async open() {
+        try {
+            const file = await scripts.pick("rhai");
+            if (!file) return;
+            this.code.value = file.code;
+            this.name.value = file.name;
+            this.code.repaint();
+            this.show(null);
+        } catch (error) {
+            toasts.error(error);
+        }
+        this.code.focus();
+    }
+
+    async store() {
+        try {
+            await scripts.write(this.name.value.trim(), this.code.value, "rhai");
+        } catch (error) {
+            toasts.error(error);
+        }
     }
 
     key(event) {
@@ -104,7 +156,7 @@ export class ScriptEditor {
                     h(
                         "button",
                         { type: "button", title: "Insert", onclick: () => this.insert(verb.signature) },
-                        h("code", {}, verb.signature),
+                        h("code", {}, grammars.get("rhai").paint(verb.signature)),
                         h("span", {}, verb.description),
                     ),
                 ),
@@ -125,6 +177,8 @@ export class ScriptEditor {
         this.code.value = script.code ?? "";
         this.name.readOnly = this.code.readOnly = readonly;
         this.keep.hidden = readonly || library;
+        this.load.hidden = readonly;
+        this.code.repaint();
         this.save.hidden = readonly;
         this.save.textContent = library ? "Save" : "Save and run";
         this.cancel.textContent = readonly ? "Close" : "Cancel";

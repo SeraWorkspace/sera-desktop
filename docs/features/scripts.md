@@ -4,7 +4,7 @@
 
 Scripts clean and reshape a dataset with a few lines of code. Each dataset has a pipeline: an ordered list of scripts that runs before its [processes](processes.md), again whenever it changes, and can write its result to disk. Scripts are written in [Rhai](https://rhai.rs), built into the app: nothing to install, the same on every system.
 
-![The script editor with line numbers and the verb reference, over the Scripts panel holding a two-step pipeline](../screenshots/features/16-scripts.png)
+![The script editor with highlighted code, line numbers and the verb reference, over the Scripts panel holding a two-step pipeline](../screenshots/features/16-scripts.png)
 
 ## What you can do
 
@@ -12,7 +12,7 @@ Scripts clean and reshape a dataset with a few lines of code. Each dataset has a
 - Group and aggregate, pivot, melt, and join another open dataset.
 - Add computed columns with a closure.
 - Save the result as CSV, TSV, JSON or JSON lines, again every time the source file changes.
-- Keep the scripts you reuse in a personal library.
+- Keep the scripts you reuse in a personal library, or as `.rhai` files on your computer.
 
 ## How to
 
@@ -29,7 +29,11 @@ table.keep_where("Sales", ">", 100);
 table.save("clean.csv");
 ```
 
-The editor lists every verb with an example, and the dataset's columns; click one to insert it. **Save and run** (<kbd>Ctrl</kbd> <kbd>Enter</kbd>) adds the script to the pipeline and runs it.
+The editor colours the code and lists every verb with an example, and the dataset's columns; click one to insert it. **Save and run** (<kbd>Ctrl</kbd> <kbd>Enter</kbd>) adds the script to the pipeline and runs it.
+
+### Open and save script files
+
+**Open file…** in the panel takes a script from your computer: a `.rhai` file opens in the editor as a new step, a `.py` file opens in the [Python](python.md) runner. In the editor, **Open file…** replaces the code with a `.rhai` file and **Save as…** writes it to one.
 
 | Verbs | |
 | --- | --- |
@@ -47,7 +51,7 @@ The editor lists every verb with an example, and the dataset's columns; click on
 
 ### Manage the pipeline
 
-Each script in the panel has an on/off checkbox, a drag handle and a remove button. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
+Each script in the panel is a card with its order, its name and first line, an on/off checkbox, a drag handle and a remove button. Its edge is green when it is on, grey when it is off and red when it failed. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
 
 ### Save the result
 

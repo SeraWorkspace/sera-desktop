@@ -1,61 +1,148 @@
 .dialog.python {
-    width: min(1100px, 94vw);
+    width: min(1180px, 95vw);
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 12px;
 }
 
 .python code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--code-bg);
+    color: var(--code-builtin);
     font-family: var(--mono);
+    font-size: 12px;
+}
+
+.python-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.python-badge {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 9px;
+    color: var(--code-keyword);
+    background: color-mix(in srgb, var(--code-keyword) 15%, transparent);
+    font: 600 12px var(--mono);
+}
+
+.python-names {
+    display: grid;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.python-names .dialog-title {
+    font-size: 14px;
+}
+
+.python-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg-3);
+    font: 11.5px var(--mono);
+}
+
+.python-files {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
 }
 
 .python-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 10px;
-    height: min(560px, 62vh);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 12px;
+    height: min(580px, 62vh);
 }
 
-.python-code {
-    resize: none;
-    height: 100%;
-    padding: 8px 10px;
-    border-radius: var(--radius);
+.python-pane {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
     border: 1px solid var(--line-strong);
-    background: var(--bg);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.5;
-    tab-size: 4;
-    outline: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
 }
 
-.python-code:focus {
-    border-color: var(--focus);
+.pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-2);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.python-editor {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 0;
+    background: var(--code-bg);
+}
+
+.python-gutter {
+    margin: 0;
+    padding: 9px 8px 9px 12px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    color: var(--fg-3);
+    font: 12.5px/1.55 var(--mono);
+    text-align: right;
+    user-select: none;
+}
+
+.python-editor .code-field {
+    min-height: 0;
 }
 
 .python-output {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
 }
 
 .python-charts {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
     display: grid;
     gap: 10px;
     align-content: start;
+    padding: 10px;
+}
+
+.python-charts:empty {
+    display: none;
 }
 
 .python-chart {
     margin: 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: 8px;
     overflow: hidden;
+    background: #fff;
 }
 
 .python-chart figcaption {
-    padding: 4px 8px;
-    color: var(--fg-3);
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-2);
+    background: var(--surface);
     font-size: 12px;
+    font-weight: 600;
 }
 
 .python-chart iframe {
@@ -68,38 +155,98 @@
 
 .python-log {
     margin: 0;
-    max-height: 140px;
+    max-height: 180px;
     overflow: auto;
-    padding: 6px 8px;
-    border-radius: var(--radius);
-    background: var(--bg);
-    font-family: var(--mono);
-    font-size: 12px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--code-bg);
+    color: var(--fg-2);
+    font: 12px/1.5 var(--mono);
     white-space: pre-wrap;
+    user-select: text;
+}
+
+.python-charts:empty + .python-log {
+    flex: 1;
+    max-height: none;
+    border-top: 0;
+}
+
+.python-log:empty::before {
+    content: "Run the script to see its output and charts here.";
+    color: var(--fg-3);
+    font-family: var(--font);
 }
 
 .python-log.failed {
     color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 7%, var(--code-bg));
 }
 
 .python-field {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     color: var(--fg-3);
     margin-right: auto;
 }
 
 .python-interpreter {
     height: 28px;
-    width: 220px;
-    padding: 0 8px;
+    width: 240px;
+    padding: 0 10px;
     border-radius: var(--radius);
     border: 1px solid var(--line-strong);
     background: var(--bg);
     font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+}
+
+.python-interpreter:focus {
+    border-color: var(--focus);
 }
 
 .python-status {
-    color: var(--fg-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-weight: normal;
+}
+
+.python-status:empty {
+    display: none;
+}
+
+.python-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.python-status.ok {
+    color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.python-status.failed {
+    color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+.python-status.running {
+    color: var(--focus);
+    background: color-mix(in srgb, var(--focus) 12%, transparent);
+}
+
+.python-status.running::before {
+    animation: cell-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.python-run {
+    padding: 0 14px;
 }

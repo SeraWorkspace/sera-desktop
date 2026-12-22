@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Suggested from the shape of the data, columns dragged onto roles, every SeraPlot method one click away.</sub>
+      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 

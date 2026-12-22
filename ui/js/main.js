@@ -29,6 +29,9 @@ import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
+import { FiguresDialog } from "./views/figures.js";
+import { HistoryDialog } from "./views/history.js";
+import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
@@ -68,7 +71,10 @@ class Shell {
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
         actions.kernel = new KernelDialog($("kernel"));
-        scripts.attach(new ScriptEditor($("script-editor")));
+        actions.figures = new FiguresDialog($("figures"));
+        actions.history = new HistoryDialog($("history"));
+        actions.report = new ReportDialog($("report"));
+        scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
             welcome: new Welcome($("welcome")),

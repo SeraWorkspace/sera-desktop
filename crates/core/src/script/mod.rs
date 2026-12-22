@@ -133,15 +133,6 @@ fn engine(shared: &Shared, deadline: Instant) -> Engine {
     engine
 }
 
-fn library(engine: &Engine) -> AST {
-    crate::plugin::installed()
-        .iter()
-        .filter_map(|plugin| engine.compile(&plugin.code).ok())
-        .fold(AST::empty(), |all, ast| {
-            all.merge(&ast.clone_functions_only())
-        })
-}
-
 pub fn compile(code: &str) -> Result<AST, Fault> {
     engine(&Shared::default(), Instant::now())
         .compile(code)
@@ -207,19 +198,20 @@ fn failed(index: usize, error: EvalAltResult, limits: Limits) -> Fault {
     located(index, position, message)
 }
 
+pub(crate) fn explain(error: EvalAltResult) -> Fault {
+    failed(0, error, Limits::default())
+}
+
 fn step(
     engine: &Engine,
-    library: &AST,
     frame: Frame,
     script: &Script,
     index: usize,
     limits: Limits,
 ) -> Result<Frame, Fault> {
-    let ast = library.merge(
-        &engine
-            .compile(&script.code)
-            .map_err(|error| parsed(index, error))?,
-    );
+    let ast = engine
+        .compile(&script.code)
+        .map_err(|error| parsed(index, error))?;
     let mut scope = Scope::new();
     scope.push(NAME, frame);
     let result = engine
@@ -261,8 +253,8 @@ pub fn run_with(
         tables,
         ..Collected::default()
     }));
-    let engine = engine(&shared, started + limits.time);
-    let library = library(&engine);
+    let mut engine = engine(&shared, started + limits.time);
+    crate::plugin::register(&mut engine);
     let mut frame = Frame::new(table.clone());
     let mut faults = Vec::new();
     let mut changed = false;
@@ -272,7 +264,7 @@ pub fn run_with(
             collected.index = index;
             collected.outputs.len()
         };
-        match step(&engine, &library, frame.clone(), script, index, limits) {
+        match step(&engine, frame.clone(), script, index, limits) {
             Ok(next) => {
                 frame = next;
                 changed = true;

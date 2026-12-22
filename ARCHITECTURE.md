@@ -134,3 +134,23 @@ source ─► script::run(steps) ─► scripted ─► process::apply ─► ta
 | distribution | 0.3 ms | 50 000 values |
 
 A repeated chart request is served from the shape cache in about 2 ms. The same command times every available kernel (`sum`, `min/max`, `histogram`) on the first dense numeric column: on 4 000 000 values AVX sums at 40 GB/s against 16 GB/s for the scalar fallback, finds the extremes at 31 against 15 GB/s and bins 25 % faster.
+
+### Performance budget in CI
+
+`crates/core/benches/engine.rs` is a Criterion suite over 100 000 generated rows, built from the registries so a new format, kernel, shaper, aggregate, action or operator is measured as soon as it is registered:
+
+| Group | What it times |
+|---|---|
+| `parse` | every sink that has a matching source: the table is written in that format, then read back |
+| `kernel` | `sum`, `min_max` and the 64-bin histogram for each kernel available on the machine |
+| `bind` | every shaper that accepts the generated columns, the step between a binding and the series SeraPlot draws |
+| `aggregate` | the category shaper under each aggregate, and the column profiles |
+| `process` | each condition action with each operator, and a sort on each column |
+
+The `bench` job measures the base commit of the pull request (or the previous `main` on a push), then the change on the same runner, on one thread (`RAYON_NUM_THREADS=1`) so the scheduler of a shared runner does not blur the numbers. `scripts/budget.mjs` reads Criterion's comparison and flags a benchmark when the lower bound of its slowdown is above 25 %; the flagged ones run a second time, and the job fails only if they are still over, so noise does not fail a build but a real regression does. The table of every benchmark, its time and its change is written to the job summary. Run it locally with:
+
+```bash
+cargo bench -p sera-desktop-core --bench engine -- --save-baseline before
+cargo bench -p sera-desktop-core --bench engine -- --baseline before
+node scripts/budget.mjs target/criterion 0.25
+```

@@ -23,6 +23,7 @@ mod samples;
 pub mod scripts;
 mod settings;
 pub mod shortcuts;
+mod streams;
 mod table;
 mod themes;
 mod windows;

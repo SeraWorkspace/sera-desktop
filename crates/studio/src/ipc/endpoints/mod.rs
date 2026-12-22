@@ -1,4 +1,5 @@
 mod app;
+mod captures;
 mod charts;
 mod code;
 mod column;

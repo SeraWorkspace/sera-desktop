@@ -31,7 +31,7 @@ const MIMES = [
     [
         "text/markdown",
         (value) => {
-            const node = h("div.output-markdown.markdown");
+            const node = h("div.output-markdown.markdown", { translate: "no" });
             node.innerHTML = markdown(text(value));
             return node;
         },

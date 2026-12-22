@@ -795,6 +795,64 @@ const steps = [
             );
         },
     ],
+    [
+        "the appearance keeps a background GIF across a reload and shares app themes",
+        async (page) => {
+            const gif = resolve(out, "backdrop.gif");
+            const shared = resolve(out, "harbor.json");
+            const studio = "div#appearance";
+            const more = async (nth) => {
+                await page.click(`${studio} .studio-more`);
+                await page.click(`.context-menu button >> nth=${nth}`);
+            };
+            const backdrop = () =>
+                page.evaluate(() => getComputedStyle(document.querySelector(".app"), "::before").backgroundImage);
+            const settings = resolve(out, "config", "settings.json");
+            const kept = (text) =>
+                until(
+                    () => existsSync(settings) && readFileSync(settings, "utf8").includes(text),
+                    `settings with ${text}`,
+                );
+            const appearance = () =>
+                page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("view.appearance")));
+            writeFileSync(gif, Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==", "base64"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), gif);
+            await appearance();
+            await page.click(`${studio} [data-section=backdrop] .studio-logo .tool`);
+            await page.waitForSelector(`${studio} .studio-thumb img`);
+            await page.click(`${studio} button[type=submit]`);
+            await until(async () => (await backdrop()).startsWith('url("blob:'), "the background picture");
+            await kept("picture:");
+            await page.reload();
+            await page.waitForFunction(() => document.documentElement.hasAttribute("data-backdrop"));
+            await until(async () => (await backdrop()).startsWith('url("blob:'), "the picture after a reload");
+            await appearance();
+            await page.selectOption(`${studio} .studio-library select`, "preset:harbor");
+            await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+            await page.fill(`${studio} .studio-library input`, "Harbor night");
+            await page.click(`${studio} .studio-library > button.tool:not(.studio-more)`);
+            await page.waitForSelector(`${studio} option[value="app-harbor-night"]`, { state: "attached" });
+            await page.evaluate((path) => window.harness.answers.save.push(path), shared);
+            await more(3);
+            await until(() => existsSync(shared) && readFileSync(shared, "utf8").includes("#5cc0b1"), "harbor.json");
+            await more(4);
+            await until(
+                async () => (await page.locator(`${studio} option[value="app-harbor-night"]`).count()) === 0,
+                "the theme removal",
+            );
+            await page.evaluate((path) => window.harness.answers.open.push(path), shared);
+            await more(2);
+            await page.waitForSelector(`${studio} option[value="app-harbor-night"]`, { state: "attached" });
+            await page.click(`${studio} button[type=submit]`);
+            await kept("#5cc0b1");
+            await page.reload();
+            await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+            const accent = await page.evaluate(() =>
+                getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+            );
+            if (accent !== "#5cc0b1") throw new Error(`the accent is ${accent} after a reload`);
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

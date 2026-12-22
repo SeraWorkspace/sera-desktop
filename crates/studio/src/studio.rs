@@ -1,4 +1,4 @@
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use sera_desktop_core::{Dataset, DatasetId, Session};
 
@@ -15,6 +15,7 @@ use crate::{
     recovery::Recovery,
     settings::Settings,
     shapes::Shapes,
+    update::Updates,
     windows::Launch,
     Fault,
 };
@@ -35,6 +36,7 @@ pub struct Studio {
     pub crashes: Crashes,
     pub kernels: Kernels,
     pub loads: Loads,
+    pub updates: Arc<Updates>,
 }
 
 impl Studio {

@@ -97,6 +97,61 @@ const steps = [
         },
     ]),
     [
+        "the chart catalog matches the SeraPlot library count for count",
+        async (page) => {
+            const counted = () =>
+                page.evaluate(async () => {
+                    const { families } = await import("./js/engine/families.js");
+                    const library = JSON.parse(window.SeraplotWASM.chartVariants());
+                    const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
+                    return {
+                        app: listed(families.all().map((family) => [family.id, family.variants.join(",")])),
+                        library: listed(
+                            Object.entries(library).map(([id, entry]) => [
+                                id,
+                                entry.variants.map((v) => v.key).join(","),
+                            ]),
+                        ),
+                        cards: document.querySelectorAll("[data-panel=inspector] button.family").length,
+                        size: Object.keys(library).length,
+                    };
+                });
+            await until(async () => (await counted()).cards === (await counted()).size, "every family in the picker");
+            const { app, library } = await counted();
+            if (app !== library) throw new Error(`the app catalog differs from the library\n${app}\n${library}`);
+        },
+    ],
+    [
+        "a map variant renders and its own parameters are editable",
+        async (page) => {
+            await page.fill(".catalog-search input", "choropleth bivariate");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector("[data-param=secondary_values]");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
+            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
+                "the map to render again",
+            );
+            await page.frameLocator(".chart-frame").locator("svg, canvas").first().waitFor({ timeout: 30000 });
+        },
+    ],
+    [
+        "a 3D library chart asks for its required parameters without the example",
+        async (page) => {
+            await page.fill(".catalog-search input", "arc diagram 3d");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.uncheck(".param-actions input[type=checkbox]");
+            await page.waitForSelector(".chart-overlay.error:has-text('edges_i')", { timeout: 30000 });
+            await page.waitForSelector("[data-param=edges_i].missing");
+            await page.check(".param-actions input[type=checkbox]");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.fill(".catalog-search input", "");
+        },
+    ],
+    [
         "a notebook opens and runs every cell",
         async (page) => {
             await page.evaluate((path) => window.harness.answers.open.push(path), notebook);

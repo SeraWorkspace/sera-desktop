@@ -40,7 +40,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Tables and charts
 
-![A pandas data frame shown under its cell as an interactive table grouped by region and channel, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
+![A pandas data frame shown under its cell as an interactive table grouped by region and month, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
 
 - **Data frames are detected**: when a cell shows a pandas or polars data frame or series, it appears as an **interactive table** instead of static text. Click a column heading to sort it ascending, descending, then back to the original order; type in *Filter rows* to keep the rows that contain the text; page through 20 rows at a time. The first 500 rows are kept with the output and the heading gives the full size. The `.ipynb` still holds the usual HTML and text versions, so Jupyter shows it as before.
 - **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It loads the data frame as a dataset, with the grid, the inspector, processes and charts, without changing the notebook.
@@ -83,7 +83,7 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 
 ### Go back to an earlier run
 
-![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the selected run compared with a later one, showing the cell whose code changed side by side and the variable whose value changed](../screenshots/features/28-notebook-history.png)
+![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the latest run compared with an earlier one, showing the cell whose code changed side by side and the variables whose values changed](../screenshots/features/28-notebook-history.png)
 
 Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells and of the variables the kernel holds. **History** in the header, or *Notebook › Run history…*, opens the timeline of runs, newest first, each with its time, execution count and first line.
 

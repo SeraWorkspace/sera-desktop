@@ -2,7 +2,7 @@
 
 [Feature guide](../FEATURES.md) › Opening data
 
-Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite databases, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
+Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets, SQLite databases and PostgreSQL, MySQL and SQL Server servers, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
 
 ![The start screen with Open file, Open from URL, the command palette and the bundled samples](../screenshots/features/01-welcome.png)
 
@@ -11,9 +11,11 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite
 - Open one or several files at once, or drop them anywhere on the window.
 - Try the app on a bundled sample: flower measurements, server latency or retail sales.
 - Pick the sheets of a workbook, or the tables, views and SQL queries of a database.
+- Connect to PostgreSQL, MySQL, MariaDB or SQL Server, with the password kept in the system keychain.
 - Download a file over HTTPS with a progress bar and a **Cancel** button.
 - Paste a range copied from Excel, LibreOffice or Google Sheets as a new dataset.
 - Keep working while a large file loads, and reopen it instantly later thanks to the disk cache.
+- Follow live data from a growing file, a TCP or UDP socket or a serial port, record it and replay it later.
 
 ## Supported formats
 
@@ -24,6 +26,7 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets and SQLite
 | Parquet and Arrow | `.parquet` `.arrow` `.feather` `.ipc` `.arrows` | Loaded column by column; Snappy, LZ4, Zstandard and gzip read as they are |
 | Spreadsheets | `.xlsx` `.xlsm` `.xlsb` `.xls` `.ods` | Header row detected, dates kept as dates, one dataset per sheet |
 | SQLite | `.sqlite` `.sqlite3` `.db` `.db3` | Tables, views or a read-only SQL query, one dataset each |
+| Database servers | `.seradb` | PostgreSQL, MySQL and MariaDB, SQL Server: tables, views or a read-only query |
 | Projects | `.sera` | See [Projects and recovery](projects-and-recovery.md) |
 | Notebooks | `.ipynb` | See [Notebooks](notebooks.md) |
 
@@ -51,6 +54,12 @@ A database opens the same dialog with its tables and views, plus a **SQL query**
 
 The database is read from a private in-memory copy and only statements that read data are allowed, so the file on disk is never modified. A query that writes, or that names a missing table, shows *the query cannot run* with SQLite's reason.
 
+### Connect to a database server
+
+*File › Connect to a database…* (also on the start screen) connects to PostgreSQL, MySQL or MariaDB, and SQL Server. Fill in the host, port (the default is shown), database, user and password, tick **Encrypt the connection** for TLS, and press **Save and open**. The connection is saved by name and listed at the top of the dialog next time: click it to open it again, the pencil to edit it, the cross to remove it. Passwords never touch the disk: they are kept in the system keychain (Windows Credential Manager, macOS Keychain, the Secret Service on Linux).
+
+Opening a connection shows the same dialog as a SQLite file: tick tables and views, type a query, or both. Queries run in a read-only transaction that is rolled back afterwards, and only statements that read data are accepted. Rows stream into the table as they arrive and the status bar can cancel a long query. A saved project reopens the connection and the query.
+
 ### Open a file from a URL
 
 ![The Open from URL dialog with an HTTPS address typed in](../screenshots/features/11-open-url.png)
@@ -62,6 +71,24 @@ An address without an extension, such as an API endpoint, is named from the serv
 ### Paste a table
 
 Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere outside a text field, or run *Data › Paste table from clipboard*. The table opens as a new dataset.
+
+### Follow a live stream
+
+![A recording replayed as a live stream, its line chart growing while the status bar counts the lines](../screenshots/features/39-live-stream.png)
+
+*Data › Open a live stream…* opens a table that keeps growing while data arrives. Pick the source and give its address:
+
+| Source | Address | Ends |
+| --- | --- | --- |
+| Growing file | the path of a file another program appends to | never, it keeps following the file |
+| TCP socket | `host:port` of a server that sends lines | when the server closes the connection |
+| UDP port | `address:port` to listen on, one line per datagram | never |
+| Serial port | `COM3` on Windows, `/dev/ttyUSB0` on Linux and macOS | never |
+| Recording | a file saved from an earlier stream | at the end of the file, replayed at a steady pace |
+
+Each line is either a CSV row, with the header as the first line, or a JSON object. The first line decides which. The table, its processes, scripts and the chart built on it refresh twice a second, so a [Pulse](charts.md) or line chart moves as the values come in. The status bar shows *Live* and the number of lines received.
+
+Every line is recorded as it arrives. *Data › Save the stream recording…* keeps a copy anywhere you like, and the **Recording** source plays it back later, so a session captured on the bench can be replayed at the desk. *Data › Stop the live stream* stops reading and keeps what was received. Closing the dataset ends its stream.
 
 ### Reopen large files instantly
 

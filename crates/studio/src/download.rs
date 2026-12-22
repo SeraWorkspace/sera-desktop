@@ -163,25 +163,19 @@ pub fn name(url: &str, mime: Option<&str>) -> String {
     }
 }
 
-fn fetch(transfer: &Transfer, url: &str, dir: &Path) -> Result<PathBuf, Fault> {
-    if !SCHEMES.iter().any(|scheme| url.starts_with(scheme)) {
-        return Err(Fault::new("only http and https addresses can be opened"));
-    }
-    let mut response = agent().get(url).call().map_err(|error| match error {
+pub fn request(url: &str) -> Result<ureq::http::Response<ureq::Body>, Fault> {
+    agent().get(url).call().map_err(|error| match error {
         ureq::Error::StatusCode(code) => {
             Fault::new(format!("the server answered {code} for this address"))
         }
         other => fault(other),
-    })?;
-    let body = response.body_mut();
+    })
+}
+
+pub fn save(transfer: &Transfer, body: &mut ureq::Body, path: &Path) -> Result<(), Fault> {
     transfer
         .total
         .store(body.content_length().unwrap_or(0), Ordering::Relaxed);
-    let folder = dir
-        .join(FOLDER)
-        .join(&Fingerprint::bytes(url.as_bytes()).to_string()[..8]);
-    fs::create_dir_all(&folder).map_err(fault)?;
-    let path = folder.join(name(url, body.mime_type()));
     let partial = path.with_file_name(format!(
         "{}.part",
         path.file_name().unwrap_or_default().to_string_lossy()
@@ -206,9 +200,28 @@ fn fetch(transfer: &Transfer, url: &str, dir: &Path) -> Result<PathBuf, Fault> {
     };
     drop(file);
     match copied {
-        Ok(()) => fs::rename(&partial, &path).map(|_| path).map_err(fault),
+        Ok(()) => fs::rename(&partial, path).map_err(fault),
         Err(error) => {
             let _ = fs::remove_file(&partial);
+            Err(error)
+        }
+    }
+}
+
+fn fetch(transfer: &Transfer, url: &str, dir: &Path) -> Result<PathBuf, Fault> {
+    if !SCHEMES.iter().any(|scheme| url.starts_with(scheme)) {
+        return Err(Fault::new("only http and https addresses can be opened"));
+    }
+    let mut response = request(url)?;
+    let body = response.body_mut();
+    let folder = dir
+        .join(FOLDER)
+        .join(&Fingerprint::bytes(url.as_bytes()).to_string()[..8]);
+    fs::create_dir_all(&folder).map_err(fault)?;
+    let path = folder.join(name(url, body.mime_type()));
+    match save(transfer, body, &path) {
+        Ok(()) => Ok(path),
+        Err(error) => {
             let _ = fs::remove_dir(&folder);
             Err(error)
         }

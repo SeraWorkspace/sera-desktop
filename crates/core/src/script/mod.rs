@@ -1,4 +1,5 @@
 mod frame;
+mod memo;
 mod output;
 mod transform;
 mod verb;
@@ -12,9 +13,10 @@ use std::{
 
 use rhai::{Dynamic, Engine, EvalAltResult, FuncArgs, ParseError, Position, Scope, AST};
 
-use crate::store::Table;
+use crate::{cache::Fingerprint, store::Table};
 
 pub use frame::Frame;
+pub use memo::{Done, Memo, Seed, DEFAULT_MEMO_BUDGET};
 pub use output::{target, Output};
 pub use verb::{all as verbs, Verb};
 
@@ -73,6 +75,7 @@ pub struct Outcome {
     pub faults: Vec<Fault>,
     pub outputs: Vec<Output>,
     pub logs: Vec<Log>,
+    pub hits: Vec<usize>,
     pub elapsed: Duration,
 }
 
@@ -239,6 +242,41 @@ pub fn run_with(
     limits: Limits,
     tables: Vec<(String, Arc<Table>)>,
 ) -> Outcome {
+    let keys = vec![None; scripts.len()];
+    execute(table, scripts, limits, tables, None, keys)
+}
+
+pub fn run_memo(
+    table: &Table,
+    scripts: &[Script],
+    limits: Limits,
+    tables: Vec<(String, Arc<Table>)>,
+    memo: &Memo,
+    seed: Seed,
+    others: &[(String, Fingerprint)],
+) -> Outcome {
+    let mut keys = vec![None; scripts.len()];
+    seed.keys(scripts, others)
+        .for_each(|(index, key)| keys[index] = Some(key));
+    execute(table, scripts, limits, tables, Some(memo), keys)
+}
+
+fn replay(shared: &Shared, index: usize, done: &Done) -> Frame {
+    let mut collected = shared.borrow_mut();
+    collected.index = index;
+    collected.outputs.extend(done.outputs.iter().cloned());
+    done.logs.iter().for_each(|text| collected.log(text));
+    Frame(done.table.clone())
+}
+
+fn execute(
+    table: &Table,
+    scripts: &[Script],
+    limits: Limits,
+    tables: Vec<(String, Arc<Table>)>,
+    memo: Option<&Memo>,
+    keys: Vec<Option<Fingerprint>>,
+) -> Outcome {
     let enabled: Vec<_> = scripts
         .iter()
         .enumerate()
@@ -257,21 +295,45 @@ pub fn run_with(
     crate::plugin::register(&mut engine);
     let mut frame = Frame::new(table.clone());
     let mut faults = Vec::new();
+    let mut hits = Vec::new();
     let mut changed = false;
+    let mut sound = true;
     for (index, script) in enabled {
-        let kept = {
+        let key = keys[index].filter(|_| sound);
+        if let Some(done) = memo.zip(key).and_then(|(memo, key)| memo.get(key)) {
+            frame = replay(&shared, index, &done);
+            hits.push(index);
+            changed = true;
+            continue;
+        }
+        let (kept, logged) = {
             let mut collected = shared.borrow_mut();
             collected.index = index;
-            collected.outputs.len()
+            (collected.outputs.len(), collected.logs.len())
         };
         match step(&engine, frame.clone(), script, index, limits) {
             Ok(next) => {
                 frame = next;
                 changed = true;
+                if let Some((memo, key)) = memo.zip(key) {
+                    let collected = shared.borrow();
+                    memo.keep(
+                        key,
+                        Done {
+                            table: frame.0.clone(),
+                            outputs: collected.outputs[kept..].to_vec(),
+                            logs: collected.logs[logged..]
+                                .iter()
+                                .map(|log| log.text.clone())
+                                .collect(),
+                        },
+                    );
+                }
             }
             Err(fault) => {
                 shared.borrow_mut().outputs.truncate(kept);
                 faults.push(fault);
+                sound = false;
             }
         }
     }
@@ -284,6 +346,7 @@ pub fn run_with(
         faults,
         outputs: collected.outputs,
         logs: collected.logs,
+        hits,
         elapsed: started.elapsed(),
     }
 }

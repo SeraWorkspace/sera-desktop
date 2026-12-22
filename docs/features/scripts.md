@@ -13,6 +13,7 @@ Scripts clean and reshape a dataset with a few lines of code. Each dataset has a
 - Add computed columns with a closure.
 - Save the result as CSV, TSV, JSON or JSON lines, again every time the source file changes.
 - Keep the scripts you reuse in a personal library, or as `.rhai` files on your computer.
+- Skip the scripts whose code and input did not change: their last result is reused.
 
 ## How to
 
@@ -51,7 +52,15 @@ The editor colours the code and lists every verb with an example, and the datase
 
 ### Manage the pipeline
 
-Each script in the panel is a card with its order, its name and first line, an on/off checkbox, a drag handle and a remove button. Its edge is green when it is on, grey when it is off and red when it failed. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
+The panel lists the pipeline as numbered steps: each script shows its order with its name and first line, an on/off checkbox, a drag handle and a remove button. A step's number is in the accent color when it is on, dashed when it is off and red, with the error under it, when it failed. *Data › Run scripts* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>R</kbd>) runs the whole pipeline again on demand, and with **Re-run when the file changes** ticked it runs, and saves its outputs, whenever the file changes on disk.
+
+### Smart cache
+
+![The Scripts panel after a second run, with both scripts marked cached](../screenshots/features/36-scripts-cache.png)
+
+Every successful script run is kept in memory under a fingerprint of what it depends on: the file (its path, size and modification time), the code of the scripts before it and its own, the installed plugins, and the current state of any other open dataset its code names, such as the one it joins. When the pipeline runs again, the scripts whose fingerprint is unchanged are not run: their table, outputs and log lines are reused and the script is marked **cached** in the panel. Editing a script, switching one off or reordering them runs that script and every script after it; changing the file runs them all.
+
+**Run fresh** at the bottom of the panel, or *Data › Run scripts without the cache*, forgets the cached results of the pipeline and runs every script again. A script that failed is never cached, nor any script after it in that run. The **Cache** panel shows how many script results are kept, the memory they use (512 MiB at most, least recently used out) and how many runs they saved.
 
 ### Save the result
 

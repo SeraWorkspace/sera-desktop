@@ -29,14 +29,19 @@
         <link rel="stylesheet" href="styles/shortcuts.css" />
         <link rel="stylesheet" href="styles/plugins.css" />
         <link rel="stylesheet" href="styles/python.css" />
+        <link rel="stylesheet" href="styles/flow.css" />
         <link rel="stylesheet" href="styles/crashes.css" />
         <link rel="stylesheet" href="styles/notebook.css" />
         <link rel="stylesheet" href="styles/kernel.css" />
         <link rel="stylesheet" href="styles/figures.css" />
         <link rel="stylesheet" href="styles/history.css" />
+        <link rel="stylesheet" href="styles/memory.css" />
+        <link rel="stylesheet" href="styles/updates.css" />
         <link rel="stylesheet" href="styles/report.css" />
         <link rel="stylesheet" href="styles/sections.css" />
         <link rel="stylesheet" href="styles/url.css" />
+        <link rel="stylesheet" href="styles/connect.css" />
+        <link rel="stylesheet" href="styles/stream.css" />
         <link rel="stylesheet" href="styles/activity.css" />
         <link rel="stylesheet" href="styles/tabs.css" />
         <link rel="stylesheet" href="styles/live.css" />
@@ -89,6 +94,16 @@
                     <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
                 </symbol>
                 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14" /></symbol>
+                <symbol id="i-more" viewBox="0 0 24 24">
+                    <circle cx="5.5" cy="12" r="1.25" />
+                    <circle cx="12" cy="12" r="1.25" />
+                    <circle cx="18.5" cy="12" r="1.25" />
+                </symbol>
+                <symbol id="i-image" viewBox="0 0 24 24">
+                    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+                    <circle cx="9" cy="10" r="1.75" />
+                    <path d="M20.5 15.5l-5-5-9 9" />
+                </symbol>
                 <symbol id="i-link" viewBox="0 0 24 24">
                     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
                     <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
@@ -134,6 +149,10 @@
                     <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />
                     <path d="M12 8v4l3 2" />
                 </symbol>
+                <symbol id="i-memory" viewBox="0 0 24 24">
+                    <rect x="6" y="6" width="12" height="12" rx="1.5" />
+                    <path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5M10 10h4v4h-4z" />
+                </symbol>
                 <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></symbol>
                 <symbol id="i-alert" viewBox="0 0 24 24">
                     <path d="M12 4 2.5 20h19z" />
@@ -170,14 +189,19 @@
         <div id="shortcuts" class="palette-backdrop" hidden></div>
         <div id="plugins" class="palette-backdrop" hidden></div>
         <div id="python" class="palette-backdrop" hidden></div>
+        <div id="flow" class="palette-backdrop" hidden></div>
         <div id="column" class="palette-backdrop" hidden></div>
         <div id="crashes" class="palette-backdrop" hidden></div>
         <div id="kernel" class="palette-backdrop" hidden></div>
         <div id="figures" class="palette-backdrop" hidden></div>
         <div id="history" class="palette-backdrop" hidden></div>
+        <div id="memory" class="palette-backdrop" hidden></div>
+        <div id="updates" class="palette-backdrop" hidden></div>
         <div id="report" class="palette-backdrop" hidden></div>
         <div id="sections" class="palette-backdrop" hidden></div>
         <div id="url" class="palette-backdrop" hidden></div>
+        <div id="connect" class="palette-backdrop" hidden></div>
+        <div id="stream" class="palette-backdrop" hidden></div>
         <div id="host" class="palette-backdrop" hidden></div>
         <div id="join" class="palette-backdrop" hidden></div>
         <div id="script-editor" class="palette-backdrop" hidden></div>

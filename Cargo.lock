@@ -3636,6 +3636,7 @@ dependencies = [
  "bytes",
  "calamine",
  "inventory",
+ "libc",
  "memchr",
  "memmap2",
  "parquet",
@@ -3643,6 +3644,7 @@ dependencies = [
  "rhai",
  "rusqlite",
  "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

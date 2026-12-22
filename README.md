@@ -104,14 +104,14 @@
       <sub>Projects as plain JSON that diffs in git, autosave with crash recovery, and crash reports that stay on your computer.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/plugins.md"><img src="docs/screenshots/features/18-plugins.png" alt="The plugins dialog"></a><br>
-      <b><a href="docs/features/plugins.md">Extend it</a></b><br>
-      <sub>Plugins add file formats, script verbs, export formats and commands, in the same sandbox as scripts.</sub>
+      <a href="docs/features/dashboards.md"><img src="docs/screenshots/features/33-linked-selection.png" alt="A dashboard where clicking East on the bar chart highlights it on the pie chart"></a><br>
+      <b><a href="docs/features/dashboards.md">Build dashboards</a></b><br>
+      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset.</sub>
     </td>
   </tr>
 </table>
 
-Also in the box: an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 
@@ -153,6 +153,7 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 | <kbd>Ctrl</kbd> <kbd>E</kbd> | Export the chart |
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> | Copy the chart as an image |
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Switch to the chart builder |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> | Pin the chart to the dashboard |
 | <kbd>Ctrl</kbd> <kbd>T</kbd> | New tab on the current dataset |
 | <kbd>Ctrl</kbd> <kbd>W</kbd> | Close the tab |
 | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>PageUp</kbd> | Next / previous tab |

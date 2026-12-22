@@ -1052,5 +1052,7 @@
     "{rows} rows · {columns} columns": "{rows} lignes · {columns} colonnes",
     "{rows} rows · {columns} of {total} columns": "{rows} lignes · {columns} colonnes sur {total}",
     "{rows} of {all} rows · {columns} columns": "{rows} lignes sur {all} · {columns} colonnes",
-    "{rows} of {all} rows · {columns} of {total} columns": "{rows} lignes sur {all} · {columns} colonnes sur {total}"
+    "{rows} of {all} rows · {columns} of {total} columns": "{rows} lignes sur {all} · {columns} colonnes sur {total}",
+    "Slide {n}: {label}": "Diapositive {n} : {label}",
+    "1 chart": "1 graphique"
 }

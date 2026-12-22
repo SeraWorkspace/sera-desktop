@@ -3,6 +3,7 @@ mod charts;
 mod column;
 mod crashes;
 mod datasets;
+mod diff;
 mod downloads;
 mod explore;
 mod export;
@@ -21,6 +22,7 @@ mod settings;
 pub mod shortcuts;
 mod table;
 mod themes;
+mod versions;
 mod windows;
 
 use serde_json::{json, Value};

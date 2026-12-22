@@ -25,3 +25,10 @@ semver.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 zip.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "engine"
+harness = false

@@ -39,6 +39,12 @@ Right-click a column header, or a column card in the Inspector, to open the colu
 
 Hide a row or a column from the grid; each one becomes a [process](processes.md) step you can undo or switch off.
 
+## Good to know
+
+- Clicking a header cycles through ascending, descending and unsorted. Each sort is a *Sort rows* [process](processes.md) step, so it is saved with the file and undone with <kbd>Ctrl</kbd> <kbd>Z</kbd>.
+- *Find in table* ignores case in text, matches numbers by their value and dates by the text they show, so `2025-07` finds every day of July. It counts every match and jumps between the first 10,000.
+- The memory shown in a profile is what the column really takes: 8 bytes per number or date, and each distinct text stored once, so a column that repeats a few labels stays small.
+
 ## Shortcuts
 
 | Action | Shortcut |

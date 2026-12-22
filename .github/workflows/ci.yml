@@ -85,6 +85,33 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p sera-desktop-studio --locked --lib database
 
+  bench:
+    runs-on: ubuntu-latest
+    env:
+      RAYON_NUM_THREADS: 1
+      BENCH: cargo bench -p sera-desktop-core --bench engine --locked --
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Measure the base commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          rm -rf target/criterion
+          git checkout --quiet "$BASE"
+          [ -f crates/core/benches/engine.rs ] || git checkout --quiet "$GITHUB_SHA"
+          $BENCH --save-baseline base
+          git checkout --quiet "$GITHUB_SHA"
+      - run: $BENCH --baseline-lenient base
+      - name: Confirm what is over budget
+        run: |
+          over=$(node scripts/budget.mjs target/criterion 0.25 --over)
+          [ -z "$over" ] || $BENCH --baseline-lenient base "$over"
+      - run: node scripts/budget.mjs target/criterion 0.25
+
   e2e:
     strategy:
       fail-fast: false

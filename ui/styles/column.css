@@ -32,3 +32,15 @@
     gap: 6px;
     margin-right: auto;
 }
+
+.code-tools {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 4px 0;
+}
+
+.code-panel {
+    max-height: 320px;
+    font-size: 11px;
+}

@@ -151,7 +151,23 @@ def theme_studio(studio, page):
     page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
     page.select_option("#theme-studio label:has-text('Gridlines') select", "on")
     studio.shot("31-theme-studio", 2500)
-    studio.close()
+    page.click("#theme-studio button:text-is('Cancel')")
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def dashboard(studio, page):
+    for family in ["Bar", "Pie", "Line"]:
+        page.click(f"button.family:has(span:text-is('{family}'))")
+        page.wait_for_timeout(600)
+        studio.run("chart.pin")
+    studio.store({"mode": "board"})
+    studio.shot("32-dashboard", 3500)
+    page.click(".board-bar button:text-is('Highlight')")
+    page.wait_for_timeout(1500)
+    page.locator(".tile-frame").first.content_frame.locator("[data-lbl='East']").first.click()
+    studio.shot("33-linked-selection", 3000)
+    page.evaluate("() => import('./js/commands/link.js').then(m => m.link.use('off'))")
+    studio.store({"mode": "chart"})
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
@@ -173,6 +189,7 @@ def tour(studio, page, db):
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
     theme_studio(studio, page)
+    dashboard(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")

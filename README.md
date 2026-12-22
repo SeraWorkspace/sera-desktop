@@ -135,7 +135,7 @@
     <td valign="top">
       <a href="docs/features/run-logs.md"><img src="docs/screenshots/features/45-run-metrics.png" alt="Run metrics with duration and memory per step"></a><br>
       <b><a href="docs/features/run-logs.md">Measure every run</a></b><br>
-      <sub>Logs and run metrics with the duration, memory, CPU, rows and cache of every step, and an activity journal of who did what.</sub>
+      <sub>Logs and run metrics with the duration, memory, CPU, rows and cache of every step, charted with SeraPlot.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/updates.md"><img src="docs/screenshots/features/43-updates-ready.png" alt="An update downloaded and ready to install"></a><br>

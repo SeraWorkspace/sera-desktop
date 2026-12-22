@@ -13,6 +13,6 @@ body:
     attributes:
       label: How should it work?
   - type: input
-    id: roadmap
+    id: epic
     attributes:
-      label: Related roadmap section or epic
+      label: Related epic

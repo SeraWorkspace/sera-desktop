@@ -45,6 +45,11 @@ The code stays editable. Change a value, a label or a method and press **Open as
 
 With a [notebook](notebooks.md) open, **Add to notebook** puts the code in a new cell that ends with the chart, so running it shows the chart under the cell. In a notebook, the chart button of a cell that calls SeraPlot opens that chart in the studio; after editing it, **Update cell** writes the new code back into the same cell.
 
+## Good to know
+
+- Code exports carry the chart's shaped data, after processes, scripts and grouping, so the code runs on its own without the original file. On very long series it carries the reduced points the chart draws.
+- GIF and MP4 are recorded by the app's own web view while the chart plays. MP4 uses its H.264 encoder; on a system without one, the export says *this system cannot record MP4 video*: pick GIF instead.
+
 ## Shortcuts
 
 | Action | Shortcut |

@@ -147,6 +147,27 @@ impl Kernel {
             .map(|reply| reply["variables"].clone())
     }
 
+    pub fn save(&mut self, name: &str, target: &Path) -> io::Result<PathBuf> {
+        self.request(json!({ "save": name, "to": target }))
+            .map(|_| target.to_owned())
+    }
+
+    pub fn snapshot(&mut self, target: &Path) -> io::Result<Value> {
+        self.request(json!({ "snapshot": target }))
+    }
+
+    pub fn restore(&mut self, source: &Path) -> io::Result<Value> {
+        self.request(json!({ "restore": source }))
+    }
+
+    fn request(&mut self, request: Value) -> io::Result<Value> {
+        let reply = self.exchange(request)?;
+        match reply["error"].as_str() {
+            Some(error) => Err(io::Error::other(error.to_owned())),
+            None => Ok(reply),
+        }
+    }
+
     fn exchange(&mut self, mut request: Value) -> io::Result<Value> {
         request["id"] = json!(ISSUED.fetch_add(1, Ordering::SeqCst));
         writeln!(self.input, "{request}")?;

@@ -38,7 +38,7 @@
     position: absolute;
     bottom: 8px;
     margin: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
 }
 
@@ -121,7 +121,7 @@
 
 .studio-brand {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--fg-3);
 }
 
@@ -145,5 +145,5 @@
     height: auto;
     padding: 0;
     border: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
 }

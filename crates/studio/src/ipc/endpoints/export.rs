@@ -1,9 +1,11 @@
 use std::{
+    collections::HashMap,
     path::PathBuf,
     sync::{Arc, OnceLock},
 };
 
 use base64::{engine::general_purpose::STANDARD, Engine};
+use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref};
 use serde_json::{json, Value};
 use svg2pdf::{
     usvg::{fontdb::Database, Options, Tree},
@@ -69,14 +71,61 @@ fn fonts() -> Arc<Database> {
         .clone()
 }
 
-pub fn render_pdf(svg: &str) -> Result<Vec<u8>, Fault> {
+fn tree(svg: &str) -> Result<Tree, Fault> {
     let options = Options {
         fontdb: fonts(),
         ..Options::default()
     };
-    let tree = Tree::from_str(svg, &options).map_err(|e| Fault::new(format!("svg: {e}")))?;
-    svg2pdf::to_pdf(&tree, ConversionOptions::default(), PageOptions::default())
-        .map_err(|e| Fault::new(format!("pdf: {e}")))
+    Tree::from_str(svg, &options).map_err(|e| Fault::new(format!("svg: {e}")))
+}
+
+pub fn render_pdf(svg: &str) -> Result<Vec<u8>, Fault> {
+    svg2pdf::to_pdf(
+        &tree(svg)?,
+        ConversionOptions::default(),
+        PageOptions::default(),
+    )
+    .map_err(|e| Fault::new(format!("pdf: {e}")))
+}
+
+pub fn render_pages(pages: &[String]) -> Result<Vec<u8>, Fault> {
+    if pages.is_empty() {
+        return Err(Fault::new("there is nothing to put in the document"));
+    }
+    let mut ids = Ref::new(1);
+    let (catalog, tree_id) = (ids.bump(), ids.bump());
+    let mut pdf = Pdf::new();
+    let mut kids = Vec::with_capacity(pages.len());
+    for svg in pages {
+        let tree = tree(svg)?;
+        let (chunk, drawing) = svg2pdf::to_chunk(&tree, ConversionOptions::default())
+            .map_err(|e| Fault::new(format!("pdf: {e}")))?;
+        let mut moved = HashMap::new();
+        let chunk = chunk.renumber(|old| *moved.entry(old).or_insert_with(|| ids.bump()));
+        let (page, content) = (ids.bump(), ids.bump());
+        let (width, height) = (tree.size().width(), tree.size().height());
+        let mut sheet = pdf.page(page);
+        sheet
+            .media_box(Rect::new(0.0, 0.0, width, height))
+            .parent(tree_id)
+            .contents(content);
+        sheet
+            .resources()
+            .x_objects()
+            .pair(Name(b"Sheet"), moved[&drawing]);
+        sheet.finish();
+        let mut stream = Content::new();
+        stream
+            .transform([width, 0.0, 0.0, height, 0.0, 0.0])
+            .x_object(Name(b"Sheet"));
+        pdf.stream(content, &stream.finish());
+        pdf.extend(&chunk);
+        kids.push(page);
+    }
+    pdf.catalog(catalog).pages(tree_id);
+    let count = kids.len() as i32;
+    pdf.pages(tree_id).kids(kids).count(count);
+    Ok(pdf.finish())
 }
 
 fn pdf(_: &Studio, args: &Value) -> Result<Value, Fault> {

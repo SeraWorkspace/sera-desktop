@@ -23,6 +23,24 @@ export function number(value) {
     return Math.abs(value) >= 1e5 ? compact.format(value) : precise.format(value);
 }
 
+const FIXED = new Map();
+const PLACES = 4;
+
+export function decimals(value) {
+    if (Number.isInteger(value)) return 0;
+    const [digits, exponent] = String(value).split("e");
+    return Math.max(0, Math.min(PLACES, (digits.split(".")[1]?.length ?? 0) - Number(exponent ?? 0)));
+}
+
+export function fixed(value, places) {
+    FIXED.has(places) ||
+        FIXED.set(
+            places,
+            new Intl.NumberFormat(undefined, { minimumFractionDigits: places, maximumFractionDigits: places }),
+        );
+    return FIXED.get(places).format(value);
+}
+
 export function count(value) {
     return value.toLocaleString();
 }

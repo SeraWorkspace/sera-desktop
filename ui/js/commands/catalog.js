@@ -12,6 +12,7 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -100,6 +101,21 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             "data.export",
             () => actions.exportData(),
             () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream",
+            () => streams.start(actions),
+            () => store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream-stop",
+            () => streams.stop(),
+            () => Boolean(streams.active?.running),
+        ),
+        new Command(
+            "data.stream-save",
+            () => streams.save(),
+            () => Boolean(streams.active),
         ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),

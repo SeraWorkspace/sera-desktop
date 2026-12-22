@@ -19,7 +19,7 @@
 
 ## Chart types
 
-The picker lists every chart family of the SeraPlot engine, in 2D, in [3D](3d-charts.md) and on maps, with all their variants. Nothing is listed by hand: at startup the app reads the engine's chart registry, then each variant's demo call and its required parameters, so a SeraPlot update brings its new charts, variants and parameters to the app without a change to the app.
+The picker lists every chart family of the SeraPlot engine, in 2D, in [3D](3d-charts.md) and on maps, with all their variants. Nothing is listed by hand: at startup the app reads the engine's chart registry, then each variant's demo call and its required parameters, so a SeraPlot update brings its new charts, variants and parameters to the app without a change to the app. Each chart type is shown with a small picture of its demo drawn by SeraPlot itself, without axes, text or background, in the colors of the app theme; 3D types show their flat counterpart.
 
 Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
 

@@ -7,6 +7,8 @@ import { families } from "../engine/families.js";
 import { commands } from "../commands/registry.js";
 import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
+import { paramPanel } from "./params.js";
+import { picker } from "./picker.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -100,7 +102,15 @@ export function choose(id) {
         : Object.fromEntries(
               family.roles.map((role) => [role.name, role.required ? (candidates(role)[0]?.name ?? "") : ""]),
           );
-    store.setChart({ family: id, bindings, variant: "", window: [0, 1] });
+    store.setChart({
+        family: id,
+        bindings,
+        variant: "",
+        window: [0, 1],
+        params: {},
+        example: false,
+        ...families.get(id)?.start(),
+    });
 }
 
 function roles(family) {
@@ -157,7 +167,7 @@ export function builder() {
     const engine = family && families.get(family.id);
     return [
         h("div.section-title", {}, "Type"),
-        h("div.families", {}, store.families.map(familyCard)),
+        ...picker(store.families, familyCard),
         family && h("div.section-title", {}, "Data"),
         family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&
@@ -194,6 +204,7 @@ export function builder() {
                         ),
                     ),
             ),
+        ...(family ? paramPanel() : []),
         family && h("div.section-title", {}, "Style"),
         family &&
             h(

@@ -172,7 +172,7 @@ class Shell {
         );
         engine
             .load()
-            .then(() => Promise.all([discover(store.families), learn()]))
+            .then(() => Promise.all([discover(store.families).then((all) => store.set({ families: all })), learn()]))
             .then(
                 () => store.set({ engine: "ready" }),
                 (error) => {

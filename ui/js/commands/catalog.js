@@ -12,7 +12,10 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { locales, translator } from "../core/i18n.js";
+import { preferences } from "../layout/preferences.js";
 import { versions } from "./versions.js";
+import { runs } from "./runs.js";
 import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
@@ -45,7 +48,7 @@ const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder, presenter) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
@@ -114,6 +117,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.diff", () => versions.compare(), hasData),
         new Command(
+            "data.capture",
+            () => runs.take().then(() => actions.reveal("runs")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
             "data.export",
             () => actions.exportData(),
             () => hasData() && store.live.mode !== "guest",
@@ -172,14 +180,28 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("chart.from-code", () => coder.blank()),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
+        new Command(
+            "view.present",
+            () => (presenter.open ? presenter.close() : presenter.start()),
+            () => store.tabs.some((tab) => tab.chart?.family) || store.board.length > 0,
+        ),
         new Command("view.palette", () => palette.open()),
         new Command("view.region-next", () => focus.cycle(1)),
         new Command("view.region-previous", () => focus.cycle(-1)),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.appearance", () => actions.appearance.open()),
+        ...locales.all().map(
+            (locale) =>
+                new Command(
+                    `view.language-${locale.id}`,
+                    () => preferences.set("language", locale.id),
+                    () => translator.locale !== locale,
+                ),
+        ),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
+        new Command("view.logs", () => actions.logs.open()),
         new Command("view.scripts", () => actions.reveal("scripts")),
         new Command("view.plugins", () => actions.plugins.open()),
         new Command("view.plugins-browse", () => actions.plugins.open("browse")),

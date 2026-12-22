@@ -60,6 +60,12 @@ To tell a changed row from a removed one, rows are matched by a key: one column 
 
 For a numeric or date column the shift is the move of the mean, in standard deviations of the *before* side, drawn as two histograms on the same bins. For a text column it is the share of rows whose value would have to move to turn one distribution into the other, drawn as the share of each frequent value. A change in the share of empty cells counts too. A column is flagged as drifted when it moved by more than 0.1.
 
+## Good to know
+
+- Versions belong to the file's path, plus the sheet or table for workbooks and databases: open the same file later and its versions are listed again, while a renamed or moved file starts a new list.
+- They are kept in the `versions` folder next to your settings, one subfolder per file, and are only removed with their **×**.
+- The diff counts every row; only the lists in its tabs stop at 200 rows.
+
 ## See also
 
 - [Scripts and pipelines](scripts.md)

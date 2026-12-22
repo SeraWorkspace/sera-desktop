@@ -14,6 +14,12 @@ import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
 const INDENT = "    ";
+const TONES = 6;
+
+const SHARING = new Map([
+    [true, ["shared", "Shared", "Shared in live sessions, click to make it private"]],
+    [false, ["private", "Private", "Only you see it in live sessions, click to share it"]],
+]);
 
 const tool = (glyph, title, run) =>
     h(
@@ -112,7 +118,18 @@ function grow(area) {
 
 export class NotebookView extends View {
     constructor(root) {
-        super(root, ["notebook", "cell", "picked", "running", "queued", "editing", "variables", "inspecting"]);
+        super(root, [
+            "notebook",
+            "cell",
+            "picked",
+            "running",
+            "queued",
+            "editing",
+            "variables",
+            "inspecting",
+            "presence",
+            "sharing",
+        ]);
     }
 
     render() {
@@ -220,6 +237,7 @@ export class NotebookView extends View {
                     h("span.kernel-state", {}, label),
                     h("span.kernel-python", {}, kernel.interpreter ?? "python"),
                 ),
+                this.sharing(),
             ),
             h(
                 "div.notebook-tools",
@@ -308,6 +326,39 @@ export class NotebookView extends View {
         );
     }
 
+    sharing() {
+        if (store.live.mode === "guest") return h("span.notebook-share.guest", {}, `In ${store.live.host}'s session`);
+        const [state, label, title] = SHARING.get(notebooks.shared);
+        return h(
+            "button.notebook-share",
+            {
+                type: "button",
+                className: `notebook-share ${state}`,
+                title,
+                onclick: () => commands.run("notebook.share"),
+            },
+            icon(notebooks.shared ? "link" : "eye-off"),
+            label,
+        );
+    }
+
+    people(index) {
+        const here = store.presence.filter((person) => person.cell === index);
+        return here.length
+            ? h(
+                  "div.cell-people",
+                  {},
+                  here.map((person) =>
+                      h(
+                          "span.cell-person",
+                          { dataset: { tone: String(person.id % TONES) }, title: `${person.name} is on this cell` },
+                          person.name,
+                      ),
+                  ),
+              )
+            : null;
+    }
+
     cell(cell, index, outdated = []) {
         const selected = store.cell === index;
         const picked = store.picked.includes(index);
@@ -344,6 +395,7 @@ export class NotebookView extends View {
             h(
                 "div.cell-main",
                 {},
+                this.people(index),
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell, index),
                 code && this.facts(cell, outdated),
@@ -375,6 +427,7 @@ export class NotebookView extends View {
 
     editor(cell, index) {
         const area = h("textarea.cell-source", {
+            readOnly: notebooks.readonly,
             spellcheck: false,
             rows: 1,
             "aria-label": `Cell ${index + 1} source`,

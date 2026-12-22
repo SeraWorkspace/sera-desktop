@@ -58,6 +58,7 @@ inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dar
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
 inventory::submit! { Command("view.shortcuts", Group::View, 4, "Keyboard shortcuts…", None) }
 inventory::submit! { Command("view.activity", Group::View, 5, "Activity journal", None) }
+inventory::submit! { Command("view.logs", Group::View, 5, "Logs and run metrics…", Some("Mod+Shift+L")) }
 inventory::submit! { Command("view.tab-new", Group::View, 6, "New tab", Some("Mod+T")) }
 inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some("Mod+W")) }
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }

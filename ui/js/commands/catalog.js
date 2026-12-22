@@ -48,6 +48,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
+        new Command("file.connect", () => actions.connect()),
         new Command(
             "file.export",
             () => exporter.open(),
@@ -84,6 +85,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command(
             "data.scripts-run",
             () => scripts.run(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
+        new Command(
+            "data.scripts-fresh",
+            () => scripts.fresh(),
             () => hasData() && scripts.editable && scripts.steps.length > 0,
         ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
@@ -174,6 +180,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command(
             "data.python",
             () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.flow",
+            () => actions.flow.open(),
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("view.tab-new", () => tabs.open(), hasData),

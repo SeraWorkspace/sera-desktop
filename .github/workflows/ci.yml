@@ -50,6 +50,41 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo build --release --locked
 
+  databases:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: Sera_pass1
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: Sera_pass1
+          MYSQL_DATABASE: shop
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -pSera_pass1" --health-interval 5s --health-retries 30
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Sera_pass1
+        ports: ["1433:1433"]
+    env:
+      SERA_TEST_POSTGRES: host=127.0.0.1;port=5432;user=postgres;password=Sera_pass1;database=postgres
+      SERA_TEST_MYSQL: host=127.0.0.1;port=3306;user=root;password=Sera_pass1;database=shop
+      SERA_TEST_MSSQL: host=127.0.0.1;port=1433;user=sa;password=Sera_pass1;database=master
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/studio-prerequisites
+        with:
+          engine: "false"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p sera-desktop-studio --locked --lib database
+
   e2e:
     strategy:
       fail-fast: false

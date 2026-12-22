@@ -1,12 +1,14 @@
 mod app;
 mod charts;
 mod column;
+mod connections;
 mod crashes;
 mod datasets;
 mod downloads;
 mod explore;
 mod export;
 mod files;
+mod flow;
 mod journal;
 mod live;
 mod menu;

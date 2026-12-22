@@ -32,6 +32,8 @@ export class CachePanel extends View {
             row("In memory", `${bytes(usage.used)} of ${bytes(usage.budget)}`),
             row("Tables", String(usage.entries)),
             row("Hits / misses", `${usage.hits} / ${usage.misses}`),
+            usage.steps && row("Script steps", `${usage.steps.entries} · ${bytes(usage.steps.used)}`),
+            usage.steps && row("Steps reused", `${usage.steps.hits} of ${usage.steps.hits + usage.steps.misses}`),
             usage.disk && row("On disk", `${bytes(usage.disk.bytes)} of ${bytes(usage.disk.budget)}`),
             usage.disk && row("Saved tables", String(usage.disk.files)),
             usage.disk?.files > 0 &&

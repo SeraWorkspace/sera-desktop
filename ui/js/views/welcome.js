@@ -40,6 +40,12 @@ const STARTS = [
         () => commands.keys("file.open-url"),
     ),
     new Start(
+        "grid",
+        "Connect to a database…",
+        () => commands.run("file.connect"),
+        () => commands.keys("file.connect"),
+    ),
+    new Start(
         "table",
         "Paste a table",
         () => commands.run("data.paste"),

@@ -1,7 +1,9 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Map, Value};
 
-use sera_desktop_core::plugin::{self, calls, capability, setting, Entry, Plugin, Problem, API};
+use sera_desktop_core::plugin::{
+    self, calls, capability, point, setting, Entry, Plugin, Problem, API,
+};
 
 use crate::{
     crashes,
@@ -127,6 +129,11 @@ fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
         "sources": extensions(&manifest.sources),
         "exporters": extensions(&manifest.exporters),
         "transforms": manifest.transforms.iter().map(|t| json!({ "name": t.function, "signature": t.title, "description": t.description })).collect::<Vec<_>>(),
+        "contributes": manifest.contributes.iter().map(|(point, items)| (point.clone(), json!(items.iter().enumerate().map(|(at, item)| {
+            let mut item = item.clone();
+            item["id"] = json!(plugin.contribution(point, at));
+            item
+        }).collect::<Vec<_>>()))).collect::<Map<String, Value>>(),
         "commands": manifest.commands.iter().map(|c| json!({
             "id": plugin.command(c),
             "title": c.title,
@@ -164,6 +171,7 @@ fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
         "failures": loaded.failures.iter().map(failure).collect::<Vec<_>>(),
         "capabilities": capability::all().iter().map(|c| json!({ "id": c.id(), "title": c.title(), "description": c.description() })).collect::<Vec<_>>(),
         "settingTypes": setting::kinds().map(|k| json!({ "name": k.name(), "description": k.description() })).collect::<Vec<_>>(),
+        "points": point::all().iter().map(|p| json!({ "id": p.id(), "title": p.title(), "description": p.description() })).collect::<Vec<_>>(),
         "origins": origin::all().map(|o| json!({ "id": o.id(), "title": o.title() })).collect::<Vec<_>>(),
     }))
 }

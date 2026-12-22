@@ -3,8 +3,10 @@ import { h, icon } from "../core/dom.js";
 import { count, number, plural, short } from "../core/format.js";
 import { store } from "../core/store.js";
 import { engine } from "../engine/engine.js";
+import { decorate } from "../engine/methods.js";
+import { Theme } from "../engine/themes.js";
 
-const FRAME_STYLE = "<style>html,body{margin:0;height:100%;overflow:hidden;background:#fff}</style>";
+const frame = (background) => `<style>html,body{margin:0;height:100%;overflow:hidden;background:${background}}</style>`;
 const CHART = { width: 460, height: 190 };
 const BINS = 8;
 const SHOWN = 6;
@@ -27,6 +29,11 @@ const CHIPS = [
 
 const side = (value) => JSON.parse(value);
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const style = () =>
+    new Theme({
+        values: { palette: [token("--chart-mark"), token("--chart-focus")], background: token("--raised") },
+    }).calls();
 const share = (counts) => {
     const total = counts.reduce((a, b) => a + b, 0) || 1;
     return counts.map((c) => Number(((c / total) * 100).toFixed(2)));
@@ -355,9 +362,9 @@ export class DiffDialog {
                 ...CHART,
             })
             .then((html) => {
-                const frame = h("iframe", { title, sandbox: "allow-scripts" });
-                frame.srcdoc = FRAME_STYLE + html;
-                figure.append(frame);
+                const chart = h("iframe", { title, sandbox: "allow-scripts" });
+                chart.srcdoc = frame(token("--raised")) + decorate(html, style());
+                figure.append(chart);
             })
             .catch((error) => figure.append(h("p.empty", {}, String(error?.message ?? error))));
         return figure;

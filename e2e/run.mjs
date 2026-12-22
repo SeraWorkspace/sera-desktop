@@ -106,6 +106,67 @@ const steps = [
         },
     ]),
     [
+        "every control is named and the workspace works from the keyboard",
+        async (page) => {
+            const unnamed = await page.evaluate(() =>
+                [...document.querySelectorAll("button, input, select, textarea, [role=button], [role=tab]")]
+                    .filter((el) => el.getClientRects().length)
+                    .filter(
+                        (el) =>
+                            !(
+                                el.getAttribute("aria-label") ||
+                                el.textContent.trim() ||
+                                el.getAttribute("title") ||
+                                el.labels?.length ||
+                                el.getAttribute("placeholder")
+                            ),
+                    )
+                    .map((el) => el.outerHTML.slice(0, 120)),
+            );
+            if (unnamed.length) throw new Error(`controls without a name: ${unnamed.join(" | ")}`);
+            const inside = (selector) =>
+                page.evaluate(
+                    (selector) => document.querySelector(selector).contains(document.activeElement),
+                    selector,
+                );
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("F6");
+            if (!(await inside("#dock-left"))) throw new Error("F6 did not reach the left panels");
+            await page.keyboard.press("Shift+F6");
+            if (!(await inside("#toolbar"))) throw new Error("Shift+F6 did not go back to the toolbar");
+            await page.locator("#toolbar [role='tab'][aria-selected='true']").focus();
+            await page.keyboard.press("ArrowLeft");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Data",
+            );
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(
+                () => document.querySelector("#toolbar [role=tab][aria-selected=true]")?.textContent === "Chart",
+            );
+            const width = async () => Number(await page.getAttribute("#split-left", "aria-valuenow"));
+            const before = await width();
+            await page.focus("#split-left");
+            await page.keyboard.press("ArrowRight");
+            await until(async () => (await width()) === before + 16, "the splitter to widen the panels");
+            await page.focus("[data-panel=datasets] button.fold");
+            await page.keyboard.press("Alt+ArrowRight");
+            await page.waitForSelector("#dock-right [data-panel=datasets]");
+            await page.keyboard.press("Alt+ArrowLeft");
+            await page.waitForSelector("#dock-left [data-panel=datasets]");
+            await page.keyboard.press("Control+Shift+D");
+            await page.click("#toolbar [role='tab']:has-text('Dashboard')");
+            const head = page.locator(".tile-head").first();
+            await head.focus();
+            const left = await head.evaluate((el) => el.parentElement.style.left);
+            await page.keyboard.press("ArrowRight");
+            await until(
+                async () => (await head.evaluate((el) => el.parentElement.style.left)) !== left,
+                "the tile to move",
+            );
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
         "a notebook opens and runs every cell",
         async (page) => {
             await page.evaluate((path) => window.harness.answers.open.push(path), notebook);

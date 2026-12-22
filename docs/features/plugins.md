@@ -34,10 +34,23 @@ A plugin is a folder holding a `plugin.json` that lists what it adds and a `main
 | **Uninstall** | Click twice: removes the folder, the permissions and the settings. |
 | **Reload all** | Reads every plugin folder again, for plugins edited by hand. |
 | **Safe mode** | Turns every plugin off until it is switched off again, to rule plugins out when something goes wrong. Starting Sera Desktop with `SERA_DESKTOP_SAFE_MODE=1` does the same for one run. |
+| **Developer mode** | Installs plugins that came from a folder again as soon as a file in that folder changes, and lists every call of a plugin with its time in the error console. |
 
 Each plugin shows a dot in the list: green when on, orange when it has recorded errors, hollow when off, red when it did not load. The **error console** lists the last errors of the plugin's functions with the time, the function and the line in `main.rhai`; a plugin that did not load shows the file, line and field at fault.
 
 [docs/plugins/pipe-tables](../plugins/pipe-tables) is a complete example: it opens `.pipes` files with a configurable delimiter, adds a `zscore` verb, saves Markdown tables and adds a command that lowercases every text column.
+
+## Write your own
+
+**[Write your first plugin](../plugins/write-your-first-plugin.md)** walks through it in ten minutes with the developer kit:
+
+| Command | Does |
+| --- | --- |
+| `sera-desktop plugin new <name> --kind <kind>` | Writes a working plugin with its tests, one kind per extension point |
+| `sera-desktop plugin check [folder]` | Validates the manifest and the code and runs the tests in `tests.rhai` |
+| `sera-desktop plugin pack [folder]` | Builds the `.seraplugin` archive and prints its sha256 |
+
+[docs/plugins/examples](../plugins/examples) holds one example per extension point, each written by `plugin new` and passing its tests.
 
 ## The manifest
 
@@ -113,5 +126,6 @@ A default that does not fit its type, an unknown type or two settings with the s
 
 ## See also
 
+- [Write your first plugin](../plugins/write-your-first-plugin.md)
 - [Scripts and pipelines](scripts.md)
 - [Opening data](opening-data.md)

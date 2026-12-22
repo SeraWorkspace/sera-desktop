@@ -24,6 +24,7 @@ import { PythonDialog } from "./views/python.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
 import { CrashDialog } from "./views/crashes.js";
+import { KernelDialog } from "./views/kernel.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
@@ -57,6 +58,7 @@ class Shell {
         actions.python = new PythonDialog($("python"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
+        actions.kernel = new KernelDialog($("kernel"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
@@ -125,7 +127,7 @@ class Shell {
         commands.describe(catalog);
         actions.restoreTheme();
         layout.load();
-        store.set({ info, families, samples, processCatalog, suggestions: [] });
+        store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         this.workspace();
         tabs.start(actions);
         await live.start(actions);

@@ -20,6 +20,7 @@ pub mod scripts;
 mod settings;
 pub mod shortcuts;
 mod table;
+mod themes;
 mod windows;
 
 use serde_json::{json, Value};

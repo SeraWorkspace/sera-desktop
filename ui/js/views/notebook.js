@@ -1,7 +1,10 @@
 import { h, icon } from "../core/dom.js";
+import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
 import { store } from "../core/store.js";
 import { notebooks } from "../commands/notebooks.js";
+import { commands } from "../commands/registry.js";
+import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
 import { View } from "./view.js";
@@ -23,12 +26,39 @@ const tool = (glyph, title, run) =>
         icon(glyph),
     );
 
+const always = () => true;
+
 const CELL_TOOLS = [
-    ["play", "Run cell (Shift+Enter)", (index) => notebooks.run(index)],
-    ["arrow-up", "Move up", (index) => notebooks.move(index, -1)],
-    ["arrow-down", "Move down", (index) => notebooks.move(index, 1)],
-    ["copy", "Duplicate", (index) => notebooks.duplicate(index)],
-    ["x", "Delete", (index) => notebooks.remove(index)],
+    ["play", "Run cell (Shift+Enter)", (index) => notebooks.run(index), (running) => !running],
+    ["stop", "Interrupt", () => notebooks.interrupt(), (running) => running],
+    ["arrow-up", "Move up", (index) => notebooks.move(index, -1), always],
+    ["arrow-down", "Move down", (index) => notebooks.move(index, 1), always],
+    ["copy", "Duplicate", (index) => notebooks.duplicate(index), always],
+    ["x", "Delete", (index) => notebooks.remove(index), always],
+];
+
+const STATES = [
+    ["running", "[*]", "Running"],
+    ["queued", "[…]", "Queued"],
+];
+
+const VARIABLE_COLUMNS = [
+    ["Name", (row) => row.name],
+    ["Type", (row) => row.type],
+    ["Shape", (row) => row.shape ?? ""],
+    ["Size", (row) => bytes(row.size ?? 0)],
+    ["Value", (row) => row.preview],
+];
+
+const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
+
+const FACTS = [
+    [(sera) => sera.elapsed !== undefined, (sera) => `${(sera.elapsed * 1000).toFixed(0)} ms`, "Run time"],
+    [
+        (sera) => Boolean(sera.memory),
+        (sera) => `${signed(sera.memory.delta)} · ${bytes(sera.memory.resident)}`,
+        "Memory change · kernel memory",
+    ],
 ];
 
 function grow(area) {
@@ -38,44 +68,55 @@ function grow(area) {
 
 export class NotebookView extends View {
     constructor(root) {
-        super(root, ["notebook", "cell", "picked", "running", "editing"]);
+        super(root, ["notebook", "cell", "picked", "running", "queued", "editing", "variables", "inspecting"]);
     }
 
     render() {
         const notebook = store.notebook;
         if (!notebook) return this.fill(h("p.notebook-empty", {}, "Open a .ipynb file or create a notebook."));
-        const focused = document.activeElement?.closest?.(".notebook-cell")?.dataset.index;
+        const active = document.activeElement;
+        const focused = active?.closest?.(".notebook-cell")?.dataset.index;
+        const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
+        const outdated = stale(notebook.notebook.cells);
         this.fill(
+            h("div.notebook-top", {}, this.header(notebook), store.inspecting && this.variables()),
+            this.page(notebook, outdated),
+        );
+        const target = store.focus ?? (focused === undefined ? null : Number(focused));
+        const kept = store.focus === null && caret;
+        store.focus = null;
+        const area =
+            target === null ? null : this.root.querySelector(`.notebook-cell[data-index="${target}"] textarea`);
+        area?.focus();
+        area && kept && area.setSelectionRange(...kept);
+    }
+
+    page(notebook, outdated) {
+        return h(
+            "div.notebook",
+            {},
             h(
-                "div.notebook",
+                "ol.notebook-cells",
+                { role: "list", "aria-label": "Cells" },
+                notebook.notebook.cells.map((cell, index) => this.cell(cell, index, outdated.get(index))),
+            ),
+            h(
+                "div.notebook-add",
                 {},
-                this.header(notebook),
                 h(
-                    "ol.notebook-cells",
-                    { role: "list", "aria-label": "Cells" },
-                    notebook.notebook.cells.map((cell, index) => this.cell(cell, index)),
+                    "button.tool",
+                    { type: "button", onclick: () => notebooks.add("code", notebooks.cells.length) },
+                    icon("plus"),
+                    "Code",
                 ),
                 h(
-                    "div.notebook-add",
-                    {},
-                    h(
-                        "button.tool",
-                        { type: "button", onclick: () => notebooks.add("code", notebooks.cells.length) },
-                        icon("plus"),
-                        "Code",
-                    ),
-                    h(
-                        "button.tool",
-                        { type: "button", onclick: () => notebooks.add("markdown", notebooks.cells.length) },
-                        icon("plus"),
-                        "Markdown",
-                    ),
+                    "button.tool",
+                    { type: "button", onclick: () => notebooks.add("markdown", notebooks.cells.length) },
+                    icon("plus"),
+                    "Markdown",
                 ),
             ),
         );
-        const target = store.focus ?? (focused === undefined ? null : Number(focused));
-        store.focus = null;
-        target !== null && this.root.querySelector(`.notebook-cell[data-index="${target}"] textarea`)?.focus();
     }
 
     header(notebook) {
@@ -85,13 +126,28 @@ export class NotebookView extends View {
             {},
             h("strong.notebook-name", { title: notebook.path }, notebook.name),
             h(
-                "span.notebook-kernel",
-                { className: `notebook-kernel${kernel.running ? " on" : ""}` },
+                "button.notebook-kernel",
+                {
+                    type: "button",
+                    className: `notebook-kernel${kernel.running ? " on" : ""}`,
+                    title: "Choose the Python that runs this notebook",
+                    onclick: () => commands.run("notebook.kernel"),
+                },
                 `${kernel.running ? "Kernel running" : "Kernel idle"} · ${kernel.interpreter ?? "python"}`,
             ),
             h(
                 "div.notebook-tools",
                 {},
+                h(
+                    "label.notebook-rerun",
+                    { title: "Run the cells that read what a cell changes, right after it" },
+                    h("input", {
+                        type: "checkbox",
+                        checked: notebooks.rerun,
+                        onchange: () => notebooks.toggleRerun(),
+                    }),
+                    "Re-run dependents",
+                ),
                 h(
                     "button.tool.primary",
                     { type: "button", onclick: () => notebooks.runAll() },
@@ -99,40 +155,75 @@ export class NotebookView extends View {
                     "Run all",
                 ),
                 h("button.tool", { type: "button", onclick: () => notebooks.runSelected() }, "Run selected"),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        disabled: !store.running.length,
+                        onclick: () => notebooks.interrupt().catch((error) => toasts.error(error)),
+                    },
+                    icon("stop"),
+                    "Interrupt",
+                ),
                 h("button.tool", { type: "button", onclick: () => notebooks.restart() }, icon("reset"), "Restart"),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        "aria-pressed": String(store.inspecting),
+                        onclick: () => notebooks.toggleVariables().catch((error) => toasts.error(error)),
+                    },
+                    "Variables",
+                ),
             ),
         );
     }
 
-    cell(cell, index) {
+    cell(cell, index, outdated = []) {
         const selected = store.cell === index;
         const picked = store.picked.includes(index);
         const running = store.running.includes(index);
         const code = cell.cell_type === "code";
         const editing = code || store.editing === index || !notebooks.source(cell).trim();
+        const state = code && STATES.find(([key]) => store[key].includes(index));
+        const failed = code && !state && cell.metadata?.sera?.ok === false;
+        const flags = [
+            [selected, "selected"],
+            [picked, "picked"],
+            [state, state?.[0]],
+            [failed, "failed"],
+            [outdated.length, "stale"],
+        ];
         return h(
             "li.notebook-cell",
             {
-                className: `notebook-cell ${cell.cell_type}${selected ? " selected" : ""}${picked ? " picked" : ""}${running ? " running" : ""}`,
+                className: [
+                    "notebook-cell",
+                    cell.cell_type,
+                    ...flags.filter(([on]) => on).map(([, name]) => name),
+                ].join(" "),
                 dataset: { index: String(index) },
                 "aria-current": selected ? "true" : null,
                 onclick: (event) => notebooks.select(index, event.shiftKey || event.ctrlKey || event.metaKey),
             },
             h(
                 "div.cell-gutter",
-                { "aria-label": running ? "Running" : `Execution ${cell.execution_count ?? "none"}` },
-                code ? (running ? "[*]" : `[${cell.execution_count ?? " "}]`) : "",
+                { "aria-label": state ? state[2] : `Execution ${cell.execution_count ?? "none"}` },
+                code ? (state ? state[1] : `[${cell.execution_count ?? " "}]`) : "",
             ),
             h(
                 "div.cell-main",
                 {},
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell),
+                code && this.facts(cell, outdated),
             ),
             h(
                 "div.cell-tools",
                 {},
-                ...CELL_TOOLS.map(([glyph, title, run]) => tool(glyph, title, () => run(index))),
+                ...CELL_TOOLS.filter(([, , , shown]) => shown(running)).map(([glyph, title, run]) =>
+                    tool(glyph, title, () => run(index)),
+                ),
                 h(
                     "select.cell-kind",
                     {
@@ -162,7 +253,7 @@ export class NotebookView extends View {
                 notebooks.edit(index, area.value);
                 grow(area);
             },
-            onfocus: () => store.cell === index || store.set({ cell: index, picked: [] }),
+            onfocus: () => store.cell === index || setTimeout(() => store.set({ cell: index, picked: [] })),
             onkeydown: (event) => this.key(event, area, index),
         });
         area.value = notebooks.source(cell);
@@ -182,13 +273,75 @@ export class NotebookView extends View {
     }
 
     outputs(cell) {
-        const shown = (cell.outputs ?? []).map(render).filter(Boolean);
-        const elapsed = cell.metadata?.sera?.elapsed;
+        const missing = [...new Set((cell.outputs ?? []).map((output) => notebooks.missing(output)).filter(Boolean))];
         return h(
             "div.cell-outputs",
             { "aria-live": "polite" },
-            ...shown,
-            elapsed !== undefined && h("span.cell-elapsed", {}, `${(elapsed * 1000).toFixed(0)} ms`),
+            ...(cell.outputs ?? []).map(render).filter(Boolean),
+            ...missing.map((name) =>
+                h(
+                    "button.tool.cell-install",
+                    {
+                        type: "button",
+                        onclick: () => notebooks.install([name]).catch((error) => toasts.error(error)),
+                    },
+                    icon("download"),
+                    `Install ${name}`,
+                ),
+            ),
+        );
+    }
+
+    variables() {
+        const rows = store.variables;
+        return h(
+            "aside.notebook-variables",
+            { "aria-label": "Variables" },
+            h("h3.variables-title", {}, "Variables", h("span", {}, String(rows.length))),
+            rows.length
+                ? h(
+                      "table.variables-table",
+                      {},
+                      h(
+                          "thead",
+                          {},
+                          h(
+                              "tr",
+                              {},
+                              VARIABLE_COLUMNS.map(([title]) => h("th", { scope: "col" }, title)),
+                          ),
+                      ),
+                      h(
+                          "tbody",
+                          {},
+                          rows.map((row) =>
+                              h(
+                                  "tr",
+                                  { title: row.preview },
+                                  VARIABLE_COLUMNS.map(([, value]) => h("td", {}, value(row))),
+                              ),
+                          ),
+                      ),
+                  )
+                : h("p.variables-empty", {}, "Run a cell to see the variables it creates."),
+        );
+    }
+
+    facts(cell, outdated) {
+        const sera = cell.metadata?.sera ?? {};
+        return h(
+            "div.cell-facts",
+            {},
+            outdated.length > 0 &&
+                h(
+                    "span.cell-stale",
+                    { title: "Another cell changed these variables after this cell ran" },
+                    icon("alert"),
+                    `Stale: ${outdated.join(", ")}`,
+                ),
+            ...FACTS.filter(([shown]) => shown(sera)).map(([, label, title]) =>
+                h("span.cell-fact", { title }, label(sera)),
+            ),
         );
     }
 

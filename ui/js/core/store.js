@@ -31,12 +31,17 @@ export class Store extends Bus {
     cell = 0;
     picked = [];
     running = [];
+    queued = [];
+    variables = [];
+    inspecting = false;
     editing = null;
     focus = null;
     revision = 0;
     history = { undo: false, redo: false };
     keymap = 0;
     tabs = [];
+    themes = [];
+    brand = null;
     live = { mode: "off", participants: [], follow: true };
     tab = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };

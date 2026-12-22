@@ -36,6 +36,7 @@ class Project {
             path,
             active: store.active,
             chart: store.chart,
+            themes: store.themes,
             ...tabs.saved(),
         });
         this.adopt(saved.path);
@@ -84,6 +85,7 @@ class Project {
         const located = await this.relink(opened.missing);
         await actions.refresh();
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
+        store.set({ themes: opened.themes ?? [] });
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
         await tabs.restore(opened.tabs, opened.tab);

@@ -131,7 +131,87 @@ const steps = [
             if (saved.nbformat !== 4 || saved.cells.length < 5) throw new Error("the saved notebook is not complete");
         },
     ],
+    [
+        "changing a cell re-runs the cells that read its variables",
+        async (page) => {
+            await rewrite(page, 3, ['totals = {"north": 1}', "totals"].join("\n"));
+            await page.waitForFunction(
+                () =>
+                    document.querySelector("#notebook .notebook-cell:nth-child(5) .output-text")?.textContent.trim() ===
+                    "1",
+                null,
+                { timeout: 30000 },
+            );
+        },
+    ],
+    [
+        "cells that read changed variables are flagged as stale",
+        async (page) => {
+            await page.click("#notebook .notebook-rerun input");
+            await rewrite(page, 3, ['totals = {"north": 2}', "totals"].join("\n"));
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(5) .cell-stale", { timeout: 30000 });
+            const flagged = await page.locator("#notebook .notebook-cell.stale").count();
+            const facts = await page.textContent("#notebook .notebook-cell:nth-child(3) .cell-facts");
+            if (flagged !== 2) throw new Error(`expected 2 stale cells, found ${flagged}`);
+            if (!/ms/.test(facts) || !/iB/.test(facts)) throw new Error(`missing run facts: ${facts}`);
+        },
+    ],
+    [
+        "a running cell can be interrupted",
+        async (page) => {
+            await rewrite(page, 6, ["import time", "while True:", "    time.sleep(0.05)"].join("\n"));
+            await page.waitForSelector("#notebook .notebook-cell.running", { timeout: 30000 });
+            await page.click("#notebook .notebook-head button:has-text('Interrupt')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(6) .output-text.error", { timeout: 30000 });
+            const error = await page.textContent("#notebook .notebook-cell:nth-child(6) .output-text.error");
+            if (!error.includes("KeyboardInterrupt")) throw new Error(`unexpected error ${error}`);
+        },
+    ],
+    [
+        "a missing module offers to install it",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, 7, "import sera_missing_module");
+            await page.waitForSelector("#notebook .cell-install:has-text('Install sera_missing_module')", {
+                timeout: 30000,
+            });
+        },
+    ],
+    [
+        "the variable inspector lists what the kernel holds",
+        async (page) => {
+            await page.click("#notebook .notebook-head button:has-text('Variables')");
+            await page.waitForSelector("#notebook .variables-table td:text-is('totals')", { timeout: 30000 });
+            const names = await page.locator("#notebook .variables-table tbody td:first-child").allTextContents();
+            if (!names.includes("rows") || names.includes("time")) throw new Error(`unexpected variables ${names}`);
+        },
+    ],
+    [
+        "the kernel dialog lists Python installs and installs packages",
+        async (page) => {
+            await page.click("#notebook .notebook-kernel");
+            await page.waitForSelector("#kernel .kernel-item", { timeout: 60000 });
+            await page.fill("#kernel .kernel-packages", "pip");
+            await page.click("#kernel button:has-text('Install')");
+            await page.waitForFunction(
+                () =>
+                    /already satisfied|Successfully installed/.test(
+                        document.querySelector("#kernel .kernel-output")?.textContent,
+                    ),
+                null,
+                { timeout: 120000 },
+            );
+        },
+    ],
 ];
+
+async function rewrite(page, nth, code) {
+    const area = page.locator(`#notebook .notebook-cell:nth-child(${nth}) textarea`);
+    await area.click();
+    await page.waitForSelector(`#notebook .notebook-cell.selected:nth-child(${nth})`);
+    await area.fill(code);
+    await area.press("Control+Enter");
+}
 
 let failed = false;
 const browser = await chromium.launch();

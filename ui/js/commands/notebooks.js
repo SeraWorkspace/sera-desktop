@@ -1,5 +1,6 @@
 import { call, dialog } from "../core/ipc.js";
 import { store } from "../core/store.js";
+import { dependents } from "../notebook/graph.js";
 import { toasts } from "../views/toast.js";
 
 export const EXTENSION = "ipynb";
@@ -7,6 +8,19 @@ const SAVE = 700;
 
 const lines = (text) => text.split(/(?<=\n)/);
 const joined = (source) => [source ?? ""].flat().join("");
+
+const PACKAGES = new Map([
+    ["sklearn", "scikit-learn"],
+    ["cv2", "opencv-python"],
+    ["PIL", "pillow"],
+    ["yaml", "pyyaml"],
+    ["bs4", "beautifulsoup4"],
+    ["dateutil", "python-dateutil"],
+    ["skimage", "scikit-image"],
+]);
+
+const MISSING = /No module named '([^'.]+)/;
+const MANAGED = /externally-managed-environment/;
 
 const BLANKS = new Map([
     ["code", () => ({ cell_type: "code", execution_count: null, metadata: {}, outputs: [], source: [] })],
@@ -35,6 +49,8 @@ class NotebookActions {
             cell: 0,
             picked: [],
             running: [],
+            queued: [],
+            variables: [],
             mode: "notebook",
         });
     }
@@ -131,7 +147,68 @@ class NotebookActions {
         this.publish(cells);
     }
 
-    async run(index = store.cell) {
+    get rerun() {
+        return store.notebook?.notebook.metadata?.sera?.rerun !== false;
+    }
+
+    toggleRerun() {
+        const notebook = store.notebook;
+        if (!notebook) return;
+        const metadata = notebook.notebook.metadata ?? {};
+        const sera = { ...metadata.sera, rerun: !this.rerun };
+        store.set({ notebook: { ...notebook, notebook: { ...notebook.notebook, metadata: { ...metadata, sera } } } });
+        this.schedule();
+        toasts.show(sera.rerun ? "Dependent cells re-run automatically" : "Dependent cells no longer re-run");
+    }
+
+    async interrupt() {
+        const notebook = store.notebook;
+        if (!notebook) return;
+        const { interrupted } = await call("notebooks.interrupt", { path: notebook.path });
+        store.set({ queued: [] });
+        toasts.show(interrupted ? "Interrupting the running cell" : "No cell is running");
+    }
+
+    missing(output) {
+        const module = output.ename === "ModuleNotFoundError" && MISSING.exec(output.evalue ?? "")?.[1];
+        return module ? (PACKAGES.get(module) ?? module) : null;
+    }
+
+    kernel(kernel) {
+        store.set({ notebook: { ...store.notebook, kernel } });
+    }
+
+    async choose(interpreter) {
+        const { kernel } = await call("notebooks.choose", { path: store.notebook.path, interpreter });
+        this.kernel(kernel);
+        store.set({ variables: [] });
+        toasts.show(`Cells now run with ${kernel.interpreter}`);
+        return kernel;
+    }
+
+    async install(packages) {
+        const names = packages.filter(Boolean);
+        toasts.show(`Installing ${names.join(", ")}…`);
+        const { installed } = await call("notebooks.install", { path: store.notebook.path, packages: names });
+        const failure = MANAGED.test(installed.output)
+            ? "This Python is managed by the system and refuses pip installs. Choose a virtual environment in Notebook › Choose Python…, then install there."
+            : installed.output.trim().split("\n").slice(-3).join("\n");
+        installed.ok ? toasts.show(`Installed ${names.join(", ")}, run the cell again`) : toasts.error(failure);
+        return installed;
+    }
+
+    async inspect() {
+        if (!store.inspecting || !store.notebook) return;
+        const { variables } = await call("notebooks.variables", { path: store.notebook.path });
+        store.set({ variables });
+    }
+
+    toggleVariables() {
+        store.set({ inspecting: !store.inspecting });
+        return this.inspect();
+    }
+
+    async run(index = store.cell, follow = true) {
         const cell = this.cells[index];
         if (!cell) return true;
         if (cell.cell_type !== "code") {
@@ -146,14 +223,17 @@ class NotebookActions {
                 code: this.source(cell),
             });
             const cells = [...store.notebook.notebook.cells];
+            const { elapsed, memory, reads, writes, ok } = reply;
             cells[index] = { ...cells[index], outputs: reply.outputs, execution_count: reply.count };
-            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed: reply.elapsed } };
-            store.set({ notebook: { ...store.notebook, kernel } });
+            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
+            this.kernel(kernel);
             this.publish(cells);
-            return reply.ok;
+            this.inspect().catch((error) => toasts.error(error));
+            const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];
+            return next.length ? this.runAll(next) : ok;
         } catch (error) {
             toasts.error(error);
-            store.set({ notebook: { ...store.notebook, kernel: { ...store.notebook.kernel, running: false } } });
+            this.kernel({ ...store.notebook.kernel, running: false });
             return false;
         } finally {
             store.set({ running: store.running.filter((i) => i !== index) });
@@ -161,11 +241,16 @@ class NotebookActions {
     }
 
     async runAll(indices = this.cells.map((_, i) => i)) {
-        for (const index of indices) {
-            store.set({ cell: index });
-            if (!(await this.run(index))) return false;
+        try {
+            for (const [step, index] of indices.entries()) {
+                store.set({ cell: index, queued: indices.slice(step + 1) });
+                if (!(await this.run(index, false))) return false;
+                if (!store.queued.length && step < indices.length - 1) return false;
+            }
+            return true;
+        } finally {
+            store.set({ queued: [] });
         }
-        return true;
     }
 
     runSelected() {
@@ -184,7 +269,8 @@ class NotebookActions {
         const notebook = store.notebook;
         await call("notebooks.restart", { path: notebook.path });
         const cells = this.cells.map((cell) => (cell.cell_type === "code" ? { ...cell, execution_count: null } : cell));
-        store.set({ notebook: { ...store.notebook, kernel: { ...notebook.kernel, running: false } } });
+        this.kernel({ ...notebook.kernel, running: false });
+        store.set({ variables: [] });
         this.publish(cells);
         toasts.show("Kernel restarted, variables are cleared");
     }

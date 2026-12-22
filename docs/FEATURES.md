@@ -178,6 +178,10 @@ Line and area charts never send more than 1 500 points to the chart, whatever th
 
 *Chart › Theme studio…*, or *Open the theme studio…* in the inspector's **Style** section, opens a visual editor for the look of the chart: the color palette (add, change or remove swatches), the font, the text and title sizes, the title color, the background, the gridlines and the entrance animation's duration. The preview on the right redraws the current chart with the draft as you edit; *Apply* keeps it on the chart, *Reset* clears it. The theme is saved with the chart in tabs and projects, applies before the chart's own methods, and is used by every export, including the code export.
 
+Themes can be kept and shared. Name the theme in the bar at the top of the studio, then *Save* keeps it for you as a JSON file in the `themes` folder next to your settings, available in every project, and *Save in project* stores it inside the current `.sera` project so it travels with it. *Saved themes…* lists both and loads one into the editor; *Export…* writes the theme to any JSON file to send to someone, *Import…* adds such a file to your themes, and *Delete* removes the selected one.
+
+A **brand kit** is a theme with a logo. Switch the kind at the top of the studio to *Brand kit*, pick the colors and the font, choose a logo image (PNG, JPEG, SVG or WebP), then *Use as brand kit*: from then on every chart, in every tab, export and project, draws with the kit's palette, font and logo in its top-right corner, under any chart theme of its own. Brand kits are saved, shared and imported like themes, the kit in use is remembered between launches, and *Stop using the brand kit* turns it off.
+
 ## 3D charts
 
 ![Revenue by region as a 3D bar chart on a dark stage](screenshots/features/05-chart-3d.png)
@@ -245,6 +249,28 @@ Open a `.ipynb` file like any other file (*Open*, drag and drop) or create one w
 - **Autosave**: every edit and every run is written back to the same `.ipynb` a moment later, outputs included.
 
 The cells run in one Python process per notebook, started on the first run in the notebook's folder with the interpreter chosen for Python scripts. Variables live as long as that process, and *Restart kernel* clears them. Only the computer that opens the notebook runs it.
+
+### Smart execution
+
+![A notebook after a cell was changed with re-running turned off: the two cells that read the changed variable carry a "Stale: totals" flag, and every cell shows its run time and memory change](screenshots/features/22-notebook-execution.png)
+
+- **Run state**: the gutter shows `[*]` with a pulse while a cell runs, `[…]` for cells waiting their turn in *Run all*, and a red edge on a cell whose last run failed.
+- **Run time and memory**: under each cell, how long its last run took, how much the kernel's memory grew or shrank during it, and the kernel's total memory.
+- **Interrupt** (header button, the stop button on a running cell, or *Notebook › Interrupt running cell*) stops the cell and keeps every variable. Code stuck in a call that cannot be interrupted is given three seconds; then the kernel is restarted and you are told its variables are cleared.
+- **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, and so on down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
+- **Stale cells**: a cell that read a variable another cell has changed since is flagged *Stale* with the variable names, so you know its output no longer matches.
+
+### Kernel and variables
+
+![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](screenshots/features/23-notebook-kernel.png)
+
+- **Choose the Python** that runs a notebook by clicking the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists the virtual environments beside the notebook and in its parent folders (`.venv`, `venv`, `env`), the active virtual or Conda environment, Conda installs and their environments, Jupyter kernels whose language is Python, and the Pythons on your `PATH`, each with its version. Pick one, or type or browse to any other `python` executable. The choice is remembered for that notebook on this computer, never written into the `.ipynb`, and switching restarts the kernel.
+- **Install packages** into that Python from the same dialog (*Notebook › Install packages…*): type names with optional versions, such as `pandas scikit-learn==1.5`, and pip's output shows below. When a cell fails with `ModuleNotFoundError`, an *Install* button appears under the error, with the usual package name for well-known modules (`sklearn` installs `scikit-learn`, `cv2` installs `opencv-python`).
+- **Restart the kernel** from the header, the dialog or the *Notebook* menu.
+
+![The variable inspector open under the notebook header, listing each variable with its type, shape, size in memory and a preview of its value](screenshots/features/24-notebook-variables.png)
+
+- **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview of its value. It refreshes after each run. Modules, functions and classes are left out.
 
 ## Python
 

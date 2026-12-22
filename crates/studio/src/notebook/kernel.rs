@@ -137,14 +137,19 @@ impl Kernel {
         let state = self.signal.state.clone();
         state.runs.fetch_add(1, Ordering::SeqCst);
         state.busy.store(true, Ordering::SeqCst);
-        let reply = self.exchange(code);
+        let reply = self.exchange(json!({ "code": code }));
         state.busy.store(false, Ordering::SeqCst);
         reply
     }
 
-    fn exchange(&mut self, code: &str) -> io::Result<Value> {
-        let id = ISSUED.fetch_add(1, Ordering::SeqCst);
-        writeln!(self.input, "{}", json!({ "id": id, "code": code }))?;
+    pub fn inspect(&mut self) -> io::Result<Value> {
+        self.exchange(json!({ "inspect": true }))
+            .map(|reply| reply["variables"].clone())
+    }
+
+    fn exchange(&mut self, mut request: Value) -> io::Result<Value> {
+        request["id"] = json!(ISSUED.fetch_add(1, Ordering::SeqCst));
+        writeln!(self.input, "{request}")?;
         self.input.flush()?;
         let mut line = String::new();
         match self.output.read_line(&mut line)? {

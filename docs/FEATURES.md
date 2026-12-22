@@ -239,6 +239,18 @@ The cells run in one Python process per notebook, started on the first run in th
 - **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, and so on down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
 - **Stale cells**: a cell that read a variable another cell has changed since is flagged *Stale* with the variable names, so you know its output no longer matches.
 
+### Kernel and variables
+
+![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](screenshots/features/23-notebook-kernel.png)
+
+- **Choose the Python** that runs a notebook by clicking the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists the virtual environments beside the notebook and in its parent folders (`.venv`, `venv`, `env`), the active virtual or Conda environment, Conda installs and their environments, Jupyter kernels whose language is Python, and the Pythons on your `PATH`, each with its version. Pick one, or type or browse to any other `python` executable. The choice is remembered for that notebook on this computer, never written into the `.ipynb`, and switching restarts the kernel.
+- **Install packages** into that Python from the same dialog (*Notebook › Install packages…*): type names with optional versions, such as `pandas scikit-learn==1.5`, and pip's output shows below. When a cell fails with `ModuleNotFoundError`, an *Install* button appears under the error, with the usual package name for well-known modules (`sklearn` installs `scikit-learn`, `cv2` installs `opencv-python`).
+- **Restart the kernel** from the header, the dialog or the *Notebook* menu.
+
+![The variable inspector open under the notebook header, listing each variable with its type, shape, size in memory and a preview of its value](screenshots/features/24-notebook-variables.png)
+
+- **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview of its value. It refreshes after each run. Modules, functions and classes are left out.
+
 ## Python
 
 ![A Python script building a SeraPlot bar chart from the open table, with its chart and printed output beside it](screenshots/features/19-python.png)

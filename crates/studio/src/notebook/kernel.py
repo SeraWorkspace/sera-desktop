@@ -6,11 +6,13 @@ import contextlib
 import io
 import json
 import os
+import reprlib
 import signal
 import sys
 import threading
 import time
 import traceback
+import types
 
 CELL = "<cell>"
 POLL = 0.1
@@ -19,6 +21,10 @@ DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 IMPORTS = (ast.Import, ast.ImportFrom)
 MUTATIONS = (ast.Subscript, ast.Attribute)
 BUILTINS = frozenset(dir(builtins)) | {"display", "_"}
+HIDDEN = frozenset({"display", "In", "Out", "exit", "quit", "get_ipython"})
+SKIPPED = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
+PREVIEW = reprlib.Repr()
+PREVIEW.maxother = PREVIEW.maxstring = 120
 channel = sys.stdout
 scope = {"__name__": "__main__"}
 displayed = []
@@ -189,6 +195,41 @@ def watch(flag):
                 working.is_set() and interrupt()
 
 
+def footprint(value):
+    usage = getattr(value, "memory_usage", None)
+    if callable(usage):
+        with contextlib.suppress(Exception):
+            total = usage(index=True)
+            return int(getattr(total, "sum", lambda: total)())
+    nbytes = getattr(value, "nbytes", None)
+    return nbytes if isinstance(nbytes, int) else sys.getsizeof(value)
+
+
+def extent(value):
+    shape = getattr(value, "shape", None)
+    if isinstance(shape, tuple):
+        return " × ".join(str(size) for size in shape)
+    with contextlib.suppress(Exception):
+        return str(len(value)) if not isinstance(value, (str, bytes)) else None
+    return None
+
+
+def kind(value):
+    cls = type(value)
+    root = cls.__module__.split(".")[0]
+    return cls.__qualname__ if root == "builtins" else f"{root}.{cls.__qualname__}"
+
+
+def variables():
+    rows = []
+    for name, value in list(scope.items()):
+        if name.startswith("_") or name in HIDDEN or isinstance(value, SKIPPED):
+            continue
+        with contextlib.suppress(Exception):
+            rows.append({"name": name, "type": kind(value), "shape": extent(value), "size": footprint(value), "preview": PREVIEW.repr(value)})
+    return sorted(rows, key=lambda row: row["name"].lower())
+
+
 def stream(name, text):
     return [{"output_type": "stream", "name": name, "text": text}] if text else []
 
@@ -246,6 +287,9 @@ def main():
     count = 0
     for line in sys.stdin:
         request = json.loads(line)
+        if request.get("inspect"):
+            send({"id": request["id"], "variables": variables()})
+            continue
         count += 1
         try:
             reply = run(request["code"], count)

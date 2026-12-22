@@ -27,6 +27,9 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.restart", () => notebooks.restart()],
     ["notebook.interrupt", () => notebooks.interrupt()],
     ["notebook.rerun", () => notebooks.toggleRerun()],
+    ["notebook.kernel", () => actions.kernel.open()],
+    ["notebook.install", () => actions.kernel.open("install")],
+    ["notebook.variables", () => notebooks.toggleVariables()],
 ];
 
 const hosting = () => store.live.mode === "host";

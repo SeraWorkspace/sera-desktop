@@ -31,6 +31,8 @@ inventory::submit! { Kind("dataset.reload", "Reloaded a changed file") }
 inventory::submit! { Kind("python.run", "Ran a Python script") }
 inventory::submit! { Kind("notebook.open", "Opened a notebook") }
 inventory::submit! { Kind("notebook.restart", "Restarted a notebook kernel") }
+inventory::submit! { Kind("notebook.kernel", "Changed the Python of a notebook") }
+inventory::submit! { Kind("notebook.install", "Installed Python packages") }
 inventory::submit! { Kind("project.save", "Saved the project") }
 inventory::submit! { Kind("project.open", "Opened a project") }
 inventory::submit! { Kind("chart.change", "Changed the chart") }

@@ -29,6 +29,7 @@ import { CrashDialog } from "./views/crashes.js";
 import { KernelDialog } from "./views/kernel.js";
 import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
+import { MemoryDialog } from "./views/memory.js";
 import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
@@ -69,6 +70,7 @@ class Shell {
         actions.kernel = new KernelDialog($("kernel"));
         actions.figures = new FiguresDialog($("figures"));
         actions.history = new HistoryDialog($("history"));
+        actions.memory = new MemoryDialog($("memory"));
         actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };

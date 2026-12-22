@@ -31,6 +31,10 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.kernel", () => actions.kernel.open()],
     ["notebook.install", () => actions.kernel.open("install")],
     ["notebook.variables", () => notebooks.toggleVariables()],
+    ["notebook.charts", () => actions.figures.open()],
+    ["notebook.history", () => actions.history.open()],
+    ["notebook.report", () => actions.report.open()],
+    ["notebook.share", () => notebooks.share()],
 ];
 
 const hosting = () => store.live.mode === "host";

@@ -221,6 +221,14 @@ def column_menu(studio, page):
     studio.close()
 
 
+def code_panel(studio, page):
+    studio.run("data.code")
+    page.wait_for_selector("[data-panel=code] .code-panel:has-text('keep')")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { m.layout.resize('left', 520); m.layout.fold('datasets'); m.layout.fold('scripts'); })")
+    studio.shot("35-code-panel", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => { ['datasets', 'scripts', 'code'].forEach((id) => m.layout.fold(id)); m.layout.resize('left', 248); })")
+
+
 def versions_diff(studio, page):
     page.evaluate("() => import('./js/commands/versions.js').then(m => m.versions.save('raw'))")
     page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", {"steps": [{"name": "Reprice", "code": REPRICE, "enabled": True}]})
@@ -354,6 +362,7 @@ def tour(studio, page, db):
     studio.shot("03-processes", 1500)
     explorer(studio, page)
     column_menu(studio, page)
+    code_panel(studio, page)
     page.evaluate("() => import('./js/commands/processes.js').then(m => m.processes.apply([]))")
     versions_diff(studio, page)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])

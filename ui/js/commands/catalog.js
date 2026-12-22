@@ -106,6 +106,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => Boolean(store.usage?.disk?.files),
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command("data.code", () => actions.reveal("code"), hasData),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

@@ -314,6 +314,10 @@ class NotebookActions {
         return call("notebooks.snapshot", { path, cells: notebook.cells, cell: index }).catch(() => null);
     }
 
+    memory() {
+        return call("notebooks.memory", { path: store.notebook.path });
+    }
+
     async snapshots() {
         const { snapshots } = await call("notebooks.history", { path: store.notebook.path });
         return snapshots;

@@ -12,6 +12,7 @@ mod live;
 mod menu;
 mod notebook_history;
 mod notebook_live;
+mod notebook_memory;
 mod notebook_report;
 mod notebooks;
 mod plugins;

@@ -79,7 +79,7 @@
     <td valign="top">
       <a href="docs/features/notebooks.md"><img src="docs/screenshots/features/22-notebook-execution.png" alt="A notebook with stale cells flagged and run times shown"></a><br>
       <b><a href="docs/features/notebooks.md">Run notebooks</a></b><br>
-      <sub>Jupyter notebooks with smart re-runs, interactive tables, a variable inspector, a run history to go back to, and HTML or PDF reports.</sub>
+      <sub>Jupyter notebooks with smart re-runs, interactive tables, a variable inspector, a run history to go back to, a memory profiler that catches leaks, and HTML or PDF reports.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>

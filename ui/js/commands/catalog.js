@@ -35,6 +35,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.variables", () => notebooks.toggleVariables()],
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
+    ["notebook.memory", () => actions.memory.open()],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
 ];

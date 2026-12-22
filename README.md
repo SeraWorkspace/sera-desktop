@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/chart3d-dark.png" alt="Sera Desktop showing retail revenue by region as a 3D bar chart, with the dataset list on the left and the chart settings on the right">
+  <img src="docs/screenshots/features/00-hero.png" alt="Sera Desktop in the dark theme showing retail revenue by region as a 3D bar chart, with the datasets, processes and scripts on the left and the chart types on the right">
 </p>
 
 ## What it does today

@@ -38,7 +38,7 @@
     <td width="33%" valign="top">
       <a href="docs/features/data-explorer.md"><img src="docs/screenshots/features/31-explorer.png" alt="The Data Explorer with missing values, duplicates and a correlation matrix"></a><br>
       <b><a href="docs/features/data-explorer.md">Explore the data</a></b><br>
-      <sub>Missing values, duplicates and correlations at a glance, then export the cleaned rows to CSV, JSON or Parquet.</sub>
+      <sub>Missing values, duplicates and correlations at a glance, outliers and pandas code from a right click, and the cleaned rows exported to CSV, JSON or Parquet.</sub>
     </td>
   </tr>
   <tr>

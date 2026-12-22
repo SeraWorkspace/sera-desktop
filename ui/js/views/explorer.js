@@ -5,6 +5,7 @@ import { store } from "../core/store.js";
 import { finder } from "../commands/find.js";
 import { commands } from "../commands/registry.js";
 import { layout } from "../layout/layout.js";
+import { glyph } from "./glyph.js";
 import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
@@ -16,7 +17,7 @@ const MATRIX = 12;
 
 const percent = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : "0%");
 const fixed = (r) => (Math.abs(r) < 0.005 ? 0 : r).toFixed(2);
-const tint = (r) => `hsla(${r >= 0 ? 217 : 4}, 80%, 55%, ${Math.abs(r).toFixed(2)})`;
+const signed = (r) => (r > 0 ? `+${fixed(r)}` : fixed(r));
 
 function row(label, value) {
     return h("div.kv", {}, h("span", {}, label), h("strong", {}, value));
@@ -44,15 +45,27 @@ function missing(schema) {
         .slice(0, MISSING);
     if (!gaps.length) return h("p.explore-note", {}, "No missing values");
     return h(
-        "ol.explore-bars",
+        "div.top.explore-missing",
         {},
-        gaps.map((c) =>
-            h(
-                "li",
-                { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
-                h("span.bar", { style: { width: percent(c.nulls, c.rows) } }),
-                h("span.label", { translate: "no" }, c.name),
-                h("span.n", {}, percent(c.nulls, c.rows)),
+        glyph(
+            "ranking",
+            {
+                labels: gaps.map((c) => c.name),
+                values: gaps.map((c) => c.nulls),
+                shown: gaps.map((c) => percent(c.nulls, c.rows)),
+            },
+            { label: "Missing values per column" },
+        ),
+        h(
+            "ol",
+            {},
+            gaps.map((c) =>
+                h(
+                    "li",
+                    { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
+                    h("span.label", { translate: "no" }, c.name),
+                    h("span.n", {}, percent(c.nulls, c.rows)),
+                ),
             ),
         ),
     );
@@ -68,19 +81,19 @@ function pairs(found) {
 
 function matrix(found) {
     const names = found.names;
-    return h(
-        "div.explore-matrix",
-        { style: { gridTemplateColumns: `repeat(${names.length}, minmax(0, 22px))` } },
-        names.flatMap((a, i) =>
-            names.map((b, j) => {
-                const r = found.matrix[i][j];
-                return h("span.explore-cell", {
-                    title: `${a} × ${b}: ${r === null ? "n/a" : fixed(r)}`,
-                    style: { background: r === null ? "transparent" : tint(r) },
-                });
-            }),
-        ),
+    const element = glyph(
+        "matrix",
+        {
+            rows: names,
+            cols: names,
+            values: found.matrix.flat().map((r) => (r === null ? null : Math.round(r * 100) / 100)),
+            strength: true,
+            format: fixed,
+        },
+        { label: "Correlation strength between numeric columns", className: "explore-matrix" },
     );
+    element.style.maxWidth = `${names.length * 40}px`;
+    return element;
 }
 
 export class ExplorerPanel extends View {
@@ -148,13 +161,7 @@ export class ExplorerPanel extends View {
                 "ol.explore-pairs",
                 {},
                 pairs(found).map(([a, b, r]) =>
-                    h(
-                        "li",
-                        {},
-                        h("span.swatch", { style: { background: tint(r) } }),
-                        h("span.label", {}, `${a} × ${b}`),
-                        h("strong", {}, fixed(r)),
-                    ),
+                    h("li", {}, h("span.label", {}, `${a} × ${b}`), h("strong", {}, signed(r))),
                 ),
             ),
             found.sampled < rows && h("p.explore-note", {}, `Sampled ${count(found.sampled)} of ${count(rows)} rows`),
@@ -178,7 +185,7 @@ export class ExplorerPanel extends View {
             missing(schema),
             heading("Duplicates"),
             this.duplicates(),
-            heading("Correlations"),
+            heading("Correlations", "strength |r|"),
             this.correlations(rows),
             h(
                 "button.tool.explore-export",

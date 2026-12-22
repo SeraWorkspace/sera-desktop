@@ -1,6 +1,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use super::Fingerprint;
+use crate::activity;
 
 pub trait Weigh {
     fn weight(&self) -> usize;
@@ -48,10 +49,12 @@ impl<V: Weigh> Cache<V> {
             Some(entry) => {
                 entry.tick = self.tick;
                 self.hits += 1;
+                activity::count(activity::CACHE_HITS);
                 Some(Arc::clone(&entry.value))
             }
             None => {
                 self.misses += 1;
+                activity::count(activity::CACHE_MISSES);
                 None
             }
         }

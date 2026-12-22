@@ -37,7 +37,7 @@ export class TabStrip extends View {
                 onauxclick: (e) => e.button === MIDDLE && tabs.close(tab.key),
             },
             icon(GLYPH[tab.mode]),
-            h("span.tab-name", {}, text || name),
+            h("span.tab-name", { translate: "no" }, text || name),
             h(
                 "button.tab-close",
                 {

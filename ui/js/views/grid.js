@@ -1,6 +1,6 @@
 import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
-import { KINDS, number } from "../core/format.js";
+import { decimals, fixed, KINDS } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
@@ -15,6 +15,7 @@ const INDEX = 72;
 
 export class Grid extends View {
     #pages = new Map();
+    #places = [];
     #frame = 0;
     #dataset = null;
 
@@ -46,12 +47,21 @@ export class Grid extends View {
                 index,
                 call("table.rows", { id, start: index * PAGE, count: PAGE }).then((page) => {
                     this.#pages.set(index, page);
+                    this.measure(page);
                     if (id === store.active) this.schedule();
                     return page;
                 }),
             );
         }
         return this.#pages.get(index);
+    }
+
+    measure(page) {
+        page.rows.forEach((values) =>
+            values.forEach((value, i) => {
+                typeof value === "number" && (this.#places[i] = Math.max(this.#places[i] ?? 0, decimals(value)));
+            }),
+        );
     }
 
     row(index) {
@@ -64,10 +74,10 @@ export class Grid extends View {
         this.#frame = requestAnimationFrame(() => this.paint());
     }
 
-    mark(value) {
+    mark(value, i) {
         const { open, query } = store.find;
         const needle = query.trim().toLowerCase();
-        const text = typeof value === "number" ? number(value) : value;
+        const text = typeof value === "number" ? fixed(value, this.#places[i] ?? 0) : value;
         if (!open || !needle) return text;
         if (typeof value === "number") return Number(needle) === value ? h("mark", {}, text) : text;
         const at = text.toLowerCase().indexOf(needle);
@@ -76,9 +86,9 @@ export class Grid extends View {
             : [text.slice(0, at), h("mark", {}, text.slice(at, at + needle.length)), text.slice(at + needle.length)];
     }
 
-    cell(value, kind) {
+    cell(value, kind, i) {
         if (value === null) return h("span.cell.null", {}, "∅");
-        return h(`span.cell.${kind}`, {}, this.mark(value));
+        return h(`span.cell.${kind}`, {}, this.mark(value, i));
     }
 
     found() {
@@ -116,7 +126,7 @@ export class Grid extends View {
                           )
                         : h("span.cell.index"),
                     store.schema.map((column, i) =>
-                        row ? this.cell(row.values[i], column.kind) : h("span.cell.loading"),
+                        row ? this.cell(row.values[i], column.kind, i) : h("span.cell.loading"),
                     ),
                 ),
             );
@@ -149,6 +159,7 @@ export class Grid extends View {
             this.#dataset?.split(":")[0] === String(store.active) || (this.scroller.scrollTop = 0);
             this.#dataset = version;
             this.#pages.clear();
+            this.#places = [];
         }
         this.sizer.style.height = `${(this.total + 1) * ROW}px`;
         this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (KINDS[c.kind]?.width ?? 140), 0)}px`;

@@ -116,6 +116,21 @@ def explorer(studio, page):
     page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
 
 
+def column_menu(studio, page):
+    header = ".grid-head .header:has-text('revenue')"
+    page.click(header, button="right")
+    studio.shot("32-column-menu")
+    page.click(".context-menu button:has-text('Find anomalies')")
+    page.wait_for_selector("#column .kv")
+    studio.shot("33-column-anomalies")
+    studio.close()
+    page.click(header, button="right")
+    page.click(".context-menu button:has-text('Python code')")
+    page.wait_for_selector("#column .column-code:not(:empty)")
+    studio.shot("34-column-code")
+    studio.close()
+
+
 def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('Bar'))")
     studio.run("chart.theme-studio")
@@ -157,6 +172,7 @@ def tour(studio, page, db):
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     studio.shot("03-processes", 1500)
     explorer(studio, page)
+    column_menu(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)

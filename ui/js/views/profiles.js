@@ -1,6 +1,7 @@
 import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
+import { columns } from "../commands/columns.js";
 import { histogram } from "./spark.js";
 
 function stat(label, value) {
@@ -24,7 +25,7 @@ function categories(column) {
     );
 }
 
-function card(column) {
+export function card(column) {
     const selected = store.column === column.name;
     const s = column.stats;
     return h(
@@ -34,6 +35,7 @@ function card(column) {
             tabIndex: 0,
             dataset: { column: column.name },
             onclick: () => store.set({ column: column.name }),
+            oncontextmenu: (event) => columns.open(event, column),
         },
         h("header", {}, h("strong", {}, column.name), h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind)),
         column.histogram && histogram(column.histogram),

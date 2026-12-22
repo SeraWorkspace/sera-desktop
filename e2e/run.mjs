@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
@@ -164,6 +164,26 @@ const steps = [
                 "the tile to move",
             );
             await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
+        "a Python script opens from disk, runs and is saved again",
+        async (page) => {
+            const script = resolve(out, "count.py");
+            const copy = resolve(out, "copy.py");
+            writeFileSync(script, 'print(len(rows), "rows")\n');
+            await page.evaluate(() => window.harness.emit("menu", "view.scripts"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), script);
+            await page.click("[data-panel=scripts] button:has-text('Open file')");
+            await page.waitForSelector("#python:not([hidden]) .python-file:text-is('count.py')");
+            await page.click("#python .python-run");
+            await page.waitForSelector("#python .python-status.ok", { timeout: 60000 });
+            const log = await page.textContent("#python .python-log");
+            if (!log.includes("rows")) throw new Error(`unexpected output ${log}`);
+            await page.evaluate((path) => window.harness.answers.save.push(path), copy);
+            await page.click("#python button:has-text('Save as')");
+            await until(() => existsSync(copy) && readFileSync(copy, "utf8").includes("len(rows)"), "copy.py");
+            await page.click("#python button:has-text('Close')");
         },
     ],
     [

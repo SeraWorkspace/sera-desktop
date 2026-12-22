@@ -1,6 +1,7 @@
 use crate::store::{date, Column};
 
-use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
+use super::pivot::{self, Codes, Grid};
+use super::{stride, Aggregate, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const BUDGET: usize = 1_500;
 
@@ -24,8 +25,59 @@ fn merge(points: &[(f64, f64)], aggregate: &Aggregate) -> Vec<(f64, f64)> {
         .collect()
 }
 
+fn budget(request: &Request<'_>) -> usize {
+    match request.budget {
+        0 => BUDGET,
+        budget => budget,
+    }
+}
+
+fn grouped(
+    request: &Request<'_>,
+    x: &Column,
+    y: &Column,
+    group: &Column,
+) -> Result<Shaped, ShapeError> {
+    let (xs, ys) = (
+        x.ordinals().unwrap_or_default(),
+        y.numbers().unwrap_or_default(),
+    );
+    let columns = Codes::of(group);
+    let names = columns.names();
+    let kept = pivot::top(&columns.counts(), pivot::GROUPS);
+    let at = pivot::index(&kept, names.len());
+    let rows: Vec<(f64, usize, f64)> = (0..xs.len())
+        .filter(|r| x.validity().get(*r) && y.validity().get(*r))
+        .filter_map(|r| {
+            columns
+                .code(r)
+                .and_then(|c| at[c])
+                .map(|g| (xs[r], g, ys[r]))
+        })
+        .collect();
+    let mut domain: Vec<f64> = rows.iter().map(|r| r.0).collect();
+    domain.sort_by(f64::total_cmp);
+    domain.dedup();
+    let starts: Vec<f64> = domain
+        .iter()
+        .step_by(stride(domain.len(), budget(request)))
+        .copied()
+        .collect();
+    let mut grid = Grid::new(starts.len(), kept.len());
+    rows.iter()
+        .for_each(|(x, g, y)| grid.add(starts.partition_point(|s| s <= x) - 1, *g, *y));
+    pivot::shaped(
+        starts.iter().map(|start| label(*start, x)).collect(),
+        kept.iter().map(|c| names[*c].clone()).collect(),
+        grid.series(Aggregate::find(request.aggregate), pivot::carried),
+    )
+}
+
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let (x, y) = (request.ordinals("x")?, request.numbers("y")?);
+    if let Some(group) = request.optional("group") {
+        return grouped(request, x, y, group);
+    }
     let (xs, ys) = (
         x.ordinals().unwrap_or_default(),
         y.numbers().unwrap_or_default(),
@@ -40,12 +92,7 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     if points.windows(2).any(|w| w[0].0 == w[1].0) {
         points = merge(&points, Aggregate::find(request.aggregate));
     }
-    let budget = if request.budget == 0 {
-        BUDGET
-    } else {
-        request.budget
-    };
-    let reduced = request.detail.reduce(&points, budget);
+    let reduced = request.detail.reduce(&points, budget(request));
     Ok(vec![
         (
             "labels".into(),
@@ -145,5 +192,31 @@ mod tests {
             Series::Labels(vec!["1".into(), "1.5".into(), "3".into()])
         );
         assert_eq!(shaped[1].1, Series::Numbers(vec![10.0, 15.0, 30.0]));
+    }
+
+    #[test]
+    fn pivots_lines_by_group_and_carries_gaps() {
+        let mut builder = TableBuilder::new(["a", "b", "c"]);
+        builder.push_row(["1".to_string(), "a".to_string(), "10".to_string()]);
+        builder.push_row(["2".to_string(), "a".to_string(), "20".to_string()]);
+        builder.push_row(["1".to_string(), "b".to_string(), "5".to_string()]);
+        builder.push_row(["3".to_string(), "b".to_string(), "7".to_string()]);
+        let table = builder.finish();
+        let request = Request {
+            table: &table,
+            bindings: vec![("x", "a"), ("y", "c"), ("group", "b")],
+            aggregate: "sum",
+            budget: 0,
+            detail: Default::default(),
+        };
+        let shaped = shape(&request).unwrap();
+        assert_eq!(
+            shaped[0].1,
+            Series::Labels(vec!["1".into(), "2".into(), "3".into()])
+        );
+        assert_eq!(
+            shaped[1].1,
+            Series::Matrix(vec![vec![10.0, 20.0, 20.0], vec![5.0, 5.0, 7.0]])
+        );
     }
 }

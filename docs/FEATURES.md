@@ -25,6 +25,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Suggested charts, drag-and-drop roles, SeraPlot methods and millions of points |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
+| <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
 | <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, and code in five languages |
 
 ## Code with Python

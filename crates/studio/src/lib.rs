@@ -3,6 +3,7 @@ mod download;
 pub mod harness;
 mod ipc;
 mod journal;
+mod library;
 mod live;
 mod loads;
 mod menu;
@@ -57,6 +58,13 @@ pub fn run() {
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
+            studio
+                .library
+                .attach(&studio.settings.directory().join(library::FOLDER));
+            let handle = app.handle().clone();
+            studio
+                .library
+                .listen(move || drop(handle.emit(library::EVENT, ())));
             studio
                 .plugins
                 .load(&plugins::Plugins::folder(&studio.settings));

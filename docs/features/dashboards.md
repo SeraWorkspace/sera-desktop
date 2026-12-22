@@ -1,0 +1,49 @@
+# Dashboards
+
+[Feature guide](../FEATURES.md) › Dashboards
+
+The **Dashboard** is the third mode next to Data and Chart: pin charts to it, arrange them on a grid, and link them so that a click in one chart highlights or filters the others.
+
+![A dashboard with a bar, a pie and a line chart arranged on the grid](../screenshots/features/32-dashboard.png)
+
+## What you can do
+
+- Pin any chart, with its data, variant, theme and methods, to the dashboard.
+- Move and resize charts on a twelve-column grid with snapping and alignment guides.
+- Link the charts of a dataset: highlight or filter them all from one click.
+- Save the dashboard in the project.
+
+## How to
+
+### Build a dashboard
+
+1. Make a chart in **Chart** mode.
+2. *Chart › Pin chart to the dashboard* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>) copies it onto the dashboard.
+3. Repeat for every chart you want, then open the dashboard with *View › Dashboard*.
+
+Drag a chart's title bar to move it and its bottom-right corner to resize it. Positions and sizes snap to the grid, blue guides show when an edge lines up with another chart's edge, and charts that would overlap are pushed down. Each chart is redrawn at its own size, and the × in its title bar removes it. The dashboard is saved in the [project](projects-and-recovery.md).
+
+### Link the charts
+
+![Clicking East on the bar chart highlights East on the pie chart](../screenshots/features/33-linked-selection.png)
+
+The bar above the dashboard links the charts that share a dataset:
+
+| Mode | Clicking a bar, a slice or a point |
+| --- | --- |
+| **Off** | Does nothing |
+| **Highlight** | Lights that label up in every chart of the same dataset |
+| **Filter** | Redraws the other charts from the matching rows only; the clicked chart keeps all its rows and highlights its pick |
+
+The chip next to the switch shows the pick, for example `region = East`. Its ×, or a second click on the same element, clears it.
+
+## Shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Pin chart to the dashboard | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> |
+
+## See also
+
+- [Charts](charts.md)
+- [Tabs and windows](tabs-and-windows.md)

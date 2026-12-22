@@ -133,6 +133,7 @@
 }
 
 .status .update-pill {
+    margin: 0;
     color: var(--focus);
 }
 

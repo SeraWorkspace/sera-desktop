@@ -39,10 +39,11 @@ export class Setting {
 export class Variant {
     #settings = null;
 
-    constructor(catalog, { key, aliases = [], signature, example }) {
+    constructor(catalog, { key, aliases = [], signature, example, demo = false }) {
         this.catalog = catalog;
         this.key = key;
         this.aliases = aliases;
+        this.demo = demo;
         this.signature = signature;
         this.index = example;
     }

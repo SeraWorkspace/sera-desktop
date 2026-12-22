@@ -41,6 +41,20 @@ writeFileSync(
     }),
 );
 writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
+const shared = resolve(out, "shared-plugin");
+mkdirSync(shared, { recursive: true });
+writeFileSync(
+    resolve(shared, "plugin.json"),
+    JSON.stringify({
+        id: "shared",
+        name: "Shared lines",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["network"],
+        commands: [{ function: "tidy", title: "Tidy shared lines" }],
+    }),
+);
+writeFileSync(resolve(shared, "main.rhai"), 'fn tidy() { this.lower("region"); }\n');
 
 const server = spawn(
     harness,
@@ -126,6 +140,36 @@ const steps = [
             const granted = tuned.capabilities.filter((c) => c.granted).map((c) => c.id);
             if (granted.join() !== "files" || tuned.settings[1].value !== "mi")
                 throw new Error(`unexpected plugin state ${JSON.stringify(tuned)}`);
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin installs from a folder, asks for its permissions, turns off and uninstalls",
+        async (page) => {
+            const command = () =>
+                page.evaluate(() =>
+                    import("./js/commands/registry.js").then((m) => m.commands.has("plugin.shared.tidy")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            await page.evaluate((path) => window.harness.answers.open.push(path), shared);
+            await page.click("#plugins button:has-text('Folder…')");
+            await page.waitForSelector("#plugins .plugin-ask:has-text('Shared lines asks for a permission')");
+            await page.click("#plugins .plugin-ask button:has-text('Allow selected')");
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Network')");
+            await until(command, "the plugin command in the palette");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.off:has-text('Shared lines')");
+            await until(async () => !(await command()), "the command to leave with the plugin");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Shared lines')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Shared lines')").count()) === 0,
+                "the plugin to leave the list",
+            );
+            if (existsSync(resolve(out, "config", "plugins", "shared")))
+                throw new Error("the plugin folder is still there");
             await page.click("#plugins button:text-is('Done')");
         },
     ],

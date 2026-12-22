@@ -41,6 +41,8 @@ export class Store extends Bus {
     keymap = 0;
     tabs = [];
     themes = [];
+    board = [];
+    link = { mode: "off", pick: null };
     brand = null;
     live = { mode: "off", participants: [], follow: true };
     tab = null;

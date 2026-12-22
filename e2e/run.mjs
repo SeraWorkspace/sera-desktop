@@ -182,12 +182,23 @@ const steps = [
     [
         "a map variant renders and its own parameters are editable",
         async (page) => {
+            const source = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const previous = await source();
             await page.fill(".catalog-search input", "choropleth bivariate");
             await page.click("button.family:visible >> nth=0");
             await page.waitForSelector("[data-param=secondary_values]");
-            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
-            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
-            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await source()) !== previous && (await page.locator(".chart-overlay.ready").count()) > 0,
+                "the choropleth to render",
+                60000,
+            );
+            const before = await source();
+            const chosen = () =>
+                page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.chart.params?.map));
+            await until(async () => {
+                (await chosen()) === "world" || (await page.selectOption("[data-param=map] select", "world"));
+                return (await chosen()) === "world";
+            }, "the world map to be chosen");
             await until(
                 async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
                 "the map to render again",

@@ -159,20 +159,32 @@ class Studio:
 
 
 def chart_methods(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
     page.click("button.family:has(span:text-is('Bar'))")
     studio.store_chart(
         {
             "methods": [
                 {"name": "subtitle", "enabled": True, "args": {"text": "Revenue by region"}},
-                {"name": "hline", "enabled": True, "args": {"value": 900000, "label": "Target"}},
+                {"name": "hline", "enabled": True, "args": {"value": 900000, "label": "Target", "color": "#e11d48"}},
                 {"name": "value_labels", "enabled": True, "args": {}},
             ]
         }
     )
-    page.click(".section-title:text-is('Methods')")
+    page.wait_for_selector(".method-filter small:not(:has-text('measuring'))", timeout=60000)
+    page.fill(".method-search input", "label")
+    page.evaluate("() => document.querySelector('.method-title').scrollIntoView({ block: 'start' })")
     studio.shot("30-chart-methods", 2500)
+    page.fill(".method-search input", "")
     studio.store_chart({"methods": []})
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
     page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def chart_library(studio, page):
+    studio.run("chart.library")
+    page.wait_for_selector("#library:not([hidden]) .library-install", timeout=60000)
+    studio.shot("44-seraplot-library", 1500)
+    studio.close()
 
 
 def chart_catalog(studio, page):
@@ -181,7 +193,8 @@ def chart_catalog(studio, page):
     page.fill(".catalog-search input", "bivariate")
     page.click("button.family:visible >> nth=0")
     page.wait_for_selector("[data-param=secondary_values]")
-    page.locator(".catalog-search").scroll_into_view_if_needed()
+    page.wait_for_timeout(1500)
+    page.evaluate("() => document.querySelector('.catalog-search').scrollIntoView({ block: 'start' })")
     studio.shot("36-chart-catalog", 3000)
     page.fill(".catalog-search input", "")
     page.click(".catalog-kind:text-is('All')")
@@ -309,6 +322,7 @@ def tour(studio, page, db):
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
     chart_catalog(studio, page)
+    chart_library(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
     studio.run("view.palette")

@@ -3,6 +3,7 @@ import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { catalog } from "./catalog.js";
 import { engine } from "./engine.js";
+import { legibility } from "./legible.js";
 import { decorate } from "./methods.js";
 import { Theme } from "./themes.js";
 
@@ -402,5 +403,5 @@ export async function draw(width, height, chart = store.chart, dataset = store.a
     const html = await engine.render(family, kwargs).catch((error) => {
         throw drawn.explain(chart, kwargs) ?? error;
     });
-    return decorate(html, methods);
+    return legibility.apply(decorate(html, methods));
 }

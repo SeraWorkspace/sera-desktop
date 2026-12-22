@@ -89,9 +89,10 @@ impl Versions {
         let bytes = sink.bytes(table)?;
         let saved = now();
         let (rows, columns) = table.shape();
+        let number = list.iter().map(|m| m.number).max().unwrap_or(0) + 1;
         let meta = Meta {
-            id: Fingerprint::of(&(key, saved, &bytes)).to_string(),
-            number: list.iter().map(|m| m.number).max().unwrap_or(0) + 1,
+            id: Fingerprint::of(&(key, saved, number, &bytes)).to_string(),
+            number,
             name: name.trim().to_owned(),
             saved,
             rows,

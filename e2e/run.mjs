@@ -220,6 +220,16 @@ const steps = [
         },
     ],
     [
+        "the interface switches to French and back",
+        async (page) => {
+            await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
+            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
+            await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
+            await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
         "the charts and the dashboard are presented full screen",
         async (page) => {
             await page.keyboard.press("ControlOrMeta+Shift+D");

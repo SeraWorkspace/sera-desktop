@@ -1,5 +1,6 @@
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
+import { focus } from "../layout/focus.js";
 import { board } from "./board.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
@@ -130,6 +131,8 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
         ),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.palette", () => palette.open()),
+        new Command("view.region-next", () => focus.cycle(1)),
+        new Command("view.region-previous", () => focus.cycle(-1)),
         new Command("view.shortcuts", () => shortcuts.open()),
         new Command("view.theme", () => actions.theme()),
         new Command("view.layout", () => actions.resetLayout()),

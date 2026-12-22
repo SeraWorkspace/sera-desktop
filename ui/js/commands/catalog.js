@@ -12,6 +12,8 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { versions } from "./versions.js";
+import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -34,6 +36,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.variables", () => notebooks.toggleVariables()],
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
+    ["notebook.memory", () => actions.memory.open()],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
 ];
@@ -46,6 +49,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
+        new Command("file.connect", () => actions.connect()),
         new Command(
             "file.export",
             () => exporter.open(),
@@ -53,6 +57,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("file.window", () => windows.create()),
         new Command("file.notebook", () => notebooks.create()),
+        new Command("help.updates", () => actions.updates.open()),
         ...NOTEBOOK_COMMANDS.map(([id, run]) => new Command(id, run, inNotebook)),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
@@ -83,6 +88,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => scripts.run(),
             () => hasData() && scripts.editable && scripts.steps.length > 0,
         ),
+        new Command(
+            "data.scripts-fresh",
+            () => scripts.fresh(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(
@@ -98,9 +108,30 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
         new Command(
+            "data.version",
+            () => versions.save().then(() => actions.reveal("versions")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command("data.diff", () => versions.compare(), hasData),
+        new Command(
             "data.export",
             () => actions.exportData(),
             () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream",
+            () => streams.start(actions),
+            () => store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.stream-stop",
+            () => streams.stop(),
+            () => Boolean(streams.active?.running),
+        ),
+        new Command(
+            "data.stream-save",
+            () => streams.save(),
+            () => Boolean(streams.active),
         ),
         new Command("chart.new", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.suggest", () => store.set({ mode: "chart" }), hasData),
@@ -155,6 +186,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command(
             "data.python",
             () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.flow",
+            () => actions.flow.open(),
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("view.tab-new", () => tabs.open(), hasData),

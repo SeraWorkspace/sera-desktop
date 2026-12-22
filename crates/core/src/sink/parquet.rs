@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     io::{self, Write},
     sync::Arc,
 };
@@ -12,7 +13,7 @@ use parquet::{
 };
 
 use super::Sink;
-use crate::store::{Column, Table};
+use crate::store::{Column, Precision, Table};
 
 const BATCH: usize = 1 << 16;
 
@@ -21,6 +22,17 @@ fn kind(column: &Column) -> DataType {
         Column::Numeric(..) => DataType::Float64,
         Column::Date(..) => DataType::Timestamp(TimeUnit::Millisecond, None),
         Column::Text(..) => DataType::Utf8,
+    }
+}
+
+fn field(name: &str, column: &Column) -> Field {
+    let field = Field::new(name, kind(column), true);
+    match column.precision() {
+        Some(precision) => field.with_metadata(HashMap::from([(
+            Precision::METADATA.to_owned(),
+            precision.label().to_owned(),
+        )])),
+        None => field,
     }
 }
 
@@ -54,7 +66,7 @@ fn parquet(table: &Table, out: &mut dyn Write) -> io::Result<()> {
     let schema = Arc::new(Schema::new(
         table
             .columns()
-            .map(|(name, column)| Field::new(name, kind(column), true))
+            .map(|(name, column)| field(name, column))
             .collect::<Vec<_>>(),
     ));
     let properties = WriterProperties::builder()
@@ -122,5 +134,17 @@ mod tests {
             schema.field(2).data_type(),
             &DataType::Timestamp(TimeUnit::Millisecond, None)
         );
+    }
+    #[test]
+    fn keeps_the_precision_of_dates_through_a_round_trip() {
+        let mut builder = TableBuilder::new(["month", "n"]);
+        builder.push_row(["2025-01", "1"]);
+        builder.push_row(["2025-02", "2"]);
+        let written = find("parquet").unwrap().bytes(&builder.finish()).unwrap();
+        let table = crate::source::for_extension("parquet")
+            .unwrap()
+            .read(&written)
+            .unwrap();
+        assert_eq!(table.row(1).next().unwrap().to_string(), "2025-02");
     }
 }

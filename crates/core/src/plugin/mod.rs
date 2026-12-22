@@ -1,6 +1,7 @@
 pub mod archive;
 pub mod calls;
 pub mod capability;
+pub mod catalog;
 pub mod check;
 mod lines;
 mod manifest;

@@ -17,8 +17,8 @@ A plugin is a small folder that adds file formats, script verbs, output formats 
 
 ## How to
 
-1. Open *View › Plugins…*.
-2. Install a plugin: paste a folder, a `.seraplugin` archive, a web address ending in `.seraplugin` or a git repository address and press *Install*, or pick one with *Folder…* or *Archive…*.
+1. Open *View › Plugins…*, or *View › Browse plugins…* to start from the community catalog.
+2. Install a plugin: pick one in the *Browse* tab and press *Install*, or paste a folder, a `.seraplugin` archive, a web address ending in `.seraplugin` or a git repository address and press *Install*, or pick one with *Folder…* or *Archive…*.
 3. Approve the permissions it asks for, or choose *Not now* to keep it in its sandbox.
 4. Use it: its file formats, script verbs and commands are there at once, without restarting.
 
@@ -40,6 +40,25 @@ Each plugin shows a dot in the list: green when on, orange when it has recorded 
 
 [docs/plugins/pipe-tables](../plugins/pipe-tables) is a complete example: it opens `.pipes` files with a configurable delimiter, adds a `zscore` verb, saves Markdown tables and adds a command that lowercases every text column.
 
+## The community catalog
+
+The *Browse* tab lists the plugins people share. Search by name, author or keyword, filter by category, and open a plugin to read its description, screenshots, the permissions it will ask for and its checksum.
+
+![The Browse tab of the plugin manager: catalog plugins on the left with their state, the selected plugin's description, permissions and checksum on the right](../screenshots/features/47-plugin-catalog.png)
+
+| In the list | Means |
+| --- | --- |
+| Hollow dot | Not installed: *Install* |
+| Gold dot | A newer version is listed: *Update* |
+| Green dot | The listed version is installed |
+| Red dot | Needs a newer plugin API than this Sera Desktop has |
+
+*Install* downloads the archive and refuses it unless its sha256 is the one the catalog lists, its `plugin.json` has the listed id and version, and it asks for no permission the catalog does not show. Only then is it checked and placed like any other plugin, with its permissions asked one by one. A plugin installed from the catalog updates from the catalog: *Update* in the *Installed* tab takes the version listed there.
+
+The catalog is an `index.json` read from the SeraWorkspace plugin repository and kept for ten minutes; *Refresh* reads it again. The address at the bottom of the tab can point to another catalog, on the web or in a folder, for a team mirror or an offline copy: archives and pictures are read next to its `index.json`. *Default* goes back to the community catalog.
+
+To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in-the-catalog.md).
+
 ## Write your own
 
 **[Write your first plugin](../plugins/write-your-first-plugin.md)** walks through it in ten minutes with the developer kit:
@@ -48,7 +67,8 @@ Each plugin shows a dot in the list: green when on, orange when it has recorded 
 | --- | --- |
 | `sera-desktop plugin new <name> --kind <kind>` | Writes a working plugin with its tests, one kind per extension point |
 | `sera-desktop plugin check [folder]` | Validates the manifest and the code and runs the tests in `tests.rhai` |
-| `sera-desktop plugin pack [folder]` | Builds the `.seraplugin` archive and prints its sha256 |
+| `sera-desktop plugin pack [folder]` | Builds the `.seraplugin` archive and prints its sha256 and its catalog entry |
+| `sera-desktop plugin index [index.json]` | Validates a catalog index and checks every archive stored next to it |
 
 [docs/plugins/examples](../plugins/examples) holds one example per extension point, each written by `plugin new` and passing its tests.
 
@@ -118,7 +138,8 @@ A default that does not fit its type, an unknown type or two settings with the s
 
 ## Good to know
 
-- Installing from a git repository needs `git` on the `PATH`. Archives are zip files with `plugin.json` at their root or in a single folder, up to 64 MB unpacked.
+- Installing from a git repository needs `git` on the `PATH`.
+- A catalog `index.json` from a newer Sera Desktop is refused with a message asking to update the app, rather than read wrongly. Archives are zip files with `plugin.json` at their root or in a single folder, up to 64 MB unpacked.
 
 - Without capabilities, plugins have no access to files, the network or other programs: like scripts, they only see the table they are given.
 - Each plugin runs in its own scope: script steps only see the transforms and commands it lists, never its helper functions, and two plugins can use the same helper names.
@@ -127,5 +148,6 @@ A default that does not fit its type, an unknown type or two settings with the s
 ## See also
 
 - [Write your first plugin](../plugins/write-your-first-plugin.md)
+- [Share a plugin in the catalog](../plugins/share-in-the-catalog.md)
 - [Scripts and pipelines](scripts.md)
 - [Opening data](opening-data.md)

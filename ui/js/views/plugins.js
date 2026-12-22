@@ -2,6 +2,7 @@ import { dialog } from "../core/ipc.js";
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { plugins } from "../commands/plugins.js";
+import { PluginCatalog, badge, monogram } from "./catalog.js";
 import { settingField } from "./controls.js";
 import { toasts } from "./toast.js";
 
@@ -35,25 +36,17 @@ const ORIGINS = {
     archive: "an archive",
     download: "a web archive",
     git: "a git repository",
+    catalog: "the community catalog",
 };
+
+const TABS = [
+    ["installed", "Installed"],
+    ["browse", "Browse"],
+];
 
 const time = (at) => new Date(at).toLocaleTimeString();
 const folderName = (folder) => String(folder).split(/[\\/]/).pop();
 const stateOf = (plugin, listed) => STATES.find(([, , test]) => test(plugin, listed));
-
-const monogram = (name) =>
-    h(
-        "span.plugin-monogram",
-        { "aria-hidden": "true" },
-        name
-            .split(/\s+/)
-            .map((word) => word[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase(),
-    );
-
-const badge = (plugin) => (plugin.icon ? h("img.plugin-icon", { src: plugin.icon, alt: "" }) : monogram(plugin.name));
 
 class Section {
     constructor(id, title, shows, draw) {
@@ -140,15 +133,18 @@ export class PluginManager {
     #armed = null;
     #timer = 0;
     #shown = "";
+    #tab = "installed";
 
     constructor(root) {
         this.root = root;
+        this.catalog = new PluginCatalog(this);
+        this.tabs = h("div.segmented.plugin-tabs", { role: "tablist", "aria-label": "Plugins view" });
         this.source = h("input.plugin-source", {
             type: "text",
             spellcheck: false,
             placeholder: "Folder, .seraplugin archive or git address",
             "aria-label": "Plugin to install",
-            onkeydown: (e) => e.key === "Enter" && this.install(this.source.value),
+            onkeydown: (e) => e.key === "Enter" && this.add(this.source.value),
         });
         this.safeToggle = h("button.plugin-toggle.plugin-safe", {
             type: "button",
@@ -163,6 +159,16 @@ export class PluginManager {
         this.list = h("ul.plugin-list", { role: "listbox", "aria-label": "Installed plugins" });
         this.detail = h("div.plugin-detail");
         this.intro = h("p.dialog-text.plugin-intro");
+        this.installer = h(
+            "div.plugin-install",
+            { role: "group", "aria-label": "Install a plugin" },
+            this.source,
+            h("button.tool", { type: "button", onclick: () => this.pick({ directory: true }) }, "Folder…"),
+            h("button.tool", { type: "button", onclick: () => this.pick({ filters: ARCHIVES }) }, "Archive…"),
+            h("button.tool.primary", { type: "button", onclick: () => this.add(this.source.value) }, "Install"),
+        );
+        this.tools = h("div.plugin-tools");
+        this.footer = h("div.plugin-footer");
         this.dialog = h(
             "div.dialog.plugins",
             {
@@ -174,7 +180,7 @@ export class PluginManager {
             h(
                 "header.plugin-bar",
                 {},
-                h("h2.dialog-title", {}, "Plugins"),
+                h("div.plugin-bar-title", {}, h("h2.dialog-title", {}, "Plugins"), this.tabs),
                 h(
                     "div.plugin-bar-tools",
                     {},
@@ -184,18 +190,12 @@ export class PluginManager {
                 ),
             ),
             this.intro,
-            h(
-                "div.plugin-install",
-                { role: "group", "aria-label": "Install a plugin" },
-                this.source,
-                h("button.tool", { type: "button", onclick: () => this.pick({ directory: true }) }, "Folder…"),
-                h("button.tool", { type: "button", onclick: () => this.pick({ filters: ARCHIVES }) }, "Archive…"),
-                h("button.tool.primary", { type: "button", onclick: () => this.install(this.source.value) }, "Install"),
-            ),
+            this.tools,
             h("div.plugin-body", {}, this.list, this.detail),
             h(
                 "div.dialog-actions",
                 {},
+                this.footer,
                 h("button.tool.plugin-done", { type: "button", onclick: () => this.close() }, "Done"),
             ),
         );
@@ -216,10 +216,12 @@ export class PluginManager {
         ];
     }
 
-    open() {
+    open(tab = "installed") {
+        this.#tab = tab;
         this.render();
         this.root.hidden = false;
-        this.source.focus();
+        (tab === "browse" ? this.catalog.search : this.source).focus();
+        if (tab === "browse") this.catalog.open();
         this.follow();
     }
 
@@ -243,6 +245,20 @@ export class PluginManager {
         clearTimeout(this.#timer);
     }
 
+    show(tab) {
+        this.#tab = tab;
+        this.render();
+        if (tab === "browse") this.catalog.open();
+    }
+
+    installed(installed, verb) {
+        this.#tab = "installed";
+        this.#selected = installed.id;
+        this.#asking = installed.plugin.capabilities.some((c) => !c.granted) ? installed.id : null;
+        this.render();
+        toasts.show(`${verb} ${installed.name} ${installed.plugin.version}`);
+    }
+
     select(key) {
         this.#selected = key;
         this.#armed = null;
@@ -251,6 +267,35 @@ export class PluginManager {
 
     render() {
         const listed = this.listed;
+        this.tabs.replaceChildren(
+            ...TABS.map(([id, title]) =>
+                h(
+                    `button${id === this.#tab ? ".on" : ""}`,
+                    {
+                        type: "button",
+                        role: "tab",
+                        "aria-selected": String(id === this.#tab),
+                        onclick: () => this.show(id),
+                    },
+                    title,
+                ),
+            ),
+        );
+        this.safeToggle.textContent = "Safe mode";
+        this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
+        this.developerToggle.textContent = "Developer mode";
+        this.developerToggle.setAttribute("aria-pressed", String(Boolean(listed.developer)));
+        if (this.#tab === "browse") {
+            this.intro.replaceChildren(
+                "Plugins shared by the community. Each archive is checked against its listed checksum before anything is installed.",
+            );
+            this.tools.replaceChildren(this.catalog.bar);
+            this.footer.replaceChildren(this.catalog.footer());
+            return this.catalog.render(this.list, this.detail);
+        }
+        this.tools.replaceChildren(this.installer);
+        this.footer.replaceChildren();
+        this.list.setAttribute("aria-label", "Installed plugins");
         const entries = this.entries;
         if (!entries.some((entry) => entry.key === this.#selected)) this.#selected = entries[0]?.key ?? null;
         this.intro.replaceChildren(
@@ -258,10 +303,6 @@ export class PluginManager {
             h("code", {}, listed.folder ?? ""),
             ". Installing, turning on or off and updating apply at once, without restarting.",
         );
-        this.safeToggle.textContent = "Safe mode";
-        this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
-        this.developerToggle.textContent = "Developer mode";
-        this.developerToggle.setAttribute("aria-pressed", String(Boolean(listed.developer)));
         this.list.replaceChildren(
             ...entries.map((entry) => this.item(entry, listed)),
             ...(entries.length ? [] : [h("li.plugin-none", {}, "No plugins yet")]),
@@ -581,18 +622,15 @@ export class PluginManager {
 
     async pick(options) {
         const picked = await dialog().open({ multiple: false, ...options });
-        if (picked) this.install(picked);
+        if (picked) this.add(picked);
     }
 
-    async install(from) {
+    async add(from) {
         if (!String(from ?? "").trim()) return toasts.show("Give a folder, an archive or a git address to install");
         try {
             const installed = await plugins.install(String(from).trim());
             this.source.value = "";
-            this.#selected = installed.id;
-            this.#asking = installed.plugin.capabilities.some((c) => !c.granted) ? installed.id : null;
-            this.render();
-            toasts.show(`Installed ${installed.name} ${installed.plugin.version}`);
+            this.installed(installed, "Installed");
         } catch (error) {
             toasts.error(error);
         }

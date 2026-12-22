@@ -89,20 +89,6 @@
     height: var(--icon-sm);
 }
 
-.meter {
-    height: 4px;
-    margin: 4px 0 10px;
-    border-radius: var(--radius-sm);
-    background: var(--hover);
-    overflow: hidden;
-}
-
-.meter-fill {
-    height: 100%;
-    min-width: 2px;
-    background: var(--fg-2);
-}
-
 .kv {
     display: flex;
     justify-content: space-between;

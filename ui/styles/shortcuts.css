@@ -44,7 +44,7 @@
     border-radius: var(--radius);
     border: 1px solid var(--line-strong);
     background: var(--bg);
-    font: 11.5px var(--mono);
+    font: var(--text-xs) var(--mono);
     color: var(--fg);
     text-align: center;
 }

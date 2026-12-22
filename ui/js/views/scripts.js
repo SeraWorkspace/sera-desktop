@@ -11,6 +11,7 @@ const TOPICS = [
     "pipeline",
     "scriptFaults",
     "scriptLogs",
+    "scriptHits",
     "scriptOutputs",
     "scriptFolder",
     "library",
@@ -68,6 +69,12 @@ export class ScriptPanel extends View {
                     h("strong", {}, step.name || `Script ${index + 1}`),
                     h("span.script-line", {}, firstLine(step.code)),
                 ),
+                scripts.cached(index) &&
+                    h(
+                        "span.script-cached",
+                        { title: "Reused: neither this script nor what it reads changed since its last run" },
+                        "cached",
+                    ),
                 editable &&
                     h(
                         "button.icon-button",
@@ -166,6 +173,17 @@ export class ScriptPanel extends View {
                     icon("play"),
                     "Run",
                 ),
+                pipeline.steps.length > 0 &&
+                    h(
+                        "button.link",
+                        {
+                            type: "button",
+                            disabled: !editable,
+                            title: "Forget the cached results and run every script again",
+                            onclick: () => scripts.fresh(),
+                        },
+                        "Run fresh",
+                    ),
                 h("div.spacer"),
                 pipeline.steps.length > 0 &&
                     editable &&

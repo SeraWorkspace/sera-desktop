@@ -2,6 +2,7 @@ const DOCTYPE = /^\s*<!doctype/i;
 const CHANNELS = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/;
 const SHAPES = "path, rect, circle, ellipse, polygon";
 const BACKDROP = ".sp-bg";
+const probe = (svg, { x, y }) => Object.assign(svg.createSVGPoint(), { x, y });
 const STILL = "*{animation:none!important;transition:none!important}";
 
 export class Color {
@@ -73,7 +74,7 @@ export class Legibility {
         return Boolean(halo) && parseFloat(strokeWidth) > 0 && halo.contrast(ground) >= this.minimum;
     }
 
-    covered(text, shapes) {
+    covered(svg, text, shapes) {
         const point = this.centre(text);
         return shapes.some((shape) => {
             if (!(text.compareDocumentPosition(shape) & Node.DOCUMENT_POSITION_PRECEDING)) return false;
@@ -81,7 +82,7 @@ export class Legibility {
             const solid = fill.startsWith("url") || Boolean(Color.parse(fill));
             if (!solid || parseFloat(fillOpacity) * parseFloat(opacity) < 0.5) return false;
             const matrix = shape.getCTM();
-            return shape.isPointInFill(matrix ? point.matrixTransform(matrix.inverse()) : point);
+            return shape.isPointInFill(probe(svg, matrix ? point.matrixTransform(matrix.inverse()) : point));
         });
     }
 
@@ -97,7 +98,7 @@ export class Legibility {
         if (!faint.length) return [];
         const shapes = [...svg.querySelectorAll(SHAPES)].filter((shape) => shape !== backdrop);
         const ink = this.ink(ground).hex;
-        return faint.filter(({ text }) => !this.covered(text, shapes)).map(({ index }) => ({ index, fill: ink }));
+        return faint.filter(({ text }) => !this.covered(svg, text, shapes)).map(({ index }) => ({ index, fill: ink }));
     }
 
     measure(document) {
@@ -118,6 +119,14 @@ export class Legibility {
 
     apply(html) {
         if (typeof html !== "string" || !html.includes("<text")) return html;
+        try {
+            return this.rewrite(html);
+        } catch {
+            return html;
+        }
+    }
+
+    rewrite(html) {
         const whole = DOCTYPE.test(html);
         const document = whole
             ? new DOMParser().parseFromString(html, "text/html")

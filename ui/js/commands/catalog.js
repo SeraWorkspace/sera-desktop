@@ -42,7 +42,7 @@ const hosting = () => store.live.mode === "host";
 const solo = () => store.live.mode === "off";
 const shared = () => !solo();
 
-export function registerCommands(palette, exporter, shortcuts, sessions, studio, presenter) {
+export function registerCommands(palette, exporter, shortcuts, sessions, studio, coder, presenter) {
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
@@ -133,6 +133,12 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => board.pin(),
             () => hasData() && Boolean(store.chart.family),
         ),
+        new Command(
+            "chart.code",
+            () => coder.open(),
+            () => hasData() && Boolean(store.chart.family),
+        ),
+        new Command("chart.from-code", () => coder.blank()),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command(
             "view.present",

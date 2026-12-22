@@ -185,6 +185,19 @@ const steps = [
         },
     ],
     [
+        "the chart round-trips through its Python code",
+        async (page) => {
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => document.querySelector("#code .code-source")?.value.includes("sp.bar("));
+            const code = await page.inputValue("#code .code-source");
+            await page.fill("#code .code-source", code.replace(/sp\.bar\("[^"]*"/, 'sp.bar("Round trip"'));
+            await page.click("#code button:has-text('Open as chart')");
+            await page.frameLocator(".chart-frame").locator("text=Round trip").first().waitFor({ timeout: 60000 });
+            const bound = await page.evaluate(() => document.querySelector("#code").hidden);
+            if (!bound) throw new Error("the code dialog stayed open");
+        },
+    ],
+    [
         "a Python script opens from disk, runs and is saved again",
         async (page) => {
             const script = resolve(out, "count.py");
@@ -274,6 +287,29 @@ const steps = [
             await page.waitForSelector("#notebook .cell-install:has-text('Install sera_missing_module')", {
                 timeout: 30000,
             });
+        },
+    ],
+    [
+        "a notebook chart opens in the studio and goes back to its cell",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                8,
+                ["import seraplot as sp", 'sp.pie("Share", labels=["a", "b"], values=[3, 5])'].join("\n"),
+            );
+            await page.click(
+                "#notebook .notebook-cell:nth-child(8) button[aria-label='Edit this chart in the studio']",
+            );
+            await page.frameLocator(".chart-frame").locator("text=Share").first().waitFor({ timeout: 60000 });
+            await page.click(".chart-tool.code");
+            await page.click("#code button:has-text('Update cell 8')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(8)");
+            await until(() => readFileSync(notebook, "utf8").includes("chart = ("), "the updated cell");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const source = saved.cells[7].source.join("");
+            if (!source.includes('sp.pie("Share", labels=[') || !source.endsWith("chart"))
+                throw new Error(`unexpected cell ${source}`);
         },
     ],
     [

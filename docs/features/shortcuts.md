@@ -27,6 +27,7 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | Chart | Copy chart as image | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> |
 | Chart | Reset the 3D camera | <kbd>Ctrl</kbd> <kbd>0</kbd> |
 | Chart | Pin chart to the dashboard | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> |
+| Chart | Chart as Python code | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>G</kbd> |
 | Notebook | Run all cells | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> |
 | View | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |

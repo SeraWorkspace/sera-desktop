@@ -273,6 +273,19 @@ def chart_tools(studio, page):
     studio.store_chart({"bindings": {"labels": "region", "values": "revenue", "group": ""}, "methods": []})
 
 
+def chart_code(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart({"methods": [{"name": "value_labels", "enabled": True, "args": {}}]})
+    page.wait_for_timeout(800)
+    page.click(".chart-tool.code")
+    page.wait_for_function("() => document.querySelector('#code .code-source')?.value.includes('sp.bar(')")
+    studio.shot("36-chart-code", 1500)
+    studio.close()
+    studio.store_chart({"methods": []})
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -337,6 +350,7 @@ def tour(studio, page, db):
     studio.close()
     appearance(studio, page)
     chart_tools(studio, page)
+    chart_code(studio, page)
 
 
 def detached(studio, page, browser):

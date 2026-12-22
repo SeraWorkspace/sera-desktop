@@ -255,10 +255,8 @@ impl Catalog {
                     .variants
                     .iter()
                     .map(|key| {
-                        let demo = demos
-                            .get(&(id.clone(), key.key.clone()))
-                            .or(base)
-                            .unwrap_or(&empty);
+                        let own = demos.get(&(id.clone(), key.key.clone()));
+                        let demo = own.or(base).unwrap_or(&empty);
                         let example: Map<String, Value> = demo
                             .iter()
                             .filter(|(name, _)| !skipped.contains(&name.as_str()))
@@ -271,6 +269,7 @@ impl Catalog {
                             aliases: key.aliases.clone(),
                             signature: signatures.intern(params),
                             example: examples.intern(example),
+                            demo: own.is_some(),
                         }
                     })
                     .collect();
@@ -481,6 +480,7 @@ mod tests {
             .collect();
         assert_eq!(required, vec!["x_labels", "values"]);
         assert!(params.iter().any(|p| p.name == "labels" && !p.required));
+        assert!(line.variant("basic").unwrap().demo);
         let example = catalog.example(line.variant("basic").unwrap()).unwrap();
         assert!(!example.contains_key("variant") && example.contains_key("values"));
         let deep = catalog.find("bar_3d").unwrap();

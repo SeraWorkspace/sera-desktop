@@ -143,6 +143,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio)
             () => actions.python.open(),
             () => hasData() && store.live.mode !== "guest",
         ),
+        new Command(
+            "data.flow",
+            () => actions.flow.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command("view.tab-new", () => tabs.open(), hasData),
         new Command(
             "view.tab-close",

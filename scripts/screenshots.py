@@ -197,6 +197,19 @@ def column_menu(studio, page):
     studio.close()
 
 
+def pipeline_flow(studio, page):
+    studio.run("data.flow")
+    page.click("#flow button:has-text('Run fresh')")
+    page.wait_for_selector("#flow .flow-chart iframe", state="attached", timeout=90000)
+    page.click("#flow .flow-tabs button:has-text('Time')")
+    page.click("#flow .flow-node:has-text('Best months')")
+    studio.shot("37-pipeline-flow", 2500)
+    page.click("#flow .flow-tabs button:has-text('Debugger')")
+    page.click("#flow .flow-node:has-text('Growth')")
+    studio.shot("38-data-debugger", 800)
+    studio.close()
+
+
 def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('Bar'))")
     studio.run("chart.theme-studio")
@@ -250,6 +263,7 @@ def tour(studio, page, db):
     studio.shot("03-processes", 1500)
     explorer(studio, page)
     column_menu(studio, page)
+    pipeline_flow(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)

@@ -75,6 +75,9 @@ export class LibraryDialog {
         } finally {
             this.dialog.classList.remove("busy");
             this.dialog.querySelectorAll("button:not(.used)").forEach((button) => (button.disabled = false));
+            this.root.hidden ||
+                this.dialog.contains(document.activeElement) ||
+                this.dialog.querySelector("button.primary").focus();
         }
     }
 

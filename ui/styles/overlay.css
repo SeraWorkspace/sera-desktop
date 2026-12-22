@@ -112,7 +112,6 @@
 
 .palette-list li.on {
     background: var(--accent-soft);
-    box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .palette-group {
@@ -173,9 +172,7 @@
     padding: var(--space-4) var(--space-5) var(--space-4) var(--space-5);
     border-radius: var(--radius);
     background: var(--raised);
-    box-shadow:
-        var(--shadow-pop),
-        inset 3px 0 0 var(--fg-3);
+    box-shadow: var(--shadow-pop);
     opacity: 0;
     transform: translateY(4px);
     transition:
@@ -191,9 +188,7 @@
 
 .toast.error {
     color: var(--fg);
-    box-shadow:
-        var(--shadow-pop),
-        inset 3px 0 0 var(--bad);
+    background: color-mix(in srgb, var(--bad) 12%, var(--raised));
 }
 
 .dialog {

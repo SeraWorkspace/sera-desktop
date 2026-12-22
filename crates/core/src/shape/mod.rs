@@ -3,6 +3,7 @@ mod category;
 mod columns;
 mod distribution;
 mod lttb;
+mod pivot;
 mod points;
 mod reduce;
 mod request;
@@ -17,6 +18,7 @@ pub use request::{Request, ShapeError};
 pub enum Series {
     Numbers(Vec<f64>),
     Labels(Vec<String>),
+    Matrix(Vec<Vec<f64>>),
 }
 
 pub type Shaped = Vec<(String, Series)>;

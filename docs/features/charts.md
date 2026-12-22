@@ -14,6 +14,7 @@
 - Set each variant's own parameters, starting from SeraPlot's example values, with the required ones flagged.
 - Aggregate (sum, mean, count…), choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
 - Add SeraPlot methods: subtitles, axis labels, legends, annotations, reference lines and bands, value labels, highlights and more.
+- Color points by a column, group bars and lines by another, then zoom, select and annotate on the preview.
 - Plot millions of points on a line or area chart and zoom into any range.
 
 ## Chart types
@@ -40,6 +41,19 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 3. Charts that are not shaped in Rust start from **Library example values**, so they draw at once. Bind a column to any list parameter from its select or by dragging a column chip onto it, or press **Bind my columns** to fill them from the dataset; untick the example to plot only your own data.
 4. A parameter marked *required* turns red while it has no column and no value, and the chart says which ones it still needs instead of drawing an empty frame.
 5. *Add a parameter…* offers every other parameter name the SeraPlot demos use; an added parameter has a cross to remove it.
+
+### Color, group by and chart tools
+
+![Revenue by region grouped by channel, with a note on one bar and the chart tools at the top right](../screenshots/features/35-chart-tools.png)
+
+Some chart types take an extra column. Drop a text column on **group** for bar and line charts: bars are drawn side by side for each group, and lines become one line per group, with the largest 8 groups kept. Drop a text or number column on **color** for scatter plots to color the points by category or along a scale. These roles are never filled in automatically, so a chart only changes when you ask for it.
+
+The tools at the top right of the preview work on the chart itself:
+
+- **Zoom** turns on wheel zoom and drag to pan.
+- **Select** highlights the bar, slice or point you click; click it again to clear it.
+- **Annotate** asks for a note on the element you click and pins it there as a callout. Notes are listed under **Methods**, where you can edit, hide or remove them.
+- **SVG**, **PNG** and **HTML** open the export dialog on that format.
 
 ### Add methods
 

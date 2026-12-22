@@ -10,6 +10,7 @@ use crate::{
 
 const FOLDER: &str = "themes";
 const EXTENSION: &str = "json";
+const APART: [&str; 1] = ["app"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Theme {
@@ -42,7 +43,11 @@ impl Theme {
 
     fn named(mut self) -> Result<Self, Fault> {
         self.name = self.name.trim().to_owned();
-        self.id = Self::slug(&self.name);
+        let named = Self::slug(&self.name);
+        self.id = match APART.contains(&self.kind.as_str()) && !named.is_empty() {
+            true => Self::slug(&format!("{} {named}", self.kind)),
+            false => named,
+        };
         match self.id.is_empty() {
             true => Err(Fault::new("a theme needs a name")),
             false => Ok(self),
@@ -163,6 +168,16 @@ mod tests {
         assert_eq!(imported["theme"]["kind"], "brand");
         assert_eq!(imported["theme"]["values"]["palette"][0], "#0af");
         assert!(dispatch(&studio, "themes.save", &json!({ "theme": { "name": " " } })).is_err());
+        let app = json!({ "name": "Ocean Blue", "kind": "app", "values": { "backdropBlur": 4 } });
+        let apart = dispatch(&studio, "themes.save", &json!({ "theme": app })).unwrap();
+        assert_eq!(apart["theme"]["id"], "app-ocean-blue");
+        assert_eq!(apart["themes"].as_array().unwrap().len(), 2);
+        assert!(dispatch(
+            &studio,
+            "themes.save",
+            &json!({ "theme": { "name": " ", "kind": "app" } })
+        )
+        .is_err());
         std::fs::remove_dir_all(dir).ok();
     }
 }

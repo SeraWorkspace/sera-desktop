@@ -67,6 +67,7 @@ fn points(shaped: &shape::Shaped) -> usize {
     shaped.first().map_or(0, |(_, series)| match series {
         Series::Numbers(n) => n.len(),
         Series::Labels(l) => l.len(),
+        Series::Matrix(m) => m.iter().map(Vec::len).sum(),
     })
 }
 

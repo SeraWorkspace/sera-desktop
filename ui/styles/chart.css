@@ -90,3 +90,79 @@
     color: var(--fg);
     background: var(--hover);
 }
+
+.chart-tools {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.18);
+    opacity: 0.55;
+    transition: opacity 0.15s;
+}
+
+.chart-stage:hover .chart-tools,
+.chart-tools:focus-within {
+    opacity: 1;
+}
+
+.chart-tool {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    color: var(--fg-2);
+}
+
+.chart-tool:hover {
+    color: var(--fg);
+    background: var(--hover);
+}
+
+.chart-tool.on {
+    color: var(--on-solid);
+    background: var(--solid);
+}
+
+.chart-tool .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.chart-note {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    transform: translateX(-50%);
+    background: var(--surface);
+    box-shadow: 0 1px 8px rgb(0 0 0 / 0.2);
+}
+
+.chart-note[hidden] {
+    display: none;
+}
+
+.chart-note small {
+    color: var(--fg-2);
+}
+
+.chart-note input {
+    width: 220px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+}

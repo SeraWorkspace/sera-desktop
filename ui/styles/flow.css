@@ -35,7 +35,7 @@
     border: 1px solid var(--line-strong);
     background: var(--bg);
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: var(--text-sm);
     line-height: 1.5;
     tab-size: 4;
     outline: none;
@@ -86,7 +86,7 @@
     gap: 6px;
     width: 200px;
     padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--line-strong);
     background: var(--surface);
     color: var(--fg);
@@ -123,16 +123,16 @@
 }
 
 .flow-node.done {
-    border-left: 3px solid var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 60%, var(--line-strong));
 }
 
 .flow-node.cached {
-    border-left: 3px solid var(--bar);
+    border-style: dashed;
 }
 
 .flow-node.failed {
     border-color: var(--bad);
-    border-left: 3px solid var(--bad);
+    background: color-mix(in srgb, var(--bad) 8%, var(--surface));
 }
 
 @keyframes flow-breathe {
@@ -154,19 +154,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
 }
 
 .flow-node-index {
     flex: none;
     min-width: 18px;
     padding: 0 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: var(--active);
     color: var(--fg-2);
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: var(--text-2xs);
     text-align: center;
 }
 
@@ -200,7 +200,7 @@
     gap: 4px;
     min-width: 0;
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: var(--text-2xs);
     color: var(--fg-2);
 }
 
@@ -260,7 +260,7 @@
 .flow-node-foot {
     min-height: 14px;
     color: var(--fg-3);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
 }
 
@@ -300,12 +300,12 @@
     padding: 8px 10px;
     border-radius: var(--radius);
     border: 1px solid var(--line);
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .flow-inspector h3 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--text-md);
 }
 
 .flow-lines {
@@ -338,7 +338,7 @@
     background: color-mix(in srgb, var(--bad) 10%, transparent);
     color: var(--bad);
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--text-xs);
     white-space: pre-wrap;
 }
 
@@ -366,7 +366,7 @@
 
 .flow-table table {
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
 }
 
@@ -456,7 +456,7 @@
 
 .flow-group h4 {
     margin: 0 0 4px;
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .flow-group ul {
@@ -465,7 +465,7 @@
     padding: 0;
     display: grid;
     gap: 3px;
-    font-size: 12px;
+    font-size: var(--text-sm);
 }
 
 .flow-group li {

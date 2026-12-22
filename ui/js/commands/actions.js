@@ -13,6 +13,7 @@ import { journal } from "./journal.js";
 import { loading } from "./loading.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
+import { streams } from "./streams.js";
 import { EXTENSION, project } from "./project.js";
 import { EXTENSION as NOTEBOOK, notebooks } from "./notebooks.js";
 import { toasts } from "../views/toast.js";
@@ -175,6 +176,7 @@ class Actions {
     async close(id) {
         await call("datasets.close", { id });
         history.forget(id);
+        streams.forget(id);
         await this.refresh();
         if (store.active === id) await this.activate(store.datasets.at(-1)?.id ?? null);
     }

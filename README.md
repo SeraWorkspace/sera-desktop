@@ -106,12 +106,12 @@
     <td valign="top">
       <a href="docs/features/dashboards.md"><img src="docs/screenshots/features/33-linked-selection.png" alt="A dashboard where clicking East on the bar chart highlights it on the pie chart"></a><br>
       <b><a href="docs/features/dashboards.md">Build dashboards</a></b><br>
-      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset.</sub>
+      <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset. Then <a href="docs/features/presentation.md">present</a> them full screen, slide by slide.</sub>
     </td>
   </tr>
 </table>
 
-Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [reproducible runs](docs/features/reproducibility.md) that replay the recorded steps and name what changed, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [logs and run metrics](docs/features/run-logs.md) with the duration, memory, CPU, rows and cache of every step, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [reproducible runs](docs/features/reproducibility.md) that replay the recorded steps and name what changed, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [logs and run metrics](docs/features/run-logs.md) with the duration, memory, CPU, rows and cache of every step, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) in English or French with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 

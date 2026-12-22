@@ -4,6 +4,7 @@ use super::notebooks::{name, path};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
+    live::{Grant, Role},
     notebook::{
         self,
         history::{self, History},
@@ -17,7 +18,7 @@ fn history(studio: &Studio, notebook: &std::path::Path) -> History {
 }
 
 fn snapshot(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let cells = args["cells"].clone();
     let cell: usize = arg(args, "cell")?;
     let kernel = studio
@@ -45,14 +46,14 @@ fn snapshot(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn listed(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let mut snapshots = history(studio, &path).list();
     snapshots.reverse();
     Ok(json!({ "snapshots": snapshots }))
 }
 
 fn restore(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let id: u64 = arg(args, "id")?;
     let history = history(studio, &path);
     let (entry, cells) = history.get(id)?;
@@ -76,7 +77,7 @@ fn restore(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let (before, after): (u64, u64) = (arg(args, "before")?, arg(args, "after")?);
     let history = history(studio, &path);
     Ok(history::compare(
@@ -86,7 +87,7 @@ fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn clear(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     history(studio, &path).clear()?;
     Ok(json!({ "name": name(&path) }))
 }
@@ -96,6 +97,10 @@ inventory::submit! { Endpoint("notebooks.history", listed) }
 inventory::submit! { Endpoint("notebooks.restore", restore) }
 inventory::submit! { Endpoint("notebooks.compare", compare) }
 inventory::submit! { Endpoint("notebooks.forget", clear) }
+inventory::submit! { Grant("notebooks.snapshot", Role::Editor) }
+inventory::submit! { Grant("notebooks.history", Role::Viewer) }
+inventory::submit! { Grant("notebooks.compare", Role::Viewer) }
+inventory::submit! { Grant("notebooks.restore", Role::Editor) }
 inventory::submit! { Kind("notebook.restore", "Went back to an earlier notebook state") }
 inventory::submit! { Kind("notebook.forget", "Cleared the run history of a notebook") }
 inventory::submit! { Trace("notebooks.restore", "notebook.restore", Source::Result("/name")) }

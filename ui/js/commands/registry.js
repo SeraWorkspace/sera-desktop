@@ -1,4 +1,5 @@
 import { Registry } from "../core/registry.js";
+import { translator } from "../core/i18n.js";
 import { toasts } from "../views/toast.js";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -60,7 +61,11 @@ class Commands extends Registry {
     search(query) {
         const needle = query.trim().toLowerCase();
         return this.available().filter(
-            (c) => !needle || c.title.toLowerCase().includes(needle) || c.id.includes(needle),
+            (c) =>
+                !needle ||
+                c.title.toLowerCase().includes(needle) ||
+                translator.text(c.title).toLowerCase().includes(needle) ||
+                c.id.includes(needle),
         );
     }
 

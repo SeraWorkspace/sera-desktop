@@ -1,0 +1,106 @@
+.presentation {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 28px 40px 18px;
+    background: var(--surface);
+    color: var(--fg);
+    outline: none;
+}
+
+.presentation[hidden] {
+    display: none;
+}
+
+.present-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.present-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.present-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--fg-3);
+}
+
+.present-count {
+    font-size: 13px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.present-stage {
+    position: relative;
+    min-height: 0;
+}
+
+.present-frame {
+    position: absolute;
+    border: 0;
+    background: transparent;
+}
+
+.present-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    opacity: 0.35;
+    transition: opacity 0.2s;
+}
+
+.present-bar:hover,
+.present-bar:focus-within {
+    opacity: 1;
+}
+
+.present-button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    color: var(--fg-2);
+}
+
+.present-button:hover:not(:disabled) {
+    color: var(--fg);
+    background: var(--hover);
+}
+
+.present-button:disabled {
+    opacity: 0.3;
+}
+
+.present-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.present-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--line-strong);
+}
+
+.present-dot.on {
+    background: var(--fg);
+}
+
+body.presenting .app {
+    visibility: hidden;
+}

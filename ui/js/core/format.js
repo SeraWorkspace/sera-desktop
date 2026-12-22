@@ -1,6 +1,15 @@
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
 const precise = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 });
 const UNITS = ["B", "KiB", "MiB", "GiB"];
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const SPANS = [
+    ["year", 31536000000],
+    ["month", 2592000000],
+    ["week", 604800000],
+    ["day", 86400000],
+    ["hour", 3600000],
+    ["minute", 60000],
+];
 
 export const KINDS = {
     numeric: { glyph: "#", label: "number", width: 140 },
@@ -25,4 +34,9 @@ export function bytes(value) {
         unit++;
     }
     return `${value.toFixed(unit ? 1 : 0)} ${UNITS[unit]}`;
+}
+
+export function ago(at, now = Date.now()) {
+    const span = SPANS.find(([, size]) => Math.abs(now - at) >= size);
+    return span ? relative.format(-Math.round((now - at) / span[1]), span[0]) : "just now";
 }

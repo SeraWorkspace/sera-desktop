@@ -14,6 +14,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Re-run the cells that depend on the one you changed, and see which outputs are stale.
 - Interrupt a running cell without losing your variables.
 - Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
+- Turn the notebook into a report to share: a web page with live charts, or a PDF.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 
 ## How to
@@ -92,6 +93,20 @@ Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells an
 Variables are kept with Python's `pickle`. Open files, connections, generators and values larger than 64 MiB cannot be kept; the run lists them under *Not kept* and going back leaves them out. The last 40 runs of each notebook are kept, in the app's settings folder, never inside the `.ipynb`.
 
 ![The Run history dialog in the dark theme](../screenshots/features/29-notebook-history-dark.png)
+
+### Share a report
+
+![The Notebook report dialog: a title field, a Show code by default box and the list of cells, each with what it shows in the report, beside a live preview of the report with its title, the Markdown text, a SeraPlot chart and a table](../screenshots/features/30-notebook-report.png)
+
+**Report** in the header, or *Notebook › Export report…*, turns the notebook into a document for people who do not run it.
+
+- **Title**: the first `#` heading of the notebook, or its file name, unless you type another one. The heading is not repeated under the title.
+- **What each cell shows**: by default Markdown cells are shown and code cells show only their output. Tick *Show code by default* to show the code too, or pick per cell: *Code and output*, *Output only*, *Code only* or *Hidden*. The choices are saved in the notebook, so the next report looks the same.
+- **Preview**: the right side shows the report as you change it.
+- **Export HTML…** writes a single web page that opens in any browser, with no app or Python needed. SeraPlot charts stay **live**, with their tooltips and zoom; code keeps its colours; data frames show as tables.
+- **Export PDF…** lays the same content out on A4 pages with a footer and page numbers. Charts are drawn as vectors, data frames show their first 25 rows and 8 columns, and long code and outputs wrap and continue on the next page.
+
+![The first page of a PDF report: the title and date, the Markdown text, the printed output, a code cell with its colours and result, a SeraPlot bar chart and a table](../screenshots/features/31-notebook-report-pdf.png)
 
 ## Good to know
 

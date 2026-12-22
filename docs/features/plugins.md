@@ -108,6 +108,29 @@ To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in
 | `requires` | Other plugins this one needs, by id, with a version range. They load first; when one is missing or too old the plugin is not loaded and says which. |
 | `settings` | Values the user can change, see below. |
 | `sources`, `transforms`, `exporters`, `commands` | What the plugin adds, each entry naming a `function` of `main.rhai`, with an optional `title` and `description`. Sources and exporters also give their `extension` or `extensions`. |
+| `contributes` | Entries for the app's extension points, see below. |
+
+### Extension points
+
+`contributes` adds entries to the app's own registries, next to the built-in ones. Each key is an extension point; a plugin turned off takes its entries with it.
+
+| Point | Each entry | Shows up as |
+| --- | --- | --- |
+| `columnActions` | `title`, `transform` (one of the plugin's `transforms`), optional `kinds` among `numeric`, `categorical`, `date`, `empty` | An entry of the column menu that adds the step `table.<transform>("<column>")` to the pipeline |
+| `snippets` | `title`, `code`, optional `kind` (`code` or `markdown`) and `description` | A *Notebook* command that inserts the cell after the current one |
+| `presets` | `title`, `family`, optional `variant`, `params` and `methods`, each method a SeraPlot chart method `name` with its `args` | A *Chart* command that applies the family, variant, parameters and chart methods to the current chart, keeping its columns |
+| `themes` | `name`, `values` like a saved theme, optional `kind` (`theme` or `app`) | A theme in the theme studio's list, marked with the plugin's name |
+
+```json
+"contributes": {
+  "columnActions": [{ "title": "Standardize as z-scores", "transform": "zscore", "kinds": ["numeric"] }],
+  "snippets": [{ "title": "Read a .pipes file with pandas", "code": "import pandas as pd\n\nframe = pd.read_csv(\"data.pipes\", sep=\"|\")" }],
+  "presets": [{ "title": "Bars with value labels", "family": "bar", "methods": [{ "name": "value_labels" }] }],
+  "themes": [{ "name": "Pipe ink", "values": { "palette": ["#8a6114", "#3f5e8c"], "font": "Georgia" } }]
+}
+```
+
+An unknown point, a missing field or a column action naming a function that is not one of the plugin's transforms is reported with the line and the field, like the rest of the manifest. A preset whose chart method is not in the installed SeraPlot applies without it and says which one it skipped. The *Extends* section of the plugin manager lists what each plugin contributes.
 
 ### Capabilities
 

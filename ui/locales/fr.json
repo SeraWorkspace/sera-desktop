@@ -1043,5 +1043,10 @@
     "{steps} line follow the processes": "{steps} ligne suit les traitements",
     "No process yet: the code reads the whole file": "Aucun traitement pour l'instant : le code lit tout le fichier",
     "Open a dataset to see its filters as pandas or Polars code.": "Ouvrez un jeu de données pour voir ses filtres en code pandas ou Polars.",
-    "Show the filters as pandas or Polars code": "Afficher les filtres en code pandas ou Polars"
+    "Show the filters as pandas or Polars code": "Afficher les filtres en code pandas ou Polars",
+    "Each top-level statement of the script is a block; a comment line above it names it.": "Chaque instruction de premier niveau du script est un bloc ; une ligne de commentaire au-dessus le nomme.",
+    "Stopped · {lines} lines": "Arrêté · {lines} lignes",
+    "Live · {lines} lines": "Direct · {lines} lignes",
+    "running…": "en cours…",
+    "(empty)": "(vide)"
 }

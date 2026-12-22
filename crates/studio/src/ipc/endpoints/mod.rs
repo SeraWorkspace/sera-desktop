@@ -8,6 +8,7 @@ mod downloads;
 mod explore;
 mod export;
 mod files;
+mod flow;
 mod journal;
 mod live;
 mod menu;

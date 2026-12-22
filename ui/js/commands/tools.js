@@ -1,5 +1,6 @@
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { commands } from "./registry.js";
 
 export const PICK = `<script>addEventListener("click",(e)=>{const n=e.target.closest("[data-lbl]");n&&parent.postMessage({sera:"pick",label:n.getAttribute("data-lbl"),index:Number(n.getAttribute("data-idx")??-1)},"*")},true)</script>`;
 
@@ -107,11 +108,28 @@ export class ExportTool extends Tool {
     }
 }
 
+export class CommandTool extends Tool {
+    constructor(id, title, glyph, command, label) {
+        super(id, title, glyph);
+        this.command = command;
+        this.text = label;
+    }
+
+    get label() {
+        return this.text;
+    }
+
+    run() {
+        commands.run(this.command);
+    }
+}
+
 export const tools = new Registry();
 
 tools.register(new MethodTool("zoom", "Zoom and pan with the wheel and drag", "zoom-in", "zoom"));
 tools.register(new SelectTool("select", "Select an element", "pointer"));
 tools.register(new AnnotateTool("annotate", "Annotate an element", "note"));
+tools.register(new CommandTool("code", "Chart as Python code…", "code", "chart.code", "Python"));
 ["svg", "png", "html"].forEach((format) =>
     tools.register(new ExportTool(`export-${format}`, `Export as ${format.toUpperCase()}…`, "download", format)),
 );

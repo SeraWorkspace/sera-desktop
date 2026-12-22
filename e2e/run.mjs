@@ -121,6 +121,63 @@ const steps = [
         },
     ]),
     [
+        "the chart catalog matches the SeraPlot library count for count",
+        async (page) => {
+            const counted = () =>
+                page.evaluate(async () => {
+                    const { families } = await import("./js/engine/families.js");
+                    const library = JSON.parse(window.SeraplotWASM.chartVariants());
+                    const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
+                    return {
+                        app: listed(families.all().map((family) => [family.id, family.variants.join(",")])),
+                        library: listed(
+                            Object.entries(library).map(([id, entry]) => [
+                                id,
+                                entry.variants.map((v) => v.key).join(","),
+                            ]),
+                        ),
+                        cards: document.querySelectorAll("[data-panel=inspector] button.family").length,
+                        size: Object.keys(library).length,
+                    };
+                });
+            await until(async () => (await counted()).cards === (await counted()).size, "every family in the picker");
+            const { app, library } = await counted();
+            if (app !== library) throw new Error(`the app catalog differs from the library\n${app}\n${library}`);
+        },
+    ],
+    [
+        "a map variant renders and its own parameters are editable",
+        async (page) => {
+            await page.fill(".catalog-search input", "choropleth bivariate");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector("[data-param=secondary_values]");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
+            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
+                "the map to render again",
+            );
+            await page.frameLocator(".chart-frame").locator("svg, canvas").first().waitFor({ timeout: 30000 });
+        },
+    ],
+    [
+        "a 3D library chart asks for its required parameters without the example",
+        async (page) => {
+            await page.fill(".catalog-search input", "arc diagram 3d");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.uncheck(".param-actions input[type=checkbox]");
+            await page.waitForSelector(".chart-overlay.error:has-text('edges_i')", { timeout: 30000 });
+            await page.waitForSelector("[data-param=edges_i].missing");
+            await page.check(".param-actions input[type=checkbox]");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
         "every control is named and the workspace works from the keyboard",
         async (page) => {
             const unnamed = await page.evaluate(() =>
@@ -179,6 +236,37 @@ const steps = [
                 "the tile to move",
             );
             await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
+        "the chart round-trips through its Python code",
+        async (page) => {
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => document.querySelector("#code .code-source")?.value.includes("sp.bar("));
+            const code = await page.inputValue("#code .code-source");
+            await page.fill("#code .code-source", code.replace(/sp\.bar\("[^"]*"/, 'sp.bar("Round trip"'));
+            await page.click("#code button:has-text('Open as chart')");
+            await page.frameLocator(".chart-frame").locator("text=Round trip").first().waitFor({ timeout: 60000 });
+            const bound = await page.evaluate(() => document.querySelector("#code").hidden);
+            if (!bound) throw new Error("the code dialog stayed open");
+        },
+    ],
+    [
+        "a library chart round-trips through its Python code",
+        async (page) => {
+            await page.click("button.family:has(span:text-is('Arc diagram'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() =>
+                document.querySelector("#code .code-source")?.value.includes("sp.arc_diagram("),
+            );
+            await page.click("#code button:has-text('Open as chart')");
+            await page.waitForFunction(async () => {
+                const { store } = await import("./js/core/store.js");
+                return store.chart.family === "arc_diagram" && store.chart.example === false;
+            });
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.waitForSelector("[data-param=edges_i]");
         },
     ],
     [
@@ -271,6 +359,29 @@ const steps = [
             await page.waitForSelector("#notebook .cell-install:has-text('Install sera_missing_module')", {
                 timeout: 30000,
             });
+        },
+    ],
+    [
+        "a notebook chart opens in the studio and goes back to its cell",
+        async (page) => {
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(
+                page,
+                8,
+                ["import seraplot as sp", 'sp.pie("Share", labels=["a", "b"], values=[3, 5])'].join("\n"),
+            );
+            await page.click(
+                "#notebook .notebook-cell:nth-child(8) button[aria-label='Edit this chart in the studio']",
+            );
+            await page.frameLocator(".chart-frame").locator("text=Share").first().waitFor({ timeout: 60000 });
+            await page.click(".chart-tool.code");
+            await page.click("#code button:has-text('Update cell 8')");
+            await page.waitForSelector("#notebook .notebook-cell:nth-child(8)");
+            await until(() => readFileSync(notebook, "utf8").includes("chart = ("), "the updated cell");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const source = saved.cells[7].source.join("");
+            if (!source.includes('sp.pie("Share", labels=[') || !source.endsWith("chart"))
+                throw new Error(`unexpected cell ${source}`);
         },
     ],
     [

@@ -37,6 +37,7 @@ CELLS = [
     ("code", 'totals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'),
     ("code", 'import seraplot as sp\n\nsp.bar("Revenue by region", labels=list(totals), values=list(totals.values()))'),
     ("code", 'best = max(totals, key=totals.get)\nprint(f"Best region: {best} with {totals[best]:,} in revenue")'),
+    ("code", 'import pandas as pd\n\nframe = pd.read_csv("sales.csv")\nframe.groupby(["region", "month"], as_index=False)[["revenue", "units"]].sum()'),
 ]
 TARGET = 'totals = {}\nfor row in rows:\n    if row["month"] != "jan":\n        totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'
 PY = 'import seraplot as sp\n\ntotals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + row["Revenue"]\n\nprint(len(rows), "rows, best region:", max(totals, key=totals.get))\nshow(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))\n'
@@ -105,7 +106,7 @@ def launch(exe, folder, python):
         **python,
         USERNAME="Ada",
         SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}",
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT} --lang=en-US",
         WEBVIEW2_USER_DATA_FOLDER=os.path.join(folder, "webview"),
     )
     process = subprocess.Popen([exe], env=env)
@@ -171,6 +172,20 @@ def chart_methods(studio, page):
     page.click(".section-title:text-is('Methods')")
     studio.shot("30-chart-methods", 2500)
     studio.store_chart({"methods": []})
+    page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def chart_catalog(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
+    page.click(".catalog-kind:text-is('Map')")
+    page.fill(".catalog-search input", "bivariate")
+    page.click("button.family:visible >> nth=0")
+    page.wait_for_selector("[data-param=secondary_values]")
+    page.locator(".catalog-search").scroll_into_view_if_needed()
+    studio.shot("36-chart-catalog", 3000)
+    page.fill(".catalog-search input", "")
+    page.click(".catalog-kind:text-is('All')")
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
@@ -272,6 +287,19 @@ def chart_tools(studio, page):
     studio.store_chart({"bindings": {"labels": "region", "values": "revenue", "group": ""}, "methods": []})
 
 
+def chart_code(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(800)
+    studio.store_chart({"methods": [{"name": "value_labels", "enabled": True, "args": {}}]})
+    page.wait_for_timeout(800)
+    page.click(".chart-tool.code")
+    page.wait_for_function("() => document.querySelector('#code .code-source')?.value.includes('sp.bar(')")
+    studio.shot("36-chart-code", 1500)
+    studio.close()
+    studio.store_chart({"methods": []})
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -289,6 +317,7 @@ def tour(studio, page, db):
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
+    chart_catalog(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
     studio.run("view.palette")
@@ -336,6 +365,7 @@ def tour(studio, page, db):
     studio.close()
     appearance(studio, page)
     chart_tools(studio, page)
+    chart_code(studio, page)
 
 
 def detached(studio, page, browser):
@@ -419,10 +449,14 @@ def notebook(studio, page, folder):
     page.wait_for_selector(".notebook-cell")
     studio.run("notebook.run-all")
     page.wait_for_selector("text=Best region:", timeout=90000)
+    page.wait_for_selector(".output-table", timeout=90000)
     page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(0))")
     page.wait_for_timeout(500)
     page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
     studio.shot("21-notebook", 2500)
+    studio.run("view.theme")
+    studio.shot("25-notebook-dark", 2500)
+    studio.run("view.theme")
     studio.run("notebook.rerun")
     page.evaluate("(text) => import('./js/commands/notebooks.js').then(m => { m.notebooks.edit(2, text); return m.notebooks.run(2, false); })", TARGET)
     page.wait_for_selector(".cell-stale", timeout=30000)
@@ -444,6 +478,35 @@ def notebook(studio, page, folder):
     page.wait_for_selector(".variables-title")
     studio.shot("24-notebook-variables", 1500)
     studio.run("notebook.variables")
+    notebook_tools(studio, page)
+
+
+def notebook_tools(studio, page):
+    page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
+    page.click(".output-table th:has-text('revenue') button")
+    page.click(".output-table th:has-text('revenue') button")
+    studio.shot("26-notebook-table", 1500)
+    studio.run("notebook.charts")
+    page.wait_for_selector("#figures .figure-item[aria-selected='true']")
+    studio.shot("27-notebook-charts", 2500)
+    page.click("#figures button:text-is('Close')")
+    studio.run("notebook.history")
+    page.wait_for_selector("#history .travel-item")
+    page.eval_on_selector(
+        "#history select.travel-against",
+        "(select) => { const found = [...select.options].reverse().find((option) => option.text.includes('totals')); select.value = found.value; select.dispatchEvent(new Event('change')); }",
+    )
+    page.wait_for_selector("#history .travel-cell")
+    studio.shot("28-notebook-history", 1500)
+    studio.run("view.theme")
+    studio.shot("29-notebook-history-dark", 1500)
+    studio.run("view.theme")
+    page.click("#history button:text-is('Close')")
+    studio.run("notebook.report")
+    page.fill("#report input.report-title", "Quarterly sales review")
+    page.wait_for_timeout(1500)
+    studio.shot("30-notebook-report", 3000)
+    page.click("#report button:text-is('Close')")
 
 
 def hero(studio, page):

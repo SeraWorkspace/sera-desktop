@@ -2,7 +2,7 @@ import { h, icon } from "../core/dom.js";
 import { Registry } from "../core/registry.js";
 import { ActivityPanel } from "../views/activity.js";
 import { CachePanel } from "../views/cache.js";
-import { CodePanel } from "../views/code.js";
+import { CodePanel } from "../views/code-panel.js";
 import { ExplorerPanel } from "../views/explorer.js";
 import { Inspector } from "../views/inspector.js";
 import { LivePanel } from "../views/live.js";

@@ -20,7 +20,7 @@
 ## What it does today
 
 <p align="center">
-  <b>Offline</b> · <b>no account</b> · <b>2 million rows parsed in 150 ms</b> · <b>12 chart types, each with a 3D twin</b> · <b>Python and Jupyter built in</b>
+  <b>Offline</b> · <b>no account</b> · <b>2 million rows parsed in 150 ms</b> · <b>Every SeraPlot chart, in 2D, 3D and on maps</b> · <b>Python and Jupyter built in</b>
 </p>
 
 <table>
@@ -50,12 +50,12 @@
     <td valign="top">
       <a href="docs/features/scripts.md"><img src="docs/screenshots/features/16-scripts.png" alt="The script editor over a two-step pipeline"></a><br>
       <b><a href="docs/features/scripts.md">Reshape with scripts</a></b><br>
-      <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes.</sub>
+      <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Scripts open from and save to <code>.rhai</code> files.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, a target line and value labels"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Suggested from the shape of the data, columns dragged onto roles, colored and grouped by category, then zoomed, selected and annotated right on the chart.</sub>
+      <sub>Every SeraPlot chart, variant and method, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -72,24 +72,24 @@
     <td valign="top">
       <a href="docs/features/export.md"><img src="docs/screenshots/features/07-export.png" alt="The export dialog"></a><br>
       <b><a href="docs/features/export.md">Export anywhere</a></b><br>
-      <sub>PNG, SVG, PDF, interactive HTML, GIF and MP4, or the code that draws it in Python, JavaScript, C#, C++ or Java.</sub>
+      <sub>PNG, SVG, PDF, interactive HTML, GIF and MP4, or the code that draws it in Python, JavaScript, C#, C++ or Java. SeraPlot code opens back as a chart.</sub>
     </td>
   </tr>
   <tr>
     <td valign="top">
       <a href="docs/features/notebooks.md"><img src="docs/screenshots/features/22-notebook-execution.png" alt="A notebook with stale cells flagged and run times shown"></a><br>
       <b><a href="docs/features/notebooks.md">Run notebooks</a></b><br>
-      <sub>Jupyter notebooks with smart re-runs, stale-cell flags, kernel choice, package installs and a variable inspector.</sub>
+      <sub>Jupyter notebooks with smart re-runs, interactive tables, a variable inspector, a run history to go back to, and HTML or PDF reports.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
       <b><a href="docs/features/python.md">Bring your Python</a></b><br>
-      <sub>Run your own Python on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
+      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/live-sessions.md"><img src="docs/screenshots/features/13-live-host.png" alt="Starting to host a live session"></a><br>
       <b><a href="docs/features/live-sessions.md">Work together</a></b><br>
-      <sub>Host a live session on your network: guests follow along or edit, and the files never leave your computer.</sub>
+      <sub>Host a live session on your network: guests follow along or edit, notebooks included, and the files never leave your computer.</sub>
     </td>
   </tr>
   <tr>
@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 
@@ -187,7 +187,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — dashboards, database servers, maps, live streams, auto-update — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — database servers, live streams, localization, auto-update — is in [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

@@ -23,6 +23,8 @@ function chart(column) {
         aggregate: histogram ? store.chart.aggregate : "count",
         variant: "",
         window: [0, 1],
+        params: {},
+        example: false,
     });
 }
 

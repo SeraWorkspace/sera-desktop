@@ -17,6 +17,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Turn the notebook into a report to share: a web page with live charts, or a PDF.
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
+- Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
 
 ## How to
 
@@ -39,7 +40,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Tables and charts
 
-![A pandas data frame shown under its cell as an interactive table grouped by region and channel, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
+![A pandas data frame shown under its cell as an interactive table grouped by region and month, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
 
 - **Data frames are detected**: when a cell shows a pandas or polars data frame or series, it appears as an **interactive table** instead of static text. Click a column heading to sort it ascending, descending, then back to the original order; type in *Filter rows* to keep the rows that contain the text; page through 20 rows at a time. The first 500 rows are kept with the output and the heading gives the full size. The `.ipynb` still holds the usual HTML and text versions, so Jupyter shows it as before.
 - **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It loads the data frame as a dataset, with the grid, the inspector, processes and charts, without changing the notebook.
@@ -51,7 +52,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Smart execution
 
-![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale edge, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
+![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
 
 - **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red edge and a *Failed* badge. The header sums it up (cells, how many ran, how many failed), and the kernel pill turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
 - **Run time and memory**: under each cell, *Done* or *Failed*, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
@@ -82,7 +83,7 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 
 ### Go back to an earlier run
 
-![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the selected run compared with a later one, showing the cell whose code changed side by side and the variable whose value changed](../screenshots/features/28-notebook-history.png)
+![The Run history dialog: a timeline of runs on the left with their time, execution count and first line, and on the right the latest run compared with an earlier one, showing the cell whose code changed side by side and the variables whose values changed](../screenshots/features/28-notebook-history.png)
 
 Every time a cell runs, Sera Desktop keeps a snapshot of the notebook's cells and of the variables the kernel holds. **History** in the header, or *Notebook › Run history…*, opens the timeline of runs, newest first, each with its time, execution count and first line.
 
@@ -134,3 +135,4 @@ Every *Notebook* menu command can get its own key in [Keyboard shortcuts](shortc
 ## See also
 
 - [Python](python.md) to run a single script against the open table
+- [Chart to code and back](export.md#chart-to-code-and-back)

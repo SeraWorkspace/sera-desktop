@@ -7,19 +7,30 @@ use serde_json::{json, Value};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Source, Trace},
-    notebook::{self, interpreters},
+    live::{Grant, Role},
+    notebook::{self, interpreters, sharing},
     Studio,
 };
 
-pub(super) fn path(args: &Value) -> Result<PathBuf, Fault> {
+pub(super) fn path(studio: &Studio, args: &Value) -> Result<PathBuf, Fault> {
     let path: PathBuf = arg(args, "path")?;
     match path.extension().and_then(|e| e.to_str()) {
-        Some(notebook::EXTENSION) => Ok(path),
+        Some(notebook::EXTENSION) => {
+            sharing::allowed(&studio.settings, &studio.actor(), &path)?;
+            Ok(path)
+        }
         _ => Err(Fault::new(format!(
             "{} is not a .{} notebook",
             path.display(),
             notebook::EXTENSION
         ))),
+    }
+}
+
+fn remember(studio: &Studio, path: &Path) -> Result<(), Fault> {
+    match studio.actor().is_guest() {
+        true => Ok(()),
+        false => Ok(sharing::remember(&studio.settings, path)?),
     }
 }
 
@@ -38,26 +49,29 @@ fn opened(studio: &Studio, path: PathBuf, notebook: Value) -> Value {
 }
 
 fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let notebook = notebook::read(&path).map_err(Fault::new)?;
+    remember(studio, &path)?;
     Ok(opened(studio, path, notebook))
 }
 
 fn create(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let notebook = notebook::blank();
     notebook::write(&path, &notebook)?;
+    remember(studio, &path)?;
     Ok(opened(studio, path, notebook))
 }
 
-fn save(_: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let path = path(studio, args)?;
     let bytes = notebook::write(&path, &args["notebook"])?;
+    studio.live.edited(&studio.actor(), &path);
     Ok(json!({ "path": path, "bytes": bytes }))
 }
 
 fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let code: String = arg(args, "code")?;
     let interpreter = interpreters::chosen(&studio.settings, &path, args["interpreter"].as_str());
     let kernel = studio.kernels.get(&path, &interpreter)?;
@@ -69,24 +83,24 @@ fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn interrupt(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     Ok(json!({ "interrupted": studio.kernels.interrupt(&path)? }))
 }
 
 fn restart(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let stopped = studio.kernels.stop(&path);
     Ok(json!({ "stopped": stopped, "name": name(&path) }))
 }
 
 fn interpreters(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let found = interpreters::discover(path.parent().unwrap_or(Path::new(".")));
     Ok(json!({ "found": found, "kernel": kernel(studio, &path) }))
 }
 
 fn choose(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let interpreter: String = arg(args, "interpreter")?;
     interpreters::choose(&studio.settings, &path, &interpreter)?;
     studio.kernels.stop(&path);
@@ -94,7 +108,7 @@ fn choose(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn install(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let packages: Vec<String> = arg(args, "packages")?;
     let interpreter = interpreters::chosen(&studio.settings, &path, None);
     let installed = interpreters::install(&interpreter, &packages).map_err(Fault::new)?;
@@ -104,7 +118,7 @@ fn install(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn dataset(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let name: String = arg(args, "name")?;
     let kernel = studio
         .kernels
@@ -146,7 +160,7 @@ fn export(_: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn variables(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let path = path(args)?;
+    let path = path(studio, args)?;
     let found = studio
         .kernels
         .existing(&path)
@@ -167,6 +181,11 @@ inventory::submit! { Endpoint("notebooks.install", install) }
 inventory::submit! { Endpoint("notebooks.variables", variables) }
 inventory::submit! { Endpoint("notebooks.dataset", dataset) }
 inventory::submit! { Endpoint("notebooks.export", export) }
+inventory::submit! { Grant("notebooks.open", Role::Viewer) }
+inventory::submit! { Grant("notebooks.save", Role::Editor) }
+inventory::submit! { Grant("notebooks.run", Role::Editor) }
+inventory::submit! { Grant("notebooks.interrupt", Role::Editor) }
+inventory::submit! { Grant("notebooks.variables", Role::Viewer) }
 inventory::submit! { Trace("notebooks.open", "notebook.open", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.create", "notebook.open", Source::Result("/name")) }
 inventory::submit! { Trace("notebooks.restart", "notebook.restart", Source::Result("/name")) }

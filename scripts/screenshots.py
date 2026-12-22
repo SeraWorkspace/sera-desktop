@@ -148,6 +148,15 @@ def dashboard(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def presentation(studio, page):
+    studio.run("view.present")
+    page.wait_for_selector("#present:not([hidden]) .present-frame")
+    page.keyboard.press("End")
+    studio.shot("37-presentation", 3500)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+
+
 def tour(studio, page, db):
     studio.shot("01-welcome", 1500)
     page.click(".sample-list li:has-text('Retail') button")
@@ -165,6 +174,7 @@ def tour(studio, page, db):
     chart_methods(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
+    presentation(studio, page)
     studio.run("view.palette")
     page.keyboard.type("export")
     studio.shot("06-command-palette")

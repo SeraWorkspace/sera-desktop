@@ -57,7 +57,7 @@ The tools at the top right of the preview work on the chart itself:
 
 ### Add methods
 
-![A bar chart with a subtitle, a target line and value labels, and the Methods section of the inspector](../screenshots/features/30-chart-methods.png)
+![A bar chart with a subtitle and a dashed target line, and the Methods section of the inspector](../screenshots/features/30-chart-methods.png)
 
 Below the data bindings, **Methods** adds SeraPlot's chainable methods to the chart. Type in *Add a method…* to search them; each one gets a form generated from its documented parameters (text, numbers, on/off flags and lists), with the parameter's description as a tooltip. Methods apply in order, can be switched off with their checkbox without losing their settings, and are saved with the chart in tabs and projects. [Exports](export.md) use them too, including the code export.
 

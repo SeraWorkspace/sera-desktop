@@ -13,6 +13,7 @@ import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { versions } from "./versions.js";
+import { runs } from "./runs.js";
 import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
@@ -113,6 +114,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("data.diff", () => versions.compare(), hasData),
+        new Command(
+            "data.capture",
+            () => runs.take().then(() => actions.reveal("runs")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
         new Command(
             "data.export",
             () => actions.exportData(),

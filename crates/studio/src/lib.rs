@@ -16,6 +16,7 @@ mod samples;
 mod settings;
 mod shapes;
 mod studio;
+mod update;
 mod windows;
 
 pub use ipc::{Endpoint, Fault};
@@ -66,6 +67,8 @@ pub fn run() {
             studio
                 .live
                 .bind(Arc::new(move |run| run(&handle.state::<Studio>())));
+            let handle = app.handle().clone();
+            studio.updates.bind(Arc::new(move || handle.exit(0)));
             app.set_menu(
                 studio
                     .menus
@@ -83,6 +86,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 let studio = app.state::<Studio>();
                 studio.recovery.finish(&studio.settings);
+                let _ = studio.updates.apply();
             }
         });
 }

@@ -15,6 +15,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Interrupt a running cell without losing your variables.
 - Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
 - Turn the notebook into a report to share: a web page with live charts, or a PDF.
+- Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 
 ## How to
@@ -109,6 +110,8 @@ Variables are kept with Python's `pickle`. Open files, connections, generators a
 ![The first page of a PDF report: the title and date, the Markdown text, the printed output, a code cell with its colours and result, a SeraPlot bar chart and a table](../screenshots/features/31-notebook-report-pdf.png)
 
 ## Good to know
+
+In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* pill in the header says whether guests see this notebook, and name tags show who is on which cell.
 
 The cells run in one Python process per notebook, started on the first run in the notebook's folder. Variables live as long as that process, and *Restart kernel* (header, kernel dialog or *Notebook* menu) clears them. Only the computer that opens the notebook runs it.
 

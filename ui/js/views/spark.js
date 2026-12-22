@@ -24,6 +24,7 @@ const OPENED = /<svg\b[^>]*>/;
 const SIZING = /\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/g;
 const MARKS = "svg :is(path,circle,ellipse,polygon,polyline,line,image,rect[data-idx])";
 const BARE = ":host{display:block;overflow:hidden}text,foreignObject{display:none!important}";
+const UNLINED = "rect[data-idx]{stroke:none!important}";
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
 const rgb = (name) => parseInt(token(name).replace("#", ""), 16);
@@ -264,6 +265,10 @@ export class Meter extends Lying {
             width: SKETCH.width,
             height: SKETCH.tall,
         };
+    }
+
+    css() {
+        return `${super.css()}${UNLINED}`;
     }
 }
 

@@ -148,10 +148,23 @@ impl Kernel {
     }
 
     pub fn save(&mut self, name: &str, target: &Path) -> io::Result<PathBuf> {
-        let reply = self.exchange(json!({ "save": name, "to": target }))?;
+        self.request(json!({ "save": name, "to": target }))
+            .map(|_| target.to_owned())
+    }
+
+    pub fn snapshot(&mut self, target: &Path) -> io::Result<Value> {
+        self.request(json!({ "snapshot": target }))
+    }
+
+    pub fn restore(&mut self, source: &Path) -> io::Result<Value> {
+        self.request(json!({ "restore": source }))
+    }
+
+    fn request(&mut self, request: Value) -> io::Result<Value> {
+        let reply = self.exchange(request)?;
         match reply["error"].as_str() {
             Some(error) => Err(io::Error::other(error.to_owned())),
-            None => Ok(target.to_owned()),
+            None => Ok(reply),
         }
     }
 

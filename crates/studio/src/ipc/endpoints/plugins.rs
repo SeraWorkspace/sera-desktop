@@ -1,14 +1,17 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Map, Value};
 
-use sera_desktop_core::plugin::{self, capability, setting, Entry, Plugin, Problem, API};
+use sera_desktop_core::plugin::{self, calls, capability, setting, Entry, Plugin, Problem, API};
 
 use crate::{
+    crashes,
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    plugins::{Failure, Plugins},
+    plugins::{origin, Failure, Plugins},
     Studio,
 };
+
+const SHOWN_ERRORS: usize = 20;
 
 fn extensions(entries: &[Entry]) -> Vec<&str> {
     entries
@@ -44,8 +47,26 @@ fn problem(problem: &Problem) -> Value {
     })
 }
 
-fn described(plugin: &Plugin) -> Value {
+fn errors(plugin: &Plugin) -> Vec<Value> {
+    let logged = calls::of(&plugin.manifest.id);
+    let failed: Vec<_> = logged.iter().filter(|call| call.error.is_some()).collect();
+    failed
+        .iter()
+        .skip(failed.len().saturating_sub(SHOWN_ERRORS))
+        .map(|call| {
+            json!({
+                "at": call.at,
+                "function": call.function,
+                "line": call.line,
+                "message": call.error,
+            })
+        })
+        .collect()
+}
+
+fn described(studio: &Studio, plugin: &Plugin, loaded: bool) -> Value {
     let manifest = &plugin.manifest;
+    let state = Plugins::state(&studio.settings, &manifest.id);
     json!({
         "id": manifest.id,
         "name": manifest.name,
@@ -59,6 +80,10 @@ fn described(plugin: &Plugin) -> Value {
         "category": manifest.category,
         "keywords": manifest.keywords,
         "folder": plugin.folder,
+        "loaded": loaded,
+        "enabled": Plugins::enabled(&studio.settings, &manifest.id),
+        "origin": state.get("origin"),
+        "errors": errors(plugin),
         "capabilities": manifest.capabilities.iter().filter_map(|id| capability::find(id)).map(|c| json!({
             "id": c.id(),
             "title": c.title(),
@@ -97,42 +122,73 @@ fn failure(failure: &Failure) -> Value {
 }
 
 fn list(studio: &Studio, _: &Value) -> Result<Value, Fault> {
+    let loaded = studio.plugins.loaded();
+    let plugins: Vec<_> = plugin::installed()
+        .into_iter()
+        .map(|plugin| described(studio, plugin, true))
+        .chain(
+            loaded
+                .off
+                .iter()
+                .map(|plugin| described(studio, plugin, false)),
+        )
+        .collect();
     Ok(json!({
         "api": API.to_string(),
         "folder": Plugins::folder(&studio.settings),
-        "plugins": plugin::installed().into_iter().map(described).collect::<Vec<_>>(),
-        "failures": studio.plugins.failures().iter().map(failure).collect::<Vec<_>>(),
+        "safe": Plugins::safe(&studio.settings),
+        "plugins": plugins,
+        "failures": loaded.failures.iter().map(failure).collect::<Vec<_>>(),
         "capabilities": capability::all().iter().map(|c| json!({ "id": c.id(), "title": c.title(), "description": c.description() })).collect::<Vec<_>>(),
         "settingTypes": setting::kinds().map(|k| json!({ "name": k.name(), "description": k.description() })).collect::<Vec<_>>(),
+        "origins": origin::all().map(|o| json!({ "id": o.id(), "title": o.title() })).collect::<Vec<_>>(),
     }))
 }
 
-fn installed(id: &str) -> Result<&'static Plugin, Fault> {
-    plugin::find(id).ok_or_else(|| Fault::new(format!("no plugin named {id} is loaded")))
+fn with<T>(studio: &Studio, id: &str, use_it: impl FnOnce(&Plugin) -> T) -> Result<T, Fault> {
+    if let Some(plugin) = plugin::find(id) {
+        return Ok(use_it(plugin));
+    }
+    let loaded = studio.plugins.loaded();
+    loaded
+        .off
+        .iter()
+        .find(|plugin| plugin.manifest.id == id)
+        .map(use_it)
+        .ok_or_else(|| Fault::new(format!("no plugin named {id}")))
+}
+
+fn shown(studio: &Studio, id: &str) -> Result<Value, Fault> {
+    let loaded = plugin::find(id).is_some();
+    with(
+        studio,
+        id,
+        |plugin| json!({ "id": id, "name": plugin.manifest.name, "plugin": described(studio, plugin, loaded) }),
+    )
 }
 
 fn changed(studio: &Studio, id: &str, key: &str, value: Value) -> Result<Value, Fault> {
     Plugins::remember(&studio.settings, id, key, value)?;
     studio.plugins.load(&studio.settings);
-    let plugin = installed(id)?;
-    Ok(json!({ "id": id, "name": plugin.manifest.name, "plugin": described(plugin) }))
+    shown(studio, id)
 }
 
 fn configure(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: String = arg(args, "id")?;
     let given: Map<String, Value> = arg(args, "values")?;
-    let plugin = installed(&id)?;
-    let values = plugin
-        .manifest
-        .settings
-        .iter()
-        .map(|s| {
-            let value = given.get(&s.key).unwrap_or(&s.default);
-            s.check(value)
-                .map(|checked| (s.key.clone(), checked))
-                .map_err(|message| Fault::new(format!("{}: {message}", s.title)))
-        })
-        .collect::<Result<Map<_, _>, _>>()?;
+    let values = with(studio, &id, |plugin| {
+        plugin
+            .manifest
+            .settings
+            .iter()
+            .map(|s| {
+                let value = given.get(&s.key).unwrap_or(&s.default);
+                s.check(value)
+                    .map(|checked| (s.key.clone(), checked))
+                    .map_err(|message| Fault::new(format!("{}: {message}", s.title)))
+            })
+            .collect::<Result<Map<_, _>, _>>()
+    })??;
     changed(studio, &id, "values", Value::Object(values))
 }
 
@@ -140,29 +196,102 @@ fn grant(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let id: String = arg(args, "id")?;
     let capability: String = arg(args, "capability")?;
     let allowed: bool = arg(args, "granted")?;
-    let plugin = installed(&id)?;
-    if !plugin.manifest.wants(&capability) {
-        return Err(Fault::new(format!(
-            "{} does not ask for {capability}",
-            plugin.manifest.name
-        )));
-    }
-    let granted: Vec<&String> = plugin
-        .manifest
-        .capabilities
-        .iter()
-        .filter(|c| match **c == capability {
-            true => allowed,
-            false => plugin.allows(c),
-        })
-        .collect();
+    let granted = with(studio, &id, |plugin| {
+        if !plugin.manifest.wants(&capability) {
+            return Err(Fault::new(format!(
+                "{} does not ask for {capability}",
+                plugin.manifest.name
+            )));
+        }
+        Ok(plugin
+            .manifest
+            .capabilities
+            .iter()
+            .filter(|c| match **c == capability {
+                true => allowed,
+                false => plugin.allows(c),
+            })
+            .cloned()
+            .collect::<Vec<_>>())
+    })??;
     changed(studio, &id, "granted", json!(granted))
+}
+
+fn install(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let from: String = arg(args, "from")?;
+    let id = studio.plugins.install(&studio.settings, &from)?;
+    shown(studio, &id)
+}
+
+fn update(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    let id = studio.plugins.update(&studio.settings, &id)?;
+    shown(studio, &id)
+}
+
+fn uninstall(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    let name = with(studio, &id, |plugin| plugin.manifest.name.clone())?;
+    studio.plugins.uninstall(&studio.settings, &id)?;
+    Ok(json!({ "id": id, "name": name }))
+}
+
+fn enable(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    let enabled: bool = arg(args, "enabled")?;
+    studio.plugins.enable(&studio.settings, &id, enabled)?;
+    shown(studio, &id)
+}
+
+fn reload(studio: &Studio, _: &Value) -> Result<Value, Fault> {
+    studio.plugins.load(&studio.settings);
+    list(studio, &Value::Null)
+}
+
+fn safe(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let on: bool = arg(args, "on")?;
+    studio.plugins.protect(&studio.settings, on)?;
+    Ok(json!({ "safe": Plugins::safe(&studio.settings), "detail": if on { "on" } else { "off" } }))
+}
+
+fn forget(_: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    calls::forget(&id);
+    Ok(json!({ "id": id }))
+}
+
+fn browse(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let id: String = arg(args, "id")?;
+    let homepage = with(studio, &id, |plugin| plugin.manifest.homepage.clone())?;
+    if !homepage.starts_with("https://") && !homepage.starts_with("http://") {
+        return Err(Fault::new(format!("{id} has no web homepage")));
+    }
+    crashes::browse(&homepage)?;
+    Ok(json!({ "id": id, "homepage": homepage }))
 }
 
 inventory::submit! { Endpoint("plugins.list", list) }
 inventory::submit! { Endpoint("plugins.configure", configure) }
 inventory::submit! { Endpoint("plugins.grant", grant) }
+inventory::submit! { Endpoint("plugins.install", install) }
+inventory::submit! { Endpoint("plugins.update", update) }
+inventory::submit! { Endpoint("plugins.uninstall", uninstall) }
+inventory::submit! { Endpoint("plugins.enable", enable) }
+inventory::submit! { Endpoint("plugins.reload", reload) }
+inventory::submit! { Endpoint("plugins.safe", safe) }
+inventory::submit! { Endpoint("plugins.forget", forget) }
+inventory::submit! { Endpoint("plugins.browse", browse) }
 inventory::submit! { Kind("plugins.configure", "Changed a plugin's settings") }
 inventory::submit! { Kind("plugins.grant", "Changed a plugin's permissions") }
+inventory::submit! { Kind("plugins.install", "Installed a plugin") }
+inventory::submit! { Kind("plugins.update", "Updated a plugin") }
+inventory::submit! { Kind("plugins.uninstall", "Uninstalled a plugin") }
+inventory::submit! { Kind("plugins.enable", "Turned a plugin on or off") }
+inventory::submit! { Kind("plugins.safe", "Switched plugin safe mode") }
 inventory::submit! { Trace("plugins.configure", "plugins.configure", Source::Result("/name")) }
 inventory::submit! { Trace("plugins.grant", "plugins.grant", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.install", "plugins.install", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.update", "plugins.update", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.uninstall", "plugins.uninstall", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.enable", "plugins.enable", Source::Result("/name")) }
+inventory::submit! { Trace("plugins.safe", "plugins.safe", Source::Result("/detail")) }

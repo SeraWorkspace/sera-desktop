@@ -9,6 +9,7 @@ import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 import { paramPanel } from "./params.js";
 import { picker } from "./picker.js";
+import { Shelf } from "./shelf.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -20,6 +21,8 @@ const GLYPH = new Map([
 const AXIS = new Map([["orientation3d", "Orientation"]]);
 
 const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+const TYPES = new Shelf("types", "Type");
 
 function glyph(family) {
     if (families.get(family.id)?.spatial) return "cube";
@@ -166,8 +169,7 @@ export function builder() {
     const family = store.families.find((f) => f.id === store.chart.family);
     const engine = family && families.get(family.id);
     return [
-        h("div.section-title", {}, "Type"),
-        ...picker(store.families, familyCard),
+        TYPES.render(...picker(store.families, familyCard)),
         family && h("div.section-title", {}, "Data"),
         family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&

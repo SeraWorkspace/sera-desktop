@@ -34,7 +34,7 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 
 ### Find a chart and set its parameters
 
-![A choropleth map with the chart picker filtered to maps and the parameters of its bivariate variant](../screenshots/features/36-chart-catalog.png)
+![The chart picker searched for bivariate on the Map tab, a bivariate choropleth and the parameters of its variant](../screenshots/features/36-chart-catalog.png)
 
 1. Type in the search box above the chart types: it matches chart names, variants and their aliases, so *bivariate* or *donut* finds the chart that offers it and picking it selects that variant. **All**, **2D**, **3D** and **Map** narrow the list.
 2. **Parameters** lists what the chosen variant takes, with the type SeraPlot gives it in its demo: numbers, text, on/off flags, lists, tables of lists and, for maps, the region set.

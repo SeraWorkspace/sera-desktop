@@ -68,7 +68,7 @@ Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere ou
 
 ### Reopen large files instantly
 
-Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is stored (up to 4 GiB, oldest out first) and *Data › Clear disk cache* empties it.
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is stored (up to 4 GiB, oldest out first), with a SeraPlot bar for the share of the memory and disk budgets in use, and *Data › Clear disk cache* empties it.
 
 ## Shortcuts
 

@@ -523,7 +523,10 @@ const steps = [
                 async () => /Stopped · 41 lines/.test(await page.textContent("#status .stream")),
                 "the replay to end",
             );
-            await until(async () => /\b40 rows/.test(await page.textContent("#status")), "the table to hold every row");
+            await until(
+                async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
+                "the table to hold every row",
+            );
         },
     ],
 ];

@@ -1,4 +1,5 @@
 mod crashes;
+mod database;
 mod download;
 pub mod harness;
 mod ipc;
@@ -19,6 +20,7 @@ mod shapes;
 mod streams;
 mod studio;
 mod update;
+mod versions;
 mod windows;
 
 pub use ipc::{Endpoint, Fault};

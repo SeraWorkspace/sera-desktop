@@ -12,6 +12,7 @@ import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
+import { versions } from "./versions.js";
 import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
@@ -48,6 +49,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
     [
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
+        new Command("file.connect", () => actions.connect()),
         new Command(
             "file.export",
             () => exporter.open(),
@@ -86,6 +88,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => scripts.run(),
             () => hasData() && scripts.editable && scripts.steps.length > 0,
         ),
+        new Command(
+            "data.scripts-fresh",
+            () => scripts.fresh(),
+            () => hasData() && scripts.editable && scripts.steps.length > 0,
+        ),
         new Command("data.preview", () => store.set({ mode: "table" }), hasData),
         new Command("data.stats", () => store.set({ mode: "table" }), hasData),
         new Command(
@@ -99,6 +106,13 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => Boolean(store.usage?.disk?.files),
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
+        new Command("data.code", () => actions.reveal("code"), hasData),
+        new Command(
+            "data.version",
+            () => versions.save().then(() => actions.reveal("versions")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command("data.diff", () => versions.compare(), hasData),
         new Command(
             "data.export",
             () => actions.exportData(),
@@ -173,6 +187,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command(
             "data.python",
             () => actions.python.open(),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
+            "data.flow",
+            () => actions.flow.open(),
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("view.tab-new", () => tabs.open(), hasData),

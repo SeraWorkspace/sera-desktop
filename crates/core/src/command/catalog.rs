@@ -2,6 +2,7 @@ use super::{Command, Group};
 
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
+inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
@@ -17,12 +18,17 @@ inventory::submit! { Command("data.cache", Group::Data, 5, "Show cache usage", N
 inventory::submit! { Command("data.script-new", Group::Data, 6, "New script…", None) }
 inventory::submit! { Command("data.cache-clear", Group::Data, 8, "Clear disk cache", None) }
 inventory::submit! { Command("data.scripts-run", Group::Data, 7, "Run scripts", Some("Mod+Shift+R")) }
+inventory::submit! { Command("data.scripts-fresh", Group::Data, 7, "Run scripts without the cache", None) }
 inventory::submit! { Command("data.python", Group::Data, 8, "Run Python script…", None) }
+inventory::submit! { Command("data.flow", Group::Data, 8, "Visualize a Python pipeline…", None) }
 inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", None) }
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
-inventory::submit! { Command("data.stream", Group::Data, 11, "Open a live stream…", None) }
-inventory::submit! { Command("data.stream-stop", Group::Data, 12, "Stop the live stream", None) }
-inventory::submit! { Command("data.stream-save", Group::Data, 13, "Save the stream recording…", None) }
+inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
+inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
+inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live stream", None) }
+inventory::submit! { Command("data.stream-save", Group::Data, 15, "Save the stream recording…", None) }
+inventory::submit! { Command("data.code", Group::Data, 16, "Show the filters as pandas or Polars code", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }

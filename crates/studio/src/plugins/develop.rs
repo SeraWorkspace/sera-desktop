@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::{Plugins, KEY};
 use crate::{Settings, Studio};
 
-pub const EVENT: &str = "plugins.reloaded";
+pub const EVENT: &str = "plugins-reloaded";
 pub const EVERY: Duration = Duration::from_millis(700);
 const DEVELOPER: &str = "pluginsDeveloper";
 const FOLDER: &str = "folder";

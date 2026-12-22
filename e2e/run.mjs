@@ -332,6 +332,76 @@ const steps = [
             if (saved.cells[2].metadata?.sera?.report !== "hidden") throw new Error("the report choices are not saved");
         },
     ],
+    [
+        "a guest edits a shared notebook in a live session",
+        async (page) => {
+            await page.click("#report button:has-text('Close')");
+            const guestPort = port + 1;
+            const guest = spawn(
+                harness,
+                [
+                    "--port",
+                    String(guestPort),
+                    "--ui",
+                    "ui",
+                    "--shim",
+                    "e2e/harness.js",
+                    "--config",
+                    resolve(out, "guest"),
+                ],
+                { cwd: root, stdio: "inherit" },
+            );
+            const other = await page.context().browser().newPage();
+            try {
+                const home = `http://127.0.0.1:${guestPort}/index.html`;
+                await until(
+                    () =>
+                        fetch(home).then(
+                            (r) => r.ok,
+                            () => false,
+                        ),
+                    "the guest harness",
+                );
+                await page.click("#notebook .notebook-share");
+                await page.waitForSelector("#notebook .notebook-share.shared");
+                await page.evaluate(() =>
+                    import("./js/commands/live.js").then((m) => m.live.host("Ada", "editor", "local")),
+                );
+                const code = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.live.code));
+                await other.goto(home);
+                await other.waitForFunction(() => document.querySelector("#toolbar")?.childElementCount > 0);
+                await other.evaluate(
+                    (join) => import("./js/commands/live.js").then((m) => m.live.join(join, "Bob")),
+                    code,
+                );
+                await other.waitForSelector(".live-notebook-name:has-text('review.ipynb')", {
+                    state: "attached",
+                    timeout: 20000,
+                });
+                await other.evaluate(() =>
+                    Promise.all([import("./js/core/store.js"), import("./js/commands/notebooks.js")]).then(([s, n]) =>
+                        n.notebooks.open(s.store.sharing.shared[0].path),
+                    ),
+                );
+                const area = other.locator("#notebook .notebook-cell:nth-child(3) textarea");
+                await area.click();
+                await area.fill("totals = {'shared': 1}\ntotals");
+                await page.waitForSelector("#notebook .cell-person:has-text('Bob')", { timeout: 20000 });
+                await page.waitForFunction(
+                    () =>
+                        document
+                            .querySelector("#notebook .notebook-cell:nth-child(3) textarea")
+                            ?.value.includes("'shared'"),
+                    null,
+                    { timeout: 20000 },
+                );
+                await page.evaluate(() => import("./js/commands/live.js").then((m) => m.live.stop()));
+            } finally {
+                await other.close();
+                guest.kill();
+            }
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

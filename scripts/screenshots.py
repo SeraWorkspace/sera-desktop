@@ -500,6 +500,19 @@ def notebook_tools(studio, page):
     page.click("#report button:text-is('Close')")
 
 
+def run_logs(studio, page):
+    studio.run("view.logs")
+    page.wait_for_selector("#logs .logs-table tbody tr")
+    page.check("#logs label:has-text('Group by run') input")
+    page.click("#logs .logs-table tbody tr:not(.logs-group) >> nth=0")
+    studio.shot("44-run-logs", 1500)
+    page.click("#logs .logs-tabs button:has-text('Metrics')")
+    page.click("#logs .logs-lenses button:text-is('Slowest steps')")
+    page.wait_for_selector("#logs .logs-chart iframe")
+    studio.shot("45-run-metrics", 2500)
+    page.click("#logs button:text-is('Close')")
+
+
 def hero(studio, page):
     studio.store({"mode": "chart"})
     page.click("button.family:has(span:text-is('3D bar'))")
@@ -515,6 +528,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    run_logs(studio, page)
     hero(studio, page)
 
 

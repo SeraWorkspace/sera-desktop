@@ -108,6 +108,14 @@ def chart_methods(studio, page):
     page.click("button.family:has(span:text-is('3D bar'))")
 
 
+def explorer(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('inspector'))")
+    studio.run("data.explore")
+    page.wait_for_selector("[data-panel=explorer] .explore-pairs li")
+    studio.shot("31-explorer", 1500)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('inspector'))")
+
+
 def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('Bar'))")
     studio.run("chart.theme-studio")
@@ -148,6 +156,7 @@ def tour(studio, page, db):
     studio.shot("02-grid-profiles", 1500)
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     studio.shot("03-processes", 1500)
+    explorer(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)

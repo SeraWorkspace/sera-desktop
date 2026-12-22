@@ -24,6 +24,8 @@ import { plugins } from "./commands/plugins.js";
 import { PluginsDialog } from "./views/plugins.js";
 import { PythonDialog } from "./views/python.js";
 import { CrashDialog } from "./views/crashes.js";
+import { KernelDialog } from "./views/kernel.js";
+import { NotebookView } from "./views/notebook.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { ExportDialog } from "./views/export.js";
@@ -55,6 +57,7 @@ class Shell {
         actions.plugins = new PluginsDialog($("plugins"));
         actions.python = new PythonDialog($("python"));
         actions.crashes = new CrashDialog($("crashes"));
+        actions.kernel = new KernelDialog($("kernel"));
         scripts.attach(new ScriptEditor($("script-editor")));
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {
@@ -62,13 +65,15 @@ class Shell {
             table: new Grid($("table")),
             chart: new ChartView($("chart")),
             board: new BoardView($("board")),
+            notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
         store.on("chart", () => store.rendered && store.set({ rendered: "" }));
     }
 
     layout() {
-        const screen = store.active === null ? "welcome" : store.mode;
+        const screen =
+            store.mode === "notebook" && store.notebook ? "notebook" : store.active === null ? "welcome" : store.mode;
         document.body.dataset.screen = screen;
         Object.entries(this.screens).forEach(([name, view]) => {
             const visible = name === screen;

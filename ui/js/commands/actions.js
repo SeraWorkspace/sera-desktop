@@ -1,5 +1,5 @@
 import { call, dialog } from "../core/ipc.js";
-import { bytes } from "../core/format.js";
+import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { Capture } from "../engine/capture.js";
 import { layout } from "../layout/layout.js";
@@ -11,6 +11,7 @@ import { loading } from "./loading.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
 import { EXTENSION, project } from "./project.js";
+import { EXTENSION as NOTEBOOK, notebooks } from "./notebooks.js";
 import { toasts } from "../views/toast.js";
 
 class Actions {
@@ -39,8 +40,12 @@ class Actions {
             multiple: true,
             directory: false,
             filters: [
-                { name: "Data or project", extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION] },
+                {
+                    name: "Data, project or notebook",
+                    extensions: [...(store.info?.extensions ?? ["csv"]), EXTENSION, NOTEBOOK],
+                },
                 { name: "Sera project", extensions: [EXTENSION] },
+                { name: "Jupyter notebook", extensions: [NOTEBOOK] },
             ],
         });
         const paths = [picked ?? []].flat();
@@ -49,6 +54,7 @@ class Actions {
 
     async openPath(path, section) {
         if (project.is(path)) return project.open(path, this);
+        if (notebooks.is(path)) return notebooks.open(path);
         const started = performance.now();
         const name = [path.split(/[\\/]/).pop(), section].filter(Boolean).join(" › ");
         const dataset = await loading
@@ -66,6 +72,7 @@ class Actions {
         }
         await this.refresh();
         await this.activate(dataset.id);
+        store.mode === "notebook" && store.set({ mode: "table" });
         toasts.show(
             `${dataset.name} · ${dataset.rows.toLocaleString()} rows in ${Math.round(performance.now() - started)} ms`,
         );
@@ -138,6 +145,18 @@ class Actions {
         toasts.show(
             `Chart copied · ${Math.round(size.width * size.scale)} × ${Math.round(size.height * size.scale)} px`,
         );
+    }
+
+    async exportData() {
+        const dataset = store.dataset;
+        const formats = await call("table.formats");
+        const path = await dialog().save({
+            defaultPath: `${dataset.name.replace(/\.\w+$/, "")}.csv`,
+            filters: formats.map((format) => ({ name: format.title, extensions: [format.extension] })),
+        });
+        if (!path) return;
+        const saved = await call("table.save", { id: dataset.id, path });
+        toasts.show(`Saved ${count(saved.rows)} rows to ${saved.path} · ${bytes(saved.bytes)}`);
     }
 
     async clearCache() {

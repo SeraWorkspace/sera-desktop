@@ -44,6 +44,11 @@ class Finder {
         this.patch({ count: found.count, rows: found.rows, at: found.rows.length ? 0 : -1 });
     }
 
+    show(rows, at = 0) {
+        store.set({ mode: "table" });
+        this.patch({ query: "", count: rows.length, rows, at });
+    }
+
     step(direction) {
         const { rows, at } = store.find;
         if (!rows.length) return;

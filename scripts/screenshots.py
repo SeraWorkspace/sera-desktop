@@ -1,8 +1,10 @@
 import os
 import shutil
 import sqlite3
+import json
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import urllib.request
@@ -11,7 +13,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = 9333
+PORT = int(os.environ.get("SERA_SCREENSHOTS_PORT", "9333"))
 WIDTH = 1440
 BOOK = os.path.join(ROOT, "crates", "core", "fixtures", "book.xlsx")
 ORDERS = "CREATE TABLE orders(region TEXT, day TEXT, amount REAL, units INTEGER); CREATE TABLE customers(name TEXT, city TEXT); CREATE VIEW big AS SELECT * FROM orders WHERE amount > 50;"
@@ -21,6 +23,33 @@ TIDY = 'table.rename(#{ revenue: "Revenue", units: "Units" });\ntable.lower("cha
 BIG = 'table.keep_where("Revenue", ">", 40000);\ntable.sort("Revenue", "desc");\ntable.save("big-months.csv");\n'
 PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
+PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
+BROKEN = {"name": "Unit converter", "version": "0.2.0", "description": "Converts miles to kilometres.", "transforms": [{"function": "km", "title": "table.km(\"column\")"}]}
+SALES = "region,month,revenue,units\n" + "".join(
+    f"{region},{month},{revenue},{units}\n"
+    for month, scale in (("jan", 1.0), ("feb", 1.1), ("mar", 1.25))
+    for region, revenue, units in (("North", 1200, 40), ("South", 860, 31), ("East", 1430, 52), ("West", 990, 35))
+    for revenue, units in ((round(revenue * scale), round(units * scale)),)
+)
+CELLS = [
+    ("markdown", "# Quarterly sales review\n\nRevenue by region for the first quarter, read from `sales.csv` and charted with **SeraPlot**."),
+    ("code", 'import csv\n\nwith open("sales.csv") as handle:\n    rows = list(csv.DictReader(handle))\nprint(len(rows), "rows,", len({row["region"] for row in rows}), "regions")'),
+    ("code", 'totals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'),
+    ("code", 'import seraplot as sp\n\nsp.bar("Revenue by region", labels=list(totals), values=list(totals.values()))'),
+    ("code", 'best = max(totals, key=totals.get)\nprint(f"Best region: {best} with {totals[best]:,} in revenue")'),
+]
+TARGET = 'totals = {}\nfor row in rows:\n    if row["month"] != "jan":\n        totals[row["region"]] = totals.get(row["region"], 0) + int(row["revenue"])\ntotals'
+PY = 'import seraplot as sp\n\ntotals = {}\nfor row in rows:\n    totals[row["region"]] = totals.get(row["region"], 0) + row["Revenue"]\n\nprint(len(rows), "rows, best region:", max(totals, key=totals.get))\nshow(sp.bar("Revenue by region", labels=list(totals), values=list(totals.values())))\n'
+CRASH = {
+    "kind": "panic",
+    "version": "0.1.0",
+    "os": "windows",
+    "arch": "x86_64",
+    "message": "index out of bounds: the len is 3 but the index is 7",
+    "location": "crates/core/src/table/column.rs:214:9",
+    "trace": "   0: sera_desktop_core::table::column::Column::value\n   1: sera_desktop_core::chart::shape::group\n   2: sera_desktop_studio::shapes::shape\n   3: sera_desktop_studio::ipc::dispatch",
+}
+LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="40" height="40" rx="10" fill="#0f766e"/><path d="M8 26c6-10 12-10 18 0s10 6 6-6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="48" y="27" font-family="Georgia" font-size="18" fill="#0f766e">Harbor</text></svg>'
 
 
 def database(folder):
@@ -34,9 +63,46 @@ def database(folder):
     return path.replace("\\", "/")
 
 
-def launch(exe, folder):
+def workspace(folder):
+    project = os.path.join(folder, "Projects")
+    os.makedirs(project)
+    with open(os.path.join(project, "sales.csv"), "w", newline="\n") as handle:
+        handle.write(SALES)
+    cells = [
+        {"cell_type": kind, "metadata": {}, "source": source.splitlines(True)}
+        | ({"execution_count": None, "outputs": []} if kind == "code" else {})
+        for kind, source in CELLS
+    ]
+    notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
+    with open(os.path.join(project, "sales-review.ipynb"), "w") as handle:
+        json.dump(notebook, handle, indent=1)
+    with open(os.path.join(folder, "harbor.svg"), "w") as handle:
+        handle.write(LOGO)
+    plugins = os.path.join(folder, "config", "plugins")
+    shutil.copytree(PLUGIN, os.path.join(plugins, "pipe-tables"))
+    os.makedirs(os.path.join(plugins, "unit-converter"))
+    with open(os.path.join(plugins, "unit-converter", "plugin.json"), "w") as handle:
+        json.dump(BROKEN, handle)
+    with open(os.path.join(plugins, "unit-converter", "main.rhai"), "w") as handle:
+        handle.write("fn km(name) {\n    this.map(name, |v| v * 1.609\n}\n")
+    subprocess.run([sys.executable, "-m", "venv", os.path.join(project, ".venv")], check=True)
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", os.path.join(folder, ".venv")], check=True)
+    with open(os.path.join(project, ".venv", "Lib", "site-packages", "host.pth"), "w") as handle:
+        handle.write(sysconfig.get_paths()["purelib"])
+    pythons = ("python.exe", "python3.exe", "python", "python3")
+    folders = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and not any(os.path.isfile(os.path.join(p, n)) for n in pythons)]
+    return {
+        "APPDATA": os.path.join(folder, "AppData"),
+        "PROGRAMDATA": os.path.join(folder, "ProgramData"),
+        "PATH": os.pathsep.join([os.path.join(project, ".venv", "Scripts"), *folders]),
+    }
+
+
+def launch(exe, folder, python):
+    hidden = ("VIRTUAL_ENV", "CONDA_PREFIX", "PYTHONHOME", "PYTHONPATH")
     env = dict(
-        os.environ,
+        {key: value for key, value in os.environ.items() if key not in hidden},
+        **python,
         USERNAME="Ada",
         SERA_DESKTOP_CONFIG=os.path.join(folder, "config"),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}",
@@ -210,10 +276,137 @@ def tour(studio, page, db):
     studio.close()
 
 
+def detached(studio, page, browser):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    page.wait_for_timeout(1500)
+    studio.run("chart.detach")
+    window = None
+    for _ in range(40):
+        window = next((p for p in browser.contexts[0].pages if "chart.html" in p.url), None)
+        if window:
+            break
+        page.wait_for_timeout(250)
+    studio.store_chart({"title": "Revenue by region, 2024"})
+    window.wait_for_timeout(2500)
+    path = os.path.join(studio.out, "17-windows.png")
+    window.screenshot(path=path)
+    shrink(path)
+    print("17-windows")
+    window.close()
+
+
+def python(studio, page):
+    studio.run("data.python")
+    page.fill("#python textarea", PY)
+    page.click("#python button.primary")
+    page.wait_for_selector("#python .python-charts iframe", timeout=60000)
+    studio.shot("19-python", 2500)
+    page.click("#python button:text-is('Close')")
+
+
+def plugins(studio, page):
+    studio.run("view.plugins")
+    page.wait_for_selector("#plugins li")
+    studio.shot("18-plugins")
+    page.click("#plugins button:text-is('Done')")
+
+
+def crashes(studio, page, folder):
+    report = dict(CRASH, id="1766400000000-4242", at=int(time.time() * 1000) - 3600000)
+    path = os.path.join(folder, "config", "crashes")
+    os.makedirs(path, exist_ok=True)
+    with open(os.path.join(path, f"{report['id']}.json"), "w") as handle:
+        json.dump(report, handle)
+    studio.run("view.crashes")
+    page.click("#crashes .crash-list li")
+    studio.shot("20-crashes")
+    page.click("#crashes button:text-is('Close')")
+
+
+def brand(studio, page, folder):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.run("chart.theme-studio")
+    page.select_option("#theme-studio select[aria-label=Kind]", "brand")
+    page.fill("#theme-studio input[aria-label='Theme name']", "Harbor")
+    while page.locator(".studio-palette input[type=color]").count() < 3:
+        page.click(".studio-palette button.tool")
+    page.eval_on_selector_all(
+        ".studio-palette input[type=color]",
+        "(inputs) => ['#0f766e', '#f59e0b', '#be123c'].forEach((color, at) => { inputs[at].value = color; inputs[at].dispatchEvent(new Event('input', { bubbles: true })); })",
+    )
+    page.select_option("#theme-studio label:has-text('Font') select", "Georgia")
+    page.set_input_files("#theme-studio .studio-logo input[type=file]", os.path.join(folder, "harbor.svg"))
+    page.click("#theme-studio button:text-is('Save')")
+    studio.shot("40-brand-kit", 2500)
+    page.click("#theme-studio button:text-is('Use as brand kit')")
+    page.click("#theme-studio button:text-is('Cancel')")
+    studio.run("view.tab-new")
+    page.click("button.family:has(span:text-is('Bar'))")
+    studio.shot("41-brand-kit-chart", 2500)
+    studio.run("view.tab-close")
+    studio.run("chart.theme-studio")
+    page.click("#theme-studio button:text-is('Stop using the brand kit')")
+    page.click("#theme-studio button:text-is('Cancel')")
+
+
+def notebook(studio, page, folder):
+    path = os.path.join(folder, "Projects", "sales-review.ipynb").replace("\\", "/")
+    page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
+    page.wait_for_selector(".notebook-cell")
+    studio.run("notebook.run-all")
+    page.wait_for_selector("text=Best region:", timeout=90000)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(0))")
+    page.wait_for_timeout(500)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
+    studio.shot("21-notebook", 2500)
+    studio.run("notebook.rerun")
+    page.evaluate("(text) => import('./js/commands/notebooks.js').then(m => { m.notebooks.edit(2, text); return m.notebooks.run(2, false); })", TARGET)
+    page.wait_for_selector(".cell-stale", timeout=30000)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='2']\").scrollIntoView({ block: 'start' })")
+    studio.shot("22-notebook-execution", 1500)
+    studio.run("notebook.rerun")
+    studio.run("notebook.kernel")
+    page.wait_for_selector("#kernel .kernel-list li:not(.kernel-empty)", timeout=30000)
+    page.evaluate(
+        "(root) => document.querySelectorAll('#kernel .kernel-list li').forEach((li) => li.querySelector('.kernel-path')?.textContent.includes(root) || li.remove())",
+        os.path.basename(folder),
+    )
+    page.fill("#kernel input.kernel-packages", "pip")
+    page.click("#kernel button:text-is('Install')")
+    page.wait_for_selector("#kernel .kernel-output:has-text('Requirement already satisfied')", timeout=120000)
+    studio.shot("23-notebook-kernel", 1500)
+    page.click("#kernel button:text-is('Close')")
+    studio.run("notebook.variables")
+    page.wait_for_selector(".variables-title")
+    studio.shot("24-notebook-variables", 1500)
+    studio.run("notebook.variables")
+
+
+def hero(studio, page):
+    studio.store({"mode": "chart"})
+    page.click("button.family:has(span:text-is('3D bar'))")
+    studio.run("view.theme")
+    studio.shot("00-hero", 4000)
+    studio.run("view.theme")
+
+
+def extras(studio, page, browser, folder):
+    detached(studio, page, browser)
+    python(studio, page)
+    plugins(studio, page)
+    crashes(studio, page, folder)
+    brand(studio, page, folder)
+    notebook(studio, page, folder)
+    hero(studio, page)
+
+
 def main(exe, out):
     os.makedirs(out, exist_ok=True)
-    folder = tempfile.mkdtemp(prefix="sera-screenshots-")
-    process = launch(exe, folder)
+    folder = tempfile.mkdtemp(prefix="sera-screenshots-", dir=os.environ.get("SERA_SCREENSHOTS_ROOT"))
+    python = workspace(folder)
+    process = launch(exe, folder, python)
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
@@ -222,6 +415,7 @@ def main(exe, out):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             tour(Studio(page, out), page, database(folder))
+            extras(Studio(page, out), page, browser, folder)
             browser.close()
             if errors:
                 raise SystemExit("\n".join(errors))

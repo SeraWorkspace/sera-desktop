@@ -24,11 +24,20 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
 }
 
 #[derive(Default)]
-pub struct Menus(Mutex<HashMap<&'static str, MenuItem<Wry>>>);
+pub struct Menus {
+    items: Mutex<HashMap<&'static str, MenuItem<Wry>>>,
+    groups: Mutex<Vec<(Group, Submenu<Wry>)>>,
+}
 
 impl Menus {
     fn items(&self) -> std::sync::MutexGuard<'_, HashMap<&'static str, MenuItem<Wry>>> {
-        self.0
+        self.items
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn groups(&self) -> std::sync::MutexGuard<'_, Vec<(Group, Submenu<Wry>)>> {
+        self.groups
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
@@ -66,6 +75,7 @@ impl Menus {
             ];
             menu.append_items(&native)?;
         }
+        self.groups().push((group, menu.clone()));
         Ok(menu)
     }
 
@@ -97,6 +107,23 @@ impl Menus {
             item.set_accelerator(keymap.get(id).and_then(accelerator))?;
         }
         Ok(())
+    }
+
+    pub fn label(&self, words: &HashMap<String, String>) -> tauri::Result<usize> {
+        let said = |text: &'static str| words.get(text).map_or(text, String::as_str).to_owned();
+        let mut changed = 0;
+        for (group, menu) in self.groups().iter() {
+            menu.set_text(said(group.title()))?;
+            changed += 1;
+        }
+        let items = self.items();
+        for command in command::all() {
+            if let Some(item) = items.get(command.id()) {
+                item.set_text(said(command.title()))?;
+                changed += 1;
+            }
+        }
+        Ok(changed)
     }
 
     pub fn enable(&self, states: &HashMap<String, bool>) -> tauri::Result<usize> {

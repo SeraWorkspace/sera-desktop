@@ -21,6 +21,20 @@ class PluginActions {
             );
     }
 
+    async refresh() {
+        store.set({ plugins: await call("plugins.list") });
+    }
+
+    async configure(id, values) {
+        await call("plugins.configure", { id, values });
+        await this.refresh();
+    }
+
+    async grant(id, capability, granted) {
+        await call("plugins.grant", { id, capability, granted });
+        await this.refresh();
+    }
+
     run(command) {
         actions.reveal("scripts");
         return scripts.append({ name: command.title, code: command.code });

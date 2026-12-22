@@ -27,6 +27,7 @@ memchr = "2"
 rhai = { version = "1.27", features = ["no_module"] }
 memmap2 = "0.9"
 rayon = "1"
+semver = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }

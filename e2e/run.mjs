@@ -22,6 +22,25 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 copyFileSync(resolve(root, "e2e", "fixtures", "review.ipynb"), notebook);
 copyFileSync(fixture, resolve(out, "sales.csv"));
+const addon = resolve(out, "config", "plugins", "tuned");
+mkdirSync(addon, { recursive: true });
+writeFileSync(
+    resolve(addon, "plugin.json"),
+    JSON.stringify({
+        id: "tuned",
+        name: "Tuned",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["files", "network"],
+        settings: [
+            { key: "factor", title: "Factor", type: "number", default: 2, min: 1, max: 10 },
+            { key: "unit", title: "Unit", type: "enum", options: ["km", "mi"] },
+            { key: "accent", title: "Accent", type: "color", default: "#336699" },
+        ],
+        transforms: [{ function: "scale", title: 'table.scale("column")' }],
+    }),
+);
+writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
 
 const server = spawn(
     harness,
@@ -82,6 +101,32 @@ const steps = [
             await page.click(".context-menu button:has-text('Statistics')");
             await page.waitForSelector("#column .kv:has-text('Median')");
             await page.keyboard.press("Escape");
+        },
+    ],
+    [
+        "a plugin's permissions and settings change without a restart",
+        async (page) => {
+            const listed = () =>
+                page.evaluate(() =>
+                    import("./js/core/ipc.js")
+                        .then((m) => m.call("plugins.list"))
+                        .then((list) => list.plugins.find((p) => p.id === "tuned")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            const files = page.locator("#plugins button.plugin-grant:has-text('Read files')");
+            await files.waitFor();
+            if ((await files.getAttribute("aria-pressed")) !== "false") throw new Error("granted by default");
+            await files.click();
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Read files')");
+            await page.fill("#plugins label:has-text('Factor') input", "7");
+            await page.selectOption("#plugins label:has-text('Unit') select", "mi");
+            await page.click("#plugins button:has-text('Save settings')");
+            await until(async () => (await listed())?.settings[0].value === 7, "the saved factor");
+            const tuned = await listed();
+            const granted = tuned.capabilities.filter((c) => c.granted).map((c) => c.id);
+            if (granted.join() !== "files" || tuned.settings[1].value !== "mi")
+                throw new Error(`unexpected plugin state ${JSON.stringify(tuned)}`);
+            await page.click("#plugins button:text-is('Done')");
         },
     ],
     [

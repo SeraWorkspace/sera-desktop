@@ -1,7 +1,18 @@
 {
+  "id": "pipe-tables",
   "name": "Pipe tables",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "api": "^2",
   "description": "Opens and saves pipe separated text, adds a z-score verb and a command that lowercases names.",
+  "author": "SeraWorkspace",
+  "homepage": "https://github.com/SeraWorkspace/sera-desktop/tree/main/docs/plugins/pipe-tables",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "category": "Formats",
+  "keywords": ["pipes", "markdown", "text"],
+  "settings": [
+    { "key": "delimiter", "title": "Delimiter", "type": "text", "default": "|", "description": "Character between two fields of a .pipes file" }
+  ],
   "sources": [{ "extensions": ["pipes"], "function": "read" }],
   "transforms": [{ "function": "zscore", "title": "table.zscore(\"column\")", "description": "Replaces a numeric column by its z-score" }],
   "exporters": [{ "extension": "md", "title": "Markdown table", "function": "markdown" }],

@@ -67,9 +67,8 @@ pub fn run() {
             logs::attach(&studio.settings);
             let handle = app.handle().clone();
             activity::sink::listen(move |entry| drop(handle.emit(logs::EVENT, entry.json())));
-            studio
-                .plugins
-                .load(&plugins::Plugins::folder(&studio.settings));
+            sera_desktop_core::plugin::fetch_with(download::text);
+            studio.plugins.load(&studio.settings);
             let handle = app.handle().clone();
             studio
                 .journal

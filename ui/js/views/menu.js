@@ -54,6 +54,11 @@ export class ContextMenu {
         this.items[0]?.focus();
     }
 
+    below(anchor, entries) {
+        const { left, bottom } = anchor.getBoundingClientRect();
+        this.open({ preventDefault() {}, clientX: left, clientY: bottom + MARGIN }, entries);
+    }
+
     close() {
         this.root.hidden = true;
     }

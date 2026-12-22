@@ -48,6 +48,43 @@ pub struct Manifest {
     pub exporters: Vec<Entry>,
     pub commands: Vec<Entry>,
     pub contributes: Vec<(String, Vec<Value>)>,
+    pub environment: Environment,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Environment {
+    pub frame: String,
+    pub packages: Vec<String>,
+}
+
+pub const FRAMES: [&str; 2] = ["pandas", "polars"];
+
+impl Environment {
+    fn parse(doc: &Doc) -> Result<Self, Problem> {
+        let frame = match doc.text("/environment/frame") {
+            text if text.is_empty() => FRAMES[0].to_owned(),
+            text if FRAMES.contains(&text.as_str()) => text,
+            text => {
+                return Err(doc.problem(
+                    "/environment/frame",
+                    format!("`{text}` is not one of {}", FRAMES.join(", ")),
+                ))
+            }
+        };
+        let packages = doc.texts("/environment/packages");
+        if let Some(at) = packages.iter().position(|package| {
+            package.starts_with('-') || package.chars().any(char::is_whitespace)
+        }) {
+            return Err(doc.problem(
+                &format!("/environment/packages/{at}"),
+                format!(
+                    "`{}` is not a package requirement like pandas>=2",
+                    packages[at]
+                ),
+            ));
+        }
+        Ok(Self { frame, packages })
+    }
 }
 
 pub const KINDS: [(&str, Option<usize>); 4] = [
@@ -224,6 +261,7 @@ impl Manifest {
             exporters: doc.each("/exporters", Entry::parse)?,
             commands: doc.each("/commands", Entry::parse)?,
             contributes: Self::contributions(&doc)?,
+            environment: Environment::parse(&doc)?,
             name,
         };
         manifest.validate(&doc).map(|_| manifest)

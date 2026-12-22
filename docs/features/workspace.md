@@ -45,6 +45,12 @@ Sera Desktop starts in the language of your system when it is English or French,
 
 Translations live in one dictionary per language, `ui/locales/<id>.json`, keyed by the English text. A key can hold slots such as `{name}`, so `"Opened {name}": "{name} ouvert"` covers every file. Adding a language is one file and one line in the locale registry of `ui/js/core/i18n.js`.
 
+## Good to know
+
+- The background opacity goes from 5 to 60 % and the blur up to 20 px; font sizes go from 8 to 32 px.
+- The layout, the theme, the appearance and the shortcuts are kept in the app's settings folder. Set `SERA_DESKTOP_CONFIG` to another folder to run Sera Desktop with separate settings, for example from a USB stick.
+- Chart themes and app themes are separate: changing the app's look never changes how charts are exported.
+
 ## Shortcuts
 
 | Action | Shortcut |

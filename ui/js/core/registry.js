@@ -9,6 +9,11 @@ export class Registry {
         return item;
     }
 
+    replace(items) {
+        this.#items = new Map(items.map((item) => [item.id, item]));
+        return this;
+    }
+
     get(id) {
         return this.#items.get(id);
     }

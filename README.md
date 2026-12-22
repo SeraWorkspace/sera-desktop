@@ -111,7 +111,7 @@
   </tr>
 </table>
 
-Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 
@@ -187,7 +187,7 @@ charts for sales.csv
 
 A Rust core holds each table in columns — numbers as contiguous `f64`, text as dictionary codes, nulls as one bit per row — and computes statistics with AVX or NEON kernels picked at startup. Charts are shaped in Rust — grouped across threads, reduced with LTTB, cached — so only a few thousand values ever reach the Tauri 2 window, where the SeraPlot WebAssembly engine draws them. Readers, chart families, commands, IPC endpoints, panels and toolbar items are all registries: adding one is a single declaration next to its code.
 
-Details are in [ARCHITECTURE.md](ARCHITECTURE.md); what comes next — localization and presentation mode — is in [ROADMAP.md](ROADMAP.md).
+Details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Contributing
 

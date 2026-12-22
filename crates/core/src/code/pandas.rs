@@ -1,4 +1,4 @@
-use super::{Dialect, Grammar, Reader};
+use super::{Cast, Dialect, Grammar, Reader, Test};
 
 static PANDAS: Grammar = Grammar {
     import: "import pandas as pd",
@@ -22,6 +22,38 @@ static PANDAS: Grammar = Grammar {
     outliers: "outliers = df[(df[{name}] < {low}) | (df[{name}] > {high})]\nprint(len(outliers), \"outliers\")",
     histogram: "chart = sp.histogram({name}, values=df[{name}].dropna().tolist())",
     counts: "counts = df[{name}].value_counts().head(30)\nchart = sp.bar({name}, labels=counts.index.astype(str).tolist(), values=counts.tolist())",
+    numeric: "df[{name}]",
+    text: r#"df[{name}].astype("string").str.lower()"#,
+    tests: &[
+        Test("eq", "({col} == {value}).fillna(False)"),
+        Test("ne", "({col} != {value}).fillna(True)"),
+        Test("lt", "({col} < {value}).fillna(False)"),
+        Test("le", "({col} <= {value}).fillna(False)"),
+        Test("gt", "({col} > {value}).fillna(False)"),
+        Test("ge", "({col} >= {value}).fillna(False)"),
+        Test("contains", "{col}.str.contains({value}, regex=False).fillna(False)"),
+        Test("starts", "{col}.str.startswith({value}).fillna(False)"),
+        Test("in", "{col}.isin({list})"),
+        Test("empty", "{raw}.isna()"),
+        Test("filled", "{raw}.notna()"),
+    ],
+    start: "keep = pd.Series(True, index=df.index)",
+    keep: "keep &= {test}",
+    drop: "keep &= ~({test})",
+    hide_rows: "keep &= ~df.index.isin({rows})",
+    show_rows: "keep |= df.index.isin({rows})",
+    filter: "df = df[keep]",
+    sort: r#"df = df.sort_values({keys}, ascending={flags}, na_position="last"{fold})"#,
+    key: "{name}",
+    text_key: "{name}",
+    fold: ", key=lambda s: s.str.lower() if s.dtype == object else s",
+    ascending: true,
+    casts: &[
+        Cast("numeric", r#"df[{name}] = pd.to_numeric(df[{name}], errors="coerce")"#),
+        Cast("categorical", r#"df[{name}] = df[{name}].astype("string")"#),
+        Cast("date", r#"df[{name}] = pd.to_datetime(df[{name}], errors="coerce")"#),
+    ],
+    select: "df = df[{names}]",
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

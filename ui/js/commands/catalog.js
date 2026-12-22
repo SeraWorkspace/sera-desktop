@@ -33,6 +33,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.variables", () => notebooks.toggleVariables()],
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
+    ["notebook.report", () => actions.report.open()],
 ];
 
 const hosting = () => store.live.mode === "host";

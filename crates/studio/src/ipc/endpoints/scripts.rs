@@ -255,7 +255,7 @@ impl Inputs {
         let dataset = opened(&mut session, id)?;
         Ok(Self {
             source: Arc::clone(&dataset.source),
-            seed: Seed(dataset.fingerprint),
+            seed: Seed::of(dataset.fingerprint),
             tables,
             others,
         })

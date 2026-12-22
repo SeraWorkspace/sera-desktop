@@ -221,7 +221,6 @@ export class NotebookView extends View {
             h(
                 "div.notebook-title",
                 {},
-                h("span.notebook-badge", {}, icon("code")),
                 h(
                     "div.notebook-names",
                     {},

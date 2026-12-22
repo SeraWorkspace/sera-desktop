@@ -55,7 +55,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)
 
-- **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red edge and a *Failed* badge. The header sums it up (cells, how many ran, how many failed), and the kernel pill turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
+- **Run state**: a running cell shows a spinner in its gutter and a moving line along its top edge, cells waiting their turn in *Run all* have a dashed border and `…`, and a cell whose last run failed has a red border and a red *Failed* status. The header sums it up next to the notebook name (cells, how many ran, how many failed), and the kernel status turns from *Idle* to *Ready* once Python is started and to *Busy* while a cell runs.
 - **Run time and memory**: under each cell, *Done* or *Failed*, how long its last run took, how much the kernel's memory grew or shrank, and the kernel's total memory.
 - **Interrupt** (header button, the stop button on a running cell, or *Notebook › Interrupt running cell*) stops the cell and keeps every variable. Code stuck in a call that cannot be interrupted gets three seconds; then the kernel restarts and you are told its variables are cleared.
 - **Re-run dependents**: Sera Desktop notes which variables each cell reads and sets. After you run a cell, the cells below it that read what it changed run again, in order, down the chain. Only cells that have already run are re-run. Turn it off with the *Re-run dependents* box; the choice is saved in the notebook.
@@ -140,7 +140,7 @@ Running a cell once to load data is not a leak: only re-runs of the same code co
 
 The memory profiler reads the kernel's own numbers: the resident memory of the Python process, the size of each variable as `sys.getsizeof` or the library reports it, and the objects Python's garbage collector tracks. Small numbers, strings and objects that hold no references are not tracked one by one, but the memory they use still shows in the timeline.
 
-In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* pill in the header says whether guests see this notebook, and name tags show who is on which cell.
+In a [live session](live-sessions.md#notebooks-together), the *Private* or *Shared* button in the header says whether guests see this notebook, and name tags show who is on which cell.
 
 The cells run in one Python process per notebook, started on the first run in the notebook's folder. Variables live as long as that process, and *Restart kernel* (header, kernel dialog or *Notebook* menu) clears them. Only the computer that opens the notebook runs it.
 

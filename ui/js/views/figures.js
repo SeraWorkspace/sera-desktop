@@ -1,14 +1,12 @@
 import { call, dialog } from "../core/ipc.js";
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { exporters } from "../engine/exporters.js";
 import { charts } from "../notebook/charts.js";
 import { toasts } from "./toast.js";
 
 const FRAME =
     "<style>html,body{margin:0;height:100%;background:#fff}body{display:grid;place-items:center}svg,img{max-width:100%;max-height:100vh}</style>";
-
-const standalone = (title, html) =>
-    `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>${title}</title>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
 
 const STAGES = new Map([
     [true, (found) => h("img.figure-image", { src: `data:${found.mime};base64,${found.content.trim()}`, alt: "" })],
@@ -23,6 +21,30 @@ const STAGES = new Map([
 ]);
 
 const title = (found) => `Cell [${found.count ?? " "}] · ${found.label}`;
+
+const RENDERED = ["png", "svg", "pdf", "html"];
+const SIZE = { width: 1200, height: 720 };
+
+const FORMATS = new Map([
+    [
+        "text/html",
+        (found) =>
+            RENDERED.map((id) => exporters.get(id)).map((exporter) => [
+                exporter.extension,
+                exporter.title,
+                async (path) => call(exporter.endpoint, { path, ...(await exporter.produce(found.content, SIZE)) }),
+            ]),
+    ],
+]);
+
+const direct = (found) => [
+    [
+        found.extension,
+        found.label,
+        (target) =>
+            call("notebooks.export", { target, content: found.content }).then((saved) => ({ path: saved.target })),
+    ],
+];
 
 export class FiguresDialog {
     #found = [];
@@ -107,15 +129,17 @@ export class FiguresDialog {
         const found = this.current;
         if (!found) return;
         const stem = store.notebook.name.replace(/\.ipynb$/i, "");
+        const formats = (FORMATS.get(found.mime) ?? direct)(found);
         const target = await dialog().save({
-            defaultPath: `${stem}-cell-${found.cell + 1}.${found.extension}`,
-            filters: [{ name: found.label, extensions: [found.extension] }],
+            defaultPath: `${stem}-cell-${found.cell + 1}.${formats[0][0]}`,
+            filters: formats.map(([extension, name]) => ({ name, extensions: [extension] })),
         });
         if (!target) return;
-        const content = found.extension === "html" ? standalone(stem, found.content) : found.content;
+        const extension = target.split(".").pop().toLowerCase();
+        const [, , write] = formats.find(([known]) => known === extension) ?? formats[0];
         try {
-            const saved = await call("notebooks.export", { target, content });
-            toasts.show(`Saved ${saved.target}`);
+            const saved = await write(target);
+            toasts.show(`Saved ${saved.path}`);
         } catch (error) {
             toasts.error(error);
         }

@@ -13,6 +13,7 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 - Force a column's type to number or text.
 - Switch any step off without losing it, reorder steps, or copy them from another open file.
 - Undo and redo every change.
+- Read the steps as pandas or Polars code, copy it, or send it to a notebook.
 
 ## How to
 
@@ -23,6 +24,16 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 Each step has a checkbox to switch it off, a handle to reorder it and a button to remove it; **Copy from…** at the top of the panel copies the processes of another open file. You can also hide a row or a column straight from the [grid](grid-and-profiles.md), which adds the matching step.
 
 Processes run after the dataset's [scripts](scripts.md). They are saved with each file, restored when it is opened again, and stored in [projects](projects-and-recovery.md).
+
+### The steps as pandas or Polars code
+
+![The Code panel under the processes, writing the region filter and the hidden margin column as pandas code, with Copy, Add to notebook and Run in Python](../screenshots/features/35-code-panel.png)
+
+*Data › Show the filters as pandas or Polars code* opens the **Code** panel, folded under the processes until then. It writes a script that reads the same file, then applies the enabled steps in order: conditions become a boolean mask that follows the app's rules (text compared without case, empty cells handled the same way), sorts become one `sort_values` or `sort`, forced types become casts, and hidden or kept columns a column selection. The code changes as soon as a step is added, switched off or reordered, and the library picker switches between pandas and Polars.
+
+- **Copy** puts the script on the clipboard.
+- **Add to notebook** inserts it as a new code cell after the selected cell of the open [notebook](notebooks.md), or in a new notebook.
+- **Run in Python…** opens it in the [Python](python.md) dialog.
 
 ## Shortcuts
 

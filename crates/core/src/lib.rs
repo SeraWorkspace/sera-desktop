@@ -3,6 +3,8 @@ pub mod cache;
 pub mod chart;
 pub mod code;
 pub mod command;
+pub mod diff;
+pub mod flow;
 pub mod kernel;
 pub mod plugin;
 pub mod pool;

@@ -21,7 +21,7 @@ The **Dashboard** is the third mode next to Data and Chart: pin charts to it, ar
 2. *Chart › Pin chart to the dashboard* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd>) copies it onto the dashboard.
 3. Repeat for every chart you want, then open the dashboard with *View › Dashboard*.
 
-Drag a chart's title bar to move it and its bottom-right corner to resize it. Positions and sizes snap to the grid, blue guides show when an edge lines up with another chart's edge, and charts that would overlap are pushed down. Each chart is redrawn at its own size, and the × in its title bar removes it. The dashboard is saved in the [project](projects-and-recovery.md).
+Drag a chart's title bar to move it and its bottom-right corner to resize it. Positions and sizes snap to the grid, blue guides show when an edge lines up with another chart's edge, and charts that would overlap are pushed down. Each chart is redrawn at its own size: when a chart gets too narrow for its x-axis labels, they turn at an angle instead of running into each other. The × in its title bar removes it. The dashboard is saved in the [project](projects-and-recovery.md).
 
 ### Link the charts
 

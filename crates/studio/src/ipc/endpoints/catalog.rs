@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    library::install::PACKAGE,
+    library::{install::PACKAGE, Request},
     notebook::interpreters,
     python, Studio,
 };
@@ -62,7 +62,15 @@ fn install(studio: &Studio, _: &Value) -> Result<Value, Fault> {
     }))
 }
 
+fn draw(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let request: Request =
+        serde_json::from_value(args.clone()).map_err(|error| Fault::new(error.to_string()))?;
+    let html = studio.library.draw(&request)?;
+    Ok(json!({ "html": html }))
+}
+
 inventory::submit! { Endpoint("catalog.get", catalog) }
+inventory::submit! { Endpoint("catalog.draw", draw) }
 inventory::submit! { Endpoint("catalog.status", status) }
 inventory::submit! { Endpoint("catalog.check", check) }
 inventory::submit! { Endpoint("catalog.choose", choose) }
@@ -85,5 +93,13 @@ mod tests {
         assert!(served["title"].as_str().unwrap().starts_with("SeraPlot "));
         let status = dispatch(&studio, "catalog.status", &Value::Null).unwrap();
         assert!(status["source"]["origin"].is_string());
+        assert!(served["beyond"]["families"].is_array());
+    }
+
+    #[test]
+    fn drawing_without_a_library_explains_why() {
+        let studio = Studio::default();
+        let asked = json!({ "family": "bar", "kwargs": {}, "methods": [] });
+        assert!(dispatch(&studio, "catalog.draw", &asked).is_err());
     }
 }

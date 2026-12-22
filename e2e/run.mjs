@@ -153,7 +153,7 @@ const steps = [
             await page.waitForSelector("#dock-right [data-panel=datasets]");
             await page.keyboard.press("Alt+ArrowLeft");
             await page.waitForSelector("#dock-left [data-panel=datasets]");
-            await page.keyboard.press("Control+Shift+D");
+            await page.keyboard.press("ControlOrMeta+Shift+D");
             await page.click("#toolbar [role='tab']:has-text('Dashboard')");
             const head = page.locator(".tile-head").first();
             await head.focus();

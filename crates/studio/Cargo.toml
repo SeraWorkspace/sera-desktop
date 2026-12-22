@@ -15,11 +15,22 @@ path = "src/main.rs"
 name = "sera_studio"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+futures-util = { version = "0.3", default-features = false }
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
+mysql = { version = "26", default-features = false, features = ["minimal-rust", "native-tls"] }
+native-tls = "0.2"
+postgres = "0.19"
+postgres-native-tls = "0.5"
+tiberius = { version = "0.12", default-features = false, features = ["tds73", "native-tls", "chrono"] }
+tokio = { version = "1", features = ["rt", "net"] }
+tokio-util = { version = "0.7", features = ["compat"] }
 base64.workspace = true
 getrandom = "0.3"
 svg2pdf.workspace = true
 pdf-writer.workspace = true
 ureq.workspace = true
+sha2.workspace = true
 sera-desktop-core.workspace = true
 inventory.workspace = true
 serde = { version = "1", features = ["derive"] }

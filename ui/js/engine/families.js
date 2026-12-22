@@ -44,6 +44,15 @@ function table(kwargs, skipped) {
     return Object.fromEntries(widest);
 }
 
+const TICKS = { glyph: 6, span: 10, shown: 12, room: 0.8, angle: -35 };
+const TURNS = new Set(["rotate_labels", "axis_label_angle", "x_labels_rotation", "y_labels_rotation"]);
+
+const crowded = ({ labels, width }) => {
+    if (!Array.isArray(labels) || !labels.length) return false;
+    const widest = labels.reduce((most, label) => Math.max(most, Math.min(String(label).length, TICKS.span)), 0);
+    return Math.min(labels.length, TICKS.shown) * widest * TICKS.glyph > width * TICKS.room;
+};
+
 export class Family {
     constructor(spec) {
         this.id = spec.id;
@@ -218,6 +227,10 @@ export async function recipe(width, height, chart = store.chart, dataset = store
             args: args ?? {},
         }),
     );
+    family.kind === "2d" &&
+        crowded(kwargs) &&
+        !methods.some((call) => TURNS.has(call.name)) &&
+        methods.push({ name: "rotate_labels", args: { angle: TICKS.angle } });
     const focus = chart.focus === undefined ? -1 : (kwargs.labels ?? []).indexOf(chart.focus);
     focus >= 0 &&
         methods.push(

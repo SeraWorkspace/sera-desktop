@@ -1,3 +1,4 @@
+import { keeping } from "../core/dom.js";
 import { store } from "../core/store.js";
 
 export class View {
@@ -14,6 +15,6 @@ export class View {
     render() {}
 
     fill(...children) {
-        this.root.replaceChildren(...children.flat().filter(Boolean));
+        keeping(this.root, () => this.root.replaceChildren(...children.flat().filter(Boolean)));
     }
 }

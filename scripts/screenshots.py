@@ -131,6 +131,13 @@ def column_menu(studio, page):
     studio.close()
 
 
+def code_panel(studio, page):
+    studio.run("data.code")
+    page.wait_for_selector("[data-panel=code] .code-panel:has-text('keep')")
+    studio.shot("35-code-panel", 1200)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('code'))")
+
+
 def theme_studio(studio, page):
     page.click("button.family:has(span:text-is('Bar'))")
     studio.run("chart.theme-studio")
@@ -157,6 +164,7 @@ def tour(studio, page, db):
     studio.shot("03-processes", 1500)
     explorer(studio, page)
     column_menu(studio, page)
+    code_panel(studio, page)
     studio.store({"mode": "chart"})
     page.click("button.family:has-text('Bar') >> nth=0")
     studio.shot("04-chart-builder", 2500)

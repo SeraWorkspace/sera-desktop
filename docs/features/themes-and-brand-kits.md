@@ -23,9 +23,9 @@ The theme is saved with the chart in tabs and projects, applies before the chart
 
 ### Save and share themes
 
-Name the theme in the bar at the top of the studio, then:
+Name the theme in the bar at the top of the studio, then press *Save*; the other actions sit in the **⋯** menu next to it:
 
-| Button | What it does |
+| Action | What it does |
 | --- | --- |
 | *Save* | Keeps it as a JSON file in the `themes` folder next to your settings, available in every project |
 | *Save in project* | Stores it inside the current `.sera` project, so it travels with it |

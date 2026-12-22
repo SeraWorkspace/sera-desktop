@@ -520,7 +520,8 @@ def python(studio, page):
 
 def plugins(studio, page):
     studio.run("view.plugins")
-    page.wait_for_selector("#plugins li")
+    page.wait_for_selector("#plugins .plugin-item")
+    page.click("#plugins .plugin-item:has-text('Currency rates')")
     page.click("#plugins button.plugin-grant:has-text('Network')")
     page.wait_for_selector("#plugins button.plugin-grant[aria-pressed=true]")
     studio.shot("18-plugins")

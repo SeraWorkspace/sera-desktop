@@ -1,3 +1,5 @@
+pub mod archive;
+pub mod calls;
 pub mod capability;
 mod lines;
 mod manifest;
@@ -13,6 +15,7 @@ use std::{
     path::{Path, PathBuf},
     rc::Rc,
     sync::{RwLock, RwLockReadGuard, RwLockWriteGuard},
+    time::Instant,
 };
 
 use rhai::{CallFnOptions, Dynamic, Engine, EvalAltResult, Position, Scope, AST};
@@ -196,16 +199,28 @@ impl Plugin {
         format!("plugin.{}.{}", self.slug(), entry.function)
     }
 
-    fn failed(&self, fault: script::Fault) -> String {
-        format!("{} plugin, {fault}", self.manifest.name)
+    fn traced<T>(
+        &'static self,
+        function: &str,
+        run: impl FnOnce() -> Result<T, script::Fault>,
+    ) -> Result<T, String> {
+        let started = Instant::now();
+        let result = within(self, run);
+        calls::record(
+            &self.manifest.id,
+            function,
+            started.elapsed(),
+            result.as_ref().err(),
+        );
+        result.map_err(|fault| format!("{} plugin, {fault}", self.manifest.name))
     }
 
     fn read(&'static self, function: &str, bytes: &[u8]) -> Result<Table, SourceError> {
         let text = String::from_utf8_lossy(bytes).into_owned();
-        within(self, || {
+        self.traced(function, || {
             script::call(&self.code, function, (text,), Limits::default())
         })
-        .map_err(|fault| SourceError::Malformed(self.failed(fault)))?
+        .map_err(SourceError::Malformed)?
         .try_cast::<Frame>()
         .map(|frame| Table::clone(frame.table()))
         .ok_or_else(|| {
@@ -218,10 +233,11 @@ impl Plugin {
 
     fn export(&'static self, function: &str, table: &Table, out: &mut dyn Write) -> io::Result<()> {
         let frame = Frame::new(table.clone());
-        let text = within(self, || {
-            script::call(&self.code, function, (frame,), Limits::default())
-        })
-        .map_err(|fault| io::Error::other(self.failed(fault)))?;
+        let text = self
+            .traced(function, || {
+                script::call(&self.code, function, (frame,), Limits::default())
+            })
+            .map_err(io::Error::other)?;
         out.write_all(text.to_string().as_bytes())
     }
 
@@ -233,21 +249,15 @@ impl Plugin {
         engine.register_raw_fn(function, types, move |context, args| {
             let (this, rest) = args.split_first_mut().expect("a bound table");
             let given: Vec<Dynamic> = rest.iter_mut().map(|arg| std::mem::take(*arg)).collect();
-            within(self, || {
+            self.traced(&name, || {
                 let options = CallFnOptions::new().eval_ast(false).bind_this_ptr(this);
-                context.engine().call_fn_with_options::<Dynamic>(
-                    options,
-                    &mut Scope::new(),
-                    &ast,
-                    &name,
-                    given,
-                )
+                context
+                    .engine()
+                    .call_fn_with_options::<Dynamic>(options, &mut Scope::new(), &ast, &name, given)
+                    .map_err(|error| script::explain(*error))
             })
-            .map_err(|error| {
-                Box::new(EvalAltResult::ErrorRuntime(
-                    self.failed(script::explain(*error)).into(),
-                    Position::NONE,
-                ))
+            .map_err(|message| {
+                Box::new(EvalAltResult::ErrorRuntime(message.into(), Position::NONE))
             })
         });
     }
@@ -566,6 +576,13 @@ mod tests {
         assert!(hidden.faults[0].message.contains("helper"));
         let refused = sink::find("tuned").unwrap().bytes(&table).unwrap_err();
         assert!(refused.to_string().contains("Read files"));
+        let logged = calls::of("tuned");
+        let failed = logged.iter().find(|call| call.function == "write").unwrap();
+        assert!(failed.error.as_deref().unwrap().contains("Read files"));
+        assert_eq!(failed.line, Some(4));
+        assert!(logged
+            .iter()
+            .any(|call| call.function == "scale" && call.error.is_none()));
         let plugin = install(
             Plugin::load(&folder)
                 .unwrap()

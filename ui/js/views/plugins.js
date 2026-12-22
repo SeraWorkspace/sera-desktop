@@ -1,13 +1,17 @@
+import { dialog } from "../core/ipc.js";
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { plugins } from "../commands/plugins.js";
 import { settingField } from "./controls.js";
 import { toasts } from "./toast.js";
 
-const KINDS = [
+const ARMED = 4000;
+const ARCHIVES = [{ name: "Sera Desktop plugin", extensions: ["seraplugin", "zip"] }];
+
+const ADDS = [
     ["sources", "Opens", (items) => items.map((e) => `.${e}`).join(", ")],
     ["exporters", "Saves", (items) => items.map((e) => `.${e}`).join(", ")],
-    ["transforms", "Script verbs", (items) => items.map((t) => t.name).join(", ")],
+    ["transforms", "Script verbs", (items) => items.map((t) => t.signature || t.name).join(", ")],
     ["commands", "Commands", (items) => items.map((c) => c.title).join(", ")],
 ];
 
@@ -17,11 +21,139 @@ const META = [
     ["api", (value) => `API ${value}`],
 ];
 
-export class PluginsDialog {
+const STATES = [
+    ["safe", "Off, safe mode", (plugin, listed) => !plugin.loaded && listed.safe],
+    ["off", "Off", (plugin) => !plugin.loaded],
+    ["errors", "Errors", (plugin) => plugin.errors.length > 0],
+    ["on", "On", () => true],
+];
+
+const ORIGINS = {
+    folder: "a folder",
+    archive: "an archive",
+    download: "a web archive",
+    git: "a git repository",
+};
+
+const time = (at) => new Date(at).toLocaleTimeString();
+const folderName = (folder) => String(folder).split(/[\\/]/).pop();
+const stateOf = (plugin, listed) => STATES.find(([, , test]) => test(plugin, listed));
+
+const monogram = (name) =>
+    h(
+        "span.plugin-monogram",
+        { "aria-hidden": "true" },
+        name
+            .split(/\s+/)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase(),
+    );
+
+const badge = (plugin) => (plugin.icon ? h("img.plugin-icon", { src: plugin.icon, alt: "" }) : monogram(plugin.name));
+
+class Section {
+    constructor(id, title, shows, draw) {
+        this.id = id;
+        this.title = title;
+        this.shows = shows;
+        this.draw = draw;
+    }
+
+    render(view, plugin) {
+        return h(
+            "section.plugin-section",
+            { "aria-label": this.title, dataset: { section: this.id } },
+            h("h3.plugin-section-title", {}, this.title),
+            this.draw(view, plugin),
+        );
+    }
+}
+
+const SECTIONS = [
+    new Section(
+        "adds",
+        "Adds",
+        (plugin) => ADDS.some(([kind]) => plugin[kind].length > 0),
+        (view, plugin) =>
+            h(
+                "dl.plugin-facts",
+                {},
+                ADDS.filter(([kind]) => plugin[kind].length).flatMap(([kind, label, shown]) => [
+                    h("dt", {}, label),
+                    h("dd", {}, shown(plugin[kind])),
+                ]),
+            ),
+    ),
+    new Section(
+        "permissions",
+        "Permissions",
+        (plugin) => plugin.capabilities.length > 0,
+        (view, plugin) => view.permissions(plugin),
+    ),
+    new Section(
+        "settings",
+        "Settings",
+        (plugin) => plugin.settings.length > 0,
+        (view, plugin) => view.settings(plugin),
+    ),
+    new Section(
+        "errors",
+        "Error console",
+        () => true,
+        (view, plugin) => view.console(plugin),
+    ),
+    new Section(
+        "about",
+        "About",
+        () => true,
+        (view, plugin) =>
+            h(
+                "dl.plugin-facts",
+                {},
+                plugin.requires.length > 0 && [
+                    h("dt", {}, "Needs"),
+                    h("dd", {}, plugin.requires.map((r) => `${r.id} ${r.range}`).join(", ")),
+                ],
+                plugin.category && [h("dt", {}, "Category"), h("dd", {}, plugin.category)],
+                plugin.keywords.length > 0 && [h("dt", {}, "Keywords"), h("dd", {}, plugin.keywords.join(", "))],
+                h("dt", {}, "Installed from"),
+                h(
+                    "dd",
+                    {},
+                    plugin.origin
+                        ? `${ORIGINS[plugin.origin.kind] ?? plugin.origin.kind}, ${plugin.origin.from}`
+                        : "by hand",
+                ),
+                h("dt", {}, "Folder"),
+                h("dd", {}, h("code", {}, String(plugin.folder))),
+            ),
+    ),
+];
+
+export class PluginManager {
+    #selected = null;
+    #asking = null;
+    #armed = null;
+
     constructor(root) {
         this.root = root;
-        this.intro = h("p.dialog-text");
-        this.list = h("ul.plugins-list");
+        this.source = h("input.plugin-source", {
+            type: "text",
+            spellcheck: false,
+            placeholder: "Folder, .seraplugin archive or git address",
+            "aria-label": "Plugin to install",
+            onkeydown: (e) => e.key === "Enter" && this.install(this.source.value),
+        });
+        this.safeToggle = h("button.plugin-toggle.plugin-safe", {
+            type: "button",
+            title: "Turn every plugin off until safe mode is switched off",
+            onclick: () => this.protect(),
+        });
+        this.list = h("ul.plugin-list", { role: "listbox", "aria-label": "Installed plugins" });
+        this.detail = h("div.plugin-detail");
+        this.intro = h("p.dialog-text.plugin-intro");
         this.dialog = h(
             "div.dialog.plugins",
             {
@@ -30,135 +162,391 @@ export class PluginsDialog {
                 "aria-label": "Plugins",
                 onkeydown: (e) => e.key === "Escape" && this.close(),
             },
-            h("h2.dialog-title", {}, "Plugins"),
+            h(
+                "header.plugin-bar",
+                {},
+                h("h2.dialog-title", {}, "Plugins"),
+                h(
+                    "div.plugin-bar-tools",
+                    {},
+                    this.safeToggle,
+                    h("button.tool", { type: "button", onclick: () => this.reload() }, "Reload all"),
+                ),
+            ),
             this.intro,
-            this.list,
+            h(
+                "div.plugin-install",
+                { role: "group", "aria-label": "Install a plugin" },
+                this.source,
+                h("button.tool", { type: "button", onclick: () => this.pick({ directory: true }) }, "Folder…"),
+                h("button.tool", { type: "button", onclick: () => this.pick({ filters: ARCHIVES }) }, "Archive…"),
+                h("button.tool.primary", { type: "button", onclick: () => this.install(this.source.value) }, "Install"),
+            ),
+            h("div.plugin-body", {}, this.list, this.detail),
             h(
                 "div.dialog-actions",
                 {},
-                h("button.tool.primary", { type: "button", onclick: () => this.close() }, "Done"),
+                h("button.tool.plugin-done", { type: "button", onclick: () => this.close() }, "Done"),
             ),
         );
         this.root.append(this.dialog);
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
+        store.on("plugins", () => !this.root.hidden && this.render());
+    }
+
+    get listed() {
+        return store.plugins ?? { plugins: [], failures: [], folder: "", safe: false };
+    }
+
+    get entries() {
+        const { plugins: found = [], failures = [] } = this.listed;
+        return [
+            ...found.map((plugin) => ({ key: plugin.id, plugin })),
+            ...failures.map((failure) => ({ key: `broken:${failure.folder}`, failure })),
+        ];
     }
 
     open() {
         this.render();
         this.root.hidden = false;
-        this.dialog.querySelector("button.primary").focus();
-    }
-
-    render() {
-        const { folder = "", plugins: installed = [], failures = [] } = store.plugins ?? {};
-        this.intro.replaceChildren(
-            "A plugin is a folder in ",
-            h("code", {}, folder),
-            " holding a plugin.json and a main.rhai. It can open new file formats, save new ones, add script verbs and commands. Restart Sera Desktop after adding one.",
-        );
-        this.list.replaceChildren(
-            ...installed.map((plugin) => this.row(plugin)),
-            ...failures.map((failure) => this.failure(failure)),
-            ...(installed.length || failures.length ? [] : [h("li.plugins-empty", {}, "No plugins installed yet.")]),
-        );
+        this.source.focus();
     }
 
     close() {
         this.root.hidden = true;
+        this.#asking = null;
     }
 
-    row(plugin) {
-        const meta = META.filter(([key]) => plugin[key]).map(([key, shown]) => shown(plugin[key]));
-        return h(
-            "li.plugin",
-            {},
-            h(
-                "div.plugin-head",
-                {},
-                plugin.icon && h("img.plugin-icon", { src: plugin.icon, alt: "" }),
-                h("strong", {}, plugin.name),
-                h("span.plugin-version", {}, plugin.version),
-                meta.length > 0 && h("span.plugin-meta", {}, meta.join(" · ")),
-            ),
-            plugin.description && h("p.plugin-text", {}, plugin.description),
-            ...KINDS.filter(([kind]) => plugin[kind].length).map(([kind, label, shown]) =>
-                h("div.plugin-kind", {}, h("span", {}, label), h("span", {}, shown(plugin[kind]))),
-            ),
-            plugin.requires.length > 0 &&
-                h(
-                    "div.plugin-kind",
-                    {},
-                    h("span", {}, "Needs"),
-                    h("span", {}, plugin.requires.map((r) => `${r.id} ${r.range}`).join(", ")),
-                ),
-            plugin.homepage &&
-                h(
-                    "div.plugin-kind",
-                    {},
-                    h("span", {}, "Homepage"),
-                    h("a", { href: plugin.homepage, target: "_blank", rel: "noreferrer" }, plugin.homepage),
-                ),
-            plugin.capabilities.length > 0 &&
-                h(
-                    "div.plugin-kind",
-                    {},
-                    h("span", {}, "Permissions"),
-                    h(
-                        "span.plugin-grants",
-                        { role: "group", "aria-label": `Permissions of ${plugin.name}` },
-                        plugin.capabilities.map((c) => this.grant(plugin, c)),
-                    ),
-                ),
-            plugin.settings.length > 0 && this.settings(plugin),
+    select(key) {
+        this.#selected = key;
+        this.#armed = null;
+        this.render();
+    }
+
+    render() {
+        const listed = this.listed;
+        const entries = this.entries;
+        if (!entries.some((entry) => entry.key === this.#selected)) this.#selected = entries[0]?.key ?? null;
+        this.intro.replaceChildren(
+            "Plugins live in ",
+            h("code", {}, listed.folder ?? ""),
+            ". Installing, turning on or off and updating apply at once, without restarting.",
+        );
+        this.safeToggle.textContent = "Safe mode";
+        this.safeToggle.setAttribute("aria-pressed", String(Boolean(listed.safe)));
+        this.list.replaceChildren(
+            ...entries.map((entry) => this.item(entry, listed)),
+            ...(entries.length ? [] : [h("li.plugin-none", {}, "No plugins yet")]),
+        );
+        const current = entries.find((entry) => entry.key === this.#selected);
+        this.detail.replaceChildren(
+            current?.plugin
+                ? this.page(current.plugin, listed)
+                : current?.failure
+                  ? this.broken(current.failure)
+                  : this.empty(),
         );
     }
 
-    grant(plugin, capability) {
-        const toggle = () =>
-            plugins.grant(plugin.id, capability.id, !capability.granted).then(
-                () => (
-                    this.render(),
-                    toasts.show(
-                        `${capability.granted ? "Took back" : "Granted"} ${capability.title} for ${plugin.name}`,
-                    )
-                ),
-                (error) => toasts.error(error),
-            );
+    item(entry, listed) {
+        const [state, label] = entry.plugin ? stateOf(entry.plugin, listed) : ["broken", "Did not load"];
+        const name = entry.plugin?.name ?? folderName(entry.failure.folder);
         return h(
-            "button.plugin-grant",
+            `li.plugin-item.${state}`,
             {
-                type: "button",
-                title: capability.description,
-                "aria-pressed": String(capability.granted),
-                onclick: toggle,
+                role: "option",
+                tabindex: "0",
+                "aria-selected": String(entry.key === this.#selected),
+                onclick: () => this.select(entry.key),
+                onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), this.select(entry.key)),
             },
-            capability.title,
+            entry.plugin ? badge(entry.plugin) : monogram(name),
+            h("span.plugin-item-name", {}, name),
+            h("span.plugin-item-version", {}, entry.plugin?.version ?? ""),
+            h("span.plugin-state", { title: label, "aria-label": label }),
+        );
+    }
+
+    empty() {
+        return h(
+            "div.plugin-empty",
+            {},
+            h("strong", {}, "No plugin installed"),
+            h(
+                "p",
+                {},
+                "Give a folder holding a plugin.json, a .seraplugin archive or a git address above. A plugin can open and save new file formats, add script verbs and commands.",
+            ),
+        );
+    }
+
+    broken({ folder, problem, error }) {
+        return h(
+            "div.plugin-page",
+            {},
+            h(
+                "header.plugin-head",
+                {},
+                monogram(folderName(folder)),
+                h("div.plugin-title", {}, h("strong", {}, folderName(folder)), h("span", {}, "Did not load")),
+            ),
+            h(
+                "section.plugin-section",
+                { "aria-label": "Problem" },
+                h("h3.plugin-section-title", {}, "Problem"),
+                h(
+                    "ol.plugin-console",
+                    {},
+                    h(
+                        "li.fault",
+                        {},
+                        h(
+                            "span.plugin-where",
+                            {},
+                            [problem?.file, problem?.line && `line ${problem.line}`, problem?.field]
+                                .filter(Boolean)
+                                .join(" · "),
+                        ),
+                        h("span", {}, problem?.message ?? error),
+                    ),
+                ),
+                h("p.plugin-hint", {}, "Fix the file, then Reload all."),
+            ),
+            h("dl.plugin-facts", {}, h("dt", {}, "Folder"), h("dd", {}, h("code", {}, String(folder)))),
+        );
+    }
+
+    page(plugin, listed) {
+        const meta = META.filter(([key]) => plugin[key]).map(([key, shown]) => shown(plugin[key]));
+        return h(
+            "div.plugin-page",
+            {},
+            h(
+                "header.plugin-head",
+                {},
+                badge(plugin),
+                h(
+                    "div.plugin-title",
+                    {},
+                    h("strong", {}, plugin.name, h("span.plugin-version", {}, plugin.version)),
+                    meta.length > 0 && h("span", {}, meta.join(" · ")),
+                ),
+                h("div.plugin-actions", {}, ...this.actions(plugin, listed)),
+            ),
+            plugin.description && h("p.plugin-text", {}, plugin.description),
+            this.#asking === plugin.id && this.ask(plugin),
+            ...SECTIONS.filter((section) => section.shows(plugin)).map((section) => section.render(this, plugin)),
+        );
+    }
+
+    actions(plugin, listed) {
+        const armed = this.#armed === plugin.id;
+        return [
+            h(
+                "button.plugin-toggle",
+                {
+                    type: "button",
+                    "aria-pressed": String(plugin.enabled),
+                    disabled: listed.safe,
+                    title: listed.safe ? "Safe mode keeps every plugin off" : null,
+                    onclick: () =>
+                        this.run(
+                            plugins.enable(plugin.id, !plugin.enabled),
+                            plugin.enabled ? `Turned ${plugin.name} off` : `Turned ${plugin.name} on`,
+                        ),
+                },
+                plugin.enabled ? "On" : "Off",
+            ),
+            plugin.origin &&
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        title: `Install again from ${plugin.origin.from}`,
+                        onclick: () => this.run(plugins.update(plugin.id), `Updated ${plugin.name}`),
+                    },
+                    "Update",
+                ),
+            /^https?:\/\//.test(plugin.homepage) &&
+                h("button.tool", { type: "button", onclick: () => this.run(plugins.browse(plugin.id)) }, "Homepage"),
+            h(
+                `button.tool.plugin-remove${armed ? ".armed" : ""}`,
+                { type: "button", onclick: () => this.remove(plugin) },
+                armed ? "Click again to uninstall" : "Uninstall",
+            ),
+        ];
+    }
+
+    ask(plugin) {
+        const picked = new Set(plugin.capabilities.map((c) => c.id));
+        return h(
+            "div.plugin-ask",
+            { role: "group", "aria-label": `Permissions asked by ${plugin.name}` },
+            h(
+                "strong",
+                {},
+                `${plugin.name} asks for ${plugin.capabilities.length === 1 ? "a permission" : `${plugin.capabilities.length} permissions`}`,
+            ),
+            h("p", {}, "Nothing is granted until you allow it, and you can take it back here at any time."),
+            ...plugin.capabilities.map((capability) =>
+                h(
+                    "label.flag",
+                    {},
+                    h("input", {
+                        type: "checkbox",
+                        checked: true,
+                        onchange: (e) => (e.target.checked ? picked.add(capability.id) : picked.delete(capability.id)),
+                    }),
+                    h("span", {}, capability.title, h("small", {}, capability.description)),
+                ),
+            ),
+            h(
+                "div.plugin-ask-actions",
+                {},
+                h("button.tool", { type: "button", onclick: () => ((this.#asking = null), this.render()) }, "Not now"),
+                h(
+                    "button.tool.primary",
+                    { type: "button", onclick: () => this.allow(plugin, picked) },
+                    "Allow selected",
+                ),
+            ),
+        );
+    }
+
+    async allow(plugin, picked) {
+        this.#asking = null;
+        try {
+            for (const id of picked) await plugins.grant(plugin.id, id, true);
+            toasts.show(`${plugin.name} can now ${picked.size ? "use what you allowed" : "run in its sandbox"}`);
+        } catch (error) {
+            toasts.error(error);
+        }
+        this.render();
+    }
+
+    permissions(plugin) {
+        return h(
+            "div.plugin-grants",
+            { role: "group", "aria-label": `Permissions of ${plugin.name}` },
+            plugin.capabilities.map((capability) =>
+                h(
+                    "button.plugin-toggle.plugin-grant",
+                    {
+                        type: "button",
+                        title: capability.description,
+                        "aria-pressed": String(capability.granted),
+                        onclick: () =>
+                            this.run(
+                                plugins.grant(plugin.id, capability.id, !capability.granted),
+                                `${capability.granted ? "Took back" : "Granted"} ${capability.title} for ${plugin.name}`,
+                            ),
+                    },
+                    capability.title,
+                ),
+            ),
         );
     }
 
     settings(plugin) {
         const values = Object.fromEntries(plugin.settings.map((s) => [s.key, s.value ?? s.default]));
-        const save = () =>
-            plugins.configure(plugin.id, values).then(
-                () => (this.render(), toasts.show(`Saved the settings of ${plugin.name}`)),
-                (error) => toasts.error(error),
-            );
         return h(
             "div.plugin-settings",
             {},
             ...plugin.settings.map((setting) =>
                 settingField(setting, values[setting.key], (value) => (values[setting.key] = value)),
             ),
-            h("div.plugin-settings-actions", {}, h("button.tool", { type: "button", onclick: save }, "Save settings")),
+            h(
+                "div.plugin-settings-actions",
+                {},
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        onclick: () =>
+                            this.run(plugins.configure(plugin.id, values), `Saved the settings of ${plugin.name}`),
+                    },
+                    "Save settings",
+                ),
+            ),
         );
     }
 
-    failure({ folder, error, problem }) {
+    console(plugin) {
+        if (!plugin.errors.length) return h("p.plugin-hint", {}, "No error since the plugin was loaded.");
         return h(
-            "li.plugin.failed",
+            "div",
             {},
-            h("div.plugin-head", {}, h("strong", {}, String(folder).split(/[\\/]/).pop())),
-            h("p.plugin-text", {}, problem?.text ?? error),
+            h(
+                "ol.plugin-console",
+                {},
+                ...[...plugin.errors]
+                    .reverse()
+                    .map((fault) =>
+                        h(
+                            "li.fault",
+                            {},
+                            h(
+                                "span.plugin-where",
+                                {},
+                                [time(fault.at), fault.function, fault.line && `line ${fault.line}`]
+                                    .filter(Boolean)
+                                    .join(" · "),
+                            ),
+                            h("span", {}, fault.message),
+                        ),
+                    ),
+            ),
+            h(
+                "div.plugin-settings-actions",
+                {},
+                h("button.tool", { type: "button", onclick: () => this.run(plugins.forget(plugin.id)) }, "Clear"),
+            ),
         );
+    }
+
+    run(work, done) {
+        return work.then(
+            () => (this.render(), done && toasts.show(done)),
+            (error) => toasts.error(error),
+        );
+    }
+
+    remove(plugin) {
+        if (this.#armed !== plugin.id) {
+            this.#armed = plugin.id;
+            this.render();
+            setTimeout(() => this.#armed === plugin.id && ((this.#armed = null), this.render()), ARMED);
+            return;
+        }
+        this.#armed = null;
+        this.run(plugins.uninstall(plugin.id), `Uninstalled ${plugin.name}`);
+    }
+
+    async pick(options) {
+        const picked = await dialog().open({ multiple: false, ...options });
+        if (picked) this.install(picked);
+    }
+
+    async install(from) {
+        if (!String(from ?? "").trim()) return toasts.show("Give a folder, an archive or a git address to install");
+        try {
+            const installed = await plugins.install(String(from).trim());
+            this.source.value = "";
+            this.#selected = installed.id;
+            this.#asking = installed.plugin.capabilities.some((c) => !c.granted) ? installed.id : null;
+            this.render();
+            toasts.show(`Installed ${installed.name} ${installed.plugin.version}`);
+        } catch (error) {
+            toasts.error(error);
+        }
+    }
+
+    reload() {
+        return this.run(plugins.reload(), "Reloaded every plugin from its folder");
+    }
+
+    protect() {
+        const on = !this.listed.safe;
+        return this.run(plugins.safe(on), on ? "Safe mode: every plugin is off" : "Safe mode is off, plugins are back");
     }
 }

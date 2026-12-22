@@ -263,6 +263,7 @@ export class NotebookView extends View {
 
     preview(cell, index) {
         const node = h("div.cell-markdown.markdown", {
+            translate: "no",
             tabindex: "0",
             title: "Double-click to edit",
             ondblclick: () => store.set({ editing: index, cell: index }),

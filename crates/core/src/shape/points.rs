@@ -47,7 +47,7 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let kept: Vec<usize> = (0..rows)
         .step_by(step)
         .filter(|r| columns.iter().all(|(_, c)| c.validity().get(*r)))
-        .filter(|r| color.is_none_or(|c| c.validity().get(*r)))
+        .filter(|r| color.map_or(true, |c| c.validity().get(*r)))
         .collect();
     Ok(columns
         .iter()

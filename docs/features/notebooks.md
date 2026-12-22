@@ -61,7 +61,7 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 
 ### Choose the Python and install packages
 
-![The Notebook kernel dialog listing the Python installs found on the computer, a virtual environment, a Jupyter kernel, Conda environments and the system Python, each with its version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
+![The Notebook kernel dialog listing the virtual environments found beside the notebook and in its parent folder, each with its Python version, above an Install packages field showing pip's output](../screenshots/features/23-notebook-kernel.png)
 
 Click the kernel status in the notebook header, or *Notebook › Choose Python…*. Sera Desktop lists, each with its version:
 

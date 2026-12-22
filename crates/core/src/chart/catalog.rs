@@ -1,14 +1,16 @@
 use crate::store::Kind;
 
-use super::{Family, Role, Score, Shape};
+use super::{Family, Need, Role, Score, Shape};
 
-const CATEGORY: Role = Role("labels", &[Kind::Categorical, Kind::Date], true);
-const VALUE: Role = Role("values", &[Kind::Numeric], true);
-const TIME: Role = Role("x", &[Kind::Date, Kind::Numeric], true);
-const X: Role = Role("x", &[Kind::Numeric], true);
-const Y: Role = Role("y", &[Kind::Numeric], true);
-const Z: Role = Role("z", &[Kind::Numeric], true);
-const SIZE: Role = Role("size", &[Kind::Numeric], false);
+const CATEGORY: Role = Role("labels", &[Kind::Categorical, Kind::Date], Need::Required);
+const VALUE: Role = Role("values", &[Kind::Numeric], Need::Required);
+const TIME: Role = Role("x", &[Kind::Date, Kind::Numeric], Need::Required);
+const X: Role = Role("x", &[Kind::Numeric], Need::Required);
+const Y: Role = Role("y", &[Kind::Numeric], Need::Required);
+const Z: Role = Role("z", &[Kind::Numeric], Need::Required);
+const SIZE: Role = Role("size", &[Kind::Numeric], Need::Optional);
+const COLOR: Role = Role("color", &[Kind::Categorical, Kind::Numeric], Need::Manual);
+const GROUP: Role = Role("group", &[Kind::Categorical], Need::Manual);
 
 const DEPTH: i32 = 15;
 
@@ -48,10 +50,10 @@ fn spread(shape: &Shape) -> i32 {
     }
 }
 
-inventory::submit! { Family("bar", "Bar", "category", &[CATEGORY, VALUE], Score(bars, 0)) }
+inventory::submit! { Family("bar", "Bar", "category", &[CATEGORY, VALUE, GROUP], Score(bars, 0)) }
 inventory::submit! { Family("pie", "Pie", "category", &[CATEGORY, VALUE], Score(slices, 0)) }
-inventory::submit! { Family("line", "Line", "series", &[TIME, Y], Score(trend, 0)) }
-inventory::submit! { Family("scatter", "Scatter", "points", &[X, Y, SIZE], Score(points, 0)) }
+inventory::submit! { Family("line", "Line", "series", &[TIME, Y, GROUP], Score(trend, 0)) }
+inventory::submit! { Family("scatter", "Scatter", "points", &[X, Y, SIZE, COLOR], Score(points, 0)) }
 inventory::submit! { Family("histogram", "Histogram", "distribution", &[VALUE], Score(spread, 0)) }
 inventory::submit! { Family("scatter_3d", "3D scatter", "points", &[X, Y, Z], Score(points, -DEPTH)) }
 inventory::submit! { Family("bar_3d", "3D bar", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH)) }

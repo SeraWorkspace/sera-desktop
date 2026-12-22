@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 
 use crate::store::{Column, Kind};
 
+use super::pivot::{self, Codes, Grid};
 use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const LIMIT: usize = 24;
@@ -71,6 +72,41 @@ fn groups(labels: &Column, values: Option<&Column>) -> Result<Groups, ShapeError
     .fold(Groups::new(width), Groups::merge))
 }
 
+fn grouped(
+    labels: &Column,
+    group: &Column,
+    values: Option<&Column>,
+    aggregate: &Aggregate,
+) -> Result<Shaped, ShapeError> {
+    let (rows, columns) = (Codes::of(labels), Codes::of(group));
+    let (row_names, column_names) = (rows.names(), columns.names());
+    let kept_rows = pivot::top(&rows.counts(), LIMIT);
+    let kept_columns = pivot::top(&columns.counts(), pivot::GROUPS);
+    let row_at = pivot::index(&kept_rows, row_names.len());
+    let column_at = pivot::index(&kept_columns, column_names.len());
+    let numbers = values.and_then(|column| column.numbers().map(|n| (n, column.validity())));
+    let mut grid = Grid::new(kept_rows.len(), kept_columns.len());
+    (0..labels.len()).for_each(|row| {
+        let at = rows.code(row).and_then(|c| row_at[c]);
+        let of = columns.code(row).and_then(|c| column_at[c]);
+        let value = match numbers {
+            Some((numbers, validity)) => validity.get(row).then(|| numbers[row]),
+            None => Some(0.0),
+        };
+        if let (Some(at), Some(of), Some(value)) = (at, of, value) {
+            grid.add(at, of, value);
+        }
+    });
+    pivot::shaped(
+        kept_rows.iter().map(|r| row_names[*r].clone()).collect(),
+        kept_columns
+            .iter()
+            .map(|c| column_names[*c].clone())
+            .collect(),
+        grid.series(aggregate, pivot::zeros),
+    )
+}
+
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let column = request.column("labels")?;
     let text = column.precision().map(|_| column.cast(Kind::Categorical));
@@ -80,6 +116,9 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
         Some(_) => request.aggregate,
         None => "count",
     });
+    if let Some(group) = request.optional("group") {
+        return grouped(labels, group, values, aggregate);
+    }
     let groups = groups(labels, values)?;
     let dictionary = labels.dictionary().expect("labels were checked to be text");
     let mut rows: Vec<(String, f64, usize)> = dictionary
@@ -180,5 +219,32 @@ mod tests {
             panic!()
         };
         assert_eq!(counts.iter().sum::<f64>(), 300.0);
+    }
+
+    #[test]
+    fn pivots_values_by_group() {
+        let mut builder = TableBuilder::new(["a", "b", "c"]);
+        builder.push_row(["N".to_string(), "web".to_string(), "1".to_string()]);
+        builder.push_row(["N".to_string(), "shop".to_string(), "2".to_string()]);
+        builder.push_row(["S".to_string(), "web".to_string(), "3".to_string()]);
+        builder.push_row(["N".to_string(), "web".to_string(), "4".to_string()]);
+        let table = builder.finish();
+        let request = Request {
+            table: &table,
+            bindings: vec![("labels", "a"), ("values", "c"), ("group", "b")],
+            aggregate: "sum",
+            budget: 0,
+            detail: Default::default(),
+        };
+        let shaped = shape(&request).unwrap();
+        assert_eq!(shaped[0].1, Series::Labels(vec!["N".into(), "S".into()]));
+        assert_eq!(
+            shaped[1].1,
+            Series::Matrix(vec![vec![5.0, 3.0], vec![2.0, 0.0]])
+        );
+        assert_eq!(
+            shaped[2].1,
+            Series::Labels(vec!["web".into(), "shop".into()])
+        );
     }
 }

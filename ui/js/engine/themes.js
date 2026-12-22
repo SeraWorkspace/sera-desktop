@@ -87,6 +87,10 @@ export class LogoProperty extends Property {
         return "image";
     }
 
+    get accept() {
+        return "image/png,image/jpeg,image/svg+xml,image/webp";
+    }
+
     call(value) {
         return {
             name: this.method,
@@ -126,7 +130,13 @@ properties.register(new ToggleProperty("gridlines", "Gridlines", "gridlines", "o
 properties.register(new SizeProperty("animation", "Animation (ms)", "animate", "duration"));
 properties.register(new LogoProperty("logo", "Logo", "add_media", "src", { brand: true }));
 
+export const kinds = new Map();
+
 export class Theme {
+    static of(theme = {}) {
+        return new (kinds.get(theme.kind) ?? Theme)(theme);
+    }
+
     constructor({ id = "", name = "", kind = "theme", values = {} } = {}) {
         this.id = id;
         this.name = name;
@@ -149,7 +159,11 @@ export class Theme {
     }
 
     with(values) {
-        return new Theme({ ...this, values: { ...this.values, ...values } });
+        return this.copy({ values: { ...this.values, ...values } });
+    }
+
+    copy(changes = {}) {
+        return Theme.of({ ...this.toJSON(), ...changes });
     }
 
     toJSON() {
@@ -159,20 +173,30 @@ export class Theme {
 
 class Library {
     async list() {
-        return (await call("themes.list")).map((theme) => new Theme(theme));
+        return (await call("themes.list")).map((theme) => Theme.of(theme));
     }
 
     async save(theme) {
         const saved = await call("themes.save", { theme });
-        return new Theme(saved.theme);
+        return Theme.of(saved.theme);
     }
 
     remove(id) {
         return call("themes.remove", { id });
     }
 
+    async rename(theme, name) {
+        const saved = await this.save(theme.copy({ name }));
+        saved.id === theme.id || (await this.remove(theme.id));
+        return saved;
+    }
+
+    duplicate(theme) {
+        return this.save(theme.copy({ name: `${theme.name} copy` }));
+    }
+
     async import(path) {
-        return new Theme((await call("themes.import", { path })).theme);
+        return Theme.of((await call("themes.import", { path })).theme);
     }
 
     export(theme, path) {

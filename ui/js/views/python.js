@@ -129,9 +129,10 @@ export class PythonDialog {
         this.root.append(this.dialog);
     }
 
-    async open(file = null) {
+    async open(source = null) {
         const { interpreter } = await call("python.setup");
         this.interpreter.value = interpreter;
+        const file = typeof source === "string" ? { code: source, file: UNSAVED, path: UNSAVED } : source;
         file ? this.adopt(file) : this.write(preferences.get(SCRIPT, EXAMPLE), this.file.textContent);
         this.root.hidden = false;
         this.code.focus();

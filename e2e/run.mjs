@@ -76,6 +76,15 @@ const steps = [
         },
     ],
     [
+        "the column menu measures a column",
+        async (page) => {
+            await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
+            await page.click(".context-menu button:has-text('Statistics')");
+            await page.waitForSelector("#column .kv:has-text('Median')");
+            await page.keyboard.press("Escape");
+        },
+    ],
+    [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");

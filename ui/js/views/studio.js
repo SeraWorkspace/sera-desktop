@@ -11,58 +11,42 @@ const PREVIEW = { width: 560, height: 380 };
 const FILTERS = [{ name: "Sera theme", extensions: ["json"] }];
 const PROJECT = "project:";
 
-export class ThemeStudio {
+export class Studio {
     #timer = 0;
-    #ticket = 0;
-    #url = null;
 
-    constructor(root) {
+    constructor(root, { title, kinds, className, editors }) {
         this.root = root;
-        this.draft = new Theme();
-        this.editors = h("div.studio-editors");
-        this.saved = h("select", { "aria-label": "Saved themes", onchange: (e) => this.load(e.target.value) });
-        this.kind = h(
-            "select",
-            { "aria-label": "Kind", onchange: (e) => this.retype(e.target.value) },
-            h("option", { value: "theme" }, "Chart theme"),
-            h("option", { value: "brand" }, "Brand kit"),
-        );
-        this.brandNote = h("p.studio-brand");
-        this.name = h("input", { placeholder: "Theme name", "aria-label": "Theme name", oninput: () => this.named() });
+        this.title = title;
+        this.kinds = kinds;
+        this.draft = this.blank();
         this.shelf = [];
+        this.editors = h(`div.${editors}`);
+        this.saved = h("select", { "aria-label": "Saved themes", onchange: (e) => this.load(e.target.value) });
+        this.name = h("input", { placeholder: "Theme name", "aria-label": "Theme name", oninput: () => this.named() });
         this.shelfBar = h(
             "div.studio-library",
             {},
             this.saved,
-            this.kind,
+            ...this.libraryExtras(),
             this.name,
-            h("button.tool", { type: "button", onclick: () => this.keep() }, "Save"),
-            h("button.tool", { type: "button", onclick: () => this.keepInProject() }, "Save in project"),
-            h("button.tool", { type: "button", onclick: () => this.import() }, "Import…"),
-            h("button.tool", { type: "button", onclick: () => this.export() }, "Export…"),
-            h("button.tool", { type: "button", onclick: () => this.remove() }, "Delete"),
+            ...this.libraryActions().map(([text, run]) => h("button.tool", { type: "button", onclick: run }, text)),
         );
-        this.frame = h("iframe.studio-preview", { title: "Theme preview", sandbox: "allow-scripts" });
-        this.status = h("p.studio-status");
         this.dialog = h(
-            "form.dialog.studio",
+            `form.dialog.${className}`,
             {
                 role: "dialog",
                 "aria-modal": "true",
-                "aria-label": "Theme studio",
+                "aria-label": title,
                 onsubmit: (e) => (e.preventDefault(), this.apply()),
                 onkeydown: (e) => e.key === "Escape" && this.close(),
             },
-            h("h2.dialog-title", {}, "Theme studio"),
+            h("h2.dialog-title", {}, title),
             this.shelfBar,
-            this.brandNote,
-            h("div.studio-body", {}, this.editors, h("div.studio-stage", {}, this.frame, this.status)),
+            ...this.body(),
             h(
                 "div.dialog-actions",
                 {},
-                h("button.tool", { type: "button", onclick: () => this.change(null) }, "Reset"),
-                h("button.tool", { type: "button", onclick: () => this.adopt() }, "Use as brand kit"),
-                h("button.tool", { type: "button", onclick: () => this.drop() }, "Stop using the brand kit"),
+                ...this.actions().map(([text, run]) => h("button.tool", { type: "button", onclick: run }, text)),
                 h("span.spacer"),
                 h("button.tool", { type: "button", onclick: () => this.close() }, "Cancel"),
                 h("button.tool.primary", { type: "submit" }, "Apply"),
@@ -72,110 +56,125 @@ export class ThemeStudio {
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
     }
 
-    open() {
-        this.draft = new Theme({ kind: store.chart.styleKind, values: structuredClone(store.chart.style ?? {}) });
+    blank() {
+        return new Theme();
+    }
+
+    libraryExtras() {
+        return [];
+    }
+
+    libraryActions() {
+        return [
+            ["Save", () => this.keep()],
+            ["Rename", () => this.rename()],
+            ["Duplicate", () => this.duplicate()],
+            ["Import…", () => this.import()],
+            ["Export…", () => this.export()],
+            ["Delete", () => this.remove()],
+        ];
+    }
+
+    body() {
+        return [this.editors];
+    }
+
+    actions() {
+        return [["Reset", () => this.change(null)]];
+    }
+
+    show(draft, name = "") {
+        this.draft = draft;
         this.root.hidden = false;
-        this.name.value = store.chart.styleName ?? "";
-        this.kind.value = this.draft.kind;
-        this.note();
+        this.name.value = name;
         this.render();
         this.preview();
         this.refresh();
     }
 
-    retype(kind) {
-        this.draft = new Theme({ ...this.draft, kind });
-        this.render();
-        this.change({});
-    }
-
-    note() {
-        this.brandNote.textContent = store.brand
-            ? `Brand kit in use on every chart: ${store.brand.name || "unnamed"}`
-            : "No brand kit in use.";
-    }
-
-    adopt() {
-        const brand = new Theme({ ...this.current(), kind: "brand" }).toJSON();
-        preferences.set("brand", brand);
-        store.set({ brand });
-        this.kind.value = "brand";
-        this.retype("brand");
-        this.note();
-        toasts.show(`Every chart now uses the brand kit ${brand.name}`);
-    }
-
-    drop() {
-        preferences.set("brand", null);
-        store.set({ brand: null });
-        this.note();
-        this.change({});
-    }
-
     named() {
-        this.draft = new Theme({ ...this.draft, name: this.name.value });
+        this.draft = this.draft.copy({ name: this.name.value });
+    }
+
+    accepts(theme) {
+        return this.kinds.includes(theme.kind);
+    }
+
+    groups() {
+        return [["Yours", "", this.shelf]];
     }
 
     async refresh(selected = "") {
-        this.shelf = await library.list().catch((error) => (toasts.error(error), []));
-        const option = (theme, prefix = "") =>
+        const shelf = await library.list().catch((error) => (toasts.error(error), []));
+        this.shelf = shelf.filter((theme) => this.accepts(theme));
+        const option = (theme, prefix) =>
             h("option", { value: prefix + theme.id, selected: prefix + theme.id === selected }, theme.name);
         this.saved.replaceChildren(
             h("option", { value: "" }, "Saved themes…"),
-            h(
-                "optgroup",
-                { label: "Yours" },
-                this.shelf.map((theme) => option(theme)),
-            ),
-            store.themes.length > 0 &&
-                h(
-                    "optgroup",
-                    { label: "This project" },
-                    store.themes.map((theme) => option(theme, PROJECT)),
+            ...this.groups()
+                .filter(([, prefix, themes]) => prefix === "" || themes.length > 0)
+                .map(([label, prefix, themes]) =>
+                    h(
+                        "optgroup",
+                        { label },
+                        themes.map((theme) => option(theme, prefix)),
+                    ),
                 ),
         );
     }
 
     find(key) {
-        return key.startsWith(PROJECT)
-            ? store.themes.map((theme) => new Theme(theme)).find((theme) => PROJECT + theme.id === key)
-            : this.shelf.find((theme) => theme.id === key);
+        return this.shelf.find((theme) => theme.id === key);
     }
 
     load(key) {
         const theme = this.find(key);
         if (!theme) return;
-        this.draft = new Theme(structuredClone(theme.toJSON()));
+        this.draft = Theme.of(structuredClone(theme.toJSON()));
         this.name.value = theme.name;
-        this.kind.value = theme.kind;
+        this.loaded(theme);
         this.render();
         this.change({});
     }
 
+    loaded() {}
+
     current() {
-        return new Theme({ ...this.draft, name: this.name.value.trim() || "Untitled theme" });
+        return this.draft.copy({ name: this.name.value.trim() || "Untitled theme" });
     }
 
-    async keep() {
+    async persist(run, message) {
         try {
-            const saved = await library.save(this.current());
+            const saved = await run();
             await this.refresh(saved.id);
-            toasts.show(`Saved the theme ${saved.name}`);
+            this.name.value = saved.name;
+            toasts.show(message(saved));
         } catch (error) {
             toasts.error(error);
         }
     }
 
-    keepInProject() {
-        const theme = this.current();
-        const id = theme.name
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}]+/gu, "-")
-            .replace(/^-|-$/g, "");
-        const kept = new Theme({ ...theme, id }).toJSON();
-        store.set({ themes: [...store.themes.filter((t) => t.id !== id), kept] });
-        this.refresh(PROJECT + id);
-        toasts.show(`Kept the theme ${theme.name} in this project`);
+    keep() {
+        return this.persist(
+            () => library.save(this.current()),
+            (saved) => `Saved the theme ${saved.name}`,
+        );
+    }
+
+    rename() {
+        const theme = this.find(this.saved.value);
+        if (!theme) return toasts.show("Pick a saved theme to rename");
+        return this.persist(
+            () => library.rename(theme, this.name.value.trim() || theme.name),
+            (saved) => `Renamed ${theme.name} to ${saved.name}`,
+        );
+    }
+
+    duplicate() {
+        return this.persist(
+            () => library.duplicate(this.current()),
+            (saved) => `Saved a copy as ${saved.name}`,
+        );
     }
 
     async import() {
@@ -184,7 +183,9 @@ export class ThemeStudio {
         try {
             const theme = await library.import(path);
             await this.refresh(theme.id);
-            this.load(theme.id);
+            this.accepts(theme)
+                ? this.load(theme.id)
+                : toasts.show(`Imported ${theme.name}, a different kind of theme`);
         } catch (error) {
             toasts.error(error);
         }
@@ -203,11 +204,7 @@ export class ThemeStudio {
     async remove() {
         const key = this.saved.value;
         if (!key) return;
-        if (key.startsWith(PROJECT)) {
-            store.set({ themes: store.themes.filter((theme) => PROJECT + theme.id !== key) });
-        } else {
-            await library.remove(key).catch((error) => toasts.error(error));
-        }
+        await library.remove(key).catch((error) => toasts.error(error));
         await this.refresh();
     }
 
@@ -216,16 +213,17 @@ export class ThemeStudio {
     }
 
     apply() {
-        store.setChart({ style: this.draft.values, styleKind: this.draft.kind, styleName: this.name.value.trim() });
         this.close();
     }
 
     change(values) {
-        this.draft = values ? this.draft.with(values) : new Theme({ ...this.draft, values: {} });
+        this.draft = values ? this.draft.with(values) : this.draft.copy({ values: {} });
         values || this.render();
         clearTimeout(this.#timer);
         this.#timer = setTimeout(() => this.preview(), DEBOUNCE);
     }
+
+    preview() {}
 
     set(property, value) {
         this.change({ [property.id]: value });
@@ -298,10 +296,10 @@ export class ThemeStudio {
                 h(
                     "span.studio-logo",
                     {},
-                    value && h("img", { src: value, alt: "Logo" }),
+                    value && h("img", { src: value, alt: property.title }),
                     h("input", {
                         type: "file",
-                        accept: "image/png,image/jpeg,image/svg+xml,image/webp",
+                        accept: property.accept,
                         onchange: (e) => this.picture(property, e.target.files?.[0]),
                     }),
                     value &&
@@ -311,6 +309,13 @@ export class ThemeStudio {
                             "Remove",
                         ),
                 ),
+            range: () =>
+                h("input", {
+                    type: "range",
+                    ...property.range,
+                    value: value ?? property.range.min,
+                    oninput: (e) => this.set(property, Number(e.target.value)),
+                }),
             number: () =>
                 h("input", {
                     type: "number",
@@ -352,6 +357,137 @@ export class ThemeStudio {
 
     render() {
         this.editors.replaceChildren(...this.draft.properties.map((property) => this.editor(property)));
+    }
+}
+
+export class ThemeStudio extends Studio {
+    #ticket = 0;
+    #url = null;
+
+    constructor(root) {
+        super(root, {
+            title: "Theme studio",
+            kinds: ["theme", "brand"],
+            className: "studio",
+            editors: "studio-editors",
+        });
+    }
+
+    libraryExtras() {
+        this.kind = h(
+            "select",
+            { "aria-label": "Kind", onchange: (e) => this.retype(e.target.value) },
+            h("option", { value: "theme" }, "Chart theme"),
+            h("option", { value: "brand" }, "Brand kit"),
+        );
+        return [this.kind];
+    }
+
+    libraryActions() {
+        const actions = super.libraryActions();
+        actions.splice(1, 0, ["Save in project", () => this.keepInProject()]);
+        return actions;
+    }
+
+    body() {
+        this.brandNote = h("p.studio-brand");
+        this.frame = h("iframe.studio-preview", { title: "Theme preview", sandbox: "allow-scripts" });
+        this.status = h("p.studio-status");
+        return [
+            this.brandNote,
+            h("div.studio-body", {}, this.editors, h("div.studio-stage", {}, this.frame, this.status)),
+        ];
+    }
+
+    actions() {
+        return [
+            ...super.actions(),
+            ["Use as brand kit", () => this.adopt()],
+            ["Stop using the brand kit", () => this.drop()],
+        ];
+    }
+
+    open() {
+        this.kind.value = store.chart.styleKind ?? "theme";
+        this.note();
+        this.show(
+            new Theme({ kind: store.chart.styleKind, values: structuredClone(store.chart.style ?? {}) }),
+            store.chart.styleName ?? "",
+        );
+    }
+
+    retype(kind) {
+        this.draft = this.draft.copy({ kind });
+        this.render();
+        this.change({});
+    }
+
+    note() {
+        this.brandNote.textContent = store.brand
+            ? `Brand kit in use on every chart: ${store.brand.name || "unnamed"}`
+            : "No brand kit in use.";
+    }
+
+    adopt() {
+        const brand = this.current().copy({ kind: "brand" }).toJSON();
+        preferences.set("brand", brand);
+        store.set({ brand });
+        this.kind.value = "brand";
+        this.retype("brand");
+        this.note();
+        toasts.show(`Every chart now uses the brand kit ${brand.name}`);
+    }
+
+    drop() {
+        preferences.set("brand", null);
+        store.set({ brand: null });
+        this.note();
+        this.change({});
+    }
+
+    groups() {
+        return [...super.groups(), ["This project", PROJECT, store.themes.map((theme) => new Theme(theme))]];
+    }
+
+    find(key) {
+        return key.startsWith(PROJECT)
+            ? store.themes.map((theme) => new Theme(theme)).find((theme) => PROJECT + theme.id === key)
+            : super.find(key);
+    }
+
+    loaded(theme) {
+        this.kind.value = theme.kind;
+    }
+
+    keepInProject() {
+        const theme = this.current();
+        const id = theme.name
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, "-")
+            .replace(/^-|-$/g, "");
+        const kept = theme.copy({ id }).toJSON();
+        store.set({ themes: [...store.themes.filter((t) => t.id !== id), kept] });
+        this.refresh(PROJECT + id);
+        toasts.show(`Kept the theme ${theme.name} in this project`);
+    }
+
+    rename() {
+        const key = this.saved.value;
+        if (!key.startsWith(PROJECT)) return super.rename();
+        store.set({ themes: store.themes.filter((theme) => PROJECT + theme.id !== key) });
+        this.keepInProject();
+    }
+
+    async remove() {
+        const key = this.saved.value;
+        if (!key.startsWith(PROJECT)) return super.remove();
+        store.set({ themes: store.themes.filter((theme) => PROJECT + theme.id !== key) });
+        await this.refresh();
+    }
+
+    apply() {
+        store.setChart({ style: this.draft.values, styleKind: this.draft.kind, styleName: this.name.value.trim() });
+        super.apply();
     }
 
     async preview() {

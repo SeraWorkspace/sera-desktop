@@ -23,7 +23,8 @@ const TONES = ["--chart-focus", "--chart-mark", "--chart-pos", "--chart-neg"];
 const OPENED = /<svg\b[^>]*>/;
 const SIZING = /\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/g;
 const MARKS = "svg :is(path,circle,ellipse,polygon,polyline,line,image,rect[data-idx])";
-const BARE = ":host{display:block;overflow:hidden}text,foreignObject{display:none!important}";
+const BARE = ":host{display:block;overflow:hidden}foreignObject{display:none!important}";
+const WORDS = /<(text|title|desc|h1)\b[\s\S]*?<\/\1>/g;
 const UNLINED = "rect[data-idx]{stroke:none!important}";
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
@@ -314,7 +315,7 @@ export class Glyph extends MiniChart {
                 ? plot.join(" ")
                 : (read("viewBox") ?? `0 0 ${read("width")} ${read("height")}`);
         const sized = tag.replace(SIZING, "").replace("<svg", `<svg width="100%" height="100%" viewBox="${view}"`);
-        return html.replace(tag, sized);
+        return html.replace(tag, sized).replace(WORDS, "");
     }
 
     draw(key, kwargs, methods) {

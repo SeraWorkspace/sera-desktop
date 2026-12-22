@@ -174,6 +174,42 @@ const steps = [
         },
     ],
     [
+        "a plugin installs from the community catalog after its checksum is verified",
+        async (page) => {
+            const index = resolve(root, "docs", "plugins", "catalog", "index.json");
+            await page.evaluate(
+                (address) => import("./js/commands/plugins.js").then((m) => m.plugins.point(address)),
+                index,
+            );
+            await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins-browse")),
+            );
+            await page.waitForSelector("#plugins .plugin-item.listing:has-text('Pipe tables')");
+            await page.fill("#plugins input[type=search]", "lowercase");
+            await page.click("#plugins .plugin-item.listing:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:text-is('Install')");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Example command')");
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/commands/registry.js").then((m) => m.commands.has("plugin.example-command.tidy")),
+                    ),
+                "the catalog plugin command",
+            );
+            await page.click("#plugins .plugin-tabs button:text-is('Browse')");
+            await page.waitForSelector("#plugins .plugin-item.listing.installed:has-text('Example command')");
+            await page.click("#plugins .plugin-tabs button:text-is('Installed')");
+            await page.click("#plugins .plugin-item:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Example command')").count()) === 0,
+                "the catalog plugin to leave the list",
+            );
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
         "a saved version is compared with the filtered data",
         async (page) => {
             await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.save("raw")));

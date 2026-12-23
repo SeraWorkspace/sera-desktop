@@ -2,11 +2,13 @@ import { h, icon } from "../core/dom.js";
 import { count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { actions } from "../commands/actions.js";
+import { contracts } from "../commands/contracts.js";
 import { View } from "./view.js";
 
 export class Sidebar extends View {
     constructor(root) {
         super(root, ["datasets", "active"]);
+        contracts.on("change", () => this.render());
     }
 
     item(dataset) {
@@ -17,6 +19,11 @@ export class Sidebar extends View {
                 "button.entry",
                 { onclick: () => actions.activate(dataset.id), title: dataset.path },
                 h("span.name", { translate: "no" }, dataset.name),
+                contracts.status.has(dataset.id) &&
+                    h("span.contract-dot", {
+                        className: `contract-dot ${contracts.status.get(dataset.id) ? "ok" : "bad"}`,
+                        title: contracts.status.get(dataset.id) ? "The contract passes" : "The contract fails",
+                    }),
                 h(
                     "span.meta",
                     {},

@@ -568,6 +568,7 @@ def plugin_developer(studio, page, folder):
     studio.shot("46-plugin-developer", 1500)
     page.click("#plugins button.plugin-developer")
     page.click("#plugins button:text-is('Done')")
+    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", PIPELINE)
 
 
 def plugin_catalog(studio, page):
@@ -575,7 +576,7 @@ def plugin_catalog(studio, page):
     page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
     studio.run("view.plugins-browse")
     page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
-    page.click("#plugins .plugin-item.listing:has-text('Example transform')")
+    page.click("#plugins .plugin-item.listing:has-text('Example source')")
     page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
     page.fill("#plugins .plugin-catalog-address input", CATALOG)
     page.eval_on_selector("#plugins .plugin-catalog-address input", "input => { input.blur(); input.scrollLeft = 0; }")

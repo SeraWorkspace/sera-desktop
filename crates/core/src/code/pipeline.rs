@@ -1,6 +1,6 @@
 use super::{fill, literal, number, Grammar};
 use crate::{
-    process::Process,
+    process::{self, Process, Window},
     store::{Cell, Kind, Table},
 };
 
@@ -27,6 +27,16 @@ fn items(value: &str) -> Vec<&str> {
 
 fn list(entries: impl Iterator<Item = String>) -> String {
     format!("[{}]", entries.collect::<Vec<_>>().join(", "))
+}
+
+fn bounds(value: &str) -> (String, String) {
+    let day = |moment: f64| {
+        let (y, m, d) = crate::store::date::civil_from_days((moment / 86_400_000.0).floor() as i64);
+        format!("{y}, {m}, {d}")
+    };
+    Window::parse(value, process::today())
+        .map(|window| (day(window.0), day(window.1)))
+        .unwrap_or_default()
 }
 
 fn truth(flag: bool) -> &'static str {
@@ -64,6 +74,7 @@ impl Grammar {
                 list(parts.iter().map(|item| folded(item))),
             ),
         };
+        let (start, end) = bounds(&process.value);
         Some(fill(
             template,
             &[
@@ -71,6 +82,8 @@ impl Grammar {
                 ("raw", &raw),
                 ("value", &value),
                 ("list", &entries),
+                ("start", &start),
+                ("end", &end),
             ],
         ))
     }
@@ -258,6 +271,10 @@ mod tests {
             r#"keep = keep & (pl.col("sales") != 3.0).fill_null(True)"#
         );
         assert_eq!(polars[2], "df = df.filter(keep)");
+        let recent = step("keep_where", "sales", "period", "last_days 7");
+        let pandas = lines("pandas", std::slice::from_ref(&recent));
+        assert!(pandas[1].starts_with(r#"keep &= (df["sales"] >= pd.Timestamp("#));
+        assert!(lines("polars", &[recent])[1].contains("closed=\"left\""));
     }
 
     #[test]

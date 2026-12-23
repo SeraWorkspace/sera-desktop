@@ -15,7 +15,7 @@ use parquet::{
 use super::Sink;
 use crate::store::{Column, Precision, Table};
 
-const BATCH: usize = 1 << 16;
+pub(super) const BATCH: usize = 1 << 16;
 
 fn kind(column: &Column) -> DataType {
     match column {
@@ -25,7 +25,7 @@ fn kind(column: &Column) -> DataType {
     }
 }
 
-fn field(name: &str, column: &Column) -> Field {
+pub(super) fn field(name: &str, column: &Column) -> Field {
     let field = Field::new(name, kind(column), true);
     match column.precision() {
         Some(precision) => field.with_metadata(HashMap::from([(
@@ -36,7 +36,7 @@ fn field(name: &str, column: &Column) -> Field {
     }
 }
 
-fn slice(column: &Column, rows: std::ops::Range<usize>) -> ArrayRef {
+pub(super) fn slice(column: &Column, rows: std::ops::Range<usize>) -> ArrayRef {
     let valid = column.validity();
     match column {
         Column::Numeric(values, _) => Arc::new(Float64Array::from_iter(
@@ -53,7 +53,7 @@ fn slice(column: &Column, rows: std::ops::Range<usize>) -> ArrayRef {
     }
 }
 
-fn failed(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
+pub(super) fn failed(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
 

@@ -801,7 +801,10 @@ const steps = [
         "a data frame opens in the data grid",
         async (page) => {
             await page.click("#notebook .notebook-variables tr:has(td:text-is('frame')) .variable-open");
-            await page.waitForSelector("#tabs :text('frame.csv')", { timeout: 30000 });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.live.on:has-text('frame')", {
+                timeout: 30000,
+            });
+            await page.waitForSelector("#table .grid-row:has-text('west')");
             await page.click("#toolbar button:has-text('Notebook')");
             await page.waitForSelector("#notebook .notebook-cell");
         },
@@ -1011,6 +1014,181 @@ const steps = [
                 async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
                 "the table to hold every row",
             );
+        },
+    ],
+    [
+        "a filtered dataset goes to the notebook and its result comes back as a live dataset",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')");
+            await page.waitForSelector(".grid-head .header:has-text('revenue')");
+            const keep = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...keep,
+                targets: [],
+                rows: [],
+            });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.click("[data-panel=datasets] .datasets li.on .send");
+            await page.fill("#send .send-variable", "sales");
+            await page.click("#send .send-choice button:has-text('pandas')");
+            await page.click("#send button:text-is('Send')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .output-table`, { timeout: 60000 });
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/sales\.csv · 4 × 3 · 1 app step · pandas/.test(described)) throw new Error(`linked as ${described}`);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, 'best = sales[sales["revenue"] > 100]\nlen(best)');
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('2')`);
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.waitForSelector(live, { timeout: 30000 });
+            if (!(await page.textContent(live)).includes("2 × 3")) throw new Error("best is not 2 rows of 3 columns");
+            await until(() => readFileSync(notebook, "utf8").includes('"bind"'), "the binding in the notebook file");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cell = saved.cells.find((c) => c.metadata?.sera?.bind);
+            const source = cell.source.join("");
+            if (
+                cell.metadata.sera.bind.variable !== "sales" ||
+                !source.includes("pd.read_csv") ||
+                !source.includes("sales = df")
+            )
+                throw new Error(`unexpected linked cell ${source}`);
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar button:text-is('Data')");
+            await until(
+                async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
+                "the live rows in the grid",
+            );
+        },
+    ],
+    [
+        "a linked cell sees the app change and follows it with its dependents",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("north");
+            await page.click("#toolbar button:text-is('Notebook')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .cell-link-drift:has-text('The app changed: now 4 × 3')`);
+            await page.click("#notebook label:has-text('Follow the app') input");
+            await page.waitForSelector(`${linked} .cell-link-drift`, { state: "detached", timeout: 30000 });
+            await keep("south");
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("4 × 3"), "best to follow the new filter");
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/4 × 3/.test(described)) throw new Error(`linked as ${described}`);
+            if ((await page.locator(`${linked} .cell-link-drift`).count()) !== 0) throw new Error("still drifted");
+            await until(() => readFileSync(notebook, "utf8").includes('"follow": true'), "follow saved in the notebook");
+        },
+    ],
+    [
+        "cells become a pipeline step that runs on an app dataset and opens in the visualizer",
+        async (page) => {
+            await page.click("#notebook label:has-text('Follow the app') input");
+            const index = await page.$eval("#notebook .notebook-cell:has-text('best = sales')", (n) => Number(n.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.select(i)), index);
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("notebook.step")));
+            await page.waitForSelector("#step:not([hidden])");
+            if ((await page.inputValue("#step .step-input")) !== "sales") throw new Error("the step does not read sales");
+            if ((await page.inputValue("#step .step-output")) !== "best") throw new Error("the step does not give best");
+            await page.fill("#step .step-name-input", "top_sales");
+            await page.click("#step button:text-is('Make the step')");
+            const strip = "#notebook .notebook-step[data-step='top_sales']";
+            await page.waitForSelector(`${strip}:has-text('cell ${index + 1}')`);
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                action: "keep_where",
+                enabled: true,
+                column: "region",
+                operator: "ne",
+                value: "west",
+                targets: [],
+                rows: [],
+            });
+            await page.click("#toolbar button:text-is('Notebook')");
+            await page.click(`${strip} button:has-text('Run')`);
+            await page.waitForSelector(".toast:has-text('top_sales: 4 rows in, 2 rows out as best')", { timeout: 30000 });
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("2 × 3"), "best from the step");
+            if (!(await page.textContent(strip)).includes(`cell ${index + 1}`)) throw new Error("running the step lost its cell");
+            await until(() => readFileSync(notebook, "utf8").includes('"top_sales"'), "the step in the notebook file");
+            await page.click(`${strip} button:has-text('Visualize')`);
+            await page.waitForSelector("#flow:not([hidden])");
+            const code = await page.inputValue("#flow .flow-code");
+            if (!code.startsWith("# sales comes from the app\nsales = df") || !code.trimEnd().endsWith("df = best"))
+                throw new Error(`unexpected step script ${code}`);
+            await page.click("#flow button:text-is('Close')");
+        },
+    ],
+    [
+        "the app's filters become a notebook cell that regenerates when they change",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("west");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const before = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Read sales.csv')");
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Filters and processes · 1 step')");
+            const generated = "#notebook .notebook-cell:has(.cell-origin)";
+            await until(async () => (await page.locator(generated).count()) === 2, "two generated cells");
+            if ((await page.locator("#notebook .notebook-cell").count()) > before + 2) throw new Error("extra cells");
+            const filters = `${generated}:has-text('filters and processes')`;
+            const origin = await page.textContent(`${filters} .cell-origin`);
+            if (!/From sales\.csv · filters and processes.*pandas on sales/.test(origin)) throw new Error(origin);
+            if (!(await page.textContent(filters)).includes('"west"')) throw new Error("the filter is not in the cell");
+            await keep("south");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.click(`${filters} .cell-origin button:has-text('Regenerate')`);
+            await until(async () => (await page.textContent(filters)).includes('"south"'), "the regenerated filter");
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"generated"'),
+                "the origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cells = saved.cells.filter((c) => c.metadata?.sera?.generated);
+            const parts = cells.map((c) => c.metadata.sera.generated.part).join(",");
+            if (parts !== "read,processes") throw new Error(`generated ${parts}`);
+            const source = cells[1].source.join("");
+            if (
+                !source.includes("keep = pd.Series(True, index=sales.index)") ||
+                !source.includes("sales = sales[keep]")
+            )
+                throw new Error(`unexpected code ${source}`);
+            const indexes = await page.$$eval(generated, (nodes) => nodes.map((node) => Number(node.dataset.index)));
+            for (const index of indexes)
+                await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, "len(sales)");
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('4')`, {
+                timeout: 30000,
+            });
+            if ((await page.locator(generated).count()) !== 2) throw new Error("running a cell dropped its origin");
         },
     ],
     [

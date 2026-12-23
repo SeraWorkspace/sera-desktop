@@ -1,4 +1,4 @@
-use super::{Cast, Dialect, Grammar, Reader, Test};
+use super::{Cast, Dialect, Grammar, Phrase, Reader, Test};
 
 static POLARS: Grammar = Grammar {
     import: "import polars as pl",
@@ -54,6 +54,28 @@ static POLARS: Grammar = Grammar {
         Cast("date", "df = df.with_columns(pl.col({name}).cast(pl.Utf8).str.to_datetime(strict=False))"),
     ],
     select: "df = df.select({names})",
+    field: "pl.col({name})",
+    phrases: &[
+        Phrase("rename", "df = df.rename({{pairs}})"),
+        Phrase("drop", "df = df.drop({names})"),
+        Phrase("keep", "df = df.select({names})"),
+        Phrase("filter", "df = df.filter({test})"),
+        Phrase("derive", "df = df.with_columns({expr}.alias({name}))"),
+        Phrase("set", "df = df.with_columns(pl.lit({value}).alias({name}))"),
+        Phrase("set_list", "df = df.with_columns(pl.Series({name}, {value}))"),
+        Phrase("fill", "df = df.with_columns(pl.col({name}).fill_null({value}))"),
+        Phrase("trim_all", r#"df = df.with_columns(pl.col(pl.Utf8).str.strip_chars().str.replace_all(r"\s+", " "))"#),
+        Phrase("trim", r#"df = df.with_columns(pl.col({name}).str.strip_chars().str.replace_all(r"\s+", " "))"#),
+        Phrase("lower", "df = df.with_columns(pl.col({name}).str.to_lowercase())"),
+        Phrase("upper", "df = df.with_columns(pl.col({name}).str.to_uppercase())"),
+        Phrase("replace", "df = df.with_columns(pl.col({name}).cast(pl.Utf8).str.replace_all({from}, {to}, literal=True))"),
+        Phrase("sort", "df = df.sort({name}, descending={descending})"),
+        Phrase("dedupe", "df = df.unique(maintain_order=True)"),
+        Phrase("dedupe_on", "df = df.unique(subset={names}, maintain_order=True)"),
+        Phrase("drop_empty", "df = df.filter(~pl.all_horizontal(pl.all().is_null()))"),
+        Phrase("drop_empty_on", "df = df.drop_nulls(subset=[{name}])"),
+        Phrase("head", "df = df.head({n})"),
+    ],
 };
 
 inventory::submit! { Dialect("polars", "Polars", &POLARS) }

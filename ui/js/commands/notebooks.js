@@ -33,6 +33,7 @@ class NotebookActions {
     #queue = Promise.resolve();
     #dirty = new Set();
     #seen = 0;
+    loader = null;
 
     is(path) {
         return String(path).toLowerCase().endsWith(`.${EXTENSION}`);
@@ -269,6 +270,7 @@ class NotebookActions {
             store.set({ editing: null });
             return true;
         }
+        if (this.loader?.owns(cell)) return this.loader.run(index, follow);
         const notebook = store.notebook;
         store.set({ running: [...store.running, index] });
         try {
@@ -287,6 +289,7 @@ class NotebookActions {
             this.pins?.ran(index);
             await this.remember(index);
             this.inspect().catch((error) => toasts.error(error));
+            ok && this.loader?.ran(writes);
             const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];
             return next.length ? this.runAll(next) : ok;
         } catch (error) {
@@ -400,6 +403,7 @@ class NotebookActions {
     async restart() {
         const notebook = store.notebook;
         await call("notebooks.restart", { path: notebook.path });
+        await this.loader?.reset(notebook.path);
         const cells = this.cells.map((cell) => (cell.cell_type === "code" ? { ...cell, execution_count: null } : cell));
         this.kernel({ ...notebook.kernel, running: false });
         store.set({ variables: [] });

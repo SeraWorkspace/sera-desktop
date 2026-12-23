@@ -75,7 +75,7 @@ impl Grammar {
         ))
     }
 
-    fn row(&self, table: &Table, process: &Process) -> Option<String> {
+    pub(super) fn row(&self, table: &Table, process: &Process) -> Option<String> {
         let rows = || list(process.rows.iter().map(usize::to_string));
         match process.action.as_str() {
             "keep_where" => self

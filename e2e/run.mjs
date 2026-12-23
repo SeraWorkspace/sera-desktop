@@ -118,6 +118,36 @@ const steps = [
         },
     ],
     [
+        "a relative period keeps the last 7 days and says which days",
+        async (page) => {
+            const today = Math.floor(Date.now() / 86400000) * 86400000;
+            const rows = Array.from({ length: 60 }, (_, i) => {
+                const day = new Date(today - i * 86400000).toISOString().slice(0, 10);
+                return `${day},${i}`;
+            });
+            const path = resolve(out, "recent.csv");
+            writeFileSync(path, ["day,sales", ...rows].join("\n"));
+            const state = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const step = {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "day",
+                    operator: "period",
+                    value: "last_days 7",
+                };
+                const state = await call("processes.set", { id: opened.id, processes: [step] });
+                const catalog = await call("processes.catalog");
+                await call("datasets.close", { id: opened.id });
+                return { rows: state.dataset.rows, window: state.windows[0], periods: catalog.periods.length };
+            }, path);
+            if (state.rows !== 7) throw new Error(`kept ${state.rows} rows`);
+            if (!state.window.startsWith("last 7 days, ")) throw new Error(state.window);
+            if (state.periods !== 13) throw new Error(`${state.periods} periods`);
+        },
+    ],
+    [
         "the column menu measures a column",
         async (page) => {
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });

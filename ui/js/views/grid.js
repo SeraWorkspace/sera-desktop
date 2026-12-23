@@ -4,6 +4,7 @@ import { decimals, fixed, KINDS } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
+import { looks } from "../commands/looks.js";
 import { processes } from "../commands/processes.js";
 import { FindBar } from "./find.js";
 import { View } from "./view.js";
@@ -91,7 +92,8 @@ export class Grid extends View {
     mark(value, i) {
         const { open, query } = store.find;
         const needle = query.trim().toLowerCase();
-        const text = typeof value === "number" ? fixed(value, this.#places[i] ?? 0) : value;
+        const look = looks.of(store.schema[i]?.name);
+        const text = look ? look.render(value) : typeof value === "number" ? fixed(value, this.#places[i] ?? 0) : value;
         if (!open || !needle) return text;
         if (typeof value === "number") return Number(needle) === value ? h("mark", {}, text) : text;
         const at = text.toLowerCase().indexOf(needle);

@@ -7,7 +7,19 @@ import { View } from "./view.js";
 
 export class Inspector extends View {
     constructor(root) {
-        super(root, ["active", "schema", "column", "mode", "chart", "suggestions", "families", "engine", "shaping"]);
+        super(root, [
+            "active",
+            "schema",
+            "column",
+            "mode",
+            "chart",
+            "suggestions",
+            "families",
+            "engine",
+            "shaping",
+            "looks",
+            "styles",
+        ]);
         effects.on("measured", () => store.mode === "chart" && this.render());
     }
 

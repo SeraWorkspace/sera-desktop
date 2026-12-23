@@ -21,7 +21,7 @@
 
 ## Chart types
 
-The picker lists every chart family of the SeraPlot installed on your computer, in 2D, in [3D](3d-charts.md) and on maps, with all their variants, their parameters and its chart methods. Nothing is listed by hand: the app asks the `seraplot` package of your Python for its chart registry (`_chart_variants_json`), each variant's demo call and required parameters, its documentation (`_docs_json`), its chart methods with their aliases and its map regions, then derives the catalog in Rust. Updating SeraPlot in that Python brings its new charts, variants, parameters and methods to the app without a change to the app.
+The picker lists every chart family of the SeraPlot installed on your computer, in 2D, in [3D](3d-charts.md) and on maps, with all their variants, their parameters and its chart methods. Nothing is listed by hand: the app asks the `seraplot` package of your Python for its chart registry (`_chart_variants_json`), each variant's demo call and required parameters, its documentation (`_docs_json`), its chart methods with their aliases and its map regions, then derives the catalog in Rust. Updating SeraPlot in that Python brings its new charts, variants, parameters and methods to the app without a change to the app. Each chart type is shown with a small picture of its demo drawn by SeraPlot itself, without axes, text or background, in the colors of the app theme; 3D types show their flat counterpart.
 
 The catalog is cached in the app's settings folder, so the next start is instant, and checked again in the background: a new SeraPlot version, another install or another interpreter swaps it live. When your Python has no SeraPlot, the app downloads the wheel built for it from the latest [Sera-workspace release](https://github.com/SeraWorkspace/Sera-workspace/releases/latest) once and reads the registry from there; without Python at all, it falls back to the registry of the engine bundled with the app.
 
@@ -75,7 +75,7 @@ Some chart types take an extra column. Drop a text column on **group** for bar a
 
 The tools at the top right of the preview work on the chart itself:
 
-- **Zoom** turns on wheel zoom and drag to pan.
+- **Zoom** turns on wheel zoom and drag to pan. While it is on, the chart also gets SeraPlot's `no_select`, so dragging around never selects its labels.
 - **Select** highlights the bar, slice or point you click; click it again to clear it.
 - **Annotate** asks for a note on the element you click and pins it there as a callout. Notes are listed under **Chart methods**, where you can edit, hide or remove them.
 - **SVG**, **PNG** and **HTML** open the export dialog on that format.

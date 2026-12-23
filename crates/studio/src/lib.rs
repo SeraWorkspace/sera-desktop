@@ -11,6 +11,7 @@ mod loads;
 mod logs;
 mod menu;
 mod notebook;
+mod pictures;
 mod pipelines;
 mod plugins;
 mod project;

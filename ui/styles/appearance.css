@@ -1,20 +1,61 @@
-:root[data-backdrop] .main {
-    isolation: isolate;
-    overflow: hidden;
+:root {
+    --ground: var(--bg);
+    --plane: var(--surface);
+    --lift: var(--raised);
+    --wash: var(--hover);
+    --press: var(--active);
+    --veil: 80%;
 }
 
-:root[data-backdrop] .main::before {
+:root[data-backdrop] .app {
+    position: relative;
+    isolation: isolate;
+}
+
+:root[data-backdrop] .app::before {
     content: "";
-    position: absolute;
+    position: fixed;
     inset: calc(-2 * var(--backdrop-blur, 0px));
     z-index: -1;
     background-image: var(--backdrop-image);
-    background-position: center;
+    background-position: var(--backdrop-position, center);
     background-size: var(--backdrop-size, cover);
     background-repeat: var(--backdrop-repeat, no-repeat);
-    opacity: var(--backdrop-opacity, 0.3);
-    filter: blur(var(--backdrop-blur, 0px));
+    opacity: var(--backdrop-opacity, 1);
+    filter: blur(var(--backdrop-blur, 0px)) brightness(var(--backdrop-brightness, 1))
+        saturate(var(--backdrop-saturate, 1));
     pointer-events: none;
+}
+
+:root[data-backdrop] :is(.toolbar, .dock, .main, .status) {
+    --bg: transparent;
+    --surface: color-mix(in srgb, var(--fg) 3%, transparent);
+    --raised: color-mix(in srgb, var(--fg) 6%, transparent);
+    --hover: color-mix(in srgb, var(--fg) 9%, transparent);
+    --active: color-mix(in srgb, var(--fg) 14%, transparent);
+    --code-bg: color-mix(in srgb, var(--tint, var(--ground)) 55%, transparent);
+    background: color-mix(in srgb, var(--tint, var(--ground)) var(--veil), transparent);
+}
+
+:root[data-backdrop] .splitter {
+    padding: 0 2px;
+    background: color-mix(in srgb, var(--ground) var(--veil), transparent) content-box;
+}
+
+:root[data-backdrop] .splitter:hover {
+    background: var(--line-strong);
+}
+
+:root[data-backdrop] :is(.grid-head, .cell.index, .notebook-top, .variables-title, .output-table th) {
+    background: color-mix(in srgb, var(--tint, var(--ground)) 94%, transparent);
+}
+
+:root[data-backdrop] :is(.context-menu, .toast, .dialog, [role="menu"], [role="listbox"], [role="tooltip"]) {
+    --bg: var(--ground);
+    --surface: var(--plane);
+    --raised: var(--lift);
+    --hover: var(--wash);
+    --active: var(--press);
 }
 
 .palette-backdrop.see-through {
@@ -24,7 +65,7 @@
 }
 
 .dialog.appearance {
-    width: min(600px, 94vw);
+    width: min(640px, 94vw);
 }
 
 .appearance-editors {
@@ -41,10 +82,25 @@
     gap: var(--space-4);
 }
 
-.appearance-label {
-    margin: 0;
+.appearance-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--line);
+}
+
+.appearance-head .link {
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+}
+
+.appearance-head .link:hover {
+    color: var(--fg);
+}
+
+.appearance-label {
+    margin: 0;
     font-size: var(--text-2xs);
     font-weight: var(--weight-strong);
     letter-spacing: var(--tracking-label);
@@ -62,9 +118,9 @@
     grid-column: 1 / -1;
 }
 
-.appearance-type {
+.appearance-matrix {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr) 72px minmax(0, 0.7fr);
+    grid-template-columns: 88px repeat(var(--facets), minmax(0, 1fr));
     gap: var(--space-3) var(--space-4);
     align-items: center;
 }
@@ -74,13 +130,12 @@
     color: var(--fg-3);
 }
 
-.appearance-role {
+.appearance-owner {
     font-size: var(--text-md);
     color: var(--fg);
 }
 
-.appearance-type select,
-.appearance-type input {
+.appearance-matrix :is(select, input:not([type="color"], [type="range"])) {
     width: 100%;
     min-width: 0;
     height: var(--control-h);
@@ -92,14 +147,34 @@
     outline: none;
 }
 
-.appearance-type input {
+.appearance-matrix input[type="number"] {
     font-family: var(--mono);
     text-align: right;
 }
 
-.appearance-type select:focus,
-.appearance-type input:focus {
+.appearance-matrix :is(select, input):focus {
     border-color: var(--focus);
+}
+
+.appearance-matrix .studio-text {
+    display: block;
+    min-width: 0;
+}
+
+.appearance-contrast {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-4) 0 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    font-size: var(--text-xs);
+    line-height: var(--leading);
+    color: var(--fg-3);
+}
+
+.appearance-contrast .warn {
+    color: var(--warn);
 }
 
 .appearance-note {

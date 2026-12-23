@@ -118,6 +118,33 @@ const steps = [
         },
     ],
     [
+        "a column format shows revenue as euros in the grid and is saved",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", {
+                    style: "currency",
+                    currency: "EUR",
+                    decimals: 0,
+                    grouping: true,
+                    locale: "en-US",
+                });
+            });
+            const first = page.locator("#table .grid-row[aria-rowindex='2'] .cell");
+            await until(async () => (await first.allInnerTexts()).includes("€120"), "the euro amount");
+            const saved = await page.evaluate(async () => {
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+                return call("formats.get", { id: store.active });
+            });
+            if (saved.revenue?.currency !== "EUR") throw new Error(JSON.stringify(saved));
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", null);
+            });
+        },
+    ],
+    [
         "the column menu measures a column",
         async (page) => {
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });

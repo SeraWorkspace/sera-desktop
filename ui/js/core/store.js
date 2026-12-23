@@ -3,6 +3,7 @@ import { Bus } from "./bus.js";
 export class Store extends Bus {
     project = null;
     datasets = [];
+    drifted = "";
     active = null;
     schema = [];
     mode = "table";

@@ -55,9 +55,7 @@ class Space {
                   cards: cards.map(({ chart, ...rest }) => rest),
                   links,
               }).then((arranged) => arranged.map((card, at) => ({ ...cards[at], ...card })));
-        if (ticket !== this.#ticket) return;
-        placed.forEach((card) => this.#placed.set(card.id, { x: card.x, y: card.y }));
-        this.publish(placed, links);
+        if (ticket === this.#ticket) this.publish(placed, links);
     }
 
     update(id, patch) {

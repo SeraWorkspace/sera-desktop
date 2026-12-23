@@ -46,6 +46,10 @@ function table(kwargs, skipped) {
 }
 
 const TICKS = { glyph: 6, span: 10, shown: 12, room: 0.8, angle: -35 };
+const COMPANIONS = new Map([
+    ["zoom", ["no_select"]],
+    ["magnify", ["no_select"]],
+]);
 const TURNS = new Set(["rotate_labels", "axis_label_angle", "x_labels_rotation", "y_labels_rotation"]);
 
 const crowded = ({ labels, width }) => {
@@ -232,6 +236,9 @@ export async function recipe(width, height, chart = store.chart, dataset = store
         crowded(kwargs) &&
         !methods.some((call) => TURNS.has(call.name)) &&
         methods.push({ name: "rotate_labels", args: { angle: TICKS.angle } });
+    [...new Set(methods.flatMap((call) => COMPANIONS.get(call.name) ?? []))]
+        .filter((name) => !methods.some((call) => call.name === name))
+        .forEach((name) => methods.push({ name, args: {} }));
     const focus = chart.focus === undefined ? -1 : (kwargs.labels ?? []).indexOf(chart.focus);
     focus >= 0 &&
         methods.push(

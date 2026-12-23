@@ -646,6 +646,29 @@ const steps = [
         },
     ],
     [
+        "the pipeline editor indents with Tab without a page error",
+        async (page) => {
+            const errors = [];
+            const caught = (error) => errors.push(error.message);
+            page.on("pageerror", caught);
+            try {
+                await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.flow")));
+                const code = page.locator("#flow:not([hidden]) .flow-code");
+                await code.waitFor();
+                await code.fill("rows = [1, 2]");
+                await code.press("End");
+                await code.press("Tab");
+                const value = await code.inputValue();
+                if (!value.endsWith("    ")) throw new Error(`Tab did not indent: ${JSON.stringify(value)}`);
+                if (errors.length) throw new Error(errors.join("; "));
+                await page.click("#flow button:has-text('Close')");
+                await page.waitForSelector("#flow", { state: "hidden" });
+            } finally {
+                page.off("pageerror", caught);
+            }
+        },
+    ],
+    [
         "a notebook opens and runs every cell",
         async (page) => {
             await page.evaluate((path) => window.harness.answers.open.push(path), notebook);

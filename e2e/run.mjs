@@ -479,6 +479,37 @@ const steps = [
         },
     ],
     [
+        "a pie filtered down to one slice draws a full disc on the dashboard",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                board.pin();
+                board.pin(store.active, { ...store.chart, family: "pie" });
+                link.use("filter");
+                store.set({ mode: "board" });
+                link.pick(store.board[0], "north");
+            });
+            const slices = page.frameLocator(".tile-frame >> nth=1").locator("svg path[data-idx]");
+            await until(async () => (await slices.count()) === 1, "the filtered pie", 60000);
+            const disc = await slices.first().evaluate((path) => {
+                const box = path.getBBox();
+                return { d: path.getAttribute("d"), width: box.width, height: box.height };
+            });
+            if ((disc.d.match(/A/g) ?? []).length !== 2 || disc.width < 50 || Math.abs(disc.width - disc.height) > 2)
+                throw new Error(`the single slice is not a disc: ${JSON.stringify(disc)}`);
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                link.use("off");
+                store.board.map((tile) => tile.key).forEach((key) => board.remove(key));
+                store.set({ mode: "chart" });
+            });
+        },
+    ],
+    [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);

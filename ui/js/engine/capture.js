@@ -109,7 +109,7 @@ function agent() {
         context.drawImage(image, 0, 0, out.width, out.height);
         return context.getImageData(0, 0, out.width, out.height);
     };
-    const frames = async (svg, canvas, scale, { count, fps, spin }) => {
+    const frames = async (svg, canvas, scale, { motion: { count, fps, spin } }) => {
         const painted = drawn(svg, canvas);
         spin && painted && document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
         const shots = [];
@@ -121,7 +121,96 @@ function agent() {
         for (const shot of shots) out.push(painted ? shot : await pixels(shot));
         return out;
     };
-    const formats = { png: raster, svg: (svg) => vector(svg).text, pdf: page, frames };
+    const used = (svg) =>
+        [...document.styleSheets]
+            .flatMap((sheet) => {
+                try {
+                    return [...sheet.cssRules];
+                } catch {
+                    return [];
+                }
+            })
+            .filter((rule) => {
+                try {
+                    return rule.selectorText && svg.querySelector(rule.selectorText);
+                } catch {
+                    return false;
+                }
+            })
+            .map((rule) => rule.cssText)
+            .join("");
+    const probe = document.createElement("canvas").getContext("2d");
+    const luminance = (color) => {
+        probe.fillStyle = "#000";
+        probe.fillStyle = color;
+        const hex = probe.fillStyle.startsWith("#") ? probe.fillStyle : "#000000";
+        const [r, g, b] = [1, 3, 5]
+            .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+            .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+        const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (light + 0.05) / (dark + 0.05);
+    };
+    const tint = (svg, copy, { ink, ground, legible }) => {
+        const texts = [...copy.querySelectorAll("text")];
+        [...svg.querySelectorAll("text")].forEach((text, at) => {
+            contrast(getComputedStyle(text).fill, ground) < legible && texts[at].style.setProperty("fill", ink);
+        });
+    };
+    const square = (svg, { pad, chrome }) => {
+        const matrix = svg.getScreenCTM()?.inverse();
+        const corners = [...svg.children]
+            .filter((child) => !child.matches(chrome))
+            .flatMap((child) => {
+                const box = child.getBoundingClientRect();
+                return box.width && box.height && matrix
+                    ? [new DOMPoint(box.left, box.top), new DOMPoint(box.right, box.bottom)].map((point) =>
+                          point.matrixTransform(matrix),
+                      )
+                    : [];
+            });
+        if (!corners.length) return svg.getAttribute("viewBox");
+        const xs = corners.map((point) => point.x);
+        const ys = corners.map((point) => point.y);
+        const [x, y] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
+        const [w, h] = [Math.max(...xs) + pad - x, Math.max(...ys) + pad - y];
+        const side = Math.max(w, h);
+        return [x - (side - w) / 2, y - (side - h) / 2, side, side].map((n) => n.toFixed(1)).join(" ");
+    };
+    const thumbnail = (source, width, height, { side, type, quality }) => {
+        const fit = Math.min(1, side / Math.max(width, height));
+        const out = document.createElement("canvas");
+        out.width = Math.round(width * fit);
+        out.height = Math.round(height * fit);
+        out.getContext("2d").drawImage(source, 0, 0, out.width, out.height);
+        const image = out.toDataURL(type, quality);
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${out.width} ${out.height}"><image href="${image}" width="${out.width}" height="${out.height}"/></svg>`;
+    };
+    const preview = async (svg, canvas, scale, { look }) => {
+        if (drawn(svg, canvas)) return thumbnail(canvas, canvas.width, canvas.height, look);
+        const copy = svg.cloneNode(true);
+        tint(svg, copy, look);
+        copy.querySelectorAll(look.dropped).forEach((node) => node.remove());
+        const mute = Boolean(copy.querySelector(look.marks));
+        mute && copy.querySelectorAll(look.words).forEach((node) => node.remove());
+        const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = used(svg) + look.css;
+        copy.prepend(style);
+        copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        copy.setAttribute("viewBox", square(svg, mute ? { ...look, chrome: `${look.chrome},${look.words}` } : look));
+        copy.setAttribute("width", String(look.side));
+        copy.setAttribute("height", String(look.side));
+        copy.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        const text = new XMLSerializer().serializeToString(copy);
+        if (text.length <= look.budget) return text;
+        const image = new Image();
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+        await image.decode();
+        return thumbnail(image, look.side * scale, look.side * scale, look);
+    };
+    const formats = { png: raster, svg: (svg) => vector(svg).text, pdf: page, frames, preview };
     addEventListener("message", async ({ data }) => {
         if (data?.sera !== "capture") return;
         fallback = data.background;
@@ -129,7 +218,7 @@ function agent() {
             const svg = largest("svg");
             const canvas = largest("canvas");
             if (data.format === "svg" && !svg) throw new Error("this chart is drawn on a canvas, export it as PNG");
-            const result = await formats[data.format](svg, canvas, data.scale, data.motion);
+            const result = await formats[data.format](svg, canvas, data.scale, data);
             parent.postMessage({ sera: "captured", data: result }, "*");
         } catch (error) {
             parent.postMessage({ sera: "captured", error: String(error?.message ?? error) }, "*");
@@ -150,8 +239,24 @@ function page(html, scale, quiet) {
 }
 
 export class Capture {
-    constructor(html, { width, height, scale = 1, format = "png", background = stage(), motion = null }) {
+    constructor(
+        html,
+        {
+            width,
+            height,
+            scale = 1,
+            format = "png",
+            background = stage(),
+            motion = null,
+            look = null,
+            settle = SETTLE,
+            live = motion !== null,
+        },
+    ) {
         this.motion = motion;
+        this.look = look;
+        this.settle = settle;
+        this.live = live;
         this.html = html;
         this.background = background;
         this.width = width;
@@ -177,7 +282,7 @@ export class Capture {
             width: `${this.width}px`,
             height: `${this.height}px`,
             border: "0",
-            ...(this.motion ? UNTHROTTLED : {}),
+            ...(this.live ? UNTHROTTLED : {}),
         });
         return new Promise((resolve, reject) => {
             const done = (finish) => {
@@ -203,10 +308,11 @@ export class Capture {
                                     scale: this.scale,
                                     background: this.background,
                                     motion: this.motion,
+                                    look: this.look,
                                 },
                                 "*",
                             ),
-                        this.motion ? 0 : SETTLE,
+                        this.motion ? 0 : this.settle,
                     );
                 } else if (data?.sera === "captured") {
                     done(() => (data.error ? reject(new Error(data.error)) : resolve(data.data)));

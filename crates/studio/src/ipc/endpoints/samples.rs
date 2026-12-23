@@ -24,6 +24,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let opened = session.open(&path)?;
     restore(studio, &mut session, opened)?;
     super::formats::restore(studio, &mut session, opened)?;
+    super::paints::restore(studio, &mut session, opened)?;
     Ok(summary(dataset(&session, opened.0)?))
 }
 

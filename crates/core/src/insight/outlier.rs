@@ -2,19 +2,32 @@ use super::{
     words::{counted, number, percent, quoted},
     Chart, Detector, Frame, Insight,
 };
-use crate::profile::spread;
+use crate::{profile::spread, store::Column};
 
 const ID: &str = "outlier";
+const DRAWN: usize = 4_000;
 const SHARE: f64 = 0.05;
 const COLUMNS: usize = 4;
+
+fn drawn(column: &Column, outliers: &[u32]) -> Vec<f64> {
+    let values = column.numbers().unwrap_or_default();
+    let validity = column.validity();
+    let step = (values.len() / DRAWN).max(1);
+    (0..values.len())
+        .step_by(step)
+        .chain(outliers.iter().map(|&r| r as usize))
+        .filter(|&r| validity.get(r))
+        .map(|r| values[r])
+        .collect()
+}
 
 fn detect(frame: &Frame) -> Vec<Insight> {
     let mut found: Vec<Insight> = frame
         .table
         .columns()
         .filter(|(_, column)| column.numbers().is_some())
-        .filter_map(|(name, column)| Some((name, spread(column)?)))
-        .filter_map(|(name, s)| {
+        .filter_map(|(name, column)| Some((name, column, spread(column)?)))
+        .filter_map(|(name, column, s)| {
             let [q1, median, q3] = s.quartiles;
             let range = q3 - q1;
             let share = s.outliers as f64 / s.count as f64;
@@ -47,7 +60,8 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                         ],
                     )
                     .cites(s.sample.clone(), s.outliers)
-                    .charted(Chart::new("boxplot", "basic", &[("values", name)])),
+                    .charted(Chart::new("histogram", "basic", &[("values", name)]))
+                    .drawn("boxplot", Vec::new(), drawn(column, &s.sample)),
             )
         })
         .collect();
@@ -92,6 +106,9 @@ mod tests {
             .statement
             .starts_with("`spike` has 1 outlier (0.5 %), the farthest at 5,000"));
         assert!(spike.score > 0.5);
-        assert_eq!(spike.chart.as_ref().unwrap().family, "boxplot");
+        assert_eq!(spike.chart.as_ref().unwrap().family, "histogram");
+        let figure = spike.figure.as_ref().unwrap();
+        assert_eq!(figure.family, "boxplot");
+        assert!(figure.values.contains(&5000.0));
     }
 }

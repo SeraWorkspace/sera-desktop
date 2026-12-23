@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::store::{Column, Table};
 
-use super::{Calendar, Detail};
+use super::{Calculation, Calendar, Detail, Quick};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ShapeError(pub String);
@@ -22,6 +22,7 @@ pub struct Request<'a> {
     pub budget: usize,
     pub detail: Detail,
     pub calendar: Calendar<'a>,
+    pub quick: Quick<'a>,
 }
 
 impl<'a> Request<'a> {
@@ -51,6 +52,10 @@ impl<'a> Request<'a> {
             .ordinals()
             .map(|_| column)
             .ok_or_else(|| ShapeError(format!("{role} needs a numeric or date column")))
+    }
+
+    pub fn calculation(&self) -> Option<&'static Calculation> {
+        Calculation::find(self.quick.id)
     }
 
     pub fn bound(&self) -> impl Iterator<Item = (&'a str, &'a Column)> + '_ {

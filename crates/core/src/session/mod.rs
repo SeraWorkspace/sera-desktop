@@ -8,7 +8,7 @@ use crate::{
     store::Table,
 };
 
-pub use dataset::{Dataset, DatasetId};
+pub use dataset::{Dataset, DatasetId, Producer};
 
 pub const DEFAULT_BUDGET: usize = 512 << 20;
 
@@ -155,6 +155,45 @@ impl Session {
         Ok(true)
     }
 
+    pub fn produce(
+        &mut self,
+        path: &Path,
+        producer: Producer,
+    ) -> Result<(DatasetId, bool), SourceError> {
+        let fingerprint = Fingerprint::of(&(stamp(path)?, producer.key()));
+        let table = self.cache.insert(fingerprint, source::open(path)?);
+        let made = self
+            .datasets
+            .iter_mut()
+            .find(|d| d.producer.as_ref() == Some(&producer));
+        if let Some(dataset) = made {
+            dataset.path = path.to_owned();
+            dataset.reload(fingerprint, table);
+            return Ok((dataset.id, false));
+        }
+        let id = DatasetId(self.next);
+        self.next += 1;
+        let mut dataset = Dataset::new(id, path, fingerprint, table);
+        dataset.producer = Some(producer);
+        self.datasets.push(dataset);
+        Ok((id, true))
+    }
+
+    pub fn retire(&mut self, owner: &Path, kept: &[String]) -> Vec<DatasetId> {
+        let gone: Vec<DatasetId> = self
+            .datasets
+            .iter()
+            .filter(|d| {
+                d.producer
+                    .as_ref()
+                    .is_some_and(|p| p.owner() == owner && !kept.iter().any(|k| k == p.name()))
+            })
+            .map(|d| d.id)
+            .collect();
+        self.datasets.retain(|d| !gone.contains(&d.id));
+        gone
+    }
+
     pub fn close(&mut self, id: DatasetId) -> bool {
         let before = self.datasets.len();
         self.datasets.retain(|d| d.id != id);
@@ -280,6 +319,25 @@ mod tests {
         session.open(&small).unwrap();
         assert_eq!(session.disk().unwrap().usage().0, 1);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_producer_replaces_its_dataset_in_place_and_retires_it() {
+        let first = fixture("frame-1.csv", "n\n1\n2\n");
+        let second = fixture("frame-2.csv", "n\n1\n2\n3\n");
+        let mut session = Session::default();
+        let owner = Path::new("book.ipynb");
+        let made = |name: &str| Producer(name.into(), owner.to_owned());
+        let (id, fresh) = session.produce(&first, made("df")).unwrap();
+        assert!(fresh);
+        assert_eq!(session.dataset(id).unwrap().name(), "df");
+        let (again, fresh) = session.produce(&second, made("df")).unwrap();
+        assert_eq!((again, fresh), (id, false));
+        assert_eq!(session.dataset(id).unwrap().source.shape(), (3, 1));
+        let (other, _) = session.produce(&first, made("best")).unwrap();
+        assert_eq!(session.retire(owner, &["best".to_owned()]), vec![id]);
+        assert_eq!(session.datasets().len(), 1);
+        assert_eq!(session.retire(owner, &[]), vec![other]);
     }
 
     #[test]

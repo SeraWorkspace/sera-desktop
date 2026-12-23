@@ -174,6 +174,36 @@ const steps = [
         },
     ],
     [
+        "a relative period keeps the last 7 days and says which days",
+        async (page) => {
+            const today = Math.floor(Date.now() / 86400000) * 86400000;
+            const rows = Array.from({ length: 60 }, (_, i) => {
+                const day = new Date(today - i * 86400000).toISOString().slice(0, 10);
+                return `${day},${i}`;
+            });
+            const path = resolve(out, "recent.csv");
+            writeFileSync(path, ["day,sales", ...rows].join("\n"));
+            const state = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const step = {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "day",
+                    operator: "period",
+                    value: "last_days 7",
+                };
+                const state = await call("processes.set", { id: opened.id, processes: [step] });
+                const catalog = await call("processes.catalog");
+                await call("datasets.close", { id: opened.id });
+                return { rows: state.dataset.rows, window: state.windows[0], periods: catalog.periods.length };
+            }, path);
+            if (state.rows !== 7) throw new Error(`kept ${state.rows} rows`);
+            if (!state.window.startsWith("last 7 days, ")) throw new Error(state.window);
+            if (state.periods !== 13) throw new Error(`${state.periods} periods`);
+        },
+    ],
+    [
         "the column menu measures a column",
         async (page) => {
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
@@ -420,6 +450,78 @@ const steps = [
         },
     ],
     [
+        "the chart gallery pictures every chart and variant with SeraPlot",
+        async (page) => {
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            const counted = () =>
+                page.evaluate(async () => {
+                    const { families } = await import("./js/engine/families.js");
+                    const { store } = await import("./js/core/store.js");
+                    const pictured = families.all().filter((family) => family.variants.length).length;
+                    const chosen = families.get(store.chart.family);
+                    const cards = (name) => document.querySelectorAll(`[data-gallery=${name}] > button`).length;
+                    const previews = document.querySelectorAll("[data-gallery=types] .preview").length;
+                    return {
+                        pictured,
+                        previews,
+                        types: cards("types"),
+                        families: families.all().length,
+                        variants: cards("variants"),
+                        keys: chosen.variants.map((variant) => variant.key),
+                        selector: chosen.selector,
+                    };
+                });
+            const counts = await counted();
+            if (counts.types !== counts.families || counts.previews !== counts.pictured)
+                throw new Error(`the gallery cards differ from the catalog: ${JSON.stringify(counts)}`);
+            if (counts.variants !== counts.keys.length)
+                throw new Error(`the variant cards differ from the bar variants: ${JSON.stringify(counts)}`);
+            await page.waitForSelector("[data-gallery=types] .preview.drawn img", { timeout: 60000 });
+            await page.waitForSelector("[data-gallery=variants] .preview.drawn img", { timeout: 60000 });
+            const pictures = await page.evaluate(async () => {
+                const drawn = [...document.querySelectorAll("[data-gallery] .preview.drawn img")].slice(0, 4);
+                return Promise.all(drawn.map((img) => fetch(img.src).then((answer) => answer.text())));
+            });
+            if (!pictures.every((svg) => svg.startsWith("<svg") && /<(path|rect|circle|polygon|image)\b/.test(svg)))
+                throw new Error("a gallery picture is not a SeraPlot SVG");
+            if (pictures.some((svg) => /<text\b/.test(svg) && /<(path|rect|circle)\b/.test(svg)))
+                throw new Error("a gallery picture still carries text");
+            const unpictured = () =>
+                page.evaluate(async () => {
+                    const grid = document.querySelector("[data-gallery=types]");
+                    for (let top = 0; top <= grid.scrollHeight; top += grid.clientHeight / 2) {
+                        grid.scrollTop = top;
+                        await new Promise((resolve) => setTimeout(resolve, 50));
+                    }
+                    return [...grid.querySelectorAll("button .preview")]
+                        .filter((node) => !node.querySelector("img"))
+                        .map((node) => node.dataset.preview);
+                });
+            await until(async () => (await unpictured()).length === 0, "a picture on every chart card", 240000).catch(
+                async (error) => {
+                    throw new Error(`${error.message}: ${(await unpictured()).join(", ")}`);
+                },
+            );
+            const key = counts.keys[1];
+            await page.click(`[data-gallery=variants] button[data-variant=${key}]`);
+            await page.waitForSelector(`[data-gallery=variants] button.on[data-variant=${key}]`);
+            await until(
+                async () =>
+                    (await page.evaluate(
+                        (selector) => import("./js/core/store.js").then(({ store }) => store.chart[selector]),
+                        counts.selector,
+                    )) === key,
+                "the variant card to apply",
+            );
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants].closed");
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants]:not(.closed)");
+            await page.click(`[data-gallery=variants] button[data-variant=${counts.keys[0]}]`);
+        },
+    ],
+    [
         "the chart types fold, unfold and resize, and remember it",
         async (page) => {
             const head = "[data-shelf=types] .shelf-head";
@@ -624,6 +726,23 @@ const steps = [
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
             await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
             await page.waitForFunction(() => document.documentElement.lang === "fr");
+            const said = await page.evaluate(() =>
+                import("./js/core/i18n.js").then(({ translator }) =>
+                    [
+                        "Sepal and petal sizes of three species",
+                        "Monthly revenue, units and margin by region and channel",
+                        "3 of 10",
+                        "Sort ascending by revenue",
+                    ].map((text) => translator.text(text)),
+                ),
+            );
+            const wanted = [
+                "Sepal and petal sizes of three species",
+                "Monthly revenue, units and margin by region and channel",
+                "3 sur 10",
+                "Tri croissant par revenue",
+            ];
+            if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
             await page.waitForSelector("#toolbar button:has-text('Open')");
         },
@@ -762,6 +881,29 @@ const steps = [
         },
     ],
     [
+        "the pipeline editor indents with Tab without a page error",
+        async (page) => {
+            const errors = [];
+            const caught = (error) => errors.push(error.message);
+            page.on("pageerror", caught);
+            try {
+                await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.flow")));
+                const code = page.locator("#flow:not([hidden]) .flow-code");
+                await code.waitFor();
+                await code.fill("rows = [1, 2]");
+                await code.press("End");
+                await code.press("Tab");
+                const value = await code.inputValue();
+                if (!value.endsWith("    ")) throw new Error(`Tab did not indent: ${JSON.stringify(value)}`);
+                if (errors.length) throw new Error(errors.join("; "));
+                await page.click("#flow button:has-text('Close')");
+                await page.waitForSelector("#flow", { state: "hidden" });
+            } finally {
+                page.off("pageerror", caught);
+            }
+        },
+    ],
+    [
         "a notebook opens and runs every cell",
         async (page) => {
             await page.evaluate((path) => window.harness.answers.open.push(path), notebook);
@@ -893,7 +1035,10 @@ const steps = [
         "a data frame opens in the data grid",
         async (page) => {
             await page.click("#notebook .notebook-variables tr:has(td:text-is('frame')) .variable-open");
-            await page.waitForSelector("#tabs :text('frame.csv')", { timeout: 30000 });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.live.on:has-text('frame')", {
+                timeout: 30000,
+            });
+            await page.waitForSelector("#table .grid-row:has-text('west')");
             await page.click("#toolbar button:has-text('Notebook')");
             await page.waitForSelector("#notebook .notebook-cell");
         },
@@ -1103,6 +1248,225 @@ const steps = [
                 async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
                 "the table to hold every row",
             );
+        },
+    ],
+    [
+        "a filtered dataset goes to the notebook and its result comes back as a live dataset",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')");
+            await page.waitForSelector(".grid-head .header:has-text('revenue')");
+            const keep = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...keep,
+                targets: [],
+                rows: [],
+            });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.click("[data-panel=datasets] .datasets li.on .send");
+            await page.fill("#send .send-variable", "sales");
+            await page.click("#send .send-choice button:has-text('pandas')");
+            await page.click("#send button:text-is('Send')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .output-table`, { timeout: 60000 });
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/sales\.csv · 4 × 3 · 1 app step · pandas/.test(described)) throw new Error(`linked as ${described}`);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, 'best = sales[sales["revenue"] > 100]\nlen(best)');
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('2')`);
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.waitForSelector(live, { timeout: 30000 });
+            if (!(await page.textContent(live)).includes("2 × 3")) throw new Error("best is not 2 rows of 3 columns");
+            await until(() => readFileSync(notebook, "utf8").includes('"bind"'), "the binding in the notebook file");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cell = saved.cells.find((c) => c.metadata?.sera?.bind);
+            const source = cell.source.join("");
+            if (
+                cell.metadata.sera.bind.variable !== "sales" ||
+                !source.includes("pd.read_csv") ||
+                !source.includes("sales = df")
+            )
+                throw new Error(`unexpected linked cell ${source}`);
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar button:text-is('Data')");
+            await until(
+                async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
+                "the live rows in the grid",
+            );
+        },
+    ],
+    [
+        "a linked cell sees the app change and follows it with its dependents",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", {
+                state: "attached",
+            });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("north");
+            await page.click("#toolbar button:text-is('Notebook')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .cell-link-drift:has-text('The app changed: now 4 × 3')`);
+            await page.click("#notebook label:has-text('Follow the app') input");
+            await page.waitForSelector(`${linked} .cell-link-drift`, { state: "detached", timeout: 30000 });
+            await keep("south");
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("4 × 3"), "best to follow the new filter");
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/4 × 3/.test(described)) throw new Error(`linked as ${described}`);
+            if ((await page.locator(`${linked} .cell-link-drift`).count()) !== 0) throw new Error("still drifted");
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"follow": true'),
+                "follow saved in the notebook",
+            );
+        },
+    ],
+    [
+        "cells become a pipeline step that runs on an app dataset and opens in the visualizer",
+        async (page) => {
+            await page.click("#notebook label:has-text('Follow the app') input");
+            const index = await page.$eval("#notebook .notebook-cell:has-text('best = sales')", (n) =>
+                Number(n.dataset.index),
+            );
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.select(i)), index);
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("notebook.step")));
+            await page.waitForSelector("#step:not([hidden])");
+            if ((await page.inputValue("#step .step-input")) !== "sales")
+                throw new Error("the step does not read sales");
+            if ((await page.inputValue("#step .step-output")) !== "best")
+                throw new Error("the step does not give best");
+            await page.fill("#step .step-name-input", "top_sales");
+            await page.click("#step button:text-is('Make the step')");
+            const strip = "#notebook .notebook-step[data-step='top_sales']";
+            await page.waitForSelector(`${strip}:has-text('cell ${index + 1}')`);
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                action: "keep_where",
+                enabled: true,
+                column: "region",
+                operator: "ne",
+                value: "west",
+                targets: [],
+                rows: [],
+            });
+            await page.click("#toolbar button:text-is('Notebook')");
+            await page.click(`${strip} button:has-text('Run')`);
+            await page.waitForSelector(".toast:has-text('top_sales: 4 rows in, 2 rows out as best')", {
+                timeout: 30000,
+            });
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("2 × 3"), "best from the step");
+            if (!(await page.textContent(strip)).includes(`cell ${index + 1}`))
+                throw new Error("running the step lost its cell");
+            await until(() => readFileSync(notebook, "utf8").includes('"top_sales"'), "the step in the notebook file");
+            await page.click(`${strip} button:has-text('Visualize')`);
+            await page.waitForSelector("#flow:not([hidden])");
+            const code = await page.inputValue("#flow .flow-code");
+            if (!code.startsWith("# sales comes from the app\nsales = df") || !code.trimEnd().endsWith("df = best"))
+                throw new Error(`unexpected step script ${code}`);
+            await page.click("#flow button:text-is('Close')");
+        },
+    ],
+    [
+        "the app's filters become a notebook cell that regenerates when they change",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", {
+                state: "attached",
+            });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("west");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", {
+                state: "attached",
+            });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const before = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Read sales.csv')");
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Filters and processes · 1 step')");
+            const generated = "#notebook .notebook-cell:has(.cell-origin)";
+            await until(async () => (await page.locator(generated).count()) === 2, "two generated cells");
+            if ((await page.locator("#notebook .notebook-cell").count()) > before + 2) throw new Error("extra cells");
+            const filters = `${generated}:has-text('filters and processes')`;
+            const origin = await page.textContent(`${filters} .cell-origin`);
+            if (!/From sales\.csv · filters and processes.*pandas on sales/.test(origin)) throw new Error(origin);
+            if (!(await page.textContent(filters)).includes('"west"')) throw new Error("the filter is not in the cell");
+            await keep("south");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", {
+                state: "attached",
+            });
+            await page.click(`${filters} .cell-origin button:has-text('Regenerate')`);
+            await until(async () => (await page.textContent(filters)).includes('"south"'), "the regenerated filter");
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"generated"'),
+                "the origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cells = saved.cells.filter((c) => c.metadata?.sera?.generated);
+            const parts = cells.map((c) => c.metadata.sera.generated.part).join(",");
+            if (parts !== "read,processes") throw new Error(`generated ${parts}`);
+            const source = cells[1].source.join("");
+            if (
+                !source.includes("keep = pd.Series(True, index=sales.index)") ||
+                !source.includes("sales = sales[keep]")
+            )
+                throw new Error(`unexpected code ${source}`);
+            const indexes = await page.$$eval(generated, (nodes) => nodes.map((node) => Number(node.dataset.index)));
+            for (const index of indexes)
+                await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, "len(sales)");
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('4')`, {
+                timeout: 30000,
+            });
+            if ((await page.locator(generated).count()) !== 2) throw new Error("running a cell dropped its origin");
+        },
+    ],
+    [
+        "a cell output pinned to the dashboard and the presentation follows each run",
+        async (page) => {
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, "pinned = 21\nprint(pinned * 2)");
+            const cell = `#notebook .notebook-cell:nth-child(${count + 1})`;
+            await page.waitForSelector(`${cell} .output-text:has-text('42')`);
+            const pin = `${cell} button[title='Pin the output to the dashboard']`;
+            await page.waitForSelector(pin, { state: "attached" });
+            await page.$eval(pin, (button) => button.click());
+            await page.waitForSelector(`${cell} button[title='Unpin from the dashboard']`, { state: "attached" });
+            await page.click("#toolbar button:text-is('Dashboard')");
+            const tile = ".tile:has(.tile-title:text-is('pinned = 21'))";
+            const shown = page.frameLocator(`${tile} iframe`).locator("pre");
+            await until(async () => (await shown.textContent().catch(() => "")).includes("42"), "the pinned output");
+            await page.click("#toolbar button:text-is('Notebook')");
+            await rewrite(page, count + 1, "pinned = 21\nprint(pinned * 3)");
+            await page.click("#toolbar button:text-is('Dashboard')");
+            await until(async () => (await shown.textContent().catch(() => "")).includes("63"), "the refreshed pin");
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.present")));
+            await page.waitForSelector(".present-dot[title='pinned = 21']", { state: "attached" });
+            await page.keyboard.press("Escape");
         },
     ],
     [

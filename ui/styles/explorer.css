@@ -2,14 +2,23 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 8px;
-    margin: 12px 0 4px;
-    font-size: var(--text-sm);
+    gap: var(--space-4);
+    margin: var(--space-6) 0 var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
 }
 
 .explore-heading strong {
     font-weight: var(--weight-strong);
-    color: var(--fg);
+    color: var(--fg-3);
+}
+
+.explore-heading span {
+    letter-spacing: 0;
+    text-transform: none;
 }
 
 .explore-heading span,
@@ -49,28 +58,24 @@
 
 .explore-bars li,
 .explore-pairs li {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 2px 6px;
+    gap: var(--space-4);
+    padding: var(--space-1) 0;
     font-size: var(--text-sm);
+}
+
+.explore-bars li + li,
+.explore-pairs li + li {
+    border-top: 1px dotted var(--line);
 }
 
 .explore-bars li {
     cursor: pointer;
 }
 
-.explore-bars .bar {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--hover);
-    border-radius: var(--radius-sm);
-}
-
-.explore-bars .label,
-.explore-bars .n {
-    position: relative;
+.explore-bars li:hover .label {
+    color: var(--accent);
 }
 
 .explore-bars .label,
@@ -112,23 +117,19 @@
     color: var(--fg);
 }
 
-.explore-matrix {
-    display: grid;
-    gap: 1px;
-    margin: 4px 0 6px;
-}
-
-.explore-cell {
-    aspect-ratio: 1;
-    border-radius: var(--radius-sm);
-    outline: 1px solid var(--line);
-}
-
-.explore-pairs .swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-sm);
+.explore-pairs .sign {
+    width: 14px;
     flex: none;
+    font: var(--weight-medium) var(--text-sm) var(--mono);
+    text-align: center;
+}
+
+.explore-pairs .sign.up {
+    color: var(--chart-pos);
+}
+
+.explore-pairs .sign.down {
+    color: var(--chart-neg);
 }
 
 .explore-export {

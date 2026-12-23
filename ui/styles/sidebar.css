@@ -1,6 +1,6 @@
 .datasets {
     list-style: none;
-    margin: 0 -6px 6px;
+    margin: 0 calc(-1 * var(--space-3)) var(--space-3);
     padding: 0;
 }
 
@@ -14,13 +14,14 @@
 }
 
 .datasets li.on {
-    background: var(--active);
+    background: var(--accent-soft);
 }
 
 .entry {
     width: 100%;
     display: grid;
-    padding: 5px 28px 5px 8px;
+    gap: var(--space-1);
+    padding: var(--space-3) 28px var(--space-3) var(--space-4);
     text-align: left;
 }
 
@@ -30,10 +31,21 @@
     white-space: nowrap;
 }
 
+.entry .name {
+    font-weight: var(--weight-medium);
+}
+
 .entry .meta {
-    font-size: var(--text-xs);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font: var(--text-2xs) / var(--leading-tight) var(--mono);
     color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
+}
+
+.entry .meta .icon {
+    width: 11px;
+    height: 11px;
 }
 
 .datasets .close {
@@ -62,34 +74,26 @@
 .link {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 8px;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
     color: var(--fg-2);
 }
 
 .link:hover {
-    color: var(--fg);
+    color: var(--accent);
 }
 
-.meter {
-    height: 4px;
-    margin: 4px 0 10px;
-    border-radius: var(--radius-sm);
-    background: var(--hover);
-    overflow: hidden;
-}
-
-.meter-fill {
-    height: 100%;
-    min-width: 2px;
-    background: var(--fg-2);
+.link .icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 
 .kv {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 2px 0;
+    align-items: baseline;
+    gap: var(--space-5);
+    padding: var(--space-1) 0;
     color: var(--fg-3);
 }
 
@@ -97,4 +101,5 @@
     font-weight: var(--weight-medium);
     color: var(--fg);
     font-variant-numeric: tabular-nums;
+    text-align: right;
 }

@@ -186,3 +186,12 @@ body.resizing,
 body.resizing * {
     cursor: col-resize !important;
 }
+
+body[data-resizing="y"],
+body[data-resizing="y"] * {
+    cursor: row-resize !important;
+}
+
+body.resizing iframe {
+    pointer-events: none;
+}

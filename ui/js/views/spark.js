@@ -1,6 +1,6 @@
 import { h } from "../core/dom.js";
-import { catalog } from "../engine/catalog.js";
 import { engine } from "../engine/engine.js";
+import { families } from "../engine/families.js";
 import { glyph } from "./glyph.js";
 
 const STILL = "svg *{animation:none!important;transition:none!important}";
@@ -155,9 +155,14 @@ export class Glyph extends MiniChart {
     }
 
     kwargs() {
-        const entry = catalog.get(this.chart);
-        const demo = entry.variant(entry.default).demo.kwargs;
-        return { ...demo, width: SKETCH.glyph, height: (SKETCH.glyph * 3) / 4 };
+        const family = families.get(this.chart);
+        const variant = family.variant();
+        return {
+            ...variant?.example,
+            ...(variant && { [family.selector]: variant.key }),
+            width: SKETCH.glyph,
+            height: (SKETCH.glyph * 3) / 4,
+        };
     }
 
     methods() {

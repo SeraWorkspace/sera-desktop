@@ -6,7 +6,7 @@ import { engine } from "../engine/engine.js";
 import { decorate } from "../engine/methods.js";
 import { Theme } from "../engine/themes.js";
 
-const CHART = { width: 520, height: 150 };
+const CHART = { width: 640, height: 190 };
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const frame = (background) => `<style>html,body{margin:0;height:100%;overflow:hidden;background:${background}}</style>`;
 const style = () =>
@@ -190,24 +190,25 @@ export class CombineDialog {
                 new Figure("rows here without a match", found.unmatchedLeft, "warn", this.unmatched("left")),
                 new Figure(`rows of ${other} without a match`, found.unmatchedRight, "warn", this.unmatched("right")),
                 new Figure(
-                    `keys repeated in ${other}, adding ${plural(found.fannedRows, "row")}`,
+                    `repeated keys in ${other}, adding ${plural(found.fannedRows, "row")}`,
                     found.duplicatedKeys,
                     found.duplicatedKeys ? "bad" : "",
                 ),
                 new Figure("rows in the result", found.rows),
             ].map((figure) => figure.render()),
         );
-        const title = "Rows with and without a match";
+        const title = "Share of rows with a match (%)";
+        const share = (part, whole) => Number(((part / (whole || 1)) * 100).toFixed(1));
         engine
             .render("bar", {
                 title,
                 labels: [store.dataset?.name ?? "This dataset", other],
                 series: [
-                    [found.matchedLeft, found.matchedRight],
-                    [found.unmatchedLeft, found.unmatchedRight],
+                    [share(found.matchedLeft, found.leftRows), share(found.matchedRight, found.rightRows)],
+                    [share(found.unmatchedLeft, found.leftRows), share(found.unmatchedRight, found.rightRows)],
                 ],
                 series_names: ["Matched", "Without a match"],
-                variant: "grouped",
+                variant: "stacked",
                 ...CHART,
             })
             .then((html) => {

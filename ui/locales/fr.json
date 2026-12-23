@@ -1101,5 +1101,7 @@
     "Cell {n} follows {name} again": "La cellule {n} suit de nouveau {name}",
     "Open {name} to regenerate this cell": "Ouvrez {name} pour régénérer cette cellule",
     "{name} is cell {n}": "{name} est la cellule {n}",
-    "From {name} · {what}": "Depuis {name} · {what}"
+    "From {name} · {what}": "Depuis {name} · {what}",
+    "Resize {name}": "Redimensionner {name}",
+    "Drag to resize {name}": "Glisser pour redimensionner {name}"
 }

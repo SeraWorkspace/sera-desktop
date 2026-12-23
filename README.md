@@ -171,6 +171,11 @@
       <b><a href="docs/features/geojson.md">Map your GeoJSON</a></b><br>
       <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/charts.md#compare-periods-running-totals-and-ranks"><img src="docs/screenshots/features/54-chart-calculations.png" alt="Monthly sales as the percent change from the same month last year"></a><br>
+      <b><a href="docs/features/charts.md#compare-periods-running-totals-and-ranks">Compare periods</a></b><br>
+      <sub>Change from last month or last year, rolling means, running totals, ranks and Pareto shares on any chart, or as a calculated column per region and channel.</sub>
+    </td>
   </tr>
 </table>
 

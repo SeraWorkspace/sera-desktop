@@ -7,7 +7,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, GeoJSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
-| <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, cells copied for Excel, column types and a profile per column |
+| <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, conditional formats, cells copied for Excel, column types and a profile per column |
 | <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows, also to Excel |
 | <img src="screenshots/features/80-insights.png" width="160" alt=""> | [Insights](features/insights.md) | Notable facts ranked as soon as a dataset opens: outliers, trends, breaks, seasons, correlations, concentration, driving segments, missing patterns and duplicates, each with its test and a SeraPlot chart to open, pin or send to a notebook |
 
@@ -15,7 +15,8 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, relative date periods such as the last 7 days or year to date, with undo |
+| <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, relative date periods such as the last 7 days or year to date, calculated columns such as running totals and rolling means per group, with undo |
+| <img src="screenshots/features/56-combine.png" width="160" alt=""> | [Combining data](features/combining-data.md) | Join two datasets left, inner, right, full, anti or semi on one or several keys, with matched, unmatched and repeated keys counted before applying, and a folder of monthly exports appended into one table |
 | <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes with unchanged steps cached, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Browse the community catalog, install, update and remove plugins without restarting, and write your own in Rhai or Python with the developer kit; file formats, script verbs, output formats, commands, column actions, notebook snippets, chart presets and themes, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
@@ -25,12 +26,12 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot, suggested charts, drag-and-drop roles, aggregates from sum to median and percentiles, dates grouped by calendar period, color and group by, zoom, select and annotate, and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot, suggested charts, drag-and-drop roles, aggregates from sum to median and percentiles, dates grouped by calendar period, change from last period or last year, rolling means, running totals, ranks and Pareto shares, color and group by, zoom, select and annotate, and millions of points |
 | <img src="screenshots/features/48-catalog-2d.png" width="160" alt=""> | [Chart catalog](features/chart-catalog.md) | Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself, searchable and cached
 | <img src="screenshots/features/53-geojson.png" width="160" alt=""> | [GeoJSON and maps](features/geojson.md) | Points at their own coordinates, polygons with their own outlines coloured by a value, SeraPlot's regions matched by name or code, on land drawn in the app's colors |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
-| <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
+| <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts and add KPI, text and table tiles to a snapping grid, filter every tile at once, refresh all sources and link the charts with highlight and filter |
 | <img src="screenshots/features/37-presentation.png" width="160" alt=""> | [Presentation](features/presentation.md) | Present every chart and the dashboard full screen, slide by slide |
 | <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, code in five languages, and Python code opened back as a chart |
 

@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
+import { calculations } from "../engine/calculations.js";
 import { grains } from "../engine/grains.js";
 import { words } from "../engine/methods.js";
 import { commands } from "../commands/registry.js";
@@ -96,6 +97,34 @@ function measure() {
                 store.chart.weight ?? "",
                 [["", "Equal weights"], ...numeric.map((column) => [column.name, column.name])],
                 (weight) => store.setChart({ weight }),
+            ),
+    ];
+}
+
+function calculation() {
+    const chosen = calculations.get(store.chart.calculation ?? "");
+    return [
+        select(
+            "Calculation",
+            chosen?.id ?? "",
+            [["", "None"], ...calculations.all().map((c) => [c.id, c.title])],
+            (id) =>
+                store.setChart({
+                    calculation: id,
+                    ...(calculations.get(id)?.spanned ? { span: store.chart.span ?? 3 } : {}),
+                }),
+        ),
+        chosen?.spanned &&
+            h(
+                "label.field",
+                {},
+                h("span", {}, "Periods in the window"),
+                h("input", {
+                    type: "number",
+                    min: 1,
+                    value: store.chart.span ?? 3,
+                    onchange: (e) => store.setChart({ span: Math.max(1, Math.round(Number(e.target.value) || 1)) }),
+                }),
             ),
     ];
 }
@@ -278,6 +307,7 @@ export function builder() {
                 ),
                 shaping.aggregated && measure(),
                 shaping.aggregated && dated() && calendar(),
+                shaping.aggregated && calculation(),
                 shaping.zoomable && detail(),
                 axes(family),
             ),

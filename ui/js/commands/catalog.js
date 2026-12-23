@@ -17,6 +17,7 @@ import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
 import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
+import { combine } from "./combine.js";
 import { runs } from "./runs.js";
 import { selection } from "./selection.js";
 import { streams } from "./streams.js";
@@ -75,6 +76,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("file.open", () => actions.open()),
         new Command("file.open-url", () => actions.openUrl()),
         new Command("file.connect", () => actions.connect()),
+        new Command("file.open-folder", () => combine.openFolder()),
         new Command(
             "file.export",
             () => exporter.open(),
@@ -145,6 +147,16 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("data.diff", () => versions.compare(), hasData),
+        new Command(
+            "data.combine",
+            () => combine.join(),
+            () => hasData() && store.datasets.length > 1,
+        ),
+        new Command(
+            "data.combine-refresh",
+            () => combine.refresh(),
+            () => hasData() && Boolean(combine.folderOf()),
+        ),
         new Command(
             "data.capture",
             () => runs.take().then(() => actions.reveal("runs")),

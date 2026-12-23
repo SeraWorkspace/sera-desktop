@@ -7,6 +7,7 @@ use std::{
 use crate::{
     cache::Fingerprint,
     look::Look,
+    paint::Rule,
     process::{self, Process},
     script::{self, Script},
     store::Table,
@@ -49,6 +50,7 @@ pub struct Dataset {
     pub hits: Vec<usize>,
     pub state: Fingerprint,
     pub looks: BTreeMap<String, Look>,
+    pub paints: BTreeMap<String, Vec<Rule>>,
     pub producer: Option<Producer>,
 }
 
@@ -93,6 +95,7 @@ impl Dataset {
             hits: Vec::new(),
             state: fingerprint,
             looks: BTreeMap::new(),
+            paints: BTreeMap::new(),
             producer: None,
         }
     }

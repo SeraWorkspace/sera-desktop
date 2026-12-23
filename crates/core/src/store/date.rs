@@ -76,7 +76,7 @@ fn leap(year: i64) -> bool {
     year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 }
 
-fn days_in(year: i64, month: u32) -> u32 {
+pub fn days_in(year: i64, month: u32) -> u32 {
     match month {
         2 if leap(year) => 29,
         2 => 28,

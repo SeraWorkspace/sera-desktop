@@ -3,6 +3,7 @@ use super::{Command, Group};
 inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or project…", Some("Mod+O")) }
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
 inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
+inventory::submit! { Command("file.open-folder", Group::File, 9, "Append a folder of files…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }
@@ -25,6 +26,8 @@ inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", Non
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
+inventory::submit! { Command("data.combine-refresh", Group::Data, 12, "Refresh the appended folder", None) }
 inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproducible run", None) }
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
 inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live stream", None) }

@@ -121,13 +121,12 @@ impl Periods {
             .collect()
     }
 
-    pub fn column(&self, column: &Column) -> Option<Column> {
-        let moments = column.ordinals()?;
+    pub fn present(&self, column: &Column) -> Vec<f64> {
+        let moments = column.ordinals().unwrap_or_default();
         let validity = column.validity();
-        let keys = self.keys(moments);
-        let mut present: Vec<f64> = (0..keys.len())
+        let mut present: Vec<f64> = (0..moments.len())
             .filter(|r| validity.get(*r))
-            .map(|r| keys[r])
+            .map(|r| self.key(moments[r]))
             .collect();
         present.sort_by(f64::total_cmp);
         present.dedup();
@@ -136,6 +135,14 @@ impl Periods {
                 present = self.span(*first, *last);
             }
         }
+        present
+    }
+
+    pub fn column(&self, column: &Column) -> Option<Column> {
+        let moments = column.ordinals()?;
+        let validity = column.validity();
+        let keys = self.keys(moments);
+        let present = self.present(column);
         let mut dictionary = Dictionary::default();
         present.iter().for_each(|key| {
             dictionary.intern(&self.label(*key));

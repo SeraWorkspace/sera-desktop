@@ -479,6 +479,52 @@ const steps = [
         },
     ],
     [
+        "a pie filtered down to one slice draws a full disc on the dashboard",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                board.pin();
+                board.pin(store.active, { ...store.chart, family: "pie" });
+                link.use("filter");
+                store.set({ mode: "board" });
+                link.pick(store.board[0], "north");
+            });
+            const pie = page.frameLocator(".tile-frame >> nth=1").locator("svg").first();
+            let disc = null;
+            await until(
+                async () => {
+                    disc = await pie
+                        .evaluate(
+                            (svg) => {
+                                const slices = svg.querySelectorAll("path[data-idx]");
+                                const box = slices[0]?.getBBox() ?? { width: 0, height: 0 };
+                                const d = slices[0]?.getAttribute("d");
+                                return { count: slices.length, d, width: box.width, height: box.height };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return disc?.count === 1;
+                },
+                "the filtered pie",
+                60000,
+            );
+            if ((disc.d.match(/A/g) ?? []).length !== 2 || disc.width < 50 || Math.abs(disc.width - disc.height) > 2)
+                throw new Error(`the single slice is not a disc: ${JSON.stringify(disc)}`);
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                link.use("off");
+                store.board.map((tile) => tile.key).forEach((key) => board.remove(key));
+                store.set({ mode: "chart" });
+            });
+        },
+    ],
+    [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);
@@ -505,6 +551,220 @@ const steps = [
                 throw new Error(JSON.stringify(shaped.month.labels));
             if (shaped.month.values[0] !== 1550) throw new Error(`January summed to ${shaped.month.values[0]}`);
             if (!shaped.grains.includes("fiscal")) throw new Error(shaped.grains.join(", "));
+        },
+    ],
+    [
+        "KPI, text and table tiles follow the dashboard filter and Refresh all",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+            const write = (scale) =>
+                writeFileSync(
+                    path,
+                    [
+                        "day,region,channel,sales",
+                        ...Array.from({ length: 731 }, (_, i) => {
+                            const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                            return regions.flatMap((region, r) =>
+                                ["Web", "Store"].map(
+                                    (channel, c) => `${day},${region},${channel},${scale * (10 + r + c + (i % 5))}`,
+                                ),
+                            );
+                        }).flat(),
+                    ].join("\n"),
+                );
+            const path = resolve(out, "tiles.csv");
+            write(1);
+            const expected = (scale) =>
+                Array.from({ length: 731 }, (_, i) => 2 * scale * (10 + (i % 5)) + scale).reduce((a, b) => a + b, 0);
+            const opened = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                const before = { mode: store.mode, active: store.active };
+                await actions.openPath(path);
+                const { board } = await import("./js/commands/board.js");
+                board.add("kpi", { values: "sales", aggregate: "sum", date: "day", grain: "month" });
+                board.add("text", { text: "# Weekly review\nSales **by region**" });
+                board.add("table", { labels: "region", values: "sales", aggregate: "sum" });
+                store.set({ mode: "board" });
+                return { id: store.active, before };
+            }, path);
+            await until(
+                () => page.evaluate(() => document.querySelectorAll("#board .tile").length === 3),
+                "three tiles",
+            );
+            await page.evaluate(() =>
+                import("./js/commands/board.js").then(({ board }) => board.filter("region", ["North"])),
+            );
+            const figure = (id) =>
+                page.evaluate(async (id) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const { store } = await import("./js/core/store.js");
+                    const { board } = await import("./js/commands/board.js");
+                    const tile = store.board.find((t) => t.chart.tile === "kpi");
+                    const chart = board.narrow(tile.chart, new Set(["region"]));
+                    const found = await call("charts.shape", {
+                        id,
+                        shaper: "figure",
+                        bindings: { values: "sales", x: "day" },
+                        grain: "month",
+                        where: chart.where,
+                    });
+                    return found.value[0];
+                }, id);
+            const north = await figure(opened.id);
+            if (north !== expected(1)) throw new Error(`North summed to ${north}, not ${expected(1)}`);
+            const tile = (nth) => page.frameLocator(`#board .tile-frame >> nth=${nth}`);
+            await until(
+                async () => (await tile(2).locator("tbody tr").count()) === 1,
+                "the table tile to keep North only",
+            );
+            await tile(0).locator(".kpi .value").waitFor({ timeout: 30000 });
+            await tile(1).locator("h1:text('Weekly review')").waitFor({ timeout: 30000 });
+            await new Promise((done) => setTimeout(done, 1100));
+            write(2);
+            const changed = await page.evaluate(() =>
+                import("./js/commands/board.js").then(({ board }) => board.refresh()),
+            );
+            if (changed.length !== 1) throw new Error(`${changed.length} sources changed`);
+            const doubled = await figure(opened.id);
+            if (doubled !== expected(2)) throw new Error(`after Refresh all North summed to ${doubled}`);
+            await page.evaluate(async ({ id, before }) => {
+                const { store } = await import("./js/core/store.js");
+                const { actions } = await import("./js/commands/actions.js");
+                store.set({ board: [], boardFilter: [] });
+                await actions.close(id);
+                before.active !== null && (await actions.activate(before.active));
+                store.set({ mode: before.mode });
+            }, opened);
+        },
+    ],
+    [
+        "monthly sales compare with last year and a process adds a rolling mean",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+            const channels = ["Web", "Store"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) =>
+                    channels.forEach((channel, c) =>
+                        rows.push(`${day},${region},${channel},${(i * 7 + r * 13 + c * 5) % 97}`),
+                    ),
+                );
+            }
+            const path = resolve(out, "regional.csv");
+            writeFileSync(path, ["day,region,channel,sales", ...rows].join("\n"));
+            const result = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const shape = (calculation, extra = {}) =>
+                    call("charts.shape", {
+                        id: opened.id,
+                        shaper: "series",
+                        bindings: { x: "day", y: "sales" },
+                        grain: "month",
+                        calculation,
+                        ...extra,
+                    });
+                const months = await shape("");
+                const yoy = await shape("yoy");
+                const rolling = await shape("rolling_mean", { span: 3 });
+                const state = await call("processes.set", {
+                    id: opened.id,
+                    processes: [
+                        {
+                            action: "calculate",
+                            enabled: true,
+                            column: "sales",
+                            operator: "rolling_mean",
+                            value: "7",
+                            targets: ["day", "region", "channel"],
+                        },
+                    ],
+                });
+                const schema = await call("table.schema", { id: opened.id });
+                const listed = await call("charts.calculations");
+                await call("datasets.close", { id: opened.id });
+                return { months, yoy, rolling, faults: state.faults, schema: schema.map((c) => c.name), listed };
+            }, path);
+            if (result.yoy.labels.length !== 12 || result.yoy.labels[0] !== "2024-01")
+                throw new Error(JSON.stringify(result.yoy.labels));
+            const expected = result.months.values[12] / result.months.values[0] - 1;
+            if (Math.abs(result.yoy.values[0] - expected) > 1e-9)
+                throw new Error(`${result.yoy.values[0]} != ${expected}`);
+            if (result.rolling.values.length !== 22) throw new Error(`${result.rolling.values.length} rolling months`);
+            if (result.faults.length) throw new Error(JSON.stringify(result.faults));
+            if (!result.schema.includes("sales_rolling_mean_7")) throw new Error(result.schema.join(", "));
+            if (result.listed.length !== 10) throw new Error(`${result.listed.length} calculations`);
+        },
+    ],
+    [
+        "conditional formats colour the grid and come back with the file",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const path = resolve(out, "painted.csv");
+            writeFileSync(
+                path,
+                [
+                    "day,region,sales",
+                    ...Array.from({ length: 731 }, (_, i) => {
+                        const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                        return ["North", "South"].map((region, r) => `${day},${region},${(i * 7 + r * 31) % 101}`);
+                    }).flat(),
+                ].join("\n"),
+            );
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                const { paints } = await import("./js/commands/paints.js");
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                await paints.set("sales", [{ kind: "bar" }, { kind: "above", value: 90, tone: "ok" }]);
+                await paints.set("region", [{ kind: "equals", text: "north", tone: "accent" }]);
+                return store.active;
+            }, path);
+            const look = () =>
+                page.evaluate(() => {
+                    const cells = [
+                        ...document.querySelectorAll("#table .grid-row[aria-rowindex='2'] .cell[data-column]"),
+                    ];
+                    return cells.map((cell) => [cell.className, cell.style.backgroundImage]);
+                });
+            await until(
+                async () => (await look()).some(([name]) => name.includes("tone-accent")),
+                "North to be painted",
+            );
+            const [, region, sales] = await look();
+            if (!region[0].includes("tone-accent")) throw new Error(JSON.stringify(region));
+            if (!sales[0].includes("barred") || !sales[1].includes("linear-gradient"))
+                throw new Error(JSON.stringify(sales));
+            const kept = await page.evaluate(
+                async ({ path, id }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    await actions.close(id);
+                    const again = await call("datasets.open", { path });
+                    const rules = await call("paints.get", { id: again.id });
+                    const page = await call("table.rows", { id: again.id, start: 0, count: 4 });
+                    await call("datasets.close", { id: again.id });
+                    return { rules, page };
+                },
+                { path, id },
+            );
+            if (kept.rules.sales?.length !== 2 || kept.rules.region?.length !== 1)
+                throw new Error(JSON.stringify(kept.rules));
+            if (!kept.page.paints["1"][0][0].tone) throw new Error(JSON.stringify(kept.page.paints));
+            await page.evaluate(async (before) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                before.active !== null && (await actions.activate(before.active));
+                store.set({ mode: before.mode });
+            }, before);
         },
     ],
     [
@@ -551,6 +811,53 @@ const steps = [
             if (failed.length) throw new Error(JSON.stringify(failed));
             if (drawn.basic.bars !== 6 || drawn.stacked.bars !== 6) throw new Error(JSON.stringify(drawn));
             if (drawn.callout.bars !== 6 || !drawn.callout.named) throw new Error(JSON.stringify(drawn.callout));
+        },
+    ],
+    [
+        "daily sales join a region table with a diagnosis and a folder of months appends",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West", "Central"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) => rows.push(`${day},${region},${(i * 7 + r * 13) % 97}`));
+            }
+            const sales = resolve(out, "daily-regions.csv");
+            writeFileSync(sales, ["day,region,sales", ...rows].join("\n"));
+            const managers = resolve(out, "managers.csv");
+            writeFileSync(managers, "region,manager\nNorth,Ada\nSouth,Grace\nEast,Linus\nEast,Ken\nIslands,Barbara\n");
+            const months = resolve(out, "monthly");
+            mkdirSync(months, { recursive: true });
+            for (let m = 1; m <= 12; m++)
+                writeFileSync(
+                    resolve(months, `2025-${String(m).padStart(2, "0")}.csv`),
+                    `region,sales\nNorth,${m}\nSouth,${m * 2}\n`,
+                );
+            const result = await page.evaluate(
+                async ([sales, managers, months]) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const left = await call("datasets.open", { path: sales });
+                    const right = await call("datasets.open", { path: managers });
+                    const args = { id: left.id, other: right.id, left: ["region"], right: ["region"], how: "left" };
+                    const preview = await call("combine.preview", args);
+                    const joined = await call("combine.join", args);
+                    const lonely = await call("combine.unmatched", { ...args, side: "right" });
+                    const folder = await call("combine.folder", { path: months });
+                    const schema = await call("table.schema", { id: folder.dataset.id });
+                    for (const id of [left.id, right.id, joined.dataset.id, lonely.dataset.id, folder.dataset.id])
+                        await call("datasets.close", { id });
+                    return { preview, joined, lonely, folder, schema: schema.map((c) => c.name) };
+                },
+                [sales, managers, months],
+            );
+            const { preview, joined, lonely, folder, schema } = result;
+            if (preview.rows !== 731 * 6 || preview.unmatchedLeft !== 731 * 2) throw new Error(JSON.stringify(preview));
+            if (preview.duplicatedKeys !== 1 || preview.fannedRows !== 731) throw new Error(JSON.stringify(preview));
+            if (joined.dataset.rows !== preview.rows) throw new Error(`${joined.dataset.rows} != ${preview.rows}`);
+            if (lonely.dataset.rows !== 1) throw new Error(`${lonely.dataset.rows} unmatched managers`);
+            if (folder.dataset.rows !== 24 || folder.files.length !== 12) throw new Error(JSON.stringify(folder));
+            if (!schema.includes("source_file")) throw new Error(schema.join(", "));
         },
     ],
     [
@@ -939,6 +1246,57 @@ const steps = [
             await page.waitForSelector("#code", { state: "hidden" });
             await page.click(".method-clear");
             await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
+        "chart methods left at their defaults draw the documented line and the bar values",
+        async (page) => {
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                store.setChart({
+                    methods: [
+                        { name: "hline", enabled: true, args: { value: 100, label: "Target" } },
+                        { name: "value_labels", enabled: true, args: {} },
+                    ],
+                });
+            });
+            const svg = page.frameLocator(".chart-frame").locator("svg").first();
+            let drawn = null;
+            await until(
+                async () => {
+                    drawn = await svg
+                        .evaluate(
+                            (root) => {
+                                const line = root.querySelector("line[stroke-dasharray]");
+                                const bars = [...root.querySelectorAll("rect[data-idx][data-v]")];
+                                const values = new Set(bars.map((bar) => String(Math.round(Number(bar.dataset.v)))));
+                                const labels = [...root.querySelectorAll("text")].filter((text) =>
+                                    values.has(text.textContent),
+                                );
+                                const floor = Math.max(...bars.map((bar) => bar.getBBox().y + bar.getBBox().height));
+                                return {
+                                    stroke: line?.getAttribute("stroke") ?? null,
+                                    bars: bars.length,
+                                    labels: labels.length,
+                                    grounded: labels.filter((text) => text.getBBox().y > floor).length,
+                                };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return drawn?.stroke !== null && drawn?.bars > 0 && drawn.labels >= drawn.bars;
+                },
+                "the hline and the value labels",
+                60000,
+            );
+            if (!drawn.stroke || drawn.grounded > 0)
+                throw new Error(`the defaults did not apply: ${JSON.stringify(drawn)}`);
+            await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => store.setChart({ methods: [] })),
+            );
         },
     ],
     [

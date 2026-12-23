@@ -1352,8 +1352,17 @@ const steps = [
             await page.fill(".craft-field[data-gesture=color] input[type=text]", "#c2410c");
             await holds('title_color:{"color":"#c2410c"}');
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
-            const title = await frame.locator(".sp-ttl").boundingBox();
-            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+            const handle = frame.locator("html.sp-craft .sp-ttl.sp-craft-movable").first();
+            const settled = async () => {
+                const before = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                await page.waitForTimeout(250);
+                const after = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                return Boolean(before && after && before.x === after.x && before.y === after.y);
+            };
+            await until(settled, "the title ready to drag");
+            const title = await handle.boundingBox();
+            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2, { steps: 4 });
+            await page.waitForTimeout(150);
             await page.mouse.down();
             await page.mouse.move(title.x + title.width / 2 - 120, title.y + title.height / 2, { steps: 10 });
             await page.mouse.up();

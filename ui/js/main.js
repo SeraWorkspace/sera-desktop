@@ -18,6 +18,8 @@ import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { board } from "./commands/board.js";
+import { paints } from "./commands/paints.js";
+import { PaintDialog } from "./views/paint.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -87,6 +89,7 @@ class Shell {
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
         streams.dialog = new StreamDialog($("stream"));
+        paints.attach(new PaintDialog($("paint")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));

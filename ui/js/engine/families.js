@@ -2,6 +2,7 @@ import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { wardrobe } from "./appearance.js";
+import { arcs } from "./arcs.js";
 import { SUPPLIED, Variant, catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
@@ -274,9 +275,9 @@ export async function draw(width, height, chart = store.chart, dataset = store.a
     const blocked = drawn.explain(chart, kwargs);
     if (blocked) throw blocked;
     const calls = methods.filter((call) => known.has(call.name));
-    if (catalog.beyond.applies(calls)) return legibility.apply(await catalog.draw(family, kwargs, calls));
+    if (catalog.beyond.applies(calls)) return legibility.apply(arcs.apply(await catalog.draw(family, kwargs, calls)));
     const html = await engine.render(family, kwargs).catch((error) => {
         throw drawn.explain(chart, kwargs) ?? error;
     });
-    return legibility.apply(decorate(html, calls));
+    return legibility.apply(decorate(arcs.apply(html), calls));
 }

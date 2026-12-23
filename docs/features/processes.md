@@ -4,6 +4,8 @@
 
 Processes filter a dataset without touching its file: an ordered list of steps that keep or drop rows and columns. The grid, the profiles and the charts follow at once, in about 25 ms on 2 million rows.
 
+![Adding a step that keeps rows where region is not North, then one that hides the margin column, and switching the first step off and on again while the grid and the counter follow](../gifs/processes.gif)
+
 ![The processes panel keeping rows where region is not North and hiding the margin column, with the grid showing 96 of 120 rows](../screenshots/features/03-processes.png)
 
 ## What you can do

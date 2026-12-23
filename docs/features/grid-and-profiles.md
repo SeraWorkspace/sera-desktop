@@ -48,7 +48,7 @@ Select a number or date column, by its header or its profile, and choose **Show 
 | Scientific | Decimals | `1.23E6` |
 | Date, Date and time | A pattern built from `yyyy`, `yy`, `MMMM`, `MMM`, `MM`, `M`, `dd`, `d`, `HH`, `mm`, `ss`, and a locale for month names | `31/03/2025`, `31 mars 2025` |
 
-The grid, the column profiles and the labels of a chart drawn from a formatted date column follow the format at once. **As read** goes back to the values as the file holds them. Formats only change how values look: sorting, filters, chart values and exports keep the real values. Formats are saved with the file, like its processes, and in [projects](projects-and-recovery.md).
+The grid, the column profiles and the labels of a chart drawn from a formatted date column follow the format at once. **As read** goes back to the values as the file holds them. Formats only change how values look: sorting, filters, chart values and exports keep the real values, and an Excel export carries each format as the column's number format, so `1250` still shows as `1 250 €` in Excel while staying a number. Formats are saved with the file, like its processes, and in [projects](projects-and-recovery.md).
 
 ### Act on a column
 

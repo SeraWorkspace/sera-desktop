@@ -331,12 +331,15 @@ def pipeline_flow(studio, page):
     page.click("#flow button:has-text('Run fresh')")
     page.wait_for_selector("#flow .flow-chart iframe", state="attached", timeout=90000)
     page.click("#flow .flow-tabs button:has-text('Time')")
-    page.click("#flow .flow-node:has-text('Best months')")
+    page.locator("#flow .flow-node.kind-filter").first.dispatch_event("pointerdown", {"button": 0})
+    page.locator("#flow .flow-board").dispatch_event("pointerup")
+    page.focus("#flow .flow-board")
+    page.keyboard.press("0")
     studio.shot("37-pipeline-flow", 2500)
     page.click("#flow .flow-tabs button:has-text('Debugger')")
-    page.click("#flow .flow-node:has-text('Growth')")
+    page.click("#flow .flow-findings button:has-text('pct_change')")
     studio.shot("38-data-debugger", 800)
-    studio.close()
+    page.click("#flow button:has-text('Close')")
 
 
 def theme_studio(studio, page):

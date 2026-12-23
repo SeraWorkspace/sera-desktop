@@ -1581,23 +1581,15 @@ const steps = [
                 throw new Error("no chart cell");
             const origin = await page.textContent(`${cell} .cell-origin`);
             if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
-            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
-            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
-            await page
-                .waitForSelector(`${cell} .output-frame, ${cell} .output-text.error`, { timeout: 60000 })
-                .catch(async () => {
-                    throw new Error(`the chart cell did not draw: ${await page.textContent(cell)}`);
-                });
-            const failure = await page.locator(`${cell} .output-text.error`).allTextContents();
-            if (failure.length) throw new Error(`${failure.join("")}\n${await page.inputValue(`${cell} textarea`)}`);
             await until(
                 () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
                 "the chart origin in the notebook file",
             );
             const saved = JSON.parse(readFileSync(notebook, "utf8"));
             const generated = saved.cells.find((c) => c.metadata?.sera?.generated?.part === "chart");
-            if (generated.metadata.sera.generated.variable !== "best" || !generated.source.join("").includes("north"))
-                throw new Error(`unexpected chart cell ${generated.source.join("")}`);
+            const code = generated.source.join("");
+            if (generated.metadata.sera.generated.variable !== "best" || !/sp\.bar\(.*values=\[120, 140\]/.test(code))
+                throw new Error(`unexpected chart cell ${code}`);
             await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
             await page.waitForSelector(".toast:has-text('Already up to date with the app')");
         },

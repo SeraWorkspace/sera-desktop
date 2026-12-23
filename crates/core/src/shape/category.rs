@@ -3,7 +3,7 @@ use std::cmp::Ordering;
 use crate::store::{Column, Kind};
 
 use super::pivot::{self, Codes, Grid};
-use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
+use super::{Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const LIMIT: usize = 24;
 const PARALLEL_ROWS: usize = 1 << 18;
@@ -109,7 +109,12 @@ fn grouped(
 
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let column = request.column("labels")?;
-    let text = column.precision().map(|_| column.cast(Kind::Categorical));
+    let periods = Periods::of(&request.calendar, column);
+    let text = match periods {
+        Some(periods) => periods.column(column),
+        None => column.precision().map(|_| column.cast(Kind::Categorical)),
+    };
+    let zero = periods.is_some_and(|p| p.2);
     let labels = text.as_ref().unwrap_or(column);
     let values = request.optional("values").filter(|c| c.numbers().is_some());
     let aggregate = Aggregate::find(match values {
@@ -124,10 +129,10 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let mut rows: Vec<(String, f64, usize)> = dictionary
         .values()
         .zip(groups.sums.iter().zip(&groups.counts))
-        .filter(|(_, (_, count))| **count > 0)
+        .filter(|(_, (_, count))| zero || **count > 0)
         .map(|(label, (sum, count))| (label.to_owned(), *sum, *count))
         .collect();
-    if rows.len() > LIMIT {
+    if rows.len() > LIMIT && periods.is_none() {
         rows.sort_by(|a, b| {
             aggregate
                 .fold(b.1, b.2)
@@ -177,6 +182,7 @@ mod tests {
             aggregate,
             budget: 0,
             detail: Default::default(),
+            calendar: Default::default(),
         };
         shape(&request).unwrap()
     }
@@ -235,6 +241,7 @@ mod tests {
             aggregate: "sum",
             budget: 0,
             detail: Default::default(),
+            calendar: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(shaped[0].1, Series::Labels(vec!["N".into(), "S".into()]));

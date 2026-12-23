@@ -7,8 +7,8 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, GeoJSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
-| <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, column types and a profile per column |
-| <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows |
+| <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, cells copied for Excel, column types and a profile per column |
+| <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows, also to Excel |
 
 ## Clean and reshape
 
@@ -24,7 +24,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot, suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot, suggested charts, drag-and-drop roles, dates grouped by calendar period, color and group by, zoom, select and annotate, and millions of points |
 | <img src="screenshots/features/48-catalog-2d.png" width="160" alt=""> | [Chart catalog](features/chart-catalog.md) | Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself, searchable and cached
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |

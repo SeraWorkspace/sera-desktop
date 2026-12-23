@@ -15,7 +15,7 @@ The **Explorer** panel sums up the open dataset as it stands after its scripts a
 - Count the rows that repeat an earlier row, and jump to them in the grid.
 - Read a correlation matrix of the numeric columns and the strongest pairs.
 - Right-click a column for its distribution, statistics, outliers, a chart or Python code.
-- Export the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet.
+- Export the filtered and sorted rows to CSV, TSV, JSON, JSON lines, Parquet or an Excel workbook.
 
 ## How to
 
@@ -48,12 +48,13 @@ Right-click a column header in the grid, or a column card in the Inspector, to a
 
 ### Export the data
 
-*Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines or Parquet (compressed with Zstandard), or to any format a [plugin](plugins.md) adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
+*Data › Export data…* (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>), or **Export data…** at the bottom of the panel, saves the filtered and sorted rows to CSV, TSV, JSON, JSON lines, Parquet (compressed with Zstandard) or Excel (`.xlsx`), or to any format a [plugin](plugins.md) adds. On 3 million rows, Parquet takes about 0.6 s and CSV about 2 s.
 
 ## Good to know
 
 - Duplicates compare whole rows, every column of the table, by hash then value; the count covers every row and the list keeps the first 1,000 to jump to.
 - Exports keep the column types: in Parquet, numbers are written as 64-bit floats, dates as millisecond timestamps and text as strings.
+- An Excel workbook has typed cells: numbers stay numbers, dates are Excel dates shown as `yyyy-mm-dd` (with the time when the column has one), a column holding only `true` and `false` becomes TRUE and FALSE, and text stays text. The header is bold and frozen with a filter on it, and each column is as wide as its content. A sheet holds at most 1,048,575 rows, so a longer table continues on *Data (2)*, *Data (3)*. One million rows write in about 2 s and open in Excel without a repair prompt.
 - Everything in the panel follows the dataset as it stands after its scripts and processes, so a filter changes the counts, the correlations and the export at once.
 
 ## Shortcuts

@@ -1,6 +1,11 @@
 use serde_json::{json, Value};
 
-use sera_desktop_core::{profile, search, store::date, Profile};
+use sera_desktop_core::{
+    profile, search,
+    sink::{self, Copied},
+    store::date,
+    Profile,
+};
 
 use super::cell;
 use crate::{
@@ -64,9 +69,22 @@ fn find(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "count": found.count, "rows": found.rows }))
 }
 
+fn copied(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let table = &dataset(&session, arg(args, "id")?)?.table;
+    let (rows, columns) = (
+        arg::<(usize, usize)>(args, "rows")?,
+        arg::<(usize, usize)>(args, "columns")?,
+    );
+    let Copied(tsv, html, count) = sink::copy(table, rows.0..rows.1, columns.0..columns.1);
+    Ok(json!({ "tsv": tsv, "html": html, "rows": count }))
+}
+
+inventory::submit! { Endpoint("table.copy", copied) }
 inventory::submit! { Endpoint("table.search", find) }
 inventory::submit! { Endpoint("table.schema", schema) }
 inventory::submit! { Endpoint("table.rows", rows) }
+inventory::submit! { Grant("table.copy", Role::Viewer) }
 inventory::submit! { Grant("table.search", Role::Viewer) }
 inventory::submit! { Grant("table.schema", Role::Viewer) }
 inventory::submit! { Grant("table.rows", Role::Viewer) }
@@ -138,5 +156,19 @@ mod tests {
         assert_eq!(schema[0]["kind"], json!("numeric"));
         assert_eq!(schema[0]["stats"]["mean"], json!(5.0));
         assert_eq!(schema[1]["top"], json!([["x", 2], ["y", 1]]));
+    }
+
+    #[test]
+    fn copies_a_selection_for_excel() {
+        let (studio, id) = studio_with("city,n\nParis,1\nLyon,2.5\nPau,3\n");
+        let copied = dispatch(
+            &studio,
+            "table.copy",
+            &json!({ "id": id, "rows": [1, 3], "columns": [0, 2] }),
+        )
+        .unwrap();
+        assert_eq!(copied["tsv"], json!("city\tn\r\nLyon\t2.5\r\nPau\t3"));
+        assert_eq!(copied["rows"], json!(2));
+        assert!(copied["html"].as_str().unwrap().contains("<th>city</th>"));
     }
 }

@@ -17,6 +17,7 @@
 - Switch a column between number and text with one click.
 - Show a column as a number with a set number of decimals and a thousands separator, a percent, an amount in a currency, or a date in your own pattern and language, without changing its values.
 - Hide a row or a column straight from the grid.
+- Select a range of cells and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
 - Right-click a column header for its distribution, statistics, outliers, a chart or Python code.
 
 ## How to
@@ -53,6 +54,10 @@ The grid, the column profiles and the labels of a chart drawn from a formatted d
 
 Right-click a column header, or a column card in the Inspector, to open the column menu: visualize its distribution, read its statistics, find its outliers, chart it, or get pandas or Polars code for it. The [Data Explorer](data-explorer.md#column-menu) page describes each action.
 
+### Select and copy cells
+
+Click a cell, then drag or <kbd>Shift</kbd>-click another one to select the range between them; <kbd>Ctrl</kbd> <kbd>A</kbd> selects the whole table and <kbd>Esc</kbd> clears the selection. <kbd>Ctrl</kbd> <kbd>C</kbd>, or *Data › Copy selected cells for Excel*, copies the range with its column names, both as tab-separated text and as an HTML table: Excel pastes numbers as numbers and dates as dates, with no import step, and a mail or a document gets a real table. Numbers are copied at full precision, without the rounding the grid shows. A copy holds at most 2 million cells.
+
 ### Hide rows and columns
 
 Hide a row or a column from the grid; each one becomes a [process](processes.md) step you can undo or switch off.
@@ -68,6 +73,8 @@ Hide a row or a column from the grid; each one becomes a [process](processes.md)
 | Action | Shortcut |
 | --- | --- |
 | Find in table | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| Copy the selected cells | <kbd>Ctrl</kbd> <kbd>C</kbd> |
+| Select every cell | <kbd>Ctrl</kbd> <kbd>A</kbd> |
 | Undo / redo a change | <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> |
 
 ## See also

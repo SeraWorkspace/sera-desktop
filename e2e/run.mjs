@@ -144,6 +144,36 @@ const steps = [
         },
     ],
     [
+        "the data exports as an Excel workbook",
+        async (page) => {
+            const target = resolve(out, "data.xlsx");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.locator("[data-panel=explorer] .explore-export").click();
+            await until(
+                async () => existsSync(target) && readFileSync(target).subarray(0, 2).toString() === "PK",
+                "data.xlsx",
+            );
+        },
+    ],
+    [
+        "a range of cells is selected and copied for Excel",
+        async (page) => {
+            const cell = (row, column) =>
+                page.locator(`#table .grid-row[aria-rowindex='${row + 2}'] .cell[data-column='${column}']`);
+            await cell(0, 0).click();
+            await cell(2, 2).click({ modifiers: ["Shift"] });
+            await until(async () => (await page.locator("#table .cell.selected").count()) === 9, "nine selected cells");
+            const copied = await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const range = store.selection;
+                return call("table.copy", { id: store.active, rows: range.rows, columns: range.columns });
+            });
+            if (!copied.tsv.startsWith("region\tmonth\trevenue\r\nnorth\tjan\t120")) throw new Error(copied.tsv);
+            await page.keyboard.press("Escape");
+        },
+    ],
+    [
         "a column format shows revenue as euros in the grid and is saved",
         async (page) => {
             await page.evaluate(async () => {
@@ -410,6 +440,35 @@ const steps = [
             await until(async () => existsSync(target) && statSync(target).size > least, `chart.${format}`, 60000);
         },
     ]),
+    [
+        "daily sales over two years chart as 24 calendar months",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return `${day},${(i * 37) % 101}`;
+            });
+            const path = resolve(out, "daily.csv");
+            writeFileSync(path, ["day,sales", ...rows].join("\n"));
+            const shaped = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const month = await call("charts.shape", {
+                    id: opened.id,
+                    shaper: "series",
+                    bindings: { x: "day", y: "sales" },
+                    grain: "month",
+                });
+                const grains = await call("charts.grains");
+                await call("datasets.close", { id: opened.id });
+                return { month, grains: grains.map((g) => g.id) };
+            }, path);
+            if (shaped.month.labels.length !== 24 || shaped.month.labels[0] !== "2023-01")
+                throw new Error(JSON.stringify(shaped.month.labels));
+            if (shaped.month.values[0] !== 1550) throw new Error(`January summed to ${shaped.month.values[0]}`);
+            if (!shaped.grains.includes("fiscal")) throw new Error(shaped.grains.join(", "));
+        },
+    ],
     [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
@@ -723,6 +782,56 @@ const steps = [
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
             await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
             await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() =>
+                import("./js/commands/scripts.js").then((m) =>
+                    m.scripts.list([{ name: "Zones", code: 'table.rename("region", "zone");', enabled: true }]),
+                ),
+            );
+            await page.waitForSelector("[data-panel=scripts] .script-run:has-text('Exécuter')");
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.reveal("code");
+                    m.layout.resize("left", m.MIN);
+                }),
+            );
+            await page.waitForSelector("[data-panel=code] .code-tools .tool");
+            await page.waitForTimeout(300);
+            const clipped = await page.evaluate(() =>
+                [
+                    ...document.querySelectorAll(
+                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select, [data-panel=code] .code-tools .tool",
+                    ),
+                ]
+                    .map((element) => {
+                        const box = element.getBoundingClientRect();
+                        const body = element.closest(".panel-body");
+                        const edge =
+                            body.getBoundingClientRect().left +
+                            body.clientLeft +
+                            body.clientWidth -
+                            parseFloat(getComputedStyle(body).paddingRight);
+                        const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+                        const range = document.createRange();
+                        text && range.selectNodeContents(text);
+                        const rects = text ? [...range.getClientRects()] : [];
+                        const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
+                        const overflow = element.scrollWidth > element.clientWidth + 1;
+                        const outside = box.right > edge + 1;
+                        const label = element.getAttribute("aria-label") ?? element.textContent.trim();
+                        return overflow || outside || wrapped
+                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(edge)}, ${wrapped ? "wrapped" : "one line"})`
+                            : null;
+                    })
+                    .filter(Boolean),
+            );
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.fold("code");
+                    m.layout.resize("left", 248);
+                }),
+            );
+            await page.evaluate(() => import("./js/commands/scripts.js").then((m) => m.scripts.list([])));
+            if (clipped.length) throw new Error(`clipped in French: ${clipped.join(", ")}`);
             const said = await page.evaluate(() =>
                 import("./js/core/i18n.js").then(({ translator }) =>
                     [
@@ -742,6 +851,20 @@ const steps = [
             if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
             await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
+        "every command of the native menus has a handler",
+        async (page) => {
+            const missing = await page.evaluate(() =>
+                Promise.all([import("./js/core/ipc.js"), import("./js/commands/registry.js")]).then(
+                    async ([ipc, registry]) =>
+                        (await ipc.call("app.commands"))
+                            .map((entry) => entry.id)
+                            .filter((id) => !registry.commands.get(id)),
+                ),
+            );
+            if (missing.length) throw new Error(`no handler for ${missing.join(", ")}`);
         },
     ],
     [

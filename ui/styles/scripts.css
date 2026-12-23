@@ -194,10 +194,12 @@
 }
 
 .script-run {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 0 14px;
+    white-space: nowrap;
 }
 
 .script-library ul {

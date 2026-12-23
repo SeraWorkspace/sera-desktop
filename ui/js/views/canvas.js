@@ -118,6 +118,7 @@ export class CanvasView extends View {
         this.stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
         this.board.classList.toggle("far", k < FAR);
         this.board.style.setProperty("--grid", `${24 * k}px`);
+        this.board.style.setProperty("--k", String(k));
         this.board.style.backgroundPosition = `${x}px ${y}px`;
         this.zoom.value = `${Math.round(k * 100)}%`;
         this.hint.hidden = cards.length > 0;

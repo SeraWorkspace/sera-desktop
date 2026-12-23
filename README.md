@@ -84,7 +84,7 @@
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
       <b><a href="docs/features/python.md">Bring your Python</a></b><br>
-      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
+      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, see its SeraPlot charts beside it, and get a <code>result</code> DataFrame back as a dataset.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/live-sessions.md"><img src="docs/screenshots/features/13-live-host.png" alt="Starting to host a live session"></a><br>

@@ -15,6 +15,7 @@ mod export;
 mod files;
 mod flow;
 mod gallery;
+mod help;
 mod journal;
 mod live;
 mod logs;

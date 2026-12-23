@@ -279,7 +279,8 @@ class NotebookActions {
             const cells = [...store.notebook.notebook.cells];
             const { elapsed, memory, reads, writes, ok } = reply;
             cells[index] = { ...cells[index], outputs: reply.outputs, execution_count: reply.count };
-            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
+            const sera = { ...cells[index].metadata?.sera, elapsed, memory, reads, writes, ok };
+            cells[index].metadata = { ...cells[index].metadata, sera };
             this.kernel(kernel);
             this.publish(cells);
             await this.remember(index);

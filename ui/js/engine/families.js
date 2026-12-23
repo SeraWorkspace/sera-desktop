@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { wardrobe } from "./appearance.js";
 import { SUPPLIED, Variant, catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
@@ -47,6 +48,10 @@ function table(kwargs, skipped) {
 }
 
 const TICKS = { glyph: 6, span: 10, shown: 12, room: 0.8, angle: -35 };
+const COMPANIONS = new Map([
+    ["zoom", ["no_select"]],
+    ["magnify", ["no_select"]],
+]);
 const TURNS = new Set(["rotate_labels", "axis_label_angle", "x_labels_rotation", "y_labels_rotation"]);
 
 const crowded = ({ labels, width }) => {
@@ -221,7 +226,7 @@ export async function discover() {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export async function recipe(width, height, chart = store.chart, dataset = store.active) {
+export async function recipe(width, height, chart = store.chart, dataset = store.active, { exporting = false } = {}) {
     const family = families.get(chart.family);
     if (!family || dataset === null) throw new Error("pick a chart first");
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
@@ -229,6 +234,7 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const shaped = await family.shape(dataset, titled);
     const kwargs = { ...shaped.kwargs, width, height };
     const style = [
+        ...wardrobe.ambience({ ...(store.brand?.values ?? {}), ...(chart.style ?? {}) }, exporting),
         ...new Theme(store.brand ?? {}).calls(),
         ...new Theme({ kind: chart.styleKind, values: chart.style ?? {} }).calls(),
     ];
@@ -242,6 +248,9 @@ export async function recipe(width, height, chart = store.chart, dataset = store
         crowded(kwargs) &&
         !methods.some((call) => TURNS.has(call.name)) &&
         methods.push({ name: "rotate_labels", args: { angle: TICKS.angle } });
+    [...new Set(methods.flatMap((call) => COMPANIONS.get(call.name) ?? []))]
+        .filter((name) => !methods.some((call) => call.name === name))
+        .forEach((name) => methods.push({ name, args: {} }));
     const focus = chart.focus === undefined ? -1 : (kwargs.labels ?? []).indexOf(chart.focus);
     focus >= 0 &&
         methods.push(
@@ -252,8 +261,8 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     return { family: family.id, kwargs, methods };
 }
 
-export async function draw(width, height, chart = store.chart, dataset = store.active) {
-    const { family, kwargs, methods } = await recipe(width, height, chart, dataset);
+export async function draw(width, height, chart = store.chart, dataset = store.active, options = {}) {
+    const { family, kwargs, methods } = await recipe(width, height, chart, dataset, options);
     const drawn = families.get(family);
     const blocked = drawn.explain(chart, kwargs);
     if (blocked) throw blocked;

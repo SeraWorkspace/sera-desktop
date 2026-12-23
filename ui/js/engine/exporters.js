@@ -4,6 +4,8 @@ import { languages } from "./code.js";
 import { draw, recipe } from "./families.js";
 import { encodeGif } from "./gif.js";
 
+const EXPORTING = { exporting: true };
+
 export class Exporter {
     constructor(id, title, extension) {
         this.id = id;
@@ -24,7 +26,7 @@ export class Exporter {
     }
 
     async payload(size) {
-        return this.produce(await draw(size.width, size.height), size);
+        return this.produce(await draw(size.width, size.height, undefined, undefined, EXPORTING), size);
     }
 }
 
@@ -107,7 +109,7 @@ export class CodeExporter extends Exporter {
     }
 
     async payload(size) {
-        return { text: this.language.source(await recipe(size.width, size.height)) };
+        return { text: this.language.source(await recipe(size.width, size.height, undefined, undefined, EXPORTING)) };
     }
 }
 

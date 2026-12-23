@@ -160,6 +160,13 @@
       <sub>An activity journal of every change in the project, with who made it and when, kept on your computer.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/chart-catalog.md"><img src="docs/screenshots/features/48-catalog-2d.png" alt="The chart catalog with every 2D chart family and the bar variants pictured by SeraPlot"></a><br>
+      <b><a href="docs/features/chart-catalog.md">Browse every chart</a></b><br>
+      <sub>Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself with its name underneath.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

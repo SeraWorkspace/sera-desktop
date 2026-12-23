@@ -118,6 +118,36 @@ const steps = [
         },
     ],
     [
+        "the data exports as an Excel workbook",
+        async (page) => {
+            const target = resolve(out, "data.xlsx");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.locator("[data-panel=explorer] .explore-export").click();
+            await until(
+                async () => existsSync(target) && readFileSync(target).subarray(0, 2).toString() === "PK",
+                "data.xlsx",
+            );
+        },
+    ],
+    [
+        "a range of cells is selected and copied for Excel",
+        async (page) => {
+            const cell = (row, column) =>
+                page.locator(`#table .grid-row[aria-rowindex='${row + 2}'] .cell[data-column='${column}']`);
+            await cell(0, 0).click();
+            await cell(2, 2).click({ modifiers: ["Shift"] });
+            await until(async () => (await page.locator("#table .cell.selected").count()) === 9, "nine selected cells");
+            const copied = await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const range = store.selection;
+                return call("table.copy", { id: store.active, rows: range.rows, columns: range.columns });
+            });
+            if (!copied.tsv.startsWith("region\tmonth\trevenue\r\nnorth\tjan\t120")) throw new Error(copied.tsv);
+            await page.keyboard.press("Escape");
+        },
+    ],
+    [
         "the column menu measures a column",
         async (page) => {
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });

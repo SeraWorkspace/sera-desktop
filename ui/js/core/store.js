@@ -19,7 +19,8 @@ export class Store extends Bus {
     processes = [];
     faults = [];
     sourceColumns = [];
-    processCatalog = { actions: [], operators: [] };
+    processCatalog = { actions: [], operators: [], periods: [] };
+    windows = [];
     pipeline = { steps: [] };
     scriptFaults = [];
     scriptLogs = [];

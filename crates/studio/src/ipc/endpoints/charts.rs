@@ -5,7 +5,7 @@ use serde_json::{json, Map, Value};
 use sera_desktop_core::{
     chart::{self, Catalog, ChartSpec, Family, Sources, Variant},
     process,
-    shape::{self, Calendar, Detail, Grain, Request, Series},
+    shape::{self, Calculation, Calendar, Detail, Grain, Quick, Request, Series},
     store::Table,
     Dataset, Fingerprint,
 };
@@ -100,6 +100,13 @@ fn grains(_: &Studio, _: &Value) -> Result<Value, Fault> {
         .collect())
 }
 
+fn calculations(_: &Studio, _: &Value) -> Result<Value, Fault> {
+    Ok(Calculation::all()
+        .into_iter()
+        .map(|c| json!({ "id": c.id(), "title": c.title(), "reach": c.reach().label() }))
+        .collect())
+}
+
 fn series(series: &Series) -> Value {
     match series {
         Series::Numbers(numbers) => json!(numbers),
@@ -115,6 +122,7 @@ struct Window {
     budget: usize,
     detail: Detail,
     calendar: (String, u32, bool),
+    quick: (String, usize),
 }
 
 impl Window {
@@ -136,6 +144,10 @@ impl Window {
                 arg::<Option<u32>>(args, "fiscal")?.unwrap_or(1),
                 arg::<Option<String>>(args, "empty")?.as_deref() == Some("zero"),
             ),
+            quick: (
+                arg::<Option<String>>(args, "calculation")?.unwrap_or_default(),
+                arg::<Option<usize>>(args, "span")?.unwrap_or(1),
+            ),
         })
     }
 
@@ -149,6 +161,7 @@ impl Window {
             ),
             &self.narrowed,
             &self.calendar,
+            &self.quick,
             extra,
         ))
     }
@@ -209,6 +222,10 @@ impl Window {
                 grain: &self.calendar.0,
                 fiscal: self.calendar.1,
                 zero: self.calendar.2,
+            },
+            quick: Quick {
+                id: &self.quick.0,
+                span: self.quick.1,
             },
         };
         shape::shape(shaper, &request).map_err(|error| Fault::new(error.to_string()))
@@ -299,6 +316,8 @@ inventory::submit! { Grant("charts.bind", live::Role::Viewer) }
 inventory::submit! { Grant("charts.reducers", live::Role::Viewer) }
 inventory::submit! { Grant("charts.aggregates", live::Role::Viewer) }
 inventory::submit! { Endpoint("charts.grains", grains) }
+inventory::submit! { Endpoint("charts.calculations", calculations) }
+inventory::submit! { Grant("charts.calculations", live::Role::Viewer) }
 inventory::submit! { Grant("charts.grains", live::Role::Viewer) }
 inventory::submit! { Grant("charts.shape", live::Role::Viewer) }
 inventory::submit! { Grant("charts.suggest", live::Role::Viewer) }
@@ -466,5 +485,41 @@ mod tests {
         assert_eq!(shaped("wmean", ""), shaped("mean", ""));
         assert_ne!(shaped("wmean", "revenue"), shaped("mean", ""));
         assert_ne!(shaped("median", ""), shaped("p90", ""));
+    }
+
+    #[test]
+    fn lists_the_calculations_and_ranks_bars() {
+        let studio = Studio::default();
+        let listed = dispatch(&studio, "charts.calculations", &Value::Null).unwrap();
+        assert!(listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["id"] == "rolling_mean" && c["reach"] == "window"));
+        let opened = dispatch(&studio, "samples.open", &json!({ "id": "retail_sales" })).unwrap();
+        let shaped = |calculation: &str| {
+            dispatch(
+                &studio,
+                "charts.shape",
+                &json!({ "id": opened["id"], "shaper": "category", "bindings": { "labels": "region", "values": "revenue" }, "calculation": calculation }),
+            )
+        };
+        let ranks = shaped("rank").unwrap()["values"].clone();
+        let mut sorted: Vec<f64> = ranks
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_f64)
+            .collect();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(sorted[0], 1.0);
+        let shares: f64 = shaped("share").unwrap()["values"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_f64)
+            .sum();
+        assert!((shares - 1.0).abs() < 1e-9);
+        assert!(shaped("yoy").is_err());
     }
 }

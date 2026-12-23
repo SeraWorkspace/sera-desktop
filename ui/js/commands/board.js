@@ -63,6 +63,10 @@ class Board {
         this.publish([...store.board, new Tile({ dataset, chart, ...this.spot() })]);
     }
 
+    keep(pin) {
+        this.publish([...store.board, new Tile({ dataset: null, chart: null, pin, ...this.spot() })]);
+    }
+
     place(key, patch) {
         const moved = store.board.find((tile) => tile.key === key)?.with(patch);
         if (!moved) return;

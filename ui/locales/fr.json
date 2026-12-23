@@ -1082,5 +1082,7 @@
     "{when} · {shape} · {s} script · {p} process": "{when} · {shape} · {s} script · {p} traitement",
     "{when} · {shape} · {s} scripts · {p} process": "{when} · {shape} · {s} scripts · {p} traitement",
     "{when} · {shape} · {s} script · {p} processes": "{when} · {shape} · {s} script · {p} traitements",
-    "{when} · {shape} · {s} scripts · {p} processes": "{when} · {shape} · {s} scripts · {p} traitements"
+    "{when} · {shape} · {s} scripts · {p} processes": "{when} · {shape} · {s} scripts · {p} traitements",
+    "Resize {name}": "Redimensionner {name}",
+    "Drag to resize {name}": "Glisser pour redimensionner {name}"
 }

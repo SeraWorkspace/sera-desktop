@@ -76,7 +76,7 @@ export class CodeDialog {
     async open() {
         const stage = document.querySelector(".chart-stage");
         const size = stage?.clientWidth ? { width: stage.clientWidth, height: stage.clientHeight } : SIZE;
-        this.#recipe = await recipe(size.width, size.height);
+        this.#recipe = await recipe(size.width, size.height, undefined, undefined, { exporting: true });
         this.title.textContent = "Chart code";
         this.language.disabled = false;
         const wanted = preferences.get("code", "python");

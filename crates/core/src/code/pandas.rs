@@ -1,4 +1,4 @@
-use super::{Cast, Dialect, Grammar, Reader, Test};
+use super::{Cast, Dialect, Grammar, Phrase, Reader, Test};
 
 static PANDAS: Grammar = Grammar {
     import: "import pandas as pd",
@@ -54,6 +54,28 @@ static PANDAS: Grammar = Grammar {
         Cast("date", r#"df[{name}] = pd.to_datetime(df[{name}], errors="coerce")"#),
     ],
     select: "df = df[{names}]",
+    field: "df[{name}]",
+    phrases: &[
+        Phrase("rename", "df = df.rename(columns={{pairs}})"),
+        Phrase("drop", "df = df.drop(columns={names})"),
+        Phrase("keep", "df = df[{names}]"),
+        Phrase("filter", "df = df[{test}]"),
+        Phrase("derive", "df[{name}] = {expr}"),
+        Phrase("set", "df[{name}] = {value}"),
+        Phrase("set_list", "df[{name}] = {value}"),
+        Phrase("fill", "df[{name}] = df[{name}].fillna({value})"),
+        Phrase("trim_all", r#"df = df.apply(lambda s: s.str.strip().str.replace(r"\s+", " ", regex=True) if s.dtype == object else s)"#),
+        Phrase("trim", r#"df[{name}] = df[{name}].str.strip().str.replace(r"\s+", " ", regex=True)"#),
+        Phrase("lower", "df[{name}] = df[{name}].str.lower()"),
+        Phrase("upper", "df[{name}] = df[{name}].str.upper()"),
+        Phrase("replace", r#"df[{name}] = df[{name}].astype("string").str.replace({from}, {to}, regex=False)"#),
+        Phrase("sort", "df = df.sort_values({name}, ascending={ascending})"),
+        Phrase("dedupe", "df = df.drop_duplicates()"),
+        Phrase("dedupe_on", "df = df.drop_duplicates(subset={names})"),
+        Phrase("drop_empty", r#"df = df.dropna(how="all")"#),
+        Phrase("drop_empty_on", "df = df.dropna(subset=[{name}])"),
+        Phrase("head", "df = df.head({n})"),
+    ],
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

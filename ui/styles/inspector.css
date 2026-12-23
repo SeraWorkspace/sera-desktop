@@ -38,42 +38,6 @@
     color: var(--fg-2);
 }
 
-.top {
-    list-style: none;
-    margin: 0 0 var(--space-4);
-    padding: 0;
-    display: grid;
-    gap: var(--space-1);
-}
-
-.top li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-1) 0;
-    font-size: var(--text-sm);
-}
-
-.top li + li {
-    border-top: 1px dotted var(--line);
-}
-
-.top .label,
-.top .n {
-    position: relative;
-}
-
-.top .label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.top .n {
-    color: var(--fg-2);
-    font-variant-numeric: tabular-nums;
-}
-
 .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -115,6 +79,29 @@
 
 .family span {
     flex: 1;
+}
+
+.family .family-mark {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 18px;
+}
+
+.family-mark .glyph {
+    position: absolute;
+    inset: 0;
+}
+
+.family-mark:has(.glyph[data-painted]) .icon {
+    visibility: hidden;
+}
+
+.family:disabled .glyph {
+    opacity: 0.45;
+    filter: grayscale(1);
 }
 
 .family small {

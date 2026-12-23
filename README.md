@@ -145,9 +145,9 @@
   </tr>
   <tr>
     <td valign="top">
-      <a href="docs/features/workspace.md"><img src="docs/screenshots/features/34-appearance.png" alt="The appearance settings with a background image"></a><br>
-      <b><a href="docs/features/workspace.md">Make it yours</a></b><br>
-      <sub>A movable workspace in English or French, light and dark themes, background images, custom fonts and app themes.</sub>
+      <a href="docs/features/appearance.md"><img src="docs/screenshots/features/34-appearance-shell.png" alt="The workspace with a background picture behind the panels and a chart drawn on the app's colors"></a><br>
+      <b><a href="docs/features/appearance.md">Make it yours</a></b><br>
+      <sub>Presets, accents, surface colors, background pictures and GIFs, fonts and shared app themes, in a <a href="docs/features/workspace.md">movable workspace</a> in English or French.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/shortcuts.md"><img src="docs/screenshots/features/38-keyboard.png" alt="The whole app driven from the keyboard"></a><br>

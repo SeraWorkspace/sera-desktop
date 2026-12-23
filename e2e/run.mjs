@@ -390,6 +390,78 @@ const steps = [
         },
     ],
     [
+        "the chart gallery pictures every chart and variant with SeraPlot",
+        async (page) => {
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            const counted = () =>
+                page.evaluate(async () => {
+                    const { families } = await import("./js/engine/families.js");
+                    const { store } = await import("./js/core/store.js");
+                    const pictured = families.all().filter((family) => family.variants.length).length;
+                    const chosen = families.get(store.chart.family);
+                    const cards = (name) => document.querySelectorAll(`[data-gallery=${name}] > button`).length;
+                    const previews = document.querySelectorAll("[data-gallery=types] .preview").length;
+                    return {
+                        pictured,
+                        previews,
+                        types: cards("types"),
+                        families: families.all().length,
+                        variants: cards("variants"),
+                        keys: chosen.variants.map((variant) => variant.key),
+                        selector: chosen.selector,
+                    };
+                });
+            const counts = await counted();
+            if (counts.types !== counts.families || counts.previews !== counts.pictured)
+                throw new Error(`the gallery cards differ from the catalog: ${JSON.stringify(counts)}`);
+            if (counts.variants !== counts.keys.length)
+                throw new Error(`the variant cards differ from the bar variants: ${JSON.stringify(counts)}`);
+            await page.waitForSelector("[data-gallery=types] .preview.drawn img", { timeout: 60000 });
+            await page.waitForSelector("[data-gallery=variants] .preview.drawn img", { timeout: 60000 });
+            const pictures = await page.evaluate(async () => {
+                const drawn = [...document.querySelectorAll("[data-gallery] .preview.drawn img")].slice(0, 4);
+                return Promise.all(drawn.map((img) => fetch(img.src).then((answer) => answer.text())));
+            });
+            if (!pictures.every((svg) => svg.startsWith("<svg") && /<(path|rect|circle|polygon|image)\b/.test(svg)))
+                throw new Error("a gallery picture is not a SeraPlot SVG");
+            if (pictures.some((svg) => /<text\b/.test(svg) && /<(path|rect|circle)\b/.test(svg)))
+                throw new Error("a gallery picture still carries text");
+            const unpictured = () =>
+                page.evaluate(async () => {
+                    const grid = document.querySelector("[data-gallery=types]");
+                    for (let top = 0; top <= grid.scrollHeight; top += grid.clientHeight / 2) {
+                        grid.scrollTop = top;
+                        await new Promise((resolve) => setTimeout(resolve, 50));
+                    }
+                    return [...grid.querySelectorAll("button .preview")]
+                        .filter((node) => !node.querySelector("img"))
+                        .map((node) => node.dataset.preview);
+                });
+            await until(async () => (await unpictured()).length === 0, "a picture on every chart card", 240000).catch(
+                async (error) => {
+                    throw new Error(`${error.message}: ${(await unpictured()).join(", ")}`);
+                },
+            );
+            const key = counts.keys[1];
+            await page.click(`[data-gallery=variants] button[data-variant=${key}]`);
+            await page.waitForSelector(`[data-gallery=variants] button.on[data-variant=${key}]`);
+            await until(
+                async () =>
+                    (await page.evaluate(
+                        (selector) => import("./js/core/store.js").then(({ store }) => store.chart[selector]),
+                        counts.selector,
+                    )) === key,
+                "the variant card to apply",
+            );
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants].closed");
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants]:not(.closed)");
+            await page.click(`[data-gallery=variants] button[data-variant=${counts.keys[0]}]`);
+        },
+    ],
+    [
         "the chart types fold, unfold and resize, and remember it",
         async (page) => {
             const head = "[data-shelf=types] .shelf-head";

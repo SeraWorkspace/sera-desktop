@@ -73,6 +73,11 @@ impl Grid {
         }
     }
 
+    #[inline]
+    pub fn tally(&mut self, row: usize, column: usize, value: Option<f64>) {
+        self.cells[row * self.width + column].tally(value);
+    }
+
     pub fn add(&mut self, row: usize, column: usize, value: Option<f64>, weight: f64) {
         let cell = &mut self.cells[row * self.width + column];
         match self.need.plain() {

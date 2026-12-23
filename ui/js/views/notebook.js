@@ -8,6 +8,7 @@ import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
 import { chart } from "../notebook/charts.js";
+import { pins } from "../notebook/pins.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -50,6 +51,13 @@ const CELL_TOOLS = [
         studio,
         (running, cell) => cell.cell_type === "code" && CHART.test(notebooks.source(cell)),
     ],
+    [
+        "grid",
+        "Pin the output to the dashboard",
+        (index) => pins.pin(index),
+        (running, cell) => !running && Boolean(cell.outputs?.length) && !pins.pinned(cell),
+    ],
+    ["eye-off", "Unpin from the dashboard", (index) => pins.unpin(index), (running, cell) => pins.pinned(cell)],
     ["stop", "Interrupt", () => notebooks.interrupt(), (running) => running],
     ["arrow-up", "Move up", (index) => notebooks.move(index, -1), always],
     ["arrow-down", "Move down", (index) => notebooks.move(index, 1), always],
@@ -139,6 +147,7 @@ export class NotebookView extends View {
             "inspecting",
             "presence",
             "sharing",
+            "board",
         ]);
     }
 

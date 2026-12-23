@@ -10,6 +10,7 @@ const MOST: usize = 100_000;
 const HOLD: f64 = 0.8;
 const SHARE: f64 = 0.2;
 const COLUMNS: usize = 3;
+const SHOWN: usize = 8;
 
 struct Totals {
     order: Vec<(u32, f64)>,
@@ -94,18 +95,20 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                 .collect();
             let columns: Vec<&str> = std::iter::once(name).chain(lane.map(|l| l.name)).collect();
             let topic = lane.map_or("rows", |l| l.name);
-            let chart = match lane {
-                Some(l) => Chart::new("bar", "basic", &[("labels", name), ("values", l.name)]),
-                None => Chart::new("bar", "basic", &[("labels", name), ("values", name)])
-                    .aggregate("count"),
-            };
+            let shown = &totals.order[..SHOWN.min(totals.order.len())];
+            let rest = totals.total - shown.iter().map(|(_, s)| s).sum::<f64>();
+            let bars: Vec<(String, f64)> = shown
+                .iter()
+                .map(|&(c, s)| (labels.label(c).to_string(), s))
+                .chain((rest > 0.0).then(|| ("Other".to_string(), rest)))
+                .collect();
             let rows: Vec<u32> = (0..frame.rows)
                 .filter(|&r| labels.at(r) == Some(totals.order[0].0))
                 .take(super::ROWS)
                 .map(|r| r as u32)
                 .collect();
             let held: f64 = totals.order[..head].iter().map(|(_, s)| s).sum();
-            Insight::new(ID, topic, &columns, 0.5 + (SHARE - share) / SHARE * 0.5)
+            let insight = Insight::new(ID, topic, &columns, 0.5 + (SHARE - share) / SHARE * 0.5)
                 .says(format!(
                     "{} of {} values of {} ({}) hold {} of {}, led by {}",
                     number(head as f64),
@@ -127,7 +130,19 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                     ],
                 )
                 .cites(rows, frame.rows)
-                .charted(chart)
+                .drawn(
+                    "bar",
+                    bars.iter().map(|(l, _)| l.clone()).collect(),
+                    bars.iter().map(|(_, v)| *v).collect(),
+                );
+            match lane {
+                Some(l) => insight.charted(Chart::new(
+                    "bar",
+                    "basic",
+                    &[("labels", name), ("values", l.name)],
+                )),
+                None => insight,
+            }
         })
         .collect()
 }
@@ -160,6 +175,12 @@ mod tests {
             "{}",
             found[0].statement
         );
-        assert_eq!(found[0].chart.as_ref().unwrap().family, "bar");
+        let figure = found[0].figure.as_ref().unwrap();
+        assert_eq!(
+            (figure.family.as_str(), figure.labels[0].as_str()),
+            ("bar", "big0")
+        );
+        assert_eq!(figure.labels.len(), 10);
+        assert_eq!(figure.values.iter().sum::<f64>(), 300.0);
     }
 }

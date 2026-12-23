@@ -41,6 +41,31 @@ pub struct Bucket {
     values: Vec<f64>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Tally(pub usize, pub usize, pub f64);
+
+impl Tally {
+    #[inline]
+    pub fn add(&mut self, value: Option<f64>) {
+        self.0 += 1;
+        if let Some(value) = value {
+            self.1 += 1;
+            self.2 += value;
+        }
+    }
+}
+
+impl From<Tally> for Bucket {
+    fn from(Tally(rows, count, sum): Tally) -> Self {
+        Self {
+            rows,
+            count,
+            sum,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for Bucket {
     fn default() -> Self {
         Self {

@@ -8,6 +8,7 @@ pub mod literal;
 mod method;
 pub mod plan;
 mod rule;
+mod sample;
 mod spec;
 
 pub use beyond::{Beyond, JOINT};
@@ -19,4 +20,5 @@ pub use form::Form;
 pub use method::{Argument, Method};
 pub use plan::{Plan, Shaping};
 pub use rule::{Match, Purpose, Rule};
+pub use sample::sample;
 pub use spec::ChartSpec;

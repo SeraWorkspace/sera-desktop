@@ -36,6 +36,11 @@ class Engine {
         return this.table("mapRegions");
     }
 
+    async version() {
+        await this.load();
+        return window.SeraplotWASM.version?.() ?? "";
+    }
+
     ask(name, input) {
         return window.SeraplotWASM[name](JSON.stringify(input));
     }

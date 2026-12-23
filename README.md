@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle and a dashed target line"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Every chart, variant and method of the SeraPlot installed with your Python, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
+      <sub>Every chart, variant and method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot itself, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -145,9 +145,9 @@
   </tr>
   <tr>
     <td valign="top">
-      <a href="docs/features/workspace.md"><img src="docs/screenshots/features/34-appearance.png" alt="The appearance settings with a background image"></a><br>
-      <b><a href="docs/features/workspace.md">Make it yours</a></b><br>
-      <sub>A movable workspace in English or French, light and dark themes, background images, custom fonts and app themes.</sub>
+      <a href="docs/features/appearance.md"><img src="docs/screenshots/features/34-appearance-shell.png" alt="The workspace with a background picture behind the panels and a chart drawn on the app's colors"></a><br>
+      <b><a href="docs/features/appearance.md">Make it yours</a></b><br>
+      <sub>Presets, accents, surface colors, background pictures and GIFs, fonts and shared app themes, in a <a href="docs/features/workspace.md">movable workspace</a> in English or French.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/shortcuts.md"><img src="docs/screenshots/features/38-keyboard.png" alt="The whole app driven from the keyboard"></a><br>
@@ -158,6 +158,13 @@
       <a href="docs/features/activity-journal.md"><img src="docs/screenshots/features/08-tabs-activity.png" alt="The activity journal beside the open tabs"></a><br>
       <b><a href="docs/features/activity-journal.md">Know who did what</a></b><br>
       <sub>An activity journal of every change in the project, with who made it and when, kept on your computer.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/chart-catalog.md"><img src="docs/screenshots/features/48-catalog-2d.png" alt="The chart catalog with every 2D chart family and the bar variants pictured by SeraPlot"></a><br>
+      <b><a href="docs/features/chart-catalog.md">Browse every chart</a></b><br>
+      <sub>Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself with its name underneath.</sub>
     </td>
   </tr>
 </table>

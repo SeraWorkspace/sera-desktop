@@ -47,7 +47,6 @@
     color: var(--fg-2);
 }
 
-.explore-bars,
 .explore-pairs {
     list-style: none;
     margin: 0;
@@ -56,7 +55,6 @@
     gap: 2px;
 }
 
-.explore-bars li,
 .explore-pairs li {
     display: flex;
     align-items: center;
@@ -65,20 +63,10 @@
     font-size: var(--text-sm);
 }
 
-.explore-bars li + li,
 .explore-pairs li + li {
     border-top: 1px dotted var(--line);
 }
 
-.explore-bars li {
-    cursor: pointer;
-}
-
-.explore-bars li:hover .label {
-    color: var(--accent);
-}
-
-.explore-bars .label,
 .explore-pairs .label {
     flex: 1;
     overflow: hidden;
@@ -86,7 +74,6 @@
     white-space: nowrap;
 }
 
-.explore-bars .n,
 .explore-pairs strong {
     color: var(--fg-2);
     font-weight: var(--weight-medium);

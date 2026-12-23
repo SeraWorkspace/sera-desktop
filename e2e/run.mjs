@@ -107,6 +107,32 @@ const steps = [
         },
     ],
     [
+        "the inspector draws its charts with SeraPlot",
+        async (page) => {
+            const drawn = () =>
+                page.evaluate(() =>
+                    [...document.querySelectorAll("[data-panel=inspector] .glyph")].map((glyph) => ({
+                        kind: [...glyph.classList].find((name) => name !== "glyph"),
+                        marks: glyph.shadowRoot?.querySelectorAll("svg rect[data-idx]").length ?? 0,
+                    })),
+                );
+            await until(async () => {
+                const glyphs = await drawn();
+                return (
+                    glyphs.some((g) => g.kind === "histogram" && g.marks > 0) &&
+                    glyphs.some((g) => g.kind === "ranking" && g.marks > 0)
+                );
+            }, "SeraPlot histograms and frequent values");
+            const handmade = await page.evaluate(
+                () =>
+                    document.querySelectorAll(
+                        "svg.spark, .top .bar, .explore-bars, .explore-cell, .meter-fill, .explore-pairs .swatch",
+                    ).length,
+            );
+            if (handmade) throw new Error(`${handmade} hand-drawn chart elements remain`);
+        },
+    ],
+    [
         "the explorer scans the data and exports it as parquet",
         async (page) => {
             const panel = page.locator("[data-panel=explorer]");
@@ -162,18 +188,21 @@ const steps = [
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
             await page.click(".context-menu button:has-text('Scale by the factor')");
             const scaled = () =>
-                page.evaluate(() =>
-                    import("./js/core/store.js").then((m) =>
-                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
-                    ),
-                );
-            await until(scaled, "the column action step");
+                page.evaluate(async () => {
+                    const { store } = await import("./js/core/store.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const saved = await call("scripts.get", { id: store.active });
+                    return [store.pipeline, saved.pipeline].map((pipeline) =>
+                        (pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    );
+                });
+            await until(async () => (await scaled()).every(Boolean), "the column action step");
             await page.evaluate(() =>
                 Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
                     m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
                 ),
             );
-            await until(async () => !(await scaled()), "the column action step to leave");
+            await until(async () => !(await scaled()).some(Boolean), "the column action step to leave");
             const snippet = await page.evaluate(() =>
                 import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
             );
@@ -361,6 +390,78 @@ const steps = [
         },
     ],
     [
+        "the chart gallery pictures every chart and variant with SeraPlot",
+        async (page) => {
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            const counted = () =>
+                page.evaluate(async () => {
+                    const { families } = await import("./js/engine/families.js");
+                    const { store } = await import("./js/core/store.js");
+                    const pictured = families.all().filter((family) => family.variants.length).length;
+                    const chosen = families.get(store.chart.family);
+                    const cards = (name) => document.querySelectorAll(`[data-gallery=${name}] > button`).length;
+                    const previews = document.querySelectorAll("[data-gallery=types] .preview").length;
+                    return {
+                        pictured,
+                        previews,
+                        types: cards("types"),
+                        families: families.all().length,
+                        variants: cards("variants"),
+                        keys: chosen.variants.map((variant) => variant.key),
+                        selector: chosen.selector,
+                    };
+                });
+            const counts = await counted();
+            if (counts.types !== counts.families || counts.previews !== counts.pictured)
+                throw new Error(`the gallery cards differ from the catalog: ${JSON.stringify(counts)}`);
+            if (counts.variants !== counts.keys.length)
+                throw new Error(`the variant cards differ from the bar variants: ${JSON.stringify(counts)}`);
+            await page.waitForSelector("[data-gallery=types] .preview.drawn img", { timeout: 60000 });
+            await page.waitForSelector("[data-gallery=variants] .preview.drawn img", { timeout: 60000 });
+            const pictures = await page.evaluate(async () => {
+                const drawn = [...document.querySelectorAll("[data-gallery] .preview.drawn img")].slice(0, 4);
+                return Promise.all(drawn.map((img) => fetch(img.src).then((answer) => answer.text())));
+            });
+            if (!pictures.every((svg) => svg.startsWith("<svg") && /<(path|rect|circle|polygon|image)\b/.test(svg)))
+                throw new Error("a gallery picture is not a SeraPlot SVG");
+            if (pictures.some((svg) => /<text\b/.test(svg) && /<(path|rect|circle)\b/.test(svg)))
+                throw new Error("a gallery picture still carries text");
+            const unpictured = () =>
+                page.evaluate(async () => {
+                    const grid = document.querySelector("[data-gallery=types]");
+                    for (let top = 0; top <= grid.scrollHeight; top += grid.clientHeight / 2) {
+                        grid.scrollTop = top;
+                        await new Promise((resolve) => setTimeout(resolve, 50));
+                    }
+                    return [...grid.querySelectorAll("button .preview")]
+                        .filter((node) => !node.querySelector("img"))
+                        .map((node) => node.dataset.preview);
+                });
+            await until(async () => (await unpictured()).length === 0, "a picture on every chart card", 240000).catch(
+                async (error) => {
+                    throw new Error(`${error.message}: ${(await unpictured()).join(", ")}`);
+                },
+            );
+            const key = counts.keys[1];
+            await page.click(`[data-gallery=variants] button[data-variant=${key}]`);
+            await page.waitForSelector(`[data-gallery=variants] button.on[data-variant=${key}]`);
+            await until(
+                async () =>
+                    (await page.evaluate(
+                        (selector) => import("./js/core/store.js").then(({ store }) => store.chart[selector]),
+                        counts.selector,
+                    )) === key,
+                "the variant card to apply",
+            );
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants].closed");
+            await page.click("[data-shelf=variants] .shelf-head");
+            await page.waitForSelector("[data-shelf=variants]:not(.closed)");
+            await page.click(`[data-gallery=variants] button[data-variant=${counts.keys[0]}]`);
+        },
+    ],
+    [
         "the chart types fold, unfold and resize, and remember it",
         async (page) => {
             const head = "[data-shelf=types] .shelf-head";
@@ -444,6 +545,27 @@ const steps = [
         },
     ],
     [
+        "dragging a zoomed chart selects no text",
+        async (page) => {
+            await page.click(".chart-tool.zoom");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const frame = await (await page.$(".chart-frame")).contentFrame();
+            await frame.waitForSelector("svg");
+            const box = await page.locator(".chart-frame").boundingBox();
+            await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+            await page.mouse.down();
+            await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9, { steps: 12 });
+            await page.mouse.up();
+            const selected = [
+                await page.evaluate(() => String(getSelection())),
+                await frame.evaluate(() => String(getSelection())),
+            ].join("");
+            if (selected) throw new Error(`a zoom drag selected "${selected.slice(0, 40)}"`);
+            await page.click(".chart-tool.zoom");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
         "charts the bundled engine lacks are drawn by the SeraPlot library in use",
         async (page) => {
             const origin = await page.evaluate(async () => {
@@ -503,11 +625,64 @@ const steps = [
         },
     ],
     [
+        "colors set by a chart method or the theme studio reach the drawn chart",
+        async (page) => {
+            const painted = (color) =>
+                page
+                    .frameLocator(".chart-frame")
+                    .locator(`svg [fill="${color}" i]`)
+                    .first()
+                    .waitFor({ state: "attached", timeout: 60000 });
+            await page.fill(".method-search input", "palette");
+            await page.click(".method-option:has(.method-name:text-is('Palette'))");
+            await page.fill(".methods .method:has(strong:text-is('Palette')) input[type='text']", "#ff0000, #00ff00");
+            await page.fill(".method-search input", "");
+            await painted("#ff0000");
+            await page.waitForFunction(() =>
+                document.querySelector(".methods .method input[type='text']")?.value.startsWith("#ff0000"),
+            );
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
+            await page.evaluate(() => window.harness.emit("menu", "chart.theme-studio"));
+            await page.click("#theme-studio .studio-palette button.tool");
+            const swatch = page.locator("#theme-studio .studio-palette input[type='color']").first();
+            await swatch.evaluate((input) => {
+                input.value = "#00aa55";
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+            await swatch.focus();
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#theme-studio", { state: "hidden" });
+            await painted("#00aa55");
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                store.setChart({ style: {}, styleKind: "theme", styleName: "" });
+            });
+        },
+    ],
+    [
         "the interface switches to French and back",
         async (page) => {
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
             await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
             await page.waitForFunction(() => document.documentElement.lang === "fr");
+            const said = await page.evaluate(() =>
+                import("./js/core/i18n.js").then(({ translator }) =>
+                    [
+                        "Sepal and petal sizes of three species",
+                        "Monthly revenue, units and margin by region and channel",
+                        "3 of 10",
+                        "Sort ascending by revenue",
+                    ].map((text) => translator.text(text)),
+                ),
+            );
+            const wanted = [
+                "Sepal and petal sizes of three species",
+                "Monthly revenue, units and margin by region and channel",
+                "3 sur 10",
+                "Tri croissant par revenue",
+            ];
+            if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
             await page.waitForSelector("#toolbar button:has-text('Open')");
         },
@@ -657,6 +832,29 @@ const steps = [
             await page.click("#python button:has-text('Save as')");
             await until(() => existsSync(copy) && readFileSync(copy, "utf8").includes("len(rows)"), "copy.py");
             await page.click("#python button:has-text('Close')");
+        },
+    ],
+    [
+        "the pipeline editor indents with Tab without a page error",
+        async (page) => {
+            const errors = [];
+            const caught = (error) => errors.push(error.message);
+            page.on("pageerror", caught);
+            try {
+                await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.flow")));
+                const code = page.locator("#flow:not([hidden]) .flow-code");
+                await code.waitFor();
+                await code.fill("rows = [1, 2]");
+                await code.press("End");
+                await code.press("Tab");
+                const value = await code.inputValue();
+                if (!value.endsWith("    ")) throw new Error(`Tab did not indent: ${JSON.stringify(value)}`);
+                if (errors.length) throw new Error(errors.join("; "));
+                await page.click("#flow button:has-text('Close')");
+                await page.waitForSelector("#flow", { state: "hidden" });
+            } finally {
+                page.off("pageerror", caught);
+            }
         },
     ],
     [
@@ -1001,6 +1199,72 @@ const steps = [
                 async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
                 "the table to hold every row",
             );
+        },
+    ],
+    [
+        "the appearance keeps a background GIF across a reload and shares app themes",
+        async (page) => {
+            const gif = resolve(out, "backdrop.gif");
+            const shared = resolve(out, "harbor.json");
+            const studio = "div#appearance";
+            const more = async (nth) => {
+                await page.click(`${studio} .studio-more`);
+                await page.click(`.context-menu button >> nth=${nth}`);
+            };
+            const backdrop = () =>
+                page.evaluate(() => getComputedStyle(document.querySelector(".app"), "::before").backgroundImage);
+            const settings = resolve(out, "config", "settings.json");
+            const kept = (text) =>
+                until(
+                    () => existsSync(settings) && readFileSync(settings, "utf8").includes(text),
+                    `settings with ${text}`,
+                );
+            const appearance = () =>
+                page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("view.appearance")));
+            writeFileSync(gif, Buffer.from("R0lGODlhAQABAIAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==", "base64"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), gif);
+            await appearance();
+            await page.click(`${studio} [data-section=backdrop] .studio-logo .tool`);
+            await page.waitForSelector(`${studio} .studio-thumb img`);
+            await page.click(`${studio} button[type=submit]`);
+            await until(async () => (await backdrop()).startsWith('url("blob:'), "the background picture");
+            await kept("picture:");
+            await page.reload();
+            await page.waitForFunction(() => document.documentElement.hasAttribute("data-backdrop"));
+            await until(async () => (await backdrop()).startsWith('url("blob:'), "the picture after a reload");
+            await appearance();
+            await page.selectOption(`${studio} .studio-library select`, "preset:harbor");
+            await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+            await page.fill(`${studio} .studio-library input`, "Harbor night");
+            await page.click(`${studio} .studio-library > button.tool:not(.studio-more)`);
+            await page.waitForSelector(`${studio} option[value="app-harbor-night"]`, { state: "attached" });
+            await page.evaluate((path) => window.harness.answers.save.push(path), shared);
+            await more(3);
+            await until(() => existsSync(shared) && readFileSync(shared, "utf8").includes("#5cc0b1"), "harbor.json");
+            await more(4);
+            await until(
+                async () => (await page.locator(`${studio} option[value="app-harbor-night"]`).count()) === 0,
+                "the theme removal",
+            );
+            await page.evaluate((path) => window.harness.answers.open.push(path), shared);
+            await more(2);
+            await page.waitForSelector(`${studio} option[value="app-harbor-night"]`, { state: "attached" });
+            await page.click(`${studio} button[type=submit]`);
+            await kept("#5cc0b1");
+            await page.reload();
+            await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+            const accent = await page.evaluate(() =>
+                getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+            );
+            if (accent !== "#5cc0b1") throw new Error(`the accent is ${accent} after a reload`);
+            const ambience = await page.evaluate(() =>
+                import("/js/engine/appearance.js").then(({ wardrobe }) => [
+                    wardrobe.ambience({}, false).length,
+                    wardrobe.ambience({}, true).length,
+                ]),
+            );
+            if (ambience.join() !== "2,0")
+                throw new Error(`charts follow the app as ${ambience} on screen and in exports`);
         },
     ],
 ];

@@ -73,6 +73,7 @@ mod tests {
         ["../x.csv", "a/b.csv", r"C:\x.csv", ".env", "", "x.exe"]
             .iter()
             .for_each(|name| assert!(named(name, None).is_err(), "{name}"));
-        assert!(named("x", Some("xlsx")).unwrap_err().contains("csv"));
+        assert!(named("x", Some("ods")).unwrap_err().contains("csv"));
+        assert_eq!(named("report", Some("xlsx")).unwrap(), "report.xlsx");
     }
 }

@@ -1,3 +1,4 @@
+.glyph,
 .mini-chart {
     display: block;
     width: 100%;
@@ -6,7 +7,7 @@
 }
 
 .mini-chart.heatmap {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1;
     margin: var(--space-2) 0 var(--space-4);
 }
 
@@ -27,5 +28,43 @@
     margin-bottom: var(--space-4);
     border: 0;
     border-bottom: 1px solid var(--line-strong);
-    pointer-events: none;
+}
+
+.ranked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(56px, 42%) auto;
+    grid-auto-rows: 22px;
+    align-items: center;
+    column-gap: var(--space-4);
+    margin-bottom: var(--space-4);
+    font-size: var(--text-sm);
+}
+
+.ranked .label {
+    grid-column: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ranked .n {
+    grid-column: 3;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.ranked .spark.ranking {
+    grid-column: 2;
+    height: 100%;
+    margin: 0;
+    border: 0;
+}
+
+.ranked.pickable .label {
+    cursor: pointer;
+}
+
+.ranked.pickable .label:hover {
+    color: var(--accent);
 }

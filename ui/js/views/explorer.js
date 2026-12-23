@@ -5,7 +5,7 @@ import { store } from "../core/store.js";
 import { finder } from "../commands/find.js";
 import { commands } from "../commands/registry.js";
 import { layout } from "../layout/layout.js";
-import { Bars, Matrix } from "./spark.js";
+import { Matrix, ranked } from "./spark.js";
 import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
@@ -43,27 +43,11 @@ function missing(schema) {
         .sort((a, b) => b.nulls - a.nulls)
         .slice(0, MISSING);
     if (!gaps.length) return h("p.explore-note", {}, "No missing values");
-    const shares = gaps.map((c) => Math.round((c.nulls / c.rows) * 1000) / 10);
-    return [
-        new Bars(
-            gaps.map((c) => c.name),
-            shares,
-            "Missing values by column",
-            { color: "--warn" },
-        ).element,
-        h(
-            "ol.explore-bars",
-            {},
-            gaps.map((c) =>
-                h(
-                    "li",
-                    { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
-                    h("span.label", { translate: "no" }, c.name),
-                    h("span.n", {}, percent(c.nulls, c.rows)),
-                ),
-            ),
-        ),
-    ];
+    return ranked(
+        gaps.map((c) => [c.name, Math.round((c.nulls / c.rows) * 1000) / 10, percent(c.nulls, c.rows)]),
+        "Missing values by column",
+        { color: "--warn", pick: (column) => store.set({ column }) },
+    );
 }
 
 function pairs(found) {
@@ -173,7 +157,7 @@ export class ExplorerPanel extends View {
             missing(schema),
             heading("Duplicates"),
             this.duplicates(),
-            heading("Correlations"),
+            heading("Correlations", "strength |r|"),
             this.correlations(rows),
             h(
                 "button.tool.explore-export",

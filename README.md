@@ -177,6 +177,13 @@
       <sub>Change from last month or last year, rolling means, running totals, ranks and Pareto shares on any chart, or as a calculated column per region and channel.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/combining-data.md"><img src="docs/screenshots/features/56-combine.png" alt="Daily sales joined with a regions table, with matched, unmatched and repeated keys counted before applying"></a><br>
+      <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
+      <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

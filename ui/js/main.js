@@ -64,6 +64,8 @@ import { AppearanceStudio } from "./views/appearance.js";
 import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { ConnectDialog } from "./views/connect.js";
+import { CombineDialog } from "./views/combine.js";
+import { combine } from "./commands/combine.js";
 import { StreamDialog } from "./views/stream.js";
 import { streams } from "./commands/streams.js";
 import { Palette } from "./views/palette.js";
@@ -87,6 +89,7 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
+        combine.attach(new CombineDialog($("combine")));
         streams.dialog = new StreamDialog($("stream"));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));

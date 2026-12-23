@@ -661,6 +661,53 @@ const steps = [
         },
     ],
     [
+        "daily sales join a region table with a diagnosis and a folder of months appends",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West", "Central"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) => rows.push(`${day},${region},${(i * 7 + r * 13) % 97}`));
+            }
+            const sales = resolve(out, "daily-regions.csv");
+            writeFileSync(sales, ["day,region,sales", ...rows].join("\n"));
+            const managers = resolve(out, "managers.csv");
+            writeFileSync(managers, "region,manager\nNorth,Ada\nSouth,Grace\nEast,Linus\nEast,Ken\nIslands,Barbara\n");
+            const months = resolve(out, "monthly");
+            mkdirSync(months, { recursive: true });
+            for (let m = 1; m <= 12; m++)
+                writeFileSync(
+                    resolve(months, `2025-${String(m).padStart(2, "0")}.csv`),
+                    `region,sales\nNorth,${m}\nSouth,${m * 2}\n`,
+                );
+            const result = await page.evaluate(
+                async ([sales, managers, months]) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const left = await call("datasets.open", { path: sales });
+                    const right = await call("datasets.open", { path: managers });
+                    const args = { id: left.id, other: right.id, left: ["region"], right: ["region"], how: "left" };
+                    const preview = await call("combine.preview", args);
+                    const joined = await call("combine.join", args);
+                    const lonely = await call("combine.unmatched", { ...args, side: "right" });
+                    const folder = await call("combine.folder", { path: months });
+                    const schema = await call("table.schema", { id: folder.dataset.id });
+                    for (const id of [left.id, right.id, joined.dataset.id, lonely.dataset.id, folder.dataset.id])
+                        await call("datasets.close", { id });
+                    return { preview, joined, lonely, folder, schema: schema.map((c) => c.name) };
+                },
+                [sales, managers, months],
+            );
+            const { preview, joined, lonely, folder, schema } = result;
+            if (preview.rows !== 731 * 6 || preview.unmatchedLeft !== 731 * 2) throw new Error(JSON.stringify(preview));
+            if (preview.duplicatedKeys !== 1 || preview.fannedRows !== 731) throw new Error(JSON.stringify(preview));
+            if (joined.dataset.rows !== preview.rows) throw new Error(`${joined.dataset.rows} != ${preview.rows}`);
+            if (lonely.dataset.rows !== 1) throw new Error(`${lonely.dataset.rows} unmatched managers`);
+            if (folder.dataset.rows !== 24 || folder.files.length !== 12) throw new Error(JSON.stringify(folder));
+            if (!schema.includes("source_file")) throw new Error(schema.join(", "));
+        },
+    ],
+    [
         "GeoJSON points and polygons draw their own data on themed maps",
         async (page) => {
             const square = (x) => [

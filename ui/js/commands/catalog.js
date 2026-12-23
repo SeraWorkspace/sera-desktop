@@ -14,6 +14,7 @@ import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
+import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { runs } from "./runs.js";
 import { streams } from "./streams.js";
@@ -40,6 +41,15 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
     ["notebook.memory", () => actions.memory.open()],
+    [
+        "notebook.flow",
+        () =>
+            actions.flow.open(notebook(notebooks.cells), {
+                key: `notebook:${store.notebook?.path ?? ""}`,
+                name: store.notebook?.name,
+                folder: folder(store.notebook?.path),
+            }),
+    ],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
     ["notebook.data", () => actions.sender.open()],

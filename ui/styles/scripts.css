@@ -242,12 +242,12 @@
 .script-badge {
     display: grid;
     place-items: center;
-    height: 26px;
-    padding: 0 8px;
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius);
-    color: var(--code-call);
-    background: color-mix(in srgb, var(--code-call) 15%, transparent);
-    font: var(--weight-strong) var(--text-xs) var(--mono);
+    color: var(--fg-2);
+    font: var(--weight-medium) var(--text-2xs) var(--mono);
 }
 
 .script-name {

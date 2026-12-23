@@ -109,9 +109,60 @@
       <sub>Pin charts to a snapping grid and link them: one click highlights or filters every chart of the dataset. Then <a href="docs/features/presentation.md">present</a> them full screen, slide by slide.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/pipelines.md"><img src="docs/screenshots/features/37-pipeline-flow.png" alt="A Python treatment drawn as a graph of blocks"></a><br>
+      <b><a href="docs/features/pipelines.md">Watch the pipeline</a></b><br>
+      <sub>A Python treatment played block by block, with a debugger that points at the step that lost rows or brought bad values.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/versions-and-diff.md"><img src="docs/screenshots/features/43-data-diff.png" alt="Two versions of a dataset compared row by row"></a><br>
+      <b><a href="docs/features/versions-and-diff.md">Compare versions</a></b><br>
+      <sub>Save versions of a dataset, restore them, and diff any two: added, removed and changed rows, types and distributions.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/reproducibility.md"><img src="docs/screenshots/features/46-runs.png" alt="A recorded run replayed with what changed"></a><br>
+      <b><a href="docs/features/reproducibility.md">Replay a run</a></b><br>
+      <sub>Record the data, steps and versions behind a table, replay them later and see exactly what changed.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/plugins.md"><img src="docs/screenshots/features/47-plugin-catalog.png" alt="The plugin catalog in the plugin manager"></a><br>
+      <b><a href="docs/features/plugins.md">Extend with plugins</a></b><br>
+      <sub>Install plugins from a catalog, in Rhai or Python, that add file formats, script verbs, column actions, chart presets and themes, reloaded without restarting.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/run-logs.md"><img src="docs/screenshots/features/45-run-metrics.png" alt="Run metrics with duration and memory per step"></a><br>
+      <b><a href="docs/features/run-logs.md">Measure every run</a></b><br>
+      <sub>Logs and run metrics with the duration, memory, CPU, rows and cache of every step, charted with SeraPlot.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/updates.md"><img src="docs/screenshots/features/43-updates-ready.png" alt="An update downloaded and ready to install"></a><br>
+      <b><a href="docs/features/updates.md">Stay up to date</a></b><br>
+      <sub>Updates checked at startup from the releases, downloaded in the background and installed on restart.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/workspace.md"><img src="docs/screenshots/features/34-appearance.png" alt="The appearance settings with a background image"></a><br>
+      <b><a href="docs/features/workspace.md">Make it yours</a></b><br>
+      <sub>A movable workspace in English or French, light and dark themes, background images, custom fonts and app themes.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/shortcuts.md"><img src="docs/screenshots/features/38-keyboard.png" alt="The whole app driven from the keyboard"></a><br>
+      <b><a href="docs/features/shortcuts.md">Keyboard first</a></b><br>
+      <sub>Rebindable shortcuts for every command, a command palette, and the whole app usable from the keyboard and readable by screen readers.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/activity-journal.md"><img src="docs/screenshots/features/08-tabs-activity.png" alt="The activity journal beside the open tabs"></a><br>
+      <b><a href="docs/features/activity-journal.md">Know who did what</a></b><br>
+      <sub>An activity journal of every change in the project, with who made it and when, kept on your computer.</sub>
+    </td>
+  </tr>
 </table>
 
-Also in the box: a [pipeline visualizer](docs/features/pipelines.md) that plays a Python treatment block by block with a debugger for lost rows and bad values, [dataset versions and a data diff](docs/features/versions-and-diff.md) of added, removed and changed rows, [reproducible runs](docs/features/reproducibility.md) that replay the recorded steps and name what changed, [plugins](docs/features/plugins.md) that add file formats, script verbs and commands, an [activity journal](docs/features/activity-journal.md) of who did what, [logs and run metrics](docs/features/run-logs.md) with the duration, memory, CPU, rows and cache of every step, [updates](docs/features/updates.md) checked at startup and installed on restart, a [movable workspace](docs/features/workspace.md) in English or French with light and dark themes, background images, custom fonts, app themes and a command palette, and [rebindable shortcuts](docs/features/shortcuts.md) for every command, with the whole app usable from the keyboard and readable by screen readers. The **[feature guide](docs/FEATURES.md)** has a page for each area.
+The **[feature guide](docs/FEATURES.md)** has a page for each area.
 
 ## Install
 

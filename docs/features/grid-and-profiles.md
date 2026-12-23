@@ -13,7 +13,7 @@
 - Scroll through every row of a file of any size: the grid is virtualized and only draws the visible rows.
 - Compare numbers at a glance: they are right-aligned in a monospaced face, and every value of a column shows the same number of decimals, up to four.
 - Sort by any column, and find a value with *Find in table*.
-- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, a bar chart of the most frequent values for text, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
+- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, the most frequent values for text, each with its count and a SeraPlot bar on the same row, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
 - Hide a row or a column straight from the grid.
 - Select a range of cells and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
@@ -27,7 +27,7 @@ Click a header to sort by that column. *Data › Find in table* (<kbd>Ctrl</kbd>
 
 ### Read the profiles
 
-The **Inspector** lists every column with its profile. *Data › Column statistics* and *Data › Show cache usage* open the same information from the [command palette](workspace.md#command-palette-and-menus). For an overview of the whole table, with duplicates and correlations, open the [Data Explorer](data-explorer.md).
+The **Inspector** lists every column with its profile, in Data and Dashboard mode. Histograms and most frequent values are small SeraPlot charts: no axes, one colour from the theme, the selected column in the accent, and the bin range or value with its count on hover. They follow the light and dark themes and are redrawn to the width of the panel. *Data › Column statistics* and *Data › Show cache usage* open the same information from the [command palette](workspace.md#command-palette-and-menus). For an overview of the whole table, with duplicates and correlations, open the [Data Explorer](data-explorer.md).
 
 ### Change a column's type
 

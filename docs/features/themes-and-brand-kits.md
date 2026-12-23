@@ -52,6 +52,7 @@ From then on every chart, in every tab, export and project, draws with the kit's
 
 - A theme is a list of SeraPlot chart methods (`palette`, `set_font_size`, `title_size`, `title_color`, `set_bg`, `gridlines`, `animate`, and `add_media` for a brand kit's logo), so a themed chart exported as code carries the same calls and looks the same outside the app.
 - Fields left on *Default* add no method: the chart keeps SeraPlot's own default for them.
+- On screen, a chart without its own background is drawn on the app's colors (see [Appearance](appearance.md)); exports and the generated code keep SeraPlot's own colors unless the app look opts in. A theme or brand kit that sets a background always wins.
 - A brand kit sits under any chart theme: a chart with its own theme keeps the theme's choices and takes the rest, logo included, from the kit.
 
 ## Shortcuts
@@ -60,5 +61,5 @@ The theme studio has no default shortcut; give it one in [Keyboard shortcuts](sh
 
 ## See also
 
-- [Workspace](workspace.md) for the light and dark app theme
+- [Appearance](appearance.md) for the app's own look, and charts that follow it
 - [Charts](charts.md)

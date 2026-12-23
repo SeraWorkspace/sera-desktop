@@ -182,6 +182,34 @@ export class IntegersParam extends ListParam {
     }
 }
 
+export class ColorsParam extends IntegersParam {
+    get input() {
+        return "colors";
+    }
+
+    get sample() {
+        return [this.item("#e11d48")];
+    }
+
+    item(text) {
+        const digits = text.trim().replace(/^(#|0x)/i, "");
+        const hex = /^[\da-f]{3}$/i.test(digits) ? [...digits].map((digit) => digit + digit).join("") : digits;
+        return /^[\da-f]{6}$/i.test(hex) ? parseInt(hex, 16) : Math.round(Number(text));
+    }
+
+    parse(text) {
+        return super.parse(text).filter(Number.isFinite);
+    }
+
+    show(value) {
+        return Array.isArray(value)
+            ? value
+                  .map((color) => (Number.isFinite(color) ? `#${color.toString(16).padStart(6, "0")}` : color))
+                  .join(", ")
+            : (value ?? "");
+    }
+}
+
 const FORMS = new Map([
     ["text", TextParam],
     ["color", ColorParam],
@@ -191,6 +219,7 @@ const FORMS = new Map([
     ["texts", ListParam],
     ["numbers", NumbersParam],
     ["integers", IntegersParam],
+    ["colors", ColorsParam],
 ]);
 
 export function param(spec) {

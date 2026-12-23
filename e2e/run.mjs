@@ -503,6 +503,42 @@ const steps = [
         },
     ],
     [
+        "colors set by a chart method or the theme studio reach the drawn chart",
+        async (page) => {
+            const painted = (color) =>
+                page
+                    .frameLocator(".chart-frame")
+                    .locator(`svg [fill="${color}" i]`)
+                    .first()
+                    .waitFor({ state: "attached", timeout: 60000 });
+            await page.fill(".method-search input", "palette");
+            await page.click(".method-option:has(.method-name:text-is('Palette'))");
+            await page.fill(".methods .method:has(strong:text-is('Palette')) input[type='text']", "#ff0000, #00ff00");
+            await page.fill(".method-search input", "");
+            await painted("#ff0000");
+            await page.waitForFunction(() =>
+                document.querySelector(".methods .method input[type='text']")?.value.startsWith("#ff0000"),
+            );
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
+            await page.evaluate(() => window.harness.emit("menu", "chart.theme-studio"));
+            await page.click("#theme-studio .studio-palette button.tool");
+            const swatch = page.locator("#theme-studio .studio-palette input[type='color']").first();
+            await swatch.evaluate((input) => {
+                input.value = "#00aa55";
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+            await swatch.focus();
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#theme-studio", { state: "hidden" });
+            await painted("#00aa55");
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                store.setChart({ style: {}, styleKind: "theme", styleName: "" });
+            });
+        },
+    ],
+    [
         "the interface switches to French and back",
         async (page) => {
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));

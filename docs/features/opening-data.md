@@ -26,7 +26,7 @@ Sera Desktop reads delimited text, JSON, GeoJSON, Parquet, Arrow, spreadsheets, 
 | --- | --- | --- |
 | Delimited text | `.csv` `.tsv` `.txt` `.dat` `.psv` `.ssv` `.tab` | Delimiter, encoding (UTF-8, UTF-16, Windows-1252) and header row detected |
 | JSON | `.json` `.ndjson` `.jsonl` | Nested objects become dotted columns such as `metrics.latency` |
-| GeoJSON | `.geojson` | One row per feature: its `id`, its properties as columns, the `geometry` type and the `longitude` and `latitude` of its centre, ready for bubble and scatter maps or a choropleth keyed by a property |
+| GeoJSON | `.geojson` | One row per feature: its `id`, its properties as columns, the `geometry` type, the `longitude` and `latitude` of its centre and, for polygons and lines, the `shape` itself, ready for [maps that draw your own points and shapes](geojson.md) |
 | Parquet and Arrow | `.parquet` `.arrow` `.feather` `.ipc` `.arrows` | Loaded column by column; Snappy, LZ4, Zstandard and gzip read as they are |
 | Spreadsheets | `.xlsx` `.xlsm` `.xlsb` `.xls` `.ods` | Header row detected, dates kept as dates, one dataset per sheet |
 | SQLite | `.sqlite` `.sqlite3` `.db` `.db3` | Tables, views or a read-only SQL query, one dataset each |

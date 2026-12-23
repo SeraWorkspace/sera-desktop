@@ -100,9 +100,11 @@ export class Family {
     }
 
     matching(words) {
-        return words.length
+        const own = new Set(`${this.id} ${this.title}`.toLowerCase().split(/[\s_]+/));
+        const asked = words.filter((word) => !own.has(word));
+        return asked.length
             ? this.variants.find((variant) =>
-                  variant.names.some((name) => name.split("_").every((word) => words.includes(word))),
+                  variant.names.some((name) => name.split("_").every((word) => asked.includes(word))),
               )
             : null;
     }
@@ -190,11 +192,12 @@ export class Family {
         const data = relabel(shaped.kwargs, bindings);
         const drawn = shaped.variant ? { ...chart, [this.selector]: shaped.variant } : chart;
         const free = ([name]) => !(name in data);
-        const example = chart.example
-            ? Object.fromEntries(
-                  Object.entries(this.variant(drawn).example).filter(([name]) => !(name in data || name in params)),
-              )
-            : {};
+        const example =
+            chart.example && !Object.keys(data).length
+                ? Object.fromEntries(
+                      Object.entries(this.variant(drawn).example).filter(([name]) => !(name in data || name in params)),
+                  )
+                : {};
         return {
             kwargs: {
                 title: chart.title,
@@ -241,7 +244,7 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const shaped = await family.shape(dataset, titled);
     const kwargs = { ...shaped.kwargs, width, height };
     const style = [
-        ...wardrobe.ambience({ ...(store.brand?.values ?? {}), ...(chart.style ?? {}) }, exporting),
+        ...wardrobe.ambience({ ...(store.brand?.values ?? {}), ...(chart.style ?? {}) }, exporting, family.kind),
         ...new Theme(store.brand ?? {}).calls(),
         ...new Theme({ kind: chart.styleKind, values: chart.style ?? {} }).calls(),
     ];

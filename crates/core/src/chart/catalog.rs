@@ -22,7 +22,7 @@ pub const SUPPLIED: [&str; 3] = ["title", "width", "height"];
 pub const SELECTOR: &str = "variant";
 pub const GROUP: &str = "group";
 const HINTS: usize = 12;
-const PLACES: [(&str, &[&str]); 2] = [
+pub(super) const PLACES: [(&str, &[&str]); 2] = [
     ("lat", &["lat", "lats", "latitude"]),
     ("lon", &["lon", "lons", "lng", "long", "longitude"]),
 ];

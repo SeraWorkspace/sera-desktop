@@ -166,6 +166,11 @@
       <b><a href="docs/features/chart-catalog.md">Browse every chart</a></b><br>
       <sub>Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself with its name underneath.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/geojson.md"><img src="docs/screenshots/features/53-geojson.png" alt="A GeoJSON file of cities placed on a choropleth and sized by population"></a><br>
+      <b><a href="docs/features/geojson.md">Map your GeoJSON</a></b><br>
+      <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
+    </td>
   </tr>
 </table>
 

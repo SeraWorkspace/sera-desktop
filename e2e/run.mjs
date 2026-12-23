@@ -554,6 +554,114 @@ const steps = [
         },
     ],
     [
+        "GeoJSON points and polygons draw their own data on themed maps",
+        async (page) => {
+            const square = (x) => [
+                [
+                    [x, 35],
+                    [x + 10, 35],
+                    [x + 10, 45],
+                    [x, 45],
+                    [x, 35],
+                ],
+            ];
+            const collection = (features) => JSON.stringify({ type: "FeatureCollection", features });
+            const zones = resolve(out, "zones.geojson");
+            const cities = resolve(out, "cities.geojson");
+            writeFileSync(
+                zones,
+                collection(
+                    [1, 2, 3].map((i) => ({
+                        type: "Feature",
+                        properties: { zone: `Zone ${i}`, score: i * 10 },
+                        geometry: { type: "Polygon", coordinates: square(i * 12) },
+                    })),
+                ),
+            );
+            writeFileSync(
+                cities,
+                collection(
+                    [
+                        ["Paris", 2.35, 48.86, 2.1],
+                        ["Tokyo", 139.69, 35.69, 14],
+                        ["Lagos", 3.38, 6.52, 15.4],
+                    ].map(([name, lon, lat, people]) => ({
+                        type: "Feature",
+                        properties: { name, country: "XX", people },
+                        geometry: { type: "Point", coordinates: [lon, lat] },
+                    })),
+                ),
+            );
+            const drawn = await page.evaluate(
+                async ([zones, cities]) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const { draw, families } = await import("./js/engine/families.js");
+                    const chart = (family, bindings, variant = "") => ({
+                        family,
+                        variant,
+                        bindings,
+                        methods: [],
+                        aggregate: "sum",
+                        title: "",
+                        example: true,
+                    });
+                    const shapes = await call("datasets.open", { path: zones });
+                    const points = await call("datasets.open", { path: cities });
+                    const suggested = (await call("charts.suggest", { id: points.id })).find(
+                        (s) => s.family === "bubble_map",
+                    );
+                    const bubbles = families.get("bubble_map");
+                    const results = {
+                        polygons: await draw(
+                            600,
+                            400,
+                            chart("choropleth", { labels: "zone", values: "score" }),
+                            shapes.id,
+                        ),
+                        located: await draw(
+                            600,
+                            400,
+                            chart("choropleth", { labels: "name", values: "people" }),
+                            points.id,
+                        ),
+                        bubbles: await draw(
+                            600,
+                            400,
+                            chart("bubble_map", suggested.bindings, suggested.variant),
+                            points.id,
+                        ),
+                        searched: bubbles.matching(["bubble"])?.key ?? null,
+                        named: bubbles.matching(["bubble", "hexbin"])?.key,
+                    };
+                    await call("datasets.close", { id: shapes.id });
+                    await call("datasets.close", { id: points.id });
+                    return results;
+                },
+                [zones, cities],
+            );
+            const seen = await page.evaluate(
+                ([polygons, located, bubbles]) => {
+                    const read = (html) => new DOMParser().parseFromString(html, "text/html");
+                    const count = (html, selector) => read(html).querySelectorAll(selector).length;
+                    return {
+                        shapes: count(polygons, ".sp-geo-layer path"),
+                        titled: read(polygons).querySelector(".sp-geo-layer path title")?.textContent ?? "",
+                        dots: count(located, ".sp-geo-layer circle"),
+                        hexes: count(bubbles, "svg polygon[data-idx], svg polygon[data-index]"),
+                        demo: bubbles.includes(">AL<") || bubbles.includes(">TX<"),
+                        themed: [polygons, located, bubbles].every((html) => html.includes('path[fill="#1a1a2e"]')),
+                    };
+                },
+                [drawn.polygons, drawn.located, drawn.bubbles],
+            );
+            if (seen.shapes !== 3 || !seen.titled.startsWith("Zone 1")) throw new Error(JSON.stringify(seen));
+            if (seen.dots !== 3) throw new Error(`the points layer drew ${seen.dots} points`);
+            if (!seen.hexes || seen.demo) throw new Error(`the bubble map drew ${JSON.stringify(seen)}`);
+            if (!seen.themed) throw new Error("the map land does not follow the app look");
+            if (drawn.searched !== null || drawn.named !== "hexbin") throw new Error(JSON.stringify(drawn.named));
+        },
+    ],
+    [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
             const served = await page.evaluate(async () => {

@@ -4,6 +4,9 @@ use crate::store::Table;
 
 use super::{encoding, json::document, Source, SourceEntry, SourceError};
 
+pub const SHAPE: &str = "shape";
+const SPOTS: [&str; 2] = ["Point", "MultiPoint"];
+
 fn features(value: &Value) -> Vec<&Value> {
     match value["type"].as_str() {
         Some("FeatureCollection") => value["features"]
@@ -73,6 +76,12 @@ fn row(feature: &Value) -> Value {
     fields.insert("geometry".into(), shape["type"].clone());
     fields.insert("longitude".into(), longitude);
     fields.insert("latitude".into(), latitude);
+    if shape["type"]
+        .as_str()
+        .is_some_and(|kind| !SPOTS.contains(&kind))
+    {
+        fields.insert(SHAPE.into(), Value::String(shape.to_string()));
+    }
     Value::Object(fields)
 }
 
@@ -126,17 +135,26 @@ mod tests {
         .unwrap();
         assert_eq!(
             table.names(),
-            ["id", "name", "pop", "geometry", "longitude", "latitude"]
+            [
+                "id",
+                "name",
+                "pop",
+                "geometry",
+                "longitude",
+                "latitude",
+                SHAPE
+            ]
         );
+        let square = r#"{"type":"Polygon","coordinates":[[[0,40],[4,40],[4,50],[0,50]]]}"#;
         assert_eq!(
             cells(&table, 0),
-            ["FR", "France", "68", "Polygon", "2", "45"]
+            ["FR", "France", "68", "Polygon", "2", "45", square]
         );
         assert_eq!(
             cells(&table, 1),
-            ["", "Lyon", "0.5", "Point", "4.83", "45.76"]
+            ["", "Lyon", "0.5", "Point", "4.83", "45.76", ""]
         );
-        assert_eq!(cells(&table, 2), ["", "Nowhere", "", "", "", ""]);
+        assert_eq!(cells(&table, 2), ["", "Nowhere", "", "", "", "", ""]);
         assert_eq!(table.kind("latitude"), Some(Kind::Numeric));
     }
 
@@ -145,7 +163,8 @@ mod tests {
         let single = parse(r#"{"type":"Feature","properties":{"a":1},"geometry":{"type":"MultiPoint","coordinates":[[0,0],[2,2]]}}"#).unwrap();
         assert_eq!(cells(&single, 0), ["1", "MultiPoint", "1", "1"]);
         let bare = parse(r#"{"type":"LineString","coordinates":[[0,0],[10,0]]}"#).unwrap();
-        assert_eq!(cells(&bare, 0), ["LineString", "5", "0"]);
+        assert_eq!(cells(&bare, 0)[..3], ["LineString", "5", "0"]);
+        assert!(cells(&bare, 0)[3].contains("LineString"));
         assert_eq!(
             parse(r#"{"type":"FeatureCollection","features":[]}"#).err(),
             Some(SourceError::Empty)

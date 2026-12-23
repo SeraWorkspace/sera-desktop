@@ -2,6 +2,7 @@ import os
 import shutil
 import sqlite3
 import hashlib
+import io
 import json
 import math
 import subprocess
@@ -50,6 +51,7 @@ SALES = "region,month,revenue,units\n" + "".join(
     for region, revenue, units in (("North", 1200, 40), ("South", 860, 31), ("East", 1430, 52), ("West", 990, 35))
     for revenue, units in ((round(revenue * scale), round(units * scale)),)
 )
+BEST = 'best = sales[sales["revenue"] > 1000].sort_values("revenue", ascending=False)\nbest.groupby("region")["revenue"].sum()'
 CELLS = [
     ("markdown", "# Quarterly sales review\n\nRevenue by region for the first quarter, read from `sales.csv` and charted with **SeraPlot**."),
     ("code", 'import csv\n\nwith open("sales.csv") as handle:\n    rows = list(csv.DictReader(handle))\nprint(len(rows), "rows,", len({row["region"] for row in rows}), "regions")'),
@@ -604,6 +606,76 @@ def notebook(studio, page, folder):
     notebook_tools(studio, page)
 
 
+class Reel:
+    def __init__(self, page, path, width=1120):
+        self.page = page
+        self.path = path
+        self.width = width
+        self.frames = []
+        self.holds = []
+
+    def frame(self, hold=1600, wait=600):
+        self.page.wait_for_timeout(wait)
+        image = Image.open(io.BytesIO(self.page.screenshot())).convert("RGB")
+        image = image.resize((self.width, round(image.height * self.width / image.width)), Image.LANCZOS)
+        palette = self.frames[0] if self.frames else None
+        self.frames.append(
+            image.quantize(palette=palette, dither=Image.Dither.NONE)
+            if palette
+            else image.quantize(colors=192, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        )
+        self.holds.append(hold)
+
+    def save(self):
+        self.frames[0].save(self.path, save_all=True, append_images=self.frames[1:], duration=self.holds, loop=0, optimize=True)
+        print(os.path.basename(self.path))
+
+
+def notebook_bridge(studio, page, folder):
+    projects = os.path.join(folder, "Projects")
+    book = os.path.join(projects, "round-trip.ipynb").replace("\\", "/")
+    reel = Reel(page, os.path.join(studio.out, "notebook-round-trip.gif"))
+    page.evaluate("(p) => import('./js/commands/actions.js').then(m => m.actions.openPath(p))", os.path.join(projects, "sales.csv").replace("\\", "/"))
+    page.wait_for_selector("[data-panel=datasets] li.on:has-text('sales.csv')")
+    page.evaluate("(p) => Promise.all([import('./js/core/ipc.js'), import('./js/commands/notebooks.js')]).then(([ipc, m]) => ipc.call('notebooks.create', { path: p }).then((made) => { m.notebooks.adopt(made); }))", book)
+    studio.store({"mode": "table"})
+    reel.frame(1400)
+    page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION])
+    reel.frame(1600)
+    studio.run("data.notebook")
+    page.fill("#send .send-variable", "sales")
+    studio.shot("70-notebook-send", 1200)
+    reel.frame(2200, 0)
+    page.click("#send button:text-is('Send')")
+    page.wait_for_selector(".notebook-cell .cell-link", timeout=60000)
+    page.wait_for_selector(".notebook-cell .output-table", timeout=60000)
+    reel.frame(2200)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.add('code', m.notebooks.cells.length))")
+    page.evaluate("(text) => import('./js/commands/notebooks.js').then(m => { m.notebooks.edit(1, text); return m.notebooks.run(1); })", BEST)
+    page.wait_for_selector("[data-panel=datasets] li.live:has-text('best')", timeout=60000)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(1))")
+    page.wait_for_timeout(400)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'end' })")
+    studio.shot("71-notebook-round-trip", 1500)
+    reel.frame(2600, 0)
+    page.click("[data-panel=datasets] li.live:has-text('best') .entry")
+    studio.store({"mode": "table"})
+    reel.frame(1800)
+    studio.store({"mode": "chart"})
+    page.click("button.family:has-text('Bar') >> nth=0")
+    page.wait_for_selector(".chart-overlay.ready", state="attached", timeout=60000)
+    reel.frame(2000, 1500)
+    studio.run("chart.code")
+    page.wait_for_selector("#code:not([hidden]) .code-source")
+    reel.frame(1800)
+    page.click("#code button:text-is('Add to notebook')")
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.run(m.notebooks.cells.length - 1))")
+    page.wait_for_selector(".notebook-cell:last-child .output-frame", timeout=60000)
+    page.evaluate("() => document.querySelector('.notebook-cell:last-child').scrollIntoView({ block: 'center' })")
+    reel.frame(3200, 2000)
+    reel.save()
+
+
 def notebook_tools(studio, page):
     page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
     page.click(".output-table th:has-text('revenue') button")
@@ -721,6 +793,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    notebook_bridge(studio, page, folder)
     run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)

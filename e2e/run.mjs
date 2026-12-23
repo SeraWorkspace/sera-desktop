@@ -1529,6 +1529,7 @@ const steps = [
                 rows: [],
             });
             await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.hover("[data-panel=datasets] .datasets li.on");
             await page.click("[data-panel=datasets] .datasets li.on .send");
             await page.fill("#send .send-variable", "sales");
             await page.click("#send .send-choice button:has-text('pandas')");

@@ -1,8 +1,13 @@
+mod copy;
 mod parquet;
+mod xlsx;
 
 use std::io::{self, Write};
 
 use crate::store::{Cell, Table};
+
+pub use copy::{copy, Copied};
+pub use xlsx::{workbook, Sheet};
 
 pub type Writer = &'static (dyn Fn(&Table, &mut dyn Write) -> io::Result<()> + Sync);
 
@@ -145,6 +150,6 @@ mod tests {
         assert_eq!(rows[0]["sales"], serde_json::json!(3.0));
         assert_eq!(rows[1]["sales"], serde_json::Value::Null);
         assert_eq!(text("jsonl").lines().count(), 2);
-        assert!(find("xlsx").is_none());
+        assert_eq!(find(".XLSX").map(Sink::title), Some("Excel workbook"));
     }
 }

@@ -3,6 +3,7 @@ pub mod cache;
 pub mod chart;
 pub mod code;
 pub mod command;
+pub mod contract;
 pub mod diff;
 pub mod flow;
 pub mod insight;

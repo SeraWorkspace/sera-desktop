@@ -1584,6 +1584,7 @@ const steps = [
                 rows: [],
             });
             await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.hover("[data-panel=datasets] .datasets li.on");
             await page.click("[data-panel=datasets] .datasets li.on .send");
             await page.fill("#send .send-variable", "sales");
             await page.click("#send .send-choice button:has-text('pandas')");
@@ -1615,6 +1616,41 @@ const steps = [
                 async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
                 "the live rows in the grid",
             );
+        },
+    ],
+    [
+        "the live result becomes a chart whose SeraPlot code is a regenerable notebook cell",
+        async (page) => {
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('The chart as SeraPlot code')");
+            const cell = "#notebook .notebook-cell:has(.cell-origin):has-text('sp.bar(')";
+            await page.waitForSelector(cell);
+            if ((await page.locator("#notebook .notebook-cell").count()) !== count + 1)
+                throw new Error("no chart cell");
+            const origin = await page.textContent(`${cell} .cell-origin`);
+            if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
+                "the chart origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const generated = saved.cells.find((c) => c.metadata?.sera?.generated?.part === "chart");
+            const code = generated.source.join("");
+            if (generated.metadata.sera.generated.variable !== "best" || !/sp\.bar\(.*values=\[120, 140\]/.test(code))
+                throw new Error(`unexpected chart cell ${code}`);
+            await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
+            await page.waitForSelector(".toast:has-text('Already up to date with the app')");
+            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.remove(i)), index);
+            await page.waitForSelector(cell, { state: "detached" });
         },
     ],
     [

@@ -35,9 +35,15 @@
 
 .code-tools {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     align-items: center;
     margin: 4px 0;
+}
+
+.code-tools .tool {
+    flex: none;
+    white-space: nowrap;
 }
 
 .code-panel {

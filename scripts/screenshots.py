@@ -660,6 +660,38 @@ def notebook(studio, page, folder):
     notebook_tools(studio, page)
 
 
+TIDY = 'table.lower("region");\ntable.add("price", |row| row.revenue / row.units);\ntable.sort("revenue", "desc");'
+SOUTH = {"action": "keep_where", "enabled": True, "column": "region", "operator": "ne", "value": "south", "targets": [], "rows": []}
+
+
+def notebook_generated(studio, page, folder):
+    projects = os.path.join(folder, "Projects")
+    book = os.path.join(projects, "from-the-app.ipynb").replace("\\", "/")
+    page.evaluate("(p) => import('./js/commands/actions.js').then(m => m.actions.openPath(p))", os.path.join(projects, "sales.csv").replace("\\", "/"))
+    page.wait_for_selector("[data-panel=datasets] li.on:has-text('sales.csv')")
+    page.evaluate("(code) => import('./js/commands/scripts.js').then(m => m.scripts.append({ name: 'Tidy', code }))", TIDY)
+    page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [SOUTH])
+    page.evaluate("(p) => Promise.all([import('./js/core/ipc.js'), import('./js/commands/notebooks.js')]).then(([ipc, m]) => ipc.call('notebooks.create', { path: p }).then((made) => { m.notebooks.adopt(made); }))", book)
+    studio.store({"mode": "notebook"})
+    for title in ["Read sales.csv", "Script Tidy", "Filters and processes"]:
+        page.click("#notebook .notebook-generate")
+        page.click(f".context-menu button:has-text('{title}')")
+    page.wait_for_selector(".notebook-cell:nth-child(3) .cell-origin")
+    for index in range(3):
+        page.evaluate("(i) => import('./js/commands/notebooks.js').then(m => m.notebooks.run(i))", index)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => { m.notebooks.add('code', 3); m.notebooks.edit(3, 'sales.head()'); return m.notebooks.run(3); })")
+    page.wait_for_selector(".notebook-cell:nth-child(4) .output-table", timeout=60000)
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(2))")
+    page.wait_for_timeout(4500)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='1']\").scrollIntoView({ block: 'start' })")
+    studio.shot("72-notebook-from-the-app", 1500)
+    page.evaluate("() => document.querySelector(\".notebook-cell[data-index='0']\").scrollIntoView({ block: 'start' })")
+    page.click("#notebook .notebook-generate")
+    page.wait_for_selector(".context-menu:not([hidden])")
+    studio.shot("73-notebook-from-the-app-menu", 1000)
+    page.keyboard.press("Escape")
+
+
 def notebook_tools(studio, page):
     page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
     page.click(".output-table th:has-text('revenue') button")
@@ -779,6 +811,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    notebook_generated(studio, page, folder)
     run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)

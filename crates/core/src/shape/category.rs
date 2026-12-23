@@ -4,7 +4,7 @@ use crate::store::{Column, Kind};
 
 use super::aggregate::{Bucket, Measure, Need, Source};
 use super::pivot::{self, Codes, Grid};
-use super::{Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
+use super::{absent, present, Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const LIMIT: usize = 24;
 const PARALLEL_ROWS: usize = 1 << 18;
@@ -86,12 +86,27 @@ fn groups(labels: &Column, source: &Source<'_>, measure: Measure) -> Result<Grou
     )
 }
 
+fn keyed(rows: &[usize], starts: &[f64]) -> Vec<f64> {
+    rows.iter()
+        .enumerate()
+        .map(|(at, row)| match starts.is_empty() {
+            true => at as f64,
+            false => starts[*row],
+        })
+        .collect()
+}
+
 fn grouped(
+    request: &Request<'_>,
     labels: &Column,
     group: &Column,
     source: &Source<'_>,
     measure: Measure,
 ) -> Result<Shaped, ShapeError> {
+    let periods = Periods::of(&request.calendar, request.column("labels")?);
+    let starts = periods
+        .map(|p| p.present(request.column("labels").expect("labels are bound")))
+        .unwrap_or_default();
     let (rows, columns) = (Codes::of(labels), Codes::of(group));
     let (row_names, column_names) = (rows.names(), columns.names());
     let kept_rows = pivot::top(&rows.counts(), LIMIT);
@@ -115,13 +130,30 @@ fn grouped(
             }
         }),
     }
+    let (shown, series) = match request.calculation() {
+        Some(calculation) => {
+            let keys = keyed(&kept_rows, &starts);
+            let (at, computed) = calculation.grid(
+                &keys,
+                grid.series(absent),
+                periods,
+                request.quick.span,
+                periods.is_some(),
+            )?;
+            (at.iter().map(|i| kept_rows[*i]).collect(), computed)
+        }
+        None => (kept_rows, grid.series(absent)),
+    };
     pivot::shaped(
-        kept_rows.iter().map(|r| row_names[*r].clone()).collect(),
+        shown.iter().map(|r| row_names[*r].clone()).collect(),
         kept_columns
             .iter()
             .map(|c| column_names[*c].clone())
             .collect(),
-        grid.series(pivot::zeros),
+        series
+            .iter()
+            .map(|values| pivot::zeros(&present(values)))
+            .collect(),
     )
 }
 
@@ -147,18 +179,20 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
         measure,
     );
     if let Some(group) = request.optional("group") {
-        return grouped(labels, group, &source, measure);
+        return grouped(request, labels, group, &source, measure);
     }
     let Groups(buckets) = groups(labels, &source, measure)?;
     let total = Measure::total(&buckets);
     let dictionary = labels.dictionary().expect("labels were checked to be text");
-    let mut rows: Vec<(String, Bucket, f64)> = dictionary
+    let starts = periods.map(|p| p.present(column)).unwrap_or_default();
+    let mut rows: Vec<(String, Bucket, f64, usize)> = dictionary
         .values()
         .zip(buckets)
-        .filter(|(_, bucket)| zero || bucket.rows() > 0)
-        .map(|(label, mut bucket)| {
+        .enumerate()
+        .filter(|(_, (_, bucket))| zero || bucket.rows() > 0)
+        .map(|(at, (label, mut bucket))| {
             let value = measure.fold(&mut bucket, total).unwrap_or(0.0);
-            (label.to_owned(), bucket, value)
+            (label.to_owned(), bucket, value, at)
         })
         .collect();
     if rows.len() > LIMIT && periods.is_none() {
@@ -170,7 +204,24 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
             .map(|r| r.1)
             .fold(Bucket::default(), Bucket::merge);
         let value = measure.fold(&mut other, total).unwrap_or(0.0);
-        rows.push((format!("Other ({count})"), other, value));
+        rows.push((format!("Other ({count})"), other, value, 0));
+    }
+    if let Some(calculation) = request.calculation() {
+        let at: Vec<usize> = rows.iter().map(|r| r.3).collect();
+        let keys = keyed(&at, &starts);
+        let values: Vec<Option<f64>> = rows.iter().map(|r| Some(r.2)).collect();
+        let computed = calculation.over(
+            &keys,
+            &values,
+            periods,
+            request.quick.span,
+            periods.is_some(),
+        )?;
+        rows = rows
+            .into_iter()
+            .zip(computed)
+            .filter_map(|(row, value)| value.map(|v| (row.0, row.1, v, row.3)))
+            .collect();
     }
     Ok(vec![
         (
@@ -212,6 +263,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         shape(&request).unwrap()
     }
@@ -257,6 +309,54 @@ mod tests {
     }
 
     #[test]
+    fn bars_rank_share_and_pareto_in_display_order() {
+        let mut builder = TableBuilder::new(["region", "sales", "day"]);
+        [
+            ["North", "40", "2024-01-05"],
+            ["South", "10", "2024-02-05"],
+            ["East", "30", "2025-01-05"],
+            ["West", "20", "2025-02-05"],
+            ["North", "20", "2025-02-07"],
+        ]
+        .iter()
+        .for_each(|r| builder.push_row(r.iter().copied()));
+        let table = builder.finish();
+        let quick = |id, labels| {
+            shape(&Request {
+                table: &table,
+                bindings: vec![("labels", labels), ("values", "sales")],
+                aggregate: "sum",
+                budget: 0,
+                detail: Default::default(),
+                calendar: crate::shape::Calendar {
+                    grain: "month",
+                    ..Default::default()
+                },
+                quick: crate::shape::Quick { id, span: 1 },
+            })
+        };
+        assert_eq!(
+            quick("rank", "region").unwrap()[1].1,
+            Series::Numbers(vec![1.0, 4.0, 2.0, 3.0])
+        );
+        assert_eq!(
+            quick("pareto", "region").unwrap()[1].1,
+            Series::Numbers(vec![0.5, 1.0, 0.75, 110.0 / 120.0])
+        );
+        assert_eq!(
+            quick("share", "region").unwrap()[1].1,
+            Series::Numbers(vec![0.5, 10.0 / 120.0, 0.25, 20.0 / 120.0])
+        );
+        assert!(quick("yoy", "region").is_err());
+        let yearly = quick("yoy", "day").unwrap();
+        assert_eq!(
+            yearly[0].1,
+            Series::Labels(vec!["2025-01".into(), "2025-02".into()])
+        );
+        assert_eq!(yearly[1].1, Series::Numbers(vec![-0.25, 3.0]));
+    }
+
+    #[test]
     fn pivots_values_by_group() {
         let mut builder = TableBuilder::new(["a", "b", "c"]);
         builder.push_row(["N".to_string(), "web".to_string(), "1".to_string()]);
@@ -271,6 +371,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(shaped[0].1, Series::Labels(vec!["N".into(), "S".into()]));

@@ -1,0 +1,115 @@
+.dialog.combine {
+    width: min(680px, 94vw);
+    max-height: 92vh;
+    overflow: auto;
+}
+
+.combine-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
+.combine-sides select,
+.combine-key select {
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--fg);
+    font: var(--text-sm) var(--font);
+}
+
+.combine-keys {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.combine-key {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.combine-equals {
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.combine-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+}
+
+.combine-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+}
+
+.combine-figures {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.combine-figure {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.combine-figure.ok {
+    border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+}
+
+.combine-figure.warn {
+    border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+
+.combine-figure.bad {
+    border-color: color-mix(in srgb, var(--bad) 55%, var(--line));
+    background: color-mix(in srgb, var(--bad) 8%, var(--bg));
+}
+
+.combine-value {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.combine-label {
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+    line-height: var(--leading-loose);
+}
+
+.combine-figure .link {
+    justify-self: start;
+    font-size: var(--text-xs);
+}
+
+.combine-chart iframe {
+    width: 100%;
+    height: 190px;
+    border: 0;
+}
+
+.combine-chart:empty {
+    display: none;
+}
+
+.combine-status {
+    min-height: 1.4em;
+    color: var(--bad);
+}

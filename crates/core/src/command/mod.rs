@@ -146,7 +146,8 @@ mod tests {
                 "file.export",
                 "file.window",
                 "file.notebook",
-                "file.connect"
+                "file.connect",
+                "file.open-folder"
             ]
         );
     }

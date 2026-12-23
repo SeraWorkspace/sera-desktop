@@ -1,4 +1,5 @@
 mod action;
+mod calculate;
 mod condition;
 mod operator;
 mod order;
@@ -8,6 +9,10 @@ mod selection;
 use crate::store::Table;
 
 pub use action::{all as actions, find as action, Action, Form};
+pub use calculate::{
+    name as calculated, order as calculation_order, partition as calculation_partition,
+    span as calculated_span,
+};
 pub use operator::{all as operators, find as operator, Needle, Operator};
 pub use period::{today, Period, Window};
 pub use selection::Selection;
@@ -76,12 +81,25 @@ pub fn apply(table: &Table, processes: &[Process]) -> Outcome {
     if let Some(rows) = origin.as_mut().filter(|_| !selection.order.is_empty()) {
         order::sort(table, rows, &selection.order);
     }
+    let view = table
+        .select(origin.as_deref(), &selection.kept_columns())
+        .cast(&selection.casts());
+    let view = match selection.derived.is_empty() {
+        true => view,
+        false => {
+            let every: Vec<u32>;
+            let rows = match origin.as_deref() {
+                Some(rows) => rows,
+                None => {
+                    every = (0..table.shape().0 as u32).collect();
+                    &every
+                }
+            };
+            calculate::extend(table, view, rows, &selection.derived)
+        }
+    };
     Outcome {
-        table: Some(
-            table
-                .select(origin.as_deref(), &selection.kept_columns())
-                .cast(&selection.casts()),
-        ),
+        table: Some(view),
         origin,
         faults,
     }
@@ -250,6 +268,39 @@ mod tests {
     }
 
     #[test]
+    fn calculated_columns_follow_the_kept_rows() {
+        let running = Process {
+            column: "length".into(),
+            operator: "running_total".into(),
+            ..step("calculate")
+        };
+        let outcome = apply(
+            &table(),
+            &[
+                condition("drop_where", "species", "eq", "boreal"),
+                running.clone(),
+            ],
+        );
+        let view = outcome.table.unwrap();
+        assert_eq!(
+            view.names(),
+            ["species", "length", "width", "length_running_total"]
+        );
+        assert_eq!(
+            view.column("length_running_total").unwrap().numbers(),
+            Some(&[4.8, 4.8 + 5.4, 4.8 + 5.4 + 7.0][..])
+        );
+        let whole = apply(&table(), std::slice::from_ref(&running));
+        assert!(whole.origin.is_none());
+        assert_eq!(whole.table.unwrap().shape(), (4, 4));
+        let wrong = Process {
+            column: "species".into(),
+            ..running
+        };
+        assert_eq!(apply(&table(), &[wrong]).faults.len(), 1);
+    }
+
+    #[test]
     fn broken_steps_are_reported_and_skipped() {
         let outcome = apply(
             &table(),
@@ -270,7 +321,7 @@ mod tests {
     #[test]
     fn every_action_is_registered_once() {
         let ids: Vec<_> = actions().map(Action::id).collect();
-        assert_eq!(ids.len(), 9);
+        assert_eq!(ids.len(), 10);
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|x| *x == id).count() == 1));

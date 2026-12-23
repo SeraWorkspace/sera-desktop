@@ -5,6 +5,7 @@ mod charts;
 mod code;
 mod code_cells;
 mod column;
+mod combine;
 mod connections;
 mod crashes;
 mod datasets;

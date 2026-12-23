@@ -13,7 +13,7 @@ use crate::{
     Studio,
 };
 
-fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+pub fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
     let section: Option<String> = arg(args, "section").ok().flatten();
     if section.is_none() {

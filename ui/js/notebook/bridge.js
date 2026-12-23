@@ -120,7 +120,7 @@ class Bridge {
         return cells;
     }
 
-    async run(index, follow = true, id = null) {
+    async run(index, follow = true, id = null, chain = notebooks.rerun) {
         const cell = notebooks.cells[index];
         const bind = bound(cell);
         const path = store.notebook.path;
@@ -154,7 +154,7 @@ class Bridge {
             };
             const cells = this.patch(index, sera, { outputs: [this.output(sent)], execution_count: null });
             notebooks.inspect().catch((error) => toasts.error(error));
-            const next = follow && notebooks.rerun ? dependents(cells, index, [bind.variable]) : [];
+            const next = follow && chain ? dependents(cells, index, [bind.variable]) : [];
             return next.length ? notebooks.runAll(next) : true;
         } catch (error) {
             toasts.error(error);

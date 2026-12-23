@@ -166,13 +166,33 @@
     outline: none;
 }
 
+.canvas-board.far .canvas-card {
+    grid-template-rows: 1fr 0;
+}
+
 .canvas-board.far .canvas-body {
     visibility: hidden;
 }
 
 .canvas-board.far .canvas-head {
-    font-size: calc(var(--text-sm) * 2.2);
+    justify-content: center;
+    gap: calc(var(--space-3) / var(--k));
+    padding: 0 calc(var(--space-4) / var(--k));
     border-bottom: 0;
+    font-size: calc(var(--text-sm) / var(--k));
+}
+
+.canvas-board.far .canvas-head .icon {
+    width: calc(14px / var(--k));
+    height: calc(14px / var(--k));
+}
+
+.canvas-board.far .canvas-title {
+    flex: 0 1 auto;
+}
+
+.canvas-board.far .canvas-remove {
+    display: none;
 }
 
 .canvas-hint {

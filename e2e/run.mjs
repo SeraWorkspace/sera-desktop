@@ -887,6 +887,57 @@ const steps = [
         },
     ],
     [
+        "chart methods left at their defaults draw the documented line and the bar values",
+        async (page) => {
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                store.setChart({
+                    methods: [
+                        { name: "hline", enabled: true, args: { value: 100, label: "Target" } },
+                        { name: "value_labels", enabled: true, args: {} },
+                    ],
+                });
+            });
+            const svg = page.frameLocator(".chart-frame").locator("svg").first();
+            let drawn = null;
+            await until(
+                async () => {
+                    drawn = await svg
+                        .evaluate(
+                            (root) => {
+                                const line = root.querySelector("line[stroke-dasharray]");
+                                const bars = [...root.querySelectorAll("rect[data-idx][data-v]")];
+                                const values = new Set(bars.map((bar) => String(Math.round(Number(bar.dataset.v)))));
+                                const labels = [...root.querySelectorAll("text")].filter((text) =>
+                                    values.has(text.textContent),
+                                );
+                                const floor = Math.max(...bars.map((bar) => bar.getBBox().y + bar.getBBox().height));
+                                return {
+                                    stroke: line?.getAttribute("stroke") ?? null,
+                                    bars: bars.length,
+                                    labels: labels.length,
+                                    grounded: labels.filter((text) => text.getBBox().y > floor).length,
+                                };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return drawn?.stroke !== null && drawn?.bars > 0 && drawn.labels >= drawn.bars;
+                },
+                "the hline and the value labels",
+                60000,
+            );
+            if (!drawn.stroke || drawn.grounded > 0)
+                throw new Error(`the defaults did not apply: ${JSON.stringify(drawn)}`);
+            await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => store.setChart({ methods: [] })),
+            );
+        },
+    ],
+    [
         "colors set by a chart method or the theme studio reach the drawn chart",
         async (page) => {
             const painted = (color) =>

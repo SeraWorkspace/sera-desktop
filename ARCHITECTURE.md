@@ -146,6 +146,7 @@ A repeated chart request is served from the shape cache in about 2 ms. The same 
 | `bind` | every shaper that accepts the generated columns, the step between a binding and the series SeraPlot draws |
 | `aggregate` | the category shaper under each aggregate, and the column profiles |
 | `process` | each condition action with each operator, and a sort on each column |
+| `calculate` | each calculation as a process step over rows (ordered by day, per region) and on a monthly series |
 
 The `bench` job measures the base commit of the pull request (or the previous `main` on a push), then the change on the same runner, on one thread (`RAYON_NUM_THREADS=1`) so the scheduler of a shared runner does not blur the numbers. `scripts/budget.mjs` reads Criterion's comparison and flags a benchmark when the lower bound of its slowdown is above 25 %; the flagged ones run a second time, and the job fails only if they are still over, so noise does not fail a build but a real regression does. The table of every benchmark, its time and its change is written to the job summary. Run it locally with:
 

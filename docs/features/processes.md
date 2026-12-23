@@ -14,6 +14,7 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 - Keep the rows of a date column that fall in a period relative to today: the last 7 days, this month, the previous quarter, year to date.
 - Hide columns, keep only some columns, or force columns and rows back in.
 - Force a column's type to number or text.
+- Add a calculated column: a running total, the change from the previous row or from last year, a rolling mean or sum, a rank or a share of the total, ordered by a date and computed per region or channel.
 - Switch any step off without losing it, reorder steps, or copy them from another open file.
 - Undo and redo every change.
 - Read the steps as pandas or Polars code, copy it, or send it to a notebook.
@@ -42,6 +43,20 @@ Pick a date column and the operator **is in**, then the **Period**:
 | Year to date, month to date | 1 January or 1 December up to today |
 
 The period is worked out each time the processes run, so a project saved with *last 7 days* shows the last 7 days on the day it is opened. The step says which days it kept, for example *day is in last 7 days, 2026-12-17 to 2026-12-23*. Days are calendar days in UTC, like the dates of the file. The pandas or Polars code holds the dates the period resolved to when the code was written.
+
+### Add a calculated column
+
+![The processes panel adding a 7-day rolling mean of sales ordered by day, per region and channel, and the new sales_rolling_mean_7 column in the grid](../screenshots/features/55-calculated-column.png)
+
+Pick **Add a calculated column** as the action, then:
+
+1. **Calculation**: running total, difference or % change from the previous row, same period last year, % change from last year, rolling mean, rolling sum, rank, percent of total or cumulative share (Pareto).
+2. **Column**: the numeric column to compute from.
+3. **Rows in the window** for a rolling mean or sum.
+4. **Order by**: the date or number column that decides which row comes before which; **Row order** keeps the order of the file.
+5. **Per**: the columns that split the rows into independent groups, such as region and channel. Each group gets its own running total, rolling window or rank.
+
+The column is added at the end of the table as `sales_rolling_mean_7`, `sales_running_total` or `sales_yoy`, so the grid, the profiles and the charts use it like any other. It is computed on the rows the other steps kept, in one pass per group, with the window kept as a running sum. Same period last year finds, in the same group, the row whose date is exactly one year earlier; the order column must hold dates. The code panel writes it with `groupby(...).transform(...)` for pandas and `over(..., order_by=...)` for Polars.
 
 ### The steps as pandas or Polars code
 

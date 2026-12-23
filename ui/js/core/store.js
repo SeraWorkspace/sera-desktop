@@ -20,8 +20,9 @@ export class Store extends Bus {
     processes = [];
     faults = [];
     sourceColumns = [];
-    processCatalog = { actions: [], operators: [], periods: [] };
+    processCatalog = { actions: [], operators: [], periods: [], calculations: [] };
     looks = {};
+    paints = {};
     styles = [];
     windows = [];
     pipeline = { steps: [] };
@@ -54,6 +55,8 @@ export class Store extends Bus {
     tabs = [];
     themes = [];
     board = [];
+    boardFilter = [];
+    boardRound = 0;
     link = { mode: "off", pick: null };
     tool = null;
     brand = null;

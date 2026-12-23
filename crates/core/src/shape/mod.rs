@@ -1,7 +1,9 @@
 mod aggregate;
+mod calculation;
 mod category;
 mod columns;
 mod distribution;
+mod figure;
 mod grain;
 mod lttb;
 mod pivot;
@@ -11,6 +13,9 @@ mod request;
 mod series;
 
 pub use aggregate::{Aggregate, Bucket, Measure, Need, Source};
+pub use calculation::{
+    absent, present, prior, year_before, years, Calculation, Frame, Quick, Reach,
+};
 pub use columns::BUDGET as ROWS;
 pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
@@ -68,7 +73,7 @@ mod tests {
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|o| *o == id).count() == 1));
-        assert_eq!(ids.len(), 5);
+        assert_eq!(ids.len(), 6);
     }
 
     #[test]

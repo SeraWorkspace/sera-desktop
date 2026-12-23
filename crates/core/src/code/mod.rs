@@ -39,6 +39,10 @@ pub struct Grammar {
     pub select: &'static str,
     pub field: &'static str,
     pub phrases: &'static [Phrase],
+    pub calculations: &'static [Test],
+    pub ordered: &'static str,
+    pub unordered: &'static str,
+    pub everyone: &'static str,
 }
 
 pub struct Dialect(pub &'static str, pub &'static str, pub &'static Grammar);

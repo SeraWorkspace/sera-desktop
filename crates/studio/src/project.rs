@@ -6,7 +6,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use sera_desktop_core::look::Look;
+use sera_desktop_core::{look::Look, paint::Rule};
 
 use crate::{
     ipc::endpoints::{processes::Step, scripts::Pipeline},
@@ -36,6 +36,8 @@ pub struct Entry {
     pub pipeline: Pipeline,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub formats: BTreeMap<String, Look>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub paints: BTreeMap<String, Vec<Rule>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -241,6 +243,7 @@ mod tests {
                     section: None,
                     processes: Vec::new(),
                     pipeline: Pipeline::default(),
+                    paints: BTreeMap::new(),
                     formats: BTreeMap::from([(
                         "sales".to_string(),
                         Look {
@@ -255,6 +258,7 @@ mod tests {
                     processes: Vec::new(),
                     pipeline: Pipeline::default(),
                     formats: BTreeMap::new(),
+                    paints: BTreeMap::new(),
                 },
             ],
             Some(1),

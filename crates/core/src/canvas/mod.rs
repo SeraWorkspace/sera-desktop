@@ -129,6 +129,21 @@ fn depths(cards: &[Card], links: &[Link]) -> HashMap<String, usize> {
     depth
 }
 
+impl Rect {
+    pub fn overlaps(&self, other: &Rect) -> bool {
+        self.0 < other.0 + other.2
+            && other.0 < self.0 + self.2
+            && self.1 < other.1 + other.3
+            && other.1 < self.1 + self.3
+    }
+}
+
+fn free(placed: &[Rect], at: Rect) -> f64 {
+    placed.iter().find(|r| r.overlaps(&at)).map_or(at.1, |r| {
+        free(placed, Rect(at.0, r.1 + r.3 + GAP_Y, at.2, at.3))
+    })
+}
+
 pub fn arrange(mut cards: Vec<Card>, links: &[Link]) -> Vec<Card> {
     let depth = depths(&cards, links);
     let placed: Vec<Rect> = cards
@@ -136,9 +151,6 @@ pub fn arrange(mut cards: Vec<Card>, links: &[Link]) -> Vec<Card> {
         .filter(|c| c.placed())
         .map(Card::rect)
         .collect();
-    let left = placed.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
-    let left = if left.is_finite() { left } else { 0.0 };
-    let below = placed.iter().map(|r| r.1 + r.3 + GAP_Y).fold(0.0, f64::max);
     let mut columns: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     cards
         .iter()
@@ -156,16 +168,17 @@ pub fn arrange(mut cards: Vec<Card>, links: &[Link]) -> Vec<Card> {
             )
         })
         .collect();
-    let mut x = left;
+    let mut x = 0.0;
     let mut starts = BTreeMap::new();
     (0..=widths.keys().copied().max().unwrap_or(0)).for_each(|d| {
         starts.insert(d, x);
         x += widths.get(&d).copied().unwrap_or(0.0) + GAP_X;
     });
     columns.into_iter().for_each(|(d, list)| {
-        let mut y = below;
+        let mut y = 0.0;
         list.into_iter().for_each(|at| {
-            let (_, h) = cards[at].size();
+            let (w, h) = cards[at].size();
+            y = free(&placed, Rect(starts[&d], y, w, h));
             cards[at].x = Some(starts[&d]);
             cards[at].y = Some(y);
             y += h + GAP_Y;
@@ -356,6 +369,23 @@ mod tests {
         assert!(out.iter().all(Card::placed));
         assert!(out[1].x < out[2].x && out[2].x < out[3].x);
         assert!(out[1].y.unwrap() >= 40.0 + out[0].size().1);
+        assert_eq!(out[2].y, Some(0.0));
+    }
+
+    #[test]
+    fn arranged_cards_never_cover_placed_ones() {
+        let cards = vec![
+            at("a", "note", 0.0, 0.0),
+            at("b", "note", 0.0, 200.0),
+            card("data", "dataset"),
+            card("more", "dataset"),
+        ];
+        let out = arrange(cards, &[]);
+        let placed = [out[0].rect(), out[1].rect()];
+        assert!(out[2..]
+            .iter()
+            .all(|c| placed.iter().all(|p| !p.overlaps(&c.rect()))));
+        assert!(!out[2].rect().overlaps(&out[3].rect()));
     }
 
     #[test]

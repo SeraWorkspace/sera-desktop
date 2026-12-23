@@ -10,6 +10,7 @@ import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
 import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
+import { overlays } from "./layout/overlays.js";
 import { preferences } from "./layout/preferences.js";
 import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
@@ -21,6 +22,7 @@ import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
+import { recent } from "./commands/recent.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
@@ -160,6 +162,7 @@ class Shell {
             this.presenter,
         );
         commands.listen(window);
+        overlays.watch(window);
         focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
@@ -184,6 +187,7 @@ class Shell {
         actions.restoreTheme();
         wardrobe.restore();
         layout.load();
+        recent.start();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
         catalog.watch((wire) => actions.adopt(adopt(wire)));
         this.workspace();

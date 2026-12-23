@@ -5,6 +5,7 @@ pub mod code;
 pub mod command;
 pub mod diff;
 pub mod flow;
+pub mod insight;
 pub mod kernel;
 pub mod look;
 pub mod plugin;

@@ -32,6 +32,8 @@
 
 Menus, dialogs, toasts and sticky table headers stay solid over the picture, so they never become see-through.
 
+![The app in a dark theme named Alaya, with a picture backdrop behind the panels](../screenshots/features/78-appearance-alaya.png)
+
 ### Color the surfaces
 
 Under **Surfaces**, each row is one part of the window. A color repaints that surface and everything inside it, and the text on it switches to light or dark ink by itself. The opacity column applies when a picture is set: it lets one surface, for example the workspace, show more of the picture than the docks.

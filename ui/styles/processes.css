@@ -195,6 +195,7 @@
 
 .process-footer .link {
     margin-top: 0;
+    flex: none;
     white-space: nowrap;
 }
 

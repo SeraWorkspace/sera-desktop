@@ -64,6 +64,7 @@ inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in li
 inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
 inventory::submit! { Command("notebook.flow", Group::Notebook, 21, "Visualize as a pipeline…", None) }
 inventory::submit! { Command("notebook.data", Group::Notebook, 24, "Add data from the app…", None) }
+inventory::submit! { Command("notebook.step", Group::Notebook, 23, "Make a pipeline step from the selected cells…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }

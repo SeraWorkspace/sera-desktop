@@ -53,6 +53,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
     ["notebook.data", () => actions.sender.open()],
+    ["notebook.step", () => actions.stepper.open()],
 ];
 
 const hosting = () => store.live.mode === "host";

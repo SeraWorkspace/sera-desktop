@@ -4,6 +4,8 @@
 
 Keep several views of the same data side by side in tabs, put a chart on a second screen in its own window, or open two projects at once.
 
+![Opening two more tabs on the same dataset with a pie and a line chart, then going back to the bar chart and the pie](../gifs/tabs-and-windows.gif)
+
 ![Two tabs on the same dataset, one with a 3D bar chart and one with a pie chart, and the activity panel on the right](../screenshots/features/08-tabs-activity.png)
 
 ## What you can do

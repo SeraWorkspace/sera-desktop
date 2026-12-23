@@ -67,15 +67,4 @@ Each feature area has one page in [`docs/features/`](features). A new feature go
 4. **How to**: steps and details, with more screenshots where they help.
 5. **Shortcuts**, then **See also** links to related pages.
 
-The screenshots are taken from the real app by a script, so they can all be refreshed at once:
-
-```sh
-cargo build --release -p sera-desktop-studio
-python scripts/screenshots.py
-```
-
-The script needs Python with `playwright` and `pillow`. It starts the release build in US English with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder. Three screenshots are taken by hand: the two live notebook ones, which need a second app as the guest, and the first page of a PDF report.
-
-The animated GIFs at the top of the pages come from a second script, `python scripts/gifs.py`, which plays a short storyboard per feature in the same throwaway setup, records it through the debugging port's screencast at 12 frames a second with a visible pointer, and writes `docs/gifs/*.gif`. Extra arguments pick the storyboards to record, for example `python scripts/gifs.py target/release/sera-studio.exe docs/gifs charts notebooks`.
-
-The Python, notebook, memory profiler, plugin and update screenshots need no setup of their own: the script writes two sample notebooks, two virtual environments, two plugins and a release list with a dummy installer into its throwaway folder, points the app's temporary folder and update source (`SERA_DESKTOP_RELEASES`) there, and puts only that folder's Python on the app's `PATH`. The Python running the script must have `seraplot` and `pandas` installed, since the virtual environment borrows its packages. `SERA_SCREENSHOTS_PORT` changes the debugging port (9333 by default) and `SERA_SCREENSHOTS_ROOT` the parent of the throwaway folder; point it outside your home folder so that no personal path shows in the kernel dialog.
+Screenshots and GIFs are taken from the real app at 1440 pixels wide, in US English, with a throwaway settings folder.

@@ -17,6 +17,7 @@ mod flow;
 pub mod formats;
 mod gallery;
 mod help;
+mod insights;
 mod journal;
 mod live;
 mod logs;

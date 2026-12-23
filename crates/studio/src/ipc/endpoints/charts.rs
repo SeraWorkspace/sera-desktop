@@ -241,6 +241,7 @@ fn planned(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             .into_iter()
             .filter(|(_, column)| !column.is_empty())
             .collect();
+    let (variant, bindings) = active.catalog.regroup(family, variant, bindings);
     let window = Window::read(args)?;
     let session = studio.session();
     let dataset = dataset(&session, arg(args, "id")?)?;
@@ -273,6 +274,7 @@ fn planned(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             }
         };
         Ok::<_, Fault>(json!({
+            "variant": variant.key,
             "shaper": plan.shaper,
             "aggregated": plan.aggregated(),
             "zoomable": plan.zoomable(),
@@ -343,6 +345,21 @@ mod tests {
         .unwrap();
         assert_eq!(bar["shaper"], "category");
         assert_eq!(bar["kwargs"]["labels"].as_array().map(Vec::len), Some(5));
+        let grouped = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "family": "bar", "variant": "basic", "bindings": { "labels": "region", "values": "revenue", "group": "channel" } }),
+        )
+        .unwrap();
+        assert_eq!(grouped["variant"], "grouped");
+        assert_eq!(
+            grouped["kwargs"]["series"].as_array().map(Vec::len),
+            Some(2)
+        );
+        assert_eq!(
+            grouped["kwargs"]["series_names"],
+            json!(["Online", "Store"])
+        );
         let bound = dispatch(
             &studio,
             "charts.bind",

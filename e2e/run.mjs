@@ -569,6 +569,52 @@ const steps = [
         },
     ],
     [
+        "a chart grouped by a column draws one mark per group and keeps its callout",
+        async (page) => {
+            const path = resolve(out, "channels.csv");
+            const rows = ["north", "south", "west"].flatMap((region, i) => [
+                `${region},online,${100 + i * 10}`,
+                `${region},store,${60 + i * 5}`,
+            ]);
+            writeFileSync(path, ["region,channel,revenue", ...rows].join("\n"));
+            const drawn = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const { draw } = await import("./js/engine/families.js");
+                const opened = await call("datasets.open", { path });
+                const callout = { name: "callout", args: { index: 1, text: "Online leads" }, enabled: true };
+                const chart = (family, variant, bindings, methods = []) => ({
+                    family,
+                    variant,
+                    bindings,
+                    methods,
+                    aggregate: "sum",
+                    title: "",
+                });
+                const bars = (html) =>
+                    new DOMParser().parseFromString(html, "text/html").querySelectorAll("svg rect[data-idx]").length;
+                const grouped = { labels: "region", values: "revenue", group: "channel" };
+                const result = {};
+                for (const [name, spec] of [
+                    ["basic", chart("bar", "basic", grouped)],
+                    ["callout", chart("bar", "basic", grouped, [callout])],
+                    ["stacked", chart("bar", "stacked", grouped)],
+                    ["line", chart("line", "basic", { x_labels: "region", values: "revenue", group: "channel" })],
+                    ["area", chart("area", "basic", { x_labels: "region", values: "revenue", group: "channel" })],
+                ])
+                    result[name] = await draw(600, 400, spec, opened.id).then(
+                        (html) => ({ bars: bars(html), named: html.includes("Online leads") }),
+                        (error) => ({ error: String(error.message ?? error) }),
+                    );
+                await call("datasets.close", { id: opened.id });
+                return result;
+            }, path);
+            const failed = Object.entries(drawn).filter(([, outcome]) => outcome.error);
+            if (failed.length) throw new Error(JSON.stringify(failed));
+            if (drawn.basic.bars !== 6 || drawn.stacked.bars !== 6) throw new Error(JSON.stringify(drawn));
+            if (drawn.callout.bars !== 6 || !drawn.callout.named) throw new Error(JSON.stringify(drawn.callout));
+        },
+    ],
+    [
         "GeoJSON points and polygons draw their own data on themed maps",
         async (page) => {
             const square = (x) => [
@@ -645,6 +691,12 @@ const steps = [
                             chart("bubble_map", suggested.bindings, suggested.variant),
                             points.id,
                         ),
+                        globe: await draw(
+                            600,
+                            400,
+                            chart("choropleth", { labels: "zone", values: "score" }, "orthographic"),
+                            shapes.id,
+                        ),
                         searched: bubbles.matching(["bubble"])?.key ?? null,
                         named: bubbles.matching(["bubble", "hexbin"])?.key,
                     };
@@ -673,6 +725,9 @@ const steps = [
             if (seen.dots !== 3) throw new Error(`the points layer drew ${seen.dots} points`);
             if (!seen.hexes || seen.demo) throw new Error(`the bubble map drew ${JSON.stringify(seen)}`);
             if (!seen.themed) throw new Error("the map land does not follow the app look");
+            const sphere = 'circle[fill="#111633"][stroke="#33406e"]';
+            if (!drawn.globe.includes('fill="#111633"') || !drawn.globe.includes(`${sphere}{fill:`))
+                throw new Error("the globe's sea does not follow the app look");
             if (drawn.searched !== null || drawn.named !== "hexbin") throw new Error(JSON.stringify(drawn.named));
         },
     ],
@@ -1590,6 +1645,7 @@ const steps = [
                 rows: [],
             });
             await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.hover("[data-panel=datasets] .datasets li.on");
             await page.click("[data-panel=datasets] .datasets li.on .send");
             await page.fill("#send .send-variable", "sales");
             await page.click("#send .send-choice button:has-text('pandas')");
@@ -1621,6 +1677,41 @@ const steps = [
                 async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
                 "the live rows in the grid",
             );
+        },
+    ],
+    [
+        "the live result becomes a chart whose SeraPlot code is a regenerable notebook cell",
+        async (page) => {
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('The chart as SeraPlot code')");
+            const cell = "#notebook .notebook-cell:has(.cell-origin):has-text('sp.bar(')";
+            await page.waitForSelector(cell);
+            if ((await page.locator("#notebook .notebook-cell").count()) !== count + 1)
+                throw new Error("no chart cell");
+            const origin = await page.textContent(`${cell} .cell-origin`);
+            if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
+                "the chart origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const generated = saved.cells.find((c) => c.metadata?.sera?.generated?.part === "chart");
+            const code = generated.source.join("");
+            if (generated.metadata.sera.generated.variable !== "best" || !/sp\.bar\(.*values=\[120, 140\]/.test(code))
+                throw new Error(`unexpected chart cell ${code}`);
+            await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
+            await page.waitForSelector(".toast:has-text('Already up to date with the app')");
+            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.remove(i)), index);
+            await page.waitForSelector(cell, { state: "detached" });
         },
     ],
     [

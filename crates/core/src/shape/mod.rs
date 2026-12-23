@@ -15,6 +15,7 @@ pub use aggregate::{Aggregate, Bucket, Measure, Need, Source};
 pub use calculation::{
     absent, present, prior, year_before, years, Calculation, Frame, Quick, Reach,
 };
+pub use columns::BUDGET as ROWS;
 pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
 pub use reduce::{minmax, reducer, reducers, Detail, Reducer};

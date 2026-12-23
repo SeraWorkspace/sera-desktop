@@ -2,7 +2,8 @@ import { h, icon } from "../core/dom.js";
 import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { notebooks } from "../commands/notebooks.js";
-import { commands } from "../commands/registry.js";
+import { languages } from "../engine/code.js";
+import { families, recipe } from "../engine/families.js";
 import { preferences } from "../layout/preferences.js";
 import { menu, MenuEntry } from "../views/menu.js";
 import { toasts } from "../views/toast.js";
@@ -11,6 +12,8 @@ const DIALECTS = new Map([
     ["pandas", "pandas"],
     ["polars", "Polars"],
 ]);
+const LIBRARIES = new Map([...DIALECTS, ["seraplot", "SeraPlot"]]);
+const SIZE = { width: 960, height: 600 };
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const lines = (text) => text.split(/(?<=\n)/);
@@ -32,6 +35,7 @@ const LABELS = new Map([
     ["script", (piece) => `${piece.title} · ${plural(piece.steps, "step")}`],
     ["processes", (piece) => `${piece.title} · ${plural(piece.steps, "step")}`],
     ["all", (piece) => piece.title],
+    ["chart", (piece) => piece.title],
 ]);
 
 class Generator {
@@ -55,6 +59,25 @@ class Generator {
         return call("code.cells", { id: dataset.id, dialect, variable });
     }
 
+    async chart(dataset, variable) {
+        const chart = store.chart;
+        if (!chart?.family || store.active !== dataset.id) return null;
+        const stage = document.querySelector(".chart-stage");
+        const size = stage?.clientWidth ? { width: stage.clientWidth, height: stage.clientHeight } : SIZE;
+        const drawn = await recipe(size.width, size.height, chart, dataset.id, { exporting: true });
+        const title = families.get(chart.family)?.title ?? chart.family;
+        return {
+            found: { dialect: "seraplot", variable },
+            piece: { part: "chart", title: `The ${title} chart`, code: languages.get("python").cell(drawn) },
+        };
+    }
+
+    async piece(dataset, generated) {
+        if (generated.part === "chart") return (await this.chart(dataset, generated.variable))?.piece;
+        const found = await this.pieces(dataset, generated.dialect, generated.variable);
+        return found.cells.find((p) => p.part === generated.part && p.script === generated.script);
+    }
+
     async open(anchor) {
         const dataset = store.dataset;
         const chart = Boolean(store.chart?.family);
@@ -71,7 +94,14 @@ class Generator {
                 piece.part === "read" || piece.steps > 0,
             );
         });
-        chart && entries.push(new MenuEntry("The chart as SeraPlot code…", () => commands.run("chart.code")));
+        chart &&
+            entries.push(
+                new MenuEntry("The chart as SeraPlot code", () =>
+                    this.chart(dataset, found.variable)
+                        .then((made) => made && this.place(dataset, made.found, made.piece))
+                        .catch((error) => toasts.error(error)),
+                ),
+            );
         menu.below(anchor, entries);
     }
 
@@ -115,10 +145,13 @@ class Generator {
             toasts.show(`Open ${generated?.name ?? "its dataset"} to regenerate this cell`);
             return;
         }
-        const found = await this.pieces(dataset, generated.dialect, generated.variable);
-        const piece = found.cells.find((p) => p.part === generated.part && p.script === generated.script);
+        const piece = await this.piece(dataset, generated);
         if (!piece) {
-            toasts.show(`${generated.script ?? generated.part} is no longer in ${dataset.name}`);
+            toasts.show(
+                generated.part === "chart"
+                    ? `Show the chart of ${dataset.name} to regenerate this cell`
+                    : `${generated.script ?? generated.part} is no longer in ${dataset.name}`,
+            );
             return;
         }
         const cells = [...notebooks.cells];
@@ -142,7 +175,7 @@ class Generator {
             { onclick: (event) => event.stopPropagation() },
             icon("code"),
             h("span.origin-what", {}, `From ${generated.name} · ${what}`),
-            h("span.origin-detail", {}, `${DIALECTS.get(generated.dialect)} on ${generated.variable}`),
+            h("span.origin-detail", {}, `${LIBRARIES.get(generated.dialect)} on ${generated.variable}`),
             edited && h("span.origin-edited", { title: "You changed this cell since it was generated" }, "edited"),
             !notebooks.readonly &&
                 h(
@@ -165,6 +198,7 @@ const LABELS_SHORT = new Map([
     ["read", "read"],
     ["processes", "filters and processes"],
     ["all", "every step"],
+    ["chart", "chart"],
 ]);
 
 export const generator = new Generator();

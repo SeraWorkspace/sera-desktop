@@ -71,6 +71,10 @@ const mix = (color, share, other = "transparent") => `color-mix(in srgb, ${color
 const MAP = "map";
 const LAND = ["#1a1a2e", "#151b23"];
 const COAST = "#2a2a4a";
+const SEA = new Map([
+    ["#111633", "#33406e"],
+    ["#0d1424", "#2a3a6e"],
+]);
 
 export class Rgb {
     static hex(text) {
@@ -817,8 +821,10 @@ export const audit = new Audit();
 function land(stage, ground) {
     const fill = audit.token(stage, "--active").over(ground).code;
     const coast = audit.token(stage, "--line-strong").over(ground).code;
+    const sea = audit.token(stage, "--surface").over(ground).code;
     return [
         `${LAND.map((color) => `path[fill="${color}"]`).join(",")}{fill:${fill}}`,
         `path[stroke="${COAST}"]{stroke:${coast}}`,
+        ...[...SEA].map(([water, rim]) => `circle[fill="${water}"][stroke="${rim}"]{fill:${sea};stroke:${coast}}`),
     ].join("");
 }

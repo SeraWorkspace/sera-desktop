@@ -444,6 +444,35 @@ const steps = [
         },
     ],
     [
+        "charts the bundled engine lacks are drawn by the SeraPlot library in use",
+        async (page) => {
+            const origin = await page.evaluate(async () => {
+                const { catalog, Beyond } = await import("./js/engine/catalog.js");
+                if (catalog.source.origin === "engine") return "engine";
+                const html = await catalog.draw(
+                    "bar",
+                    { labels: ["a", "b"], values: [1, 2], width: 320, height: 200 },
+                    [{ name: "rotate_labels", args: { angle: 30 } }],
+                );
+                if (!html.includes("<svg")) throw new Error("the library drew no chart");
+                catalog.beyond = new Beyond({ families: ["bar"] }, catalog.beyond.selectors);
+                return catalog.source.origin;
+            });
+            if (origin === "engine") return;
+            await page.fill(".catalog-search input", "pie");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.frameLocator(".chart-frame").locator("svg, canvas").first().waitFor({ timeout: 30000 });
+            await page.evaluate(async () => {
+                const { catalog } = await import("./js/engine/catalog.js");
+                await catalog.load();
+            });
+        },
+    ],
+    [
         "chart methods from the library apply in order and reach the code",
         async (page) => {
             const add = async (query, title) => {

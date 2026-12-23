@@ -54,6 +54,8 @@ export class Store extends Bus {
     tabs = [];
     themes = [];
     board = [];
+    boardFilter = [];
+    boardRound = 0;
     link = { mode: "off", pick: null };
     tool = null;
     brand = null;

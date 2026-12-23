@@ -1,8 +1,11 @@
 use std::ops::RangeInclusive;
 
-use crate::store::{Column, Kind, Table};
+use crate::{
+    shape::ROWS,
+    store::{Column, Kind, Table},
+};
 
-use super::{Family, Form, Param, Purpose};
+use super::{plan::COLUMNS, Family, Form, Param, Purpose};
 
 pub const READABLE: RangeInclusive<usize> = 2..=30;
 
@@ -10,6 +13,8 @@ const READABILITY: [(RangeInclusive<usize>, i32); 3] =
     [(READABLE, 50), (31..=60, 20), (0..=usize::MAX, -30)];
 
 const DEPTHS: [(&str, i32); 2] = [("3d", -15), ("map", -25)];
+
+const SAMPLED: i32 = -40;
 
 const LABELLED: [Purpose; 2] = [Purpose::Category, Purpose::Axis];
 
@@ -26,11 +31,12 @@ pub struct Fit {
     pub variants: usize,
     pub lineage: usize,
     pub depth: i32,
+    pub sampled: bool,
 }
 
 type Rate = fn(&Fit) -> i32;
 
-const RATES: [Rate; 7] = [
+const RATES: [Rate; 8] = [
     readability,
     chronology,
     scatter,
@@ -38,6 +44,7 @@ const RATES: [Rate; 7] = [
     prominence,
     parsimony,
     depth,
+    sampling,
 ];
 
 fn readability(fit: &Fit) -> i32 {
@@ -85,6 +92,13 @@ fn depth(fit: &Fit) -> i32 {
     fit.depth
 }
 
+fn sampling(fit: &Fit) -> i32 {
+    match fit.sampled {
+        true => SAMPLED,
+        false => 0,
+    }
+}
+
 pub fn distinct(column: &Column) -> Option<usize> {
     column.dictionary().map(|dictionary| dictionary.len())
 }
@@ -102,6 +116,7 @@ impl Fit {
         family: &Family,
         params: &[Param],
         bindings: &[(String, String)],
+        shaper: &str,
     ) -> Self {
         let bound: Vec<(&Param, &str, Option<Kind>)> = bindings
             .iter()
@@ -116,8 +131,9 @@ impl Fit {
                 .iter()
                 .any(|(p, _, k)| p.purpose == purpose && *k == Some(kind))
         };
+        let rows = table.shape().0;
         Self {
-            rows: table.shape().0,
+            rows,
             categories: bound
                 .iter()
                 .filter(|(p, _, k)| LABELLED.contains(&p.purpose) && *k == Some(Kind::Categorical))
@@ -137,6 +153,7 @@ impl Fit {
                 .iter()
                 .find(|(kind, _)| *kind == family.kind)
                 .map_or(0, |(_, score)| *score),
+            sampled: shaper == COLUMNS && rows > ROWS,
         }
     }
 
@@ -163,6 +180,7 @@ mod tests {
             variants: 0,
             lineage: 0,
             depth: 0,
+            sampled: false,
         }
     }
 
@@ -193,5 +211,10 @@ mod tests {
             ..fit()
         };
         assert_eq!(lone.score(), 30);
+        let sampled = Fit {
+            sampled: true,
+            ..bars
+        };
+        assert_eq!(sampled.score(), bars.score() + SAMPLED);
     }
 }

@@ -63,6 +63,7 @@ With a [notebook](notebooks.md) open, **Add to notebook** puts the code in a new
 
 ## See also
 
-- [Data Explorer](data-explorer.md) to export rows
+- [Data Explorer](data-explorer.md#export-the-data) to export rows, also as an Excel workbook
+- [Grid](grid-and-profiles.md#select-and-copy-cells) to copy cells for Excel
 - [Notebooks](notebooks.md) to run the generated code
 - [Scripts](scripts.md#save-the-result) to write the result of a pipeline

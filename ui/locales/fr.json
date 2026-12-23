@@ -551,6 +551,8 @@
     "Filter commands": "Filtrer les commandes",
     "Keyboard shortcuts": "Raccourcis clavier",
     "Reset all": "Tout réinitialiser",
+    "Copy selected cells for Excel": "Copier les cellules sélectionnées pour Excel",
+    "Excel workbook": "Classeur Excel",
     "Click, then press the new keys. Backspace removes the shortcut, Escape cancels.": "Cliquez, puis appuyez sur les nouvelles touches. Retour arrière supprime le raccourci, Échap annule.",
     "Press keys…": "Appuyez sur les touches…",
     "Back to {keys}": "Revenir à {keys}",

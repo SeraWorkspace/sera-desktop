@@ -57,6 +57,7 @@ export class Store extends Bus {
     brand = null;
     live = { mode: "off", participants: [], follow: true };
     tab = null;
+    selection = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
     loading = null;
     update = null;

@@ -18,6 +18,7 @@ import { preferences } from "../layout/preferences.js";
 import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { runs } from "./runs.js";
+import { selection } from "./selection.js";
 import { streams } from "./streams.js";
 import { generator } from "../notebook/generated.js";
 
@@ -133,6 +134,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
         new Command("data.notebook", () => actions.sender.open(), hasData),
+        new Command(
+            "data.copy",
+            () => selection.copy(),
+            () => hasData() && Boolean(store.selection),
+        ),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

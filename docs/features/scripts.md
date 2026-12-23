@@ -66,7 +66,7 @@ Every successful script run is kept in memory under a fingerprint of what it dep
 
 ### Save the result
 
-`table.save("clean.csv")` or `table.export("clean", "json")` writes the table, as CSV, TSV, JSON or JSON lines, into the pipeline's output folder: by default the folder of the file, or the one picked with **Change…**. An output never replaces the file it was read from. Each write is listed under the pipeline and recorded in the [activity journal](activity-journal.md). [Plugins](plugins.md) can add more output formats.
+`table.save("clean.csv")` or `table.export("clean", "json")` writes the table, as CSV, TSV, JSON, JSON lines, Parquet or an Excel workbook (`table.save("report.xlsx")`), into the pipeline's output folder: by default the folder of the file, or the one picked with **Change…**. An output never replaces the file it was read from. Each write is listed under the pipeline and recorded in the [activity journal](activity-journal.md). [Plugins](plugins.md) can add more output formats.
 
 ### Reuse scripts
 

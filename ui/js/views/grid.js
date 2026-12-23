@@ -5,6 +5,7 @@ import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
 import { processes } from "../commands/processes.js";
+import { Range, selection } from "../commands/selection.js";
 import { FindBar } from "./find.js";
 import { View } from "./view.js";
 
@@ -27,6 +28,7 @@ export class Grid extends View {
     #places = [];
     #frame = 0;
     #dataset = null;
+    #dragging = false;
 
     constructor(root) {
         super(root, ["schema", "column", "revision"]);
@@ -40,7 +42,13 @@ export class Grid extends View {
         });
         this.sizer = h("div.grid-sizer", { role: "rowgroup" });
         this.head = h("div.grid-head", { role: "row", "aria-rowindex": "1" });
-        this.body = h("div.grid-body", { translate: "no" });
+        this.body = h("div.grid-body", {
+            translate: "no",
+            onmousedown: (event) => this.press(event),
+            onmouseover: (event) => this.#dragging && this.extend(event),
+        });
+        window.addEventListener("mouseup", () => (this.#dragging = false));
+        store.on("selection", () => this.schedule());
         this.sizer.append(this.head, this.body);
         this.scroller.append(this.sizer);
         new ResizeObserver(() => this.schedule()).observe(this.scroller);
@@ -103,12 +111,53 @@ export class Grid extends View {
             : [text.slice(0, at), h("mark", {}, text.slice(at, at + needle.length)), text.slice(at + needle.length)];
     }
 
-    cell(value, kind, i) {
-        if (value === null) return h("span.cell.null", { role: "gridcell", "aria-label": "empty" }, "∅");
-        return h(`span.cell.${kind}`, { role: "gridcell" }, this.mark(value, i));
+    cell(value, kind, i, index) {
+        const picked = selection.range?.has(index, i) ?? false;
+        const attributes = {
+            role: "gridcell",
+            "data-column": String(i),
+            "aria-selected": String(picked),
+            className: `cell ${value === null ? "null" : kind}${picked ? " selected" : ""}`,
+        };
+        if (value === null) return h("span.cell", { ...attributes, "aria-label": "empty" }, "∅");
+        return h("span.cell", attributes, this.mark(value, i));
+    }
+
+    spot(event) {
+        const cell = event.target.closest?.(".cell[data-column]");
+        const row = cell?.closest(".grid-row");
+        return cell && row ? [Number(row.getAttribute("aria-rowindex")) - 2, Number(cell.dataset.column)] : null;
+    }
+
+    press(event) {
+        const spot = event.button === 0 && this.spot(event);
+        if (!spot) return;
+        event.preventDefault();
+        this.scroller.focus({ preventScroll: true });
+        this.#dragging = true;
+        selection.pick(event.shiftKey && selection.range ? selection.range.to(spot) : new Range(spot));
+    }
+
+    extend(event) {
+        const spot = this.spot(event);
+        spot && selection.range && selection.pick(selection.range.to(spot));
     }
 
     key(event) {
+        const mod = event.ctrlKey || event.metaKey;
+        if (event.target === this.scroller && mod && !event.shiftKey && !event.altKey) {
+            const run = { c: () => selection.copy(), a: () => selection.all() }[event.key.toLowerCase()];
+            if (run) {
+                event.preventDefault();
+                event.stopPropagation();
+                run();
+                return;
+            }
+        }
+        if (event.target === this.scroller && event.key === "Escape" && selection.range) {
+            selection.clear();
+            return;
+        }
         const by = event.target === this.scroller && SCROLLS.get(event.key)?.(this);
         if (!by) return;
         event.preventDefault();
@@ -157,7 +206,7 @@ export class Grid extends View {
                           )
                         : h("span.cell.index", { role: "rowheader" }),
                     store.schema.map((column, i) =>
-                        row ? this.cell(row.values[i], column.kind, i) : h("span.cell.loading"),
+                        row ? this.cell(row.values[i], column.kind, i, index) : h("span.cell.loading"),
                     ),
                 ),
             );
@@ -189,6 +238,7 @@ export class Grid extends View {
         if (this.#dataset !== version) {
             this.#dataset?.split(":")[0] === String(store.active) || (this.scroller.scrollTop = 0);
             this.#dataset = version;
+            selection.clear();
             this.#pages = new Map();
             this.#places = [];
         }

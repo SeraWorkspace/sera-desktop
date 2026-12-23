@@ -28,6 +28,7 @@ mod notebook_live;
 mod notebook_memory;
 mod notebook_report;
 mod notebooks;
+pub mod paints;
 mod pictures;
 mod plugins;
 pub mod processes;

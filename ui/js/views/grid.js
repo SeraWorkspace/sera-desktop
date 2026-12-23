@@ -5,6 +5,7 @@ import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
 import { finder } from "../commands/find.js";
 import { looks } from "../commands/looks.js";
+import { painting } from "../engine/painting.js";
 import { processes } from "../commands/processes.js";
 import { Range, selection } from "../commands/selection.js";
 import { FindBar } from "./find.js";
@@ -92,7 +93,13 @@ export class Grid extends View {
     row(index) {
         const page = this.page(Math.floor(index / PAGE));
         const values = page instanceof Promise ? undefined : page.rows[index % PAGE];
-        return values ? { values, origin: page.origin[index % PAGE] } : null;
+        return values
+            ? {
+                  values,
+                  origin: page.origin[index % PAGE],
+                  paints: (i) => page.paints?.[i]?.[index % PAGE],
+              }
+            : null;
     }
 
     schedule() {
@@ -113,13 +120,15 @@ export class Grid extends View {
             : [text.slice(0, at), h("mark", {}, text.slice(at, at + needle.length)), text.slice(at + needle.length)];
     }
 
-    cell(value, kind, i, index) {
+    cell(value, kind, i, index, paint = []) {
         const picked = selection.range?.has(index, i) ?? false;
+        const look = painting.look(paint);
         const attributes = {
             role: "gridcell",
             "data-column": String(i),
             "aria-selected": String(picked),
-            className: `cell ${value === null ? "null" : kind}${picked ? " selected" : ""}`,
+            className: `cell ${value === null ? "null" : kind}${picked ? " selected" : ""}${look.className}`,
+            style: look.style,
         };
         if (value === null) return h("span.cell", { ...attributes, "aria-label": "empty" }, "∅");
         return h("span.cell", attributes, this.mark(value, i));
@@ -208,7 +217,7 @@ export class Grid extends View {
                           )
                         : h("span.cell.index", { role: "rowheader" }),
                     store.schema.map((column, i) =>
-                        row ? this.cell(row.values[i], column.kind, i, index) : h("span.cell.loading"),
+                        row ? this.cell(row.values[i], column.kind, i, index, row.paints(i)) : h("span.cell.loading"),
                     ),
                 ),
             );

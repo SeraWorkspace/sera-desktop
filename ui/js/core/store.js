@@ -22,6 +22,7 @@ export class Store extends Bus {
     sourceColumns = [];
     processCatalog = { actions: [], operators: [], periods: [], calculations: [] };
     looks = {};
+    paints = {};
     styles = [];
     windows = [];
     pipeline = { steps: [] };

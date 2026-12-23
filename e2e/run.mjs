@@ -701,6 +701,73 @@ const steps = [
         },
     ],
     [
+        "conditional formats colour the grid and come back with the file",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const path = resolve(out, "painted.csv");
+            writeFileSync(
+                path,
+                [
+                    "day,region,sales",
+                    ...Array.from({ length: 731 }, (_, i) => {
+                        const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                        return ["North", "South"].map((region, r) => `${day},${region},${(i * 7 + r * 31) % 101}`);
+                    }).flat(),
+                ].join("\n"),
+            );
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                const { paints } = await import("./js/commands/paints.js");
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                await paints.set("sales", [{ kind: "bar" }, { kind: "above", value: 90, tone: "ok" }]);
+                await paints.set("region", [{ kind: "equals", text: "north", tone: "accent" }]);
+                return store.active;
+            }, path);
+            const look = () =>
+                page.evaluate(() => {
+                    const cells = [
+                        ...document.querySelectorAll("#table .grid-row[aria-rowindex='2'] .cell[data-column]"),
+                    ];
+                    return cells.map((cell) => [cell.className, cell.style.backgroundImage]);
+                });
+            await until(
+                async () => (await look()).some(([name]) => name.includes("tone-accent")),
+                "North to be painted",
+            );
+            const [, region, sales] = await look();
+            if (!region[0].includes("tone-accent")) throw new Error(JSON.stringify(region));
+            if (!sales[0].includes("barred") || !sales[1].includes("linear-gradient"))
+                throw new Error(JSON.stringify(sales));
+            const kept = await page.evaluate(
+                async ({ path, id }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    await actions.close(id);
+                    const again = await call("datasets.open", { path });
+                    const rules = await call("paints.get", { id: again.id });
+                    const page = await call("table.rows", { id: again.id, start: 0, count: 4 });
+                    await call("datasets.close", { id: again.id });
+                    return { rules, page };
+                },
+                { path, id },
+            );
+            if (kept.rules.sales?.length !== 2 || kept.rules.region?.length !== 1)
+                throw new Error(JSON.stringify(kept.rules));
+            if (!kept.page.paints["1"][0][0].tone) throw new Error(JSON.stringify(kept.page.paints));
+            await page.evaluate(async (before) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                before.active !== null && (await actions.activate(before.active));
+                store.set({ mode: before.mode });
+            }, before);
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

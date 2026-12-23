@@ -59,7 +59,8 @@ fn rows(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         .map(|r| table.row(r).map(cell).collect())
         .collect();
     let origin: Vec<usize> = (start..end).map(|r| dataset.source_row(r)).collect();
-    Ok(json!({ "start": start, "total": total, "rows": rows, "origin": origin }))
+    let paints = super::paints::cells(dataset, start..end);
+    Ok(json!({ "start": start, "total": total, "rows": rows, "origin": origin, "paints": paints }))
 }
 
 fn find(studio: &Studio, args: &Value) -> Result<Value, Fault> {

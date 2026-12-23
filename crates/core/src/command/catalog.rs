@@ -63,6 +63,7 @@ inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export rep
 inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
 inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
 inventory::submit! { Command("notebook.flow", Group::Notebook, 21, "Visualize as a pipeline…", None) }
+inventory::submit! { Command("notebook.generate", Group::Notebook, 22, "Add the app's steps as cells…", None) }
 inventory::submit! { Command("notebook.data", Group::Notebook, 24, "Add data from the app…", None) }
 inventory::submit! { Command("notebook.step", Group::Notebook, 23, "Make a pipeline step from the selected cells…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }

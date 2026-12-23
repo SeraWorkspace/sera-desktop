@@ -1306,6 +1306,66 @@ const steps = [
         },
     ],
     [
+        "the app's filters become a notebook cell that regenerates when they change",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("west");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const before = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Read sales.csv')");
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('Filters and processes · 1 step')");
+            const generated = "#notebook .notebook-cell:has(.cell-origin)";
+            await until(async () => (await page.locator(generated).count()) === 2, "two generated cells");
+            if ((await page.locator("#notebook .notebook-cell").count()) > before + 2) throw new Error("extra cells");
+            const filters = `${generated}:has-text('filters and processes')`;
+            const origin = await page.textContent(`${filters} .cell-origin`);
+            if (!/From sales\.csv · filters and processes.*pandas on sales/.test(origin)) throw new Error(origin);
+            if (!(await page.textContent(filters)).includes('"west"')) throw new Error("the filter is not in the cell");
+            await keep("south");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.click(`${filters} .cell-origin button:has-text('Regenerate')`);
+            await until(async () => (await page.textContent(filters)).includes('"south"'), "the regenerated filter");
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"generated"'),
+                "the origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cells = saved.cells.filter((c) => c.metadata?.sera?.generated);
+            const parts = cells.map((c) => c.metadata.sera.generated.part).join(",");
+            if (parts !== "read,processes") throw new Error(`generated ${parts}`);
+            const source = cells[1].source.join("");
+            if (
+                !source.includes("keep = pd.Series(True, index=sales.index)") ||
+                !source.includes("sales = sales[keep]")
+            )
+                throw new Error(`unexpected code ${source}`);
+            const indexes = await page.$$eval(generated, (nodes) => nodes.map((node) => Number(node.dataset.index)));
+            for (const index of indexes)
+                await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, "len(sales)");
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('4')`, {
+                timeout: 30000,
+            });
+            if ((await page.locator(generated).count()) !== 2) throw new Error("running a cell dropped its origin");
+        },
+    ],
+    [
         "the appearance keeps a background GIF across a reload and shares app themes",
         async (page) => {
             const gif = resolve(out, "backdrop.gif");

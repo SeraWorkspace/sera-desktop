@@ -7,6 +7,7 @@ import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
 import { chart } from "../notebook/charts.js";
+import { generator } from "../notebook/generated.js";
 import { banner } from "../notebook/links.js";
 import { bridge, reveal } from "../notebook/bridge.js";
 import { follower } from "../notebook/live.js";
@@ -317,6 +318,17 @@ export class NotebookView extends View {
                     "div.tool-group",
                     {},
                     h(
+                        "button.tool.notebook-generate",
+                        {
+                            type: "button",
+                            title: "Add the open dataset's steps as cells you can regenerate",
+                            disabled: notebooks.readonly,
+                            onclick: () => commands.run("notebook.generate"),
+                        },
+                        icon("code"),
+                        "From the app",
+                    ),
+                    h(
                         "button.tool",
                         {
                             type: "button",
@@ -447,6 +459,7 @@ export class NotebookView extends View {
                 "div.cell-main",
                 {},
                 this.people(index),
+                generator.banner(cell, index),
                 banner(cell, index),
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell, index),

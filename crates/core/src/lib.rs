@@ -4,6 +4,7 @@ pub mod chart;
 pub mod code;
 pub mod combine;
 pub mod command;
+pub mod contract;
 pub mod diff;
 pub mod flow;
 pub mod kernel;

@@ -1016,6 +1016,14 @@ const steps = [
                 getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
             );
             if (accent !== "#5cc0b1") throw new Error(`the accent is ${accent} after a reload`);
+            const ambience = await page.evaluate(() =>
+                import("/js/engine/appearance.js").then(({ wardrobe }) => [
+                    wardrobe.ambience({}, false).length,
+                    wardrobe.ambience({}, true).length,
+                ]),
+            );
+            if (ambience.join() !== "2,0")
+                throw new Error(`charts follow the app as ${ambience} on screen and in exports`);
         },
     ],
 ];

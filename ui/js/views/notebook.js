@@ -1,4 +1,3 @@
-import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
@@ -7,7 +6,9 @@ import { actions } from "../commands/actions.js";
 import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
+import { reveal } from "../notebook/bridge.js";
 import { chart } from "../notebook/charts.js";
+import { banner } from "../notebook/links.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -93,7 +94,7 @@ const VARIABLE_COLUMNS = [
                 "button.tool.variable-open",
                 {
                     type: "button",
-                    title: `Open ${row.name} in the data grid`,
+                    title: `Show ${row.name} in the data grid, it stays linked to the notebook`,
                     onclick: () => openFrame(row.name).catch((error) => toasts.error(error)),
                 },
                 icon("table"),
@@ -102,10 +103,7 @@ const VARIABLE_COLUMNS = [
     ],
 ];
 
-async function openFrame(name) {
-    const { file } = await call("notebooks.dataset", { path: store.notebook.path, name });
-    await actions.openPath(file);
-}
+const openFrame = (name) => reveal(name);
 
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
@@ -306,6 +304,16 @@ export class NotebookView extends View {
                     {},
                     h(
                         "button.tool",
+                        {
+                            type: "button",
+                            title: "Send an open dataset to this notebook as a variable",
+                            onclick: () => commands.run("notebook.data"),
+                        },
+                        icon("table"),
+                        "Add data",
+                    ),
+                    h(
+                        "button.tool",
                         { type: "button", onclick: () => commands.run("notebook.charts") },
                         icon("chart"),
                         "Charts",
@@ -425,6 +433,7 @@ export class NotebookView extends View {
                 "div.cell-main",
                 {},
                 this.people(index),
+                banner(cell, index),
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell, index),
                 code && this.facts(cell, outdated),

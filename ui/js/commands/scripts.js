@@ -23,6 +23,8 @@ class ScriptActions {
     #editor = null;
     #timer = 0;
     #busy = false;
+    #writes = Promise.resolve();
+    #written = 0;
     python = null;
 
     attach(editor, python) {
@@ -104,7 +106,11 @@ class ScriptActions {
         const id = store.active;
         if (id === null) return;
         store.set({ pipeline });
-        await this.settle(id, await call("scripts.set", { id, pipeline }));
+        const turn = ++this.#written;
+        const write = this.#writes.then(() => call("scripts.set", { id, pipeline }));
+        this.#writes = write.catch(() => null);
+        const state = await write;
+        turn === this.#written && (await this.settle(id, state));
     }
 
     async run() {

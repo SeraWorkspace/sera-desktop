@@ -6,6 +6,7 @@ import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
 import { decorate, methods as known } from "./methods.js";
 import { Theme } from "./themes.js";
+import { looks } from "../commands/looks.js";
 
 const SEPARATOR = "#";
 
@@ -177,7 +178,7 @@ export class Family {
             window: chart.window ?? [0, 1],
             ...(chart.where?.length ? { where: chart.where } : {}),
         });
-        const data = shaped.kwargs;
+        const data = relabel(shaped.kwargs, bindings);
         const free = ([name]) => !(name in data);
         const example = chart.example
             ? Object.fromEntries(Object.entries(variant.example).filter(([name]) => !(name in data || name in params)))
@@ -197,6 +198,15 @@ export class Family {
     async kwargs(dataset, chart) {
         return (await this.shape(dataset, chart)).kwargs;
     }
+}
+
+function relabel(data, bindings) {
+    return Object.fromEntries(
+        Object.entries(data).map(([name, value]) => {
+            const look = looks.of(bindings[name]);
+            return [name, look?.dated && Array.isArray(value) ? value.map((v) => look.render(v) ?? v) : value];
+        }),
+    );
 }
 
 export const families = new Registry();

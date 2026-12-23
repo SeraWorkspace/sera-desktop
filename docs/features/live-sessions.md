@@ -4,6 +4,8 @@
 
 Like Live Share, a live session lets others on your network see and work on your data with you. The files never leave your computer: guests see your datasets, grid, profiles, processes and chart through you.
 
+![Starting to host a live session: letting guests edit and keeping the session to the local network](../gifs/live-sessions.gif)
+
 ![The Start hosting dialog with the host name, the guests' role and who can join](../screenshots/features/13-live-host.png)
 
 ## What you can do

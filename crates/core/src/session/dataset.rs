@@ -1,10 +1,12 @@
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
 use crate::{
     cache::Fingerprint,
+    look::Look,
     process::{self, Process},
     script::{self, Script},
     store::Table,
@@ -46,6 +48,7 @@ pub struct Dataset {
     pub logs: Vec<script::Log>,
     pub hits: Vec<usize>,
     pub state: Fingerprint,
+    pub looks: BTreeMap<String, Look>,
     pub producer: Option<Producer>,
 }
 
@@ -89,6 +92,7 @@ impl Dataset {
             logs: Vec::new(),
             hits: Vec::new(),
             state: fingerprint,
+            looks: BTreeMap::new(),
             producer: None,
         }
     }

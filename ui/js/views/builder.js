@@ -63,6 +63,43 @@ function select(label, value, options, onchange) {
     );
 }
 
+function measure() {
+    const { aggregate, percent } = aggregates.resolve(store.chart.aggregate);
+    const numeric = store.schema.filter((column) => column.kind === "numeric");
+    return [
+        select(
+            "Aggregate",
+            aggregate?.quantile ? aggregate.id : store.chart.aggregate,
+            aggregates.all().map((a) => [a.id, a.title]),
+            (id) => store.setChart({ aggregate: aggregates.get(id)?.quantile ? "p95" : id }),
+        ),
+        aggregate?.quantile &&
+            h(
+                "label.field",
+                {},
+                h("span", {}, "Percentile"),
+                h("input", {
+                    type: "number",
+                    min: 0,
+                    max: 100,
+                    step: "any",
+                    value: percent ?? 95,
+                    onchange: (e) => {
+                        const value = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                        store.setChart({ aggregate: `p${value}` });
+                    },
+                }),
+            ),
+        aggregate?.weighted &&
+            select(
+                "Weight",
+                store.chart.weight ?? "",
+                [["", "Equal weights"], ...numeric.map((column) => [column.name, column.name])],
+                (weight) => store.setChart({ weight }),
+            ),
+    ];
+}
+
 const MONTHS = [
     "January",
     "February",
@@ -136,7 +173,7 @@ function variantCard(family, variant) {
         "button.variant",
         {
             className: `variant${chosen ? " on" : ""}${suggested ? " suggested" : ""}`,
-            title: `${family.title} · ${preview.title}`,
+            title: `${family.title} Â· ${preview.title}`,
             "aria-pressed": String(chosen),
             dataset: {
                 variant: variant.key,
@@ -239,13 +276,7 @@ export function builder() {
                         oninput: (e) => store.setChart({ title: e.target.value }),
                     }),
                 ),
-                shaping.aggregated &&
-                    select(
-                        "Aggregate",
-                        store.chart.aggregate,
-                        aggregates.all().map((a) => [a.id, a.title]),
-                        (aggregate) => store.setChart({ aggregate }),
-                    ),
+                shaping.aggregated && measure(),
                 shaping.aggregated && dated() && calendar(),
                 shaping.zoomable && detail(),
                 axes(family),

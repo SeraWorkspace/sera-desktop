@@ -61,6 +61,16 @@ fn formats(_: &Studio, _: &Value) -> Result<Value, Fault> {
         .collect())
 }
 
+fn excel(studio: &Studio, args: &Value) -> Result<sink::Formats, Fault> {
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    Ok(dataset
+        .looks
+        .iter()
+        .filter_map(|(column, look)| look.excel().map(|code| (column.clone(), code)))
+        .collect())
+}
+
 fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
     let extension = path
@@ -70,8 +80,12 @@ fn save(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let writer = sink::find(extension)
         .ok_or_else(|| Fault::new(format!("no writer for .{extension} files")))?;
     let Snapshot(table, ..) = Snapshot::take(studio, args)?;
+    let formats = excel(studio, args)?;
     let mut out = BufWriter::new(File::create(&path)?);
-    writer.write(&table, &mut out)?;
+    match sink::styled(extension).filter(|_| !formats.is_empty()) {
+        Some(styled) => styled.write(&table, &formats, &mut out)?,
+        None => writer.write(&table, &mut out)?,
+    }
     drop(out);
     Ok(json!({
         "path": path,
@@ -117,6 +131,34 @@ mod tests {
         assert_eq!(related["names"], json!(["a", "b"]));
         assert_eq!(related["matrix"][0][1], json!(1.0));
         assert_eq!(related["sampled"], json!(4));
+    }
+
+    #[test]
+    fn writes_column_formats_into_the_workbook() {
+        let (studio, id, dir) = studio_with("looks.csv", "city,n\nParis,1250\nLyon,2\n");
+        let euros =
+            json!({ "style": "currency", "currency": "EUR", "decimals": 0, "grouping": true });
+        dispatch(
+            &studio,
+            "formats.set",
+            &json!({ "id": id, "column": "n", "format": euros }),
+        )
+        .unwrap();
+        let book = dir.join("looks.xlsx");
+        dispatch(&studio, "table.save", &json!({ "id": id, "path": book })).unwrap();
+        let bytes = std::fs::read(&book).unwrap();
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut styles = String::new();
+        std::io::Read::read_to_string(&mut archive.by_name("xl/styles.xml").unwrap(), &mut styles)
+            .unwrap();
+        assert!(styles.contains("#,##0\\ &quot;€&quot;"));
+        let mut sheet = String::new();
+        std::io::Read::read_to_string(
+            &mut archive.by_name("xl/worksheets/sheet1.xml").unwrap(),
+            &mut sheet,
+        )
+        .unwrap();
+        assert!(sheet.contains(r#"<c r="B2" s="5"><v>1250</v></c>"#));
     }
 
     #[test]

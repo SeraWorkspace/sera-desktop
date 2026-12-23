@@ -44,9 +44,7 @@ The **Data**, **Chart** and **Dashboard** switch in the toolbar shows each view'
 
 ### Change the language
 
-Sera Desktop starts in the language of your system when it is English or French, and in English otherwise. *View › Langue : français* switches to French and *Affichage › Language: English* switches back; the native menus, the panels, the dialogs and the messages change at once, with no restart, and the choice is kept for the next launches. The command palette finds a command by its English or its French name. Your data is never translated: column names, values, file names and notebook text stay as they are. Chart method descriptions come from the SeraPlot documentation, which ships in both languages.
-
-Translations live in one dictionary per language, `ui/locales/<id>.json`, keyed by the English text. A key can hold slots such as `{name}`, so `"Opened {name}": "{name} ouvert"` covers every file. Adding a language is one file and one line in the locale registry of `ui/js/core/i18n.js`.
+*View › Langue : français* switches the whole app to French and *Affichage › Language: English* switches it back, at once and without a restart. See [Languages](languages.md).
 
 ## Good to know
 
@@ -65,3 +63,4 @@ Translations live in one dictionary per language, `ui/locales/<id>.json`, keyed 
 
 - [Keyboard shortcuts](shortcuts.md)
 - [Tabs and windows](tabs-and-windows.md)
+- [Languages](languages.md)

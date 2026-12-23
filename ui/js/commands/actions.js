@@ -12,6 +12,7 @@ import { choose } from "../views/builder.js";
 import { history } from "./history.js";
 import { journal } from "./journal.js";
 import { loading } from "./loading.js";
+import { looks } from "./looks.js";
 import { processes } from "./processes.js";
 import { scripts } from "./scripts.js";
 import { streams } from "./streams.js";
@@ -49,6 +50,7 @@ class Actions {
             call("table.schema", { id }),
             call("charts.suggest", { id }),
             processes.load(id),
+            looks.load(id),
             scripts.load(id),
         ]);
         store.set({ schema, suggestions, revision: store.revision + 1, rendered: "" });
@@ -167,6 +169,7 @@ class Actions {
             call("table.schema", { id }),
             call("charts.suggest", { id }),
             processes.load(id),
+            looks.load(id),
             scripts.load(id),
         ]);
         store.set({ active: id, schema, suggestions, column: schema[0]?.name ?? null, rendered: "" });

@@ -4,6 +4,8 @@
 
 A plugin is a small folder that adds file formats, script verbs, output formats and commands to Sera Desktop. Plugins use the same registries as the app itself and run in the same sandbox as [scripts](scripts.md).
 
+![Browsing the community catalog, picking Example source and installing it, which opens it in the Installed tab](../gifs/plugins.gif)
+
 ![The plugin manager: installed plugins on the left with their state, the selected plugin's permissions, settings, error console and origin on the right](../screenshots/features/18-plugins.png)
 
 ## What you can do
@@ -55,7 +57,7 @@ The *Browse* tab lists the plugins people share. Search by name, author or keywo
 
 *Install* downloads the archive and refuses it unless its sha256 is the one the catalog lists, its `plugin.json` has the listed id and version, and it asks for no permission the catalog does not show. Only then is it checked and placed like any other plugin, with its permissions asked one by one. A plugin installed from the catalog updates from the catalog: *Update* in the *Installed* tab takes the version listed there.
 
-The catalog is an `index.json` read from the SeraWorkspace plugin repository and kept for ten minutes; *Refresh* reads it again. The address at the bottom of the tab can point to another catalog, on the web or in a folder, for a team mirror or an offline copy: archives and pictures are read next to its `index.json`. *Default* goes back to the community catalog.
+The catalog is an `index.json` read from the sera-desktop repository and kept for ten minutes; *Refresh* reads it again. The address at the bottom of the tab can point to another catalog, on the web or in a folder, for a team mirror or an offline copy: archives and pictures are read next to its `index.json`. *Default* goes back to the community catalog.
 
 To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in-the-catalog.md).
 

@@ -170,7 +170,44 @@ const steps = [
                 return call("table.copy", { id: store.active, rows: range.rows, columns: range.columns });
             });
             if (!copied.tsv.startsWith("region\tmonth\trevenue\r\nnorth\tjan\t120")) throw new Error(copied.tsv);
+            await until(
+                async () =>
+                    /Sum\s*400/.test(
+                        await page
+                            .locator(".status .tally")
+                            .innerText()
+                            .catch(() => ""),
+                    ),
+                "the selection sum in the status bar",
+            );
             await page.keyboard.press("Escape");
+        },
+    ],
+    [
+        "a column format shows revenue as euros in the grid and is saved",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", {
+                    style: "currency",
+                    currency: "EUR",
+                    decimals: 0,
+                    grouping: true,
+                    locale: "en-US",
+                });
+            });
+            const first = page.locator("#table .grid-row[aria-rowindex='2'] .cell");
+            await until(async () => (await first.allInnerTexts()).includes("€120"), "the euro amount");
+            const saved = await page.evaluate(async () => {
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+                return call("formats.get", { id: store.active });
+            });
+            if (saved.revenue?.currency !== "EUR") throw new Error(JSON.stringify(saved));
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", null);
+            });
         },
     ],
     [
@@ -413,6 +450,34 @@ const steps = [
             await until(async () => existsSync(target) && statSync(target).size > least, `chart.${format}`, 60000);
         },
     ]),
+    [
+        "the bar chart aggregates with a percentile and a weighted mean",
+        async (page) => {
+            const chart = () => page.evaluate(() => import("./js/core/store.js").then((m) => m.store.chart));
+            const pick = (name, value) =>
+                page.evaluate(
+                    ([name, value]) => {
+                        const label = [...document.querySelectorAll("[data-panel=inspector] label.field")].find(
+                            (node) => node.querySelector(":scope > span")?.textContent === name,
+                        );
+                        const control = label?.querySelector("select, input");
+                        if (!control) return false;
+                        control.value = value;
+                        control.dispatchEvent(new Event("change", { bubbles: true }));
+                        return true;
+                    },
+                    [name, value],
+                );
+            const settle = async (name, value, check, what) =>
+                until(async () => (await pick(name, value)) && check(await chart()), what);
+            await settle("Aggregate", "percentile", (c) => c.aggregate === "p95", "the percentile aggregate");
+            await settle("Percentile", "80", (c) => c.aggregate === "p80", "the 80th percentile");
+            await settle("Aggregate", "wmean", (c) => c.aggregate === "wmean", "the weighted mean");
+            await settle("Weight", "revenue", (c) => c.weight === "revenue", "the revenue weight");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await settle("Aggregate", "sum", (c) => c.aggregate === "sum", "the sum");
+        },
+    ],
     [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {

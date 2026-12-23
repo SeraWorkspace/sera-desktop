@@ -7,6 +7,7 @@ import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
 import { decorate, methods as known } from "./methods.js";
 import { Theme } from "./themes.js";
+import { looks } from "../commands/looks.js";
 
 const SEPARATOR = "#";
 const GROUP = "group";
@@ -180,12 +181,13 @@ export class Family {
             variant: variant.key,
             bindings,
             aggregate: chart.aggregate ?? "sum",
+            ...(chart.weight ? { weight: chart.weight } : {}),
             ...(chart.grain ? { grain: chart.grain, fiscal: chart.fiscal ?? 1, empty: chart.empty ?? "gap" } : {}),
             reduce: chart.reduce ?? "lttb",
             window: chart.window ?? [0, 1],
             ...(chart.where?.length ? { where: chart.where } : {}),
         });
-        const data = shaped.kwargs;
+        const data = relabel(shaped.kwargs, bindings);
         const drawn = shaped.variant ? { ...chart, [this.selector]: shaped.variant } : chart;
         const free = ([name]) => !(name in data);
         const example = chart.example
@@ -208,6 +210,15 @@ export class Family {
     async kwargs(dataset, chart) {
         return (await this.shape(dataset, chart)).kwargs;
     }
+}
+
+function relabel(data, bindings) {
+    return Object.fromEntries(
+        Object.entries(data).map(([name, value]) => {
+            const look = looks.of(bindings[name]);
+            return [name, look?.dated && Array.isArray(value) ? value.map((v) => look.render(v) ?? v) : value];
+        }),
+    );
 }
 
 export const families = new Registry();

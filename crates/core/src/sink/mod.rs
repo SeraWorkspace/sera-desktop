@@ -10,6 +10,28 @@ use crate::store::{Cell, Table};
 pub use copy::{copy, Copied};
 pub use xlsx::{workbook, Sheet};
 
+pub type Formats = std::collections::BTreeMap<String, String>;
+
+pub type StyledWriter =
+    &'static (dyn Fn(&Table, &Formats, &mut dyn Write) -> io::Result<()> + Sync);
+
+pub struct Styled(pub &'static str, pub StyledWriter);
+
+inventory::collect!(Styled);
+
+pub fn styled(extension: &str) -> Option<&'static Styled> {
+    let wanted = extension.trim_start_matches('.').to_ascii_lowercase();
+    inventory::iter::<Styled>
+        .into_iter()
+        .find(|styled| styled.0 == wanted)
+}
+
+impl Styled {
+    pub fn write(&self, table: &Table, formats: &Formats, out: &mut dyn Write) -> io::Result<()> {
+        (self.1)(table, formats, out)
+    }
+}
+
 pub type Writer = &'static (dyn Fn(&Table, &mut dyn Write) -> io::Result<()> + Sync);
 
 pub struct Sink(pub &'static str, pub &'static str, pub Writer);

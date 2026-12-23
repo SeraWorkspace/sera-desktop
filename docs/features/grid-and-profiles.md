@@ -15,8 +15,9 @@
 - Sort by any column, and find a value with *Find in table*.
 - Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, the most frequent values for text, each with its count and a SeraPlot bar on the same row, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
+- Show a column as a number with a set number of decimals and a thousands separator, a percent, an amount in a currency, or a date in your own pattern and language, without changing its values.
 - Hide a row or a column straight from the grid.
-- Select a range of cells and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
+- Select a range of cells to see its count, sum, average, minimum and maximum in the status bar, and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
 - Right-click a column header for its distribution, statistics, outliers, a chart or Python code.
 
 ## How to
@@ -35,6 +36,20 @@ Columns are typed when the file is read: numbers, text, and dates and times (ISO
 
 Click the `#` or `Aa` glyph in a header to flip a column between number and text. The change is recorded as a *Set column type* [process](processes.md), so it is saved with the file and can be switched off. Profiles, chart suggestions and charts follow the new type: a numeric `units` column treated as text becomes a category for bar and pie charts.
 
+### Format a column
+
+Select a number or date column, by its header or its profile, and choose **Show as** in the **Format** section at the top of the Inspector:
+
+| Show as | Settings | Example |
+| --- | --- | --- |
+| Number, Whole number | Decimals, thousands separator, locale | `1,234,567.89`, `1.234.568` |
+| Percent | Decimals, locale; `0.123` shows as | `12.3%` |
+| Currency | ISO code such as EUR, USD or GBP, decimals, locale | `1 234 567,89 €` |
+| Scientific | Decimals | `1.23E6` |
+| Date, Date and time | A pattern built from `yyyy`, `yy`, `MMMM`, `MMM`, `MM`, `M`, `dd`, `d`, `HH`, `mm`, `ss`, and a locale for month names | `31/03/2025`, `31 mars 2025` |
+
+The grid, the column profiles and the labels of a chart drawn from a formatted date column follow the format at once. **As read** goes back to the values as the file holds them. Formats only change how values look: sorting, filters, chart values and exports keep the real values, and an Excel export carries each format as the column's number format, so `1250` still shows as `1 250 €` in Excel while staying a number. Formats are saved with the file, like its processes, and in [projects](projects-and-recovery.md).
+
 ### Act on a column
 
 Right-click a column header, or a column card in the Inspector, to open the column menu: visualize its distribution, read its statistics, find its outliers, chart it, or get pandas or Polars code for it. The [Data Explorer](data-explorer.md#column-menu) page describes each action.
@@ -42,6 +57,8 @@ Right-click a column header, or a column card in the Inspector, to open the colu
 ### Select and copy cells
 
 Click a cell, then drag or <kbd>Shift</kbd>-click another one to select the range between them; <kbd>Ctrl</kbd> <kbd>A</kbd> selects the whole table and <kbd>Esc</kbd> clears the selection. <kbd>Ctrl</kbd> <kbd>C</kbd>, or *Data › Copy selected cells for Excel*, copies the range with its column names, both as tab-separated text and as an HTML table: Excel pastes numbers as numbers and dates as dates, with no import step, and a mail or a document gets a real table. Numbers are copied at full precision, without the rounding the grid shows. A copy holds at most 2 million cells.
+
+While two cells or more are selected, the status bar sums them up as Excel does: **Count** of the cells that hold a value, then **Sum**, **Average**, **Min** and **Max** of the numbers among them. Text and dates are counted but not summed. The figures are worked out in the engine, so selecting a whole column of millions of rows answers at once.
 
 ### Hide rows and columns
 

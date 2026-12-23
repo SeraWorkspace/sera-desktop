@@ -21,6 +21,8 @@ export class Store extends Bus {
     faults = [];
     sourceColumns = [];
     processCatalog = { actions: [], operators: [], periods: [] };
+    looks = {};
+    styles = [];
     windows = [];
     pipeline = { steps: [] };
     scriptFaults = [];
@@ -58,6 +60,7 @@ export class Store extends Bus {
     live = { mode: "off", participants: [], follow: true };
     tab = null;
     selection = null;
+    tally = null;
     find = { open: false, query: "", count: 0, rows: [], at: -1 };
     loading = null;
     update = null;

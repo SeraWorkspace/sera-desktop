@@ -4,6 +4,8 @@
 
 The activity journal records what happened in your sessions, with who did it and when, so you can retrace how a chart or a dataset came to be.
 
+![Filtering the activity panel to the process changes, then to the chart changes](../gifs/activity-journal.gif)
+
 ![Two tabs on the same dataset with the activity panel on the right listing the latest actions](../screenshots/features/08-tabs-activity.png)
 
 ## What you can do

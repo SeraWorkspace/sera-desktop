@@ -4,6 +4,8 @@
 
 A `.sera` project saves everything you set up around your files, in plain JSON that diffs cleanly in git. Between saves, autosave keeps the session safe, and crash reports stay on your computer until you choose to send one.
 
+![Restoring the last session after an unexpected close, then reading a crash report kept from an earlier session](../gifs/projects-and-recovery.gif)
+
 ![The dialog offering to restore two datasets from sales.sera saved two minutes earlier](../screenshots/features/14-recovery.png)
 
 ## What you can do

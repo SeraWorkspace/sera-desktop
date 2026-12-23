@@ -79,6 +79,20 @@ fn reducers(_: &Studio, _: &Value) -> Result<Value, Fault> {
         .collect())
 }
 
+fn aggregates(_: &Studio, _: &Value) -> Result<Value, Fault> {
+    Ok(shape::Aggregate::all()
+        .into_iter()
+        .map(|a| {
+            json!({
+                "id": a.id(),
+                "title": a.title(),
+                "weighted": a.need().has(shape::Need::WEIGHT),
+                "quantile": a.id() == "percentile",
+            })
+        })
+        .collect())
+}
+
 fn grains(_: &Studio, _: &Value) -> Result<Value, Fault> {
     Ok(Grain::all()
         .into_iter()
@@ -97,6 +111,7 @@ fn series(series: &Series) -> Value {
 struct Window {
     narrowed: Vec<process::Process>,
     aggregate: String,
+    weight: String,
     budget: usize,
     detail: Detail,
     calendar: (String, u32, bool),
@@ -113,6 +128,7 @@ impl Window {
         Ok(Self {
             narrowed,
             aggregate: arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into()),
+            weight: arg::<Option<String>>(args, "weight")?.unwrap_or_default(),
             budget: arg::<Option<usize>>(args, "budget")?.unwrap_or_default(),
             detail: Detail::new(&reduce, window.0, window.1),
             calendar: (
@@ -125,7 +141,7 @@ impl Window {
 
     fn key(&self, dataset: &Dataset, extra: impl std::hash::Hash) -> Fingerprint {
         Fingerprint::of(&(
-            (dataset.state.0, &self.aggregate, self.budget),
+            (dataset.state.0, &self.aggregate, &self.weight, self.budget),
             (
                 self.detail.0,
                 self.detail.1.to_bits(),
@@ -137,12 +153,15 @@ impl Window {
         ))
     }
 
-    fn shape(
-        &self,
+    fn shape<'a>(
+        &'a self,
         dataset: &Dataset,
         shaper: &str,
-        bindings: Vec<(&str, &str)>,
+        mut bindings: Vec<(&'a str, &'a str)>,
     ) -> Result<Vec<(String, Series)>, Fault> {
+        if !self.weight.is_empty() {
+            bindings.push(("weight", &self.weight));
+        }
         let filtered: Option<Table> = match self.narrowed.is_empty() {
             true => None,
             false => process::apply(&dataset.table, &self.narrowed).table,
@@ -242,9 +261,11 @@ inventory::submit! { Endpoint("charts.bind", bind) }
 inventory::submit! { Endpoint("charts.shape", shaped) }
 inventory::submit! { Endpoint("charts.suggest", suggest) }
 inventory::submit! { Endpoint("charts.reducers", reducers) }
-inventory::submit! { Endpoint("charts.grains", grains) }
+inventory::submit! { Endpoint("charts.aggregates", aggregates) }
 inventory::submit! { Grant("charts.bind", live::Role::Viewer) }
 inventory::submit! { Grant("charts.reducers", live::Role::Viewer) }
+inventory::submit! { Grant("charts.aggregates", live::Role::Viewer) }
+inventory::submit! { Endpoint("charts.grains", grains) }
 inventory::submit! { Grant("charts.grains", live::Role::Viewer) }
 inventory::submit! { Grant("charts.shape", live::Role::Viewer) }
 inventory::submit! { Grant("charts.suggest", live::Role::Viewer) }
@@ -364,5 +385,36 @@ mod tests {
         )
         .unwrap();
         assert_eq!(narrowed["labels"], json!(["South"]));
+    }
+
+    #[test]
+    fn lists_the_aggregates_and_weights_a_mean() {
+        let studio = Studio::default();
+        let listed = dispatch(&studio, "charts.aggregates", &Value::Null).unwrap();
+        let ids: Vec<&str> = listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|a| a["id"].as_str())
+            .collect();
+        assert_eq!(ids[..5], ["sum", "mean", "median", "min", "max"]);
+        assert!(listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["id"] == "wmean" && a["weighted"] == true));
+        let opened = dispatch(&studio, "samples.open", &json!({ "id": "retail_sales" })).unwrap();
+        let shaped = |aggregate: &str, weight: &str| {
+            dispatch(
+                &studio,
+                "charts.shape",
+                &json!({ "id": opened["id"], "shaper": "category", "bindings": { "labels": "region", "values": "revenue" }, "aggregate": aggregate, "weight": weight }),
+            )
+            .unwrap()["values"]
+                .clone()
+        };
+        assert_eq!(shaped("wmean", ""), shaped("mean", ""));
+        assert_ne!(shaped("wmean", "revenue"), shaped("mean", ""));
+        assert_ne!(shaped("median", ""), shaped("p90", ""));
     }
 }

@@ -76,6 +76,10 @@ fn state(dataset: &Dataset) -> Value {
         "dataset": summary(dataset),
         "processes": steps(dataset),
         "columns": dataset.scripted.names(),
+        "windows": dataset.processes.iter().map(|p| match p.operator.as_str() {
+            "period" => process::Window::describe(&p.value, process::today()).map_or(Value::Null, Value::from),
+            _ => Value::Null,
+        }).collect::<Vec<_>>(),
         "faults": dataset.faults.iter().map(|(i, f)| json!({ "index": i, "message": f })).collect::<Vec<_>>(),
     })
 }
@@ -130,6 +134,10 @@ fn catalog(_: &Studio, _: &Value) -> Result<Value, Fault> {
             .collect::<Vec<_>>(),
         "operators": process::operators()
             .map(|o| json!({ "id": o.id(), "label": o.label(), "value": o.takes_value() }))
+            .collect::<Vec<_>>(),
+        "periods": process::Period::all()
+            .into_iter()
+            .map(|p| json!({ "id": p.id(), "title": p.title(), "counted": p.counted() }))
             .collect::<Vec<_>>(),
     }))
 }

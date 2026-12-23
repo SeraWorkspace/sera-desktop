@@ -81,29 +81,6 @@
     flex: 1;
 }
 
-.family .family-mark {
-    position: relative;
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 18px;
-}
-
-.family-mark .glyph {
-    position: absolute;
-    inset: 0;
-}
-
-.family-mark:has(.glyph[data-painted]) .icon {
-    visibility: hidden;
-}
-
-.family:disabled .glyph {
-    opacity: 0.45;
-    filter: grayscale(1);
-}
-
 .family small {
     font-size: 11px;
     color: var(--fg-3);

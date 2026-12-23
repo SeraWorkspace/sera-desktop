@@ -51,6 +51,7 @@ export class BoardView extends View {
     }
 
     title(tile) {
+        if (tile.pin) return tile.pin.title;
         const family = families.get(tile.chart.family)?.title ?? tile.chart.family;
         const dataset = store.datasets.find((d) => d.id === tile.dataset)?.name ?? "";
         return tile.chart.title || `${family} · ${dataset}`;
@@ -162,6 +163,7 @@ export class BoardView extends View {
         const { width, height } = this.box(tile);
         if (width <= 0) return;
         const size = [Math.round(width), Math.round(height - HEAD)];
+        if (tile.pin) return this.show(cell, JSON.stringify([tile.pin.html, size]), tile.pin.html);
         const chart = link.chart(tile);
         const bridge = link.bridge;
         const signature = JSON.stringify([tile.dataset, chart, size, store.brand, store.engine, bridge]);
@@ -170,13 +172,23 @@ export class BoardView extends View {
         try {
             const html = await draw(size[0], size[1], chart, tile.dataset);
             if (cell.signature !== signature) return;
-            const previous = cell.url;
-            cell.url = URL.createObjectURL(new Blob([FRAME_STYLE + html + bridge], { type: "text/html" }));
-            cell.frame.src = cell.url;
-            previous && setTimeout(() => URL.revokeObjectURL(previous), 2000);
+            this.load(cell, html + bridge);
         } catch (error) {
             cell.label.textContent = `${this.title(tile)} · ${error?.message ?? error}`;
         }
+    }
+
+    show(cell, signature, html) {
+        if (signature === cell.signature) return;
+        cell.signature = signature;
+        this.load(cell, html);
+    }
+
+    load(cell, html) {
+        const previous = cell.url;
+        cell.url = URL.createObjectURL(new Blob([FRAME_STYLE + html], { type: "text/html" }));
+        cell.frame.src = cell.url;
+        previous && setTimeout(() => URL.revokeObjectURL(previous), 2000);
     }
 
     drag(key, kind, event) {

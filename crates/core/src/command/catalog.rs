@@ -31,6 +31,7 @@ inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live
 inventory::submit! { Command("data.stream-save", Group::Data, 15, "Save the stream recording…", None) }
 inventory::submit! { Command("data.copy", Group::Data, 17, "Copy selected cells for Excel", None) }
 inventory::submit! { Command("data.code", Group::Data, 16, "Show the filters as pandas or Polars code", None) }
+inventory::submit! { Command("data.notebook", Group::Data, 17, "Send to a notebook…", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }
 inventory::submit! { Command("chart.copy", Group::Chart, 3, "Copy chart as image", Some("Mod+Shift+C")) }
@@ -63,6 +64,9 @@ inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export rep
 inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
 inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
 inventory::submit! { Command("notebook.flow", Group::Notebook, 21, "Visualize as a pipeline…", None) }
+inventory::submit! { Command("notebook.generate", Group::Notebook, 22, "Add the app's steps as cells…", None) }
+inventory::submit! { Command("notebook.data", Group::Notebook, 24, "Add data from the app…", None) }
+inventory::submit! { Command("notebook.step", Group::Notebook, 23, "Make a pipeline step from the selected cells…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }

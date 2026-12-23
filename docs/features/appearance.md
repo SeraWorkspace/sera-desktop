@@ -9,7 +9,7 @@
 ## What you can do
 
 - Start from a preset (Graphite, Paper, Harbor, Terminal, Atelier) or from the default look.
-- Pick light or dark for this look, an accent for buttons, focus, selection and chart highlights, and whether the charts follow the app's colors.
+- Pick light or dark for this look, an accent for buttons, focus, selection and chart highlights, and whether the charts follow the app's colors on screen only or in exports too.
 - Give the toolbar, the sidebar, the workspace, the inspector and the status bar their own color, and their own opacity over a background picture.
 - Set the corner radius and the density (compact, regular, comfortable).
 - Put a PNG, JPEG, GIF, WebP, AVIF or SVG picture behind the shell, and set how it fits, where it sits, its strength, blur, brightness and saturation, and how opaque the panels stay over it.
@@ -45,7 +45,7 @@ Name it in the bar at the top and press *Save*; the **⋯** menu holds *Rename*,
 ## Good to know
 
 - App themes and chart themes are separate files in the same `themes` folder, listed apart. A chart theme or brand kit with its own background wins over the app's colors.
-- With **Charts** on *Follow the app*, the chart stage, dashboard tiles and the theme studio preview draw on the surface color with a matching title ink, and SeraPlot's legibility pass keeps the axis labels readable. *Keep SeraPlot's own colors* draws charts as SeraPlot would on its own.
+- **Charts** decides where the app's colors reach the charts. *Follow the app on screen*, the default, draws the chart stage, dashboard tiles and the theme studio preview on the surface color with a matching title ink, and SeraPlot's legibility pass keeps the axis labels readable; PNG, SVG, PDF and HTML exports and the generated code keep SeraPlot's own colors. *Follow the app on screen and in exports* carries the app's colors into the exports and the code as `set_bg` and `title_color` calls. *Keep SeraPlot's own colors* draws every chart as SeraPlot would on its own.
 - The mode set in a look wins over the toolbar's contrast button; pressing the button while such a look is in use updates the look.
 - Font names can be typed freely: any font installed on the system works, and the list suggests common ones. IBM Plex Sans and IBM Plex Mono ship with the app.
 - Sizes go from 8 to 32 px, the text scale from 80 to 140 %, the radius from 0 to 12 px and the blur up to 24 px. Pictures up to 48 MB are accepted.

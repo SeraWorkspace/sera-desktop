@@ -125,3 +125,90 @@
 .grid-body {
     user-select: none;
 }
+
+#table {
+    --paint-low: color-mix(in srgb, var(--accent) 4%, transparent);
+    --paint-high: color-mix(in srgb, var(--accent) 48%, transparent);
+    --paint-bar: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.cell.barred {
+    background-repeat: no-repeat;
+    background-size: 100% 62%;
+    background-position: 0 50%;
+}
+
+.cell.tone-ok {
+    background-color: color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.cell.tone-warn {
+    background-color: color-mix(in srgb, var(--warn) 24%, transparent);
+}
+
+.cell.tone-bad {
+    background-color: color-mix(in srgb, var(--bad) 22%, transparent);
+}
+
+.cell.tone-accent {
+    background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.dialog.paint-dialog {
+    width: min(620px, 94vw);
+}
+
+.paint-rules {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-3);
+}
+
+.paint-rule {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.paint-rule > select:first-child {
+    flex: 1;
+}
+
+.paint-bound {
+    display: grid;
+    gap: 2px;
+    width: 110px;
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+}
+
+.paint-rule > select[aria-label="Colour"] {
+    width: 110px;
+}
+
+.paint-swatch {
+    flex: none;
+    width: 14px;
+    height: var(--control-h);
+    border-radius: var(--radius);
+}
+
+.paint-swatch.tone-ok {
+    background: var(--ok);
+}
+
+.paint-swatch.tone-warn {
+    background: var(--warn);
+}
+
+.paint-swatch.tone-bad {
+    background: var(--bad);
+}
+
+.paint-swatch.tone-accent {
+    background: var(--accent);
+}
+
+.paint-dialog .dialog-actions .spacer {
+    flex: 1;
+}

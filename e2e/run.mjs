@@ -325,6 +325,24 @@ const steps = [
         },
     ]),
     [
+        "the bar chart aggregates with a percentile and a weighted mean",
+        async (page) => {
+            const field = (name) => page.locator(`[data-panel=inspector] label.field:has(> span:text-is('${name}'))`);
+            await field("Aggregate").locator("select").selectOption("percentile");
+            await field("Percentile").locator("input").fill("80");
+            await field("Percentile").locator("input").dispatchEvent("change");
+            const aggregate = () =>
+                page.evaluate(() => import("./js/core/store.js").then((m) => m.store.chart.aggregate));
+            await until(async () => (await aggregate()) === "p80", "the 80th percentile");
+            await field("Aggregate").locator("select").selectOption("wmean");
+            await field("Weight").locator("select").selectOption("revenue");
+            const chart = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.chart));
+            if (chart.aggregate !== "wmean" || chart.weight !== "revenue") throw new Error(JSON.stringify(chart));
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await field("Aggregate").locator("select").selectOption("sum");
+        },
+    ],
+    [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
             const served = await page.evaluate(async () => {

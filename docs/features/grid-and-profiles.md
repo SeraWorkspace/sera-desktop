@@ -16,9 +16,10 @@
 - Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, the most frequent values for text, each with its count and a SeraPlot bar on the same row, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
 - Show a column as a number with a set number of decimals and a thousands separator, a percent, an amount in a currency, or a date in your own pattern and language, without changing its values.
+- Colour cells with conditional formats: a colour scale, data bars, values above, below or between thresholds, the top or bottom rows, and text that equals or contains a word, saved with the file.
 - Hide a row or a column straight from the grid.
 - Select a range of cells to see its count, sum, average, minimum and maximum in the status bar, and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
-- Right-click a column header for its distribution, statistics, outliers, a chart or Python code.
+- Right-click a column header for its distribution, statistics, outliers, conditional formats, a chart or Python code.
 
 ## How to
 
@@ -49,6 +50,30 @@ Select a number or date column, by its header or its profile, and choose **Show 
 | Date, Date and time | A pattern built from `yyyy`, `yy`, `MMMM`, `MMM`, `MM`, `M`, `dd`, `d`, `HH`, `mm`, `ss`, and a locale for month names | `31/03/2025`, `31 mars 2025` |
 
 The grid, the column profiles and the labels of a chart drawn from a formatted date column follow the format at once. **As read** goes back to the values as the file holds them. Formats only change how values look: sorting, filters, chart values and exports keep the real values, and an Excel export carries each format as the column's number format, so `1250` still shows as `1 250 €` in Excel while staying a number. Formats are saved with the file, like its processes, and in [projects](projects-and-recovery.md).
+
+### Colour cells with conditional formats
+
+![Two years of daily sales with data bars and the top 50 days in green on revenue, a colour scale on orders and the Partner channel in amber](../gifs/conditional-formatting.gif)
+
+![The grid with data bars and the top days on revenue, a colour scale on orders and Partner highlighted in the channel column](../screenshots/features/62-conditional-formatting.png)
+
+Right-click a column header and choose **Conditional formatting…**, then **Add a rule**:
+
+| Rule | Settings | Colours |
+| --- | --- | --- |
+| Colour scale | None | From a faint to a strong accent, from the column's minimum to its maximum |
+| Data bar | None | A bar in the accent, its length from the column's range; with negative values the bars start from zero |
+| Greater than, Less than | A value | The cells beyond it |
+| Between | Two values, inclusive | The cells in the range |
+| Top rows, Bottom rows | A number of rows | The cells with the highest or lowest values, ties included |
+| Equal to, Contains | A text, compared without case and surrounding spaces | The matching cells |
+| Empty | None | The empty cells |
+
+![The rules of the channel column: Partner highlighted in amber](../screenshots/features/63-conditional-rules.png)
+
+Thresholds, top rows and text rules take a colour: green, amber, red or the accent, all from the app theme, so they follow the light and dark themes. A column can have several rules: the first rule that gives a cell a colour wins, and a colour scale or a data bar adds to it. **Clear all** removes the column's rules.
+
+Rules are worked out in Rust from the whole column as it is after the dataset's processes, so a scale or a top 10 stays the same while you scroll, and only the visible rows are coloured. They are saved with the file, like its formats, and in [projects](projects-and-recovery.md), and change how cells look, not their values.
 
 ### Act on a column
 

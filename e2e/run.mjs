@@ -398,6 +398,22 @@ const steps = [
                 throw new Error("a gallery picture is not a SeraPlot SVG");
             if (pictures.some((svg) => /<text\b/.test(svg) && /<(path|rect|circle)\b/.test(svg)))
                 throw new Error("a gallery picture still carries text");
+            const unpictured = () =>
+                page.evaluate(async () => {
+                    const grid = document.querySelector("[data-gallery=types]");
+                    for (let top = 0; top <= grid.scrollHeight; top += grid.clientHeight / 2) {
+                        grid.scrollTop = top;
+                        await new Promise((resolve) => setTimeout(resolve, 50));
+                    }
+                    return [...grid.querySelectorAll("button .preview")]
+                        .filter((node) => !node.querySelector("img"))
+                        .map((node) => node.dataset.preview);
+                });
+            await until(async () => (await unpictured()).length === 0, "a picture on every chart card", 240000).catch(
+                async (error) => {
+                    throw new Error(`${error.message}: ${(await unpictured()).join(", ")}`);
+                },
+            );
             const key = counts.keys[1];
             await page.click(`[data-gallery=variants] button[data-variant=${key}]`);
             await page.waitForSelector(`[data-gallery=variants] button.on[data-variant=${key}]`);

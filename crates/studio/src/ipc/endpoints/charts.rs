@@ -5,7 +5,7 @@ use serde_json::{json, Map, Value};
 use sera_desktop_core::{
     chart::{Catalog, ChartSpec, Family, Variant},
     process,
-    shape::{self, Detail, Request, Series},
+    shape::{self, Calendar, Detail, Grain, Request, Series},
     store::Table,
     Dataset, Fingerprint,
 };
@@ -93,6 +93,13 @@ fn aggregates(_: &Studio, _: &Value) -> Result<Value, Fault> {
         .collect())
 }
 
+fn grains(_: &Studio, _: &Value) -> Result<Value, Fault> {
+    Ok(Grain::all()
+        .into_iter()
+        .map(|g| json!({ "id": g.id(), "title": g.title() }))
+        .collect())
+}
+
 fn series(series: &Series) -> Value {
     match series {
         Series::Numbers(numbers) => json!(numbers),
@@ -107,6 +114,7 @@ struct Window {
     weight: String,
     budget: usize,
     detail: Detail,
+    calendar: (String, u32, bool),
 }
 
 impl Window {
@@ -123,6 +131,11 @@ impl Window {
             weight: arg::<Option<String>>(args, "weight")?.unwrap_or_default(),
             budget: arg::<Option<usize>>(args, "budget")?.unwrap_or_default(),
             detail: Detail::new(&reduce, window.0, window.1),
+            calendar: (
+                arg::<Option<String>>(args, "grain")?.unwrap_or_default(),
+                arg::<Option<u32>>(args, "fiscal")?.unwrap_or(1),
+                arg::<Option<String>>(args, "empty")?.as_deref() == Some("zero"),
+            ),
         })
     }
 
@@ -135,6 +148,7 @@ impl Window {
                 self.detail.2.to_bits(),
             ),
             &self.narrowed,
+            &self.calendar,
             extra,
         ))
     }
@@ -158,6 +172,11 @@ impl Window {
             aggregate: &self.aggregate,
             budget: self.budget,
             detail: self.detail,
+            calendar: Calendar {
+                grain: &self.calendar.0,
+                fiscal: self.calendar.1,
+                zero: self.calendar.2,
+            },
         };
         shape::shape(shaper, &request).map_err(|error| Fault::new(error.to_string()))
     }
@@ -244,6 +263,8 @@ inventory::submit! { Endpoint("charts.aggregates", aggregates) }
 inventory::submit! { Grant("charts.bind", live::Role::Viewer) }
 inventory::submit! { Grant("charts.reducers", live::Role::Viewer) }
 inventory::submit! { Grant("charts.aggregates", live::Role::Viewer) }
+inventory::submit! { Endpoint("charts.grains", grains) }
+inventory::submit! { Grant("charts.grains", live::Role::Viewer) }
 inventory::submit! { Grant("charts.shape", live::Role::Viewer) }
 inventory::submit! { Grant("charts.suggest", live::Role::Viewer) }
 

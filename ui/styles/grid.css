@@ -117,3 +117,11 @@
 .cell.header.on .kind {
     color: var(--accent);
 }
+
+.cell.selected {
+    background: var(--selection);
+}
+
+.grid-body {
+    user-select: none;
+}

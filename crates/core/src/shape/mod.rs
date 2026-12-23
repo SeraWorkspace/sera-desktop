@@ -2,6 +2,7 @@ mod aggregate;
 mod category;
 mod columns;
 mod distribution;
+mod grain;
 mod lttb;
 mod pivot;
 mod points;
@@ -10,6 +11,7 @@ mod request;
 mod series;
 
 pub use aggregate::{Aggregate, Bucket, Measure, Need, Source};
+pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
 pub use reduce::{minmax, reducer, reducers, Detail, Reducer};
 pub use request::{Request, ShapeError};

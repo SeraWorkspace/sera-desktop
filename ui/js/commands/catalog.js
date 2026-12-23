@@ -1,3 +1,4 @@
+import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
 import { focus } from "../layout/focus.js";
@@ -17,6 +18,7 @@ import { preferences } from "../layout/preferences.js";
 import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { runs } from "./runs.js";
+import { selection } from "./selection.js";
 import { streams } from "./streams.js";
 import { generator } from "../notebook/generated.js";
 
@@ -81,6 +83,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("file.window", () => windows.create()),
         new Command("file.notebook", () => notebooks.create()),
         new Command("help.updates", () => actions.updates.open()),
+        new Command("help.docs", () => call("help.docs")),
         ...NOTEBOOK_COMMANDS.map(([id, run]) => new Command(id, run, inNotebook)),
         new Command("file.save", () => project.save(), hasData),
         new Command("file.save-as", () => project.save(true), hasData),
@@ -131,6 +134,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
         new Command("data.notebook", () => actions.sender.open(), hasData),
+        new Command(
+            "data.copy",
+            () => selection.copy(),
+            () => hasData() && Boolean(store.selection),
+        ),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

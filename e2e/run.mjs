@@ -144,6 +144,36 @@ const steps = [
         },
     ],
     [
+        "the data exports as an Excel workbook",
+        async (page) => {
+            const target = resolve(out, "data.xlsx");
+            await page.evaluate((path) => window.harness.answers.save.push(path), target);
+            await page.locator("[data-panel=explorer] .explore-export").click();
+            await until(
+                async () => existsSync(target) && readFileSync(target).subarray(0, 2).toString() === "PK",
+                "data.xlsx",
+            );
+        },
+    ],
+    [
+        "a range of cells is selected and copied for Excel",
+        async (page) => {
+            const cell = (row, column) =>
+                page.locator(`#table .grid-row[aria-rowindex='${row + 2}'] .cell[data-column='${column}']`);
+            await cell(0, 0).click();
+            await cell(2, 2).click({ modifiers: ["Shift"] });
+            await until(async () => (await page.locator("#table .cell.selected").count()) === 9, "nine selected cells");
+            const copied = await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const range = store.selection;
+                return call("table.copy", { id: store.active, rows: range.rows, columns: range.columns });
+            });
+            if (!copied.tsv.startsWith("region\tmonth\trevenue\r\nnorth\tjan\t120")) throw new Error(copied.tsv);
+            await page.keyboard.press("Escape");
+        },
+    ],
+    [
         "a relative period keeps the last 7 days and says which days",
         async (page) => {
             const today = Math.floor(Date.now() / 86400000) * 86400000;
@@ -409,6 +439,35 @@ const steps = [
             await settle("Weight", "revenue", (c) => c.weight === "revenue", "the revenue weight");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
             await settle("Aggregate", "sum", (c) => c.aggregate === "sum", "the sum");
+        },
+    ],
+    [
+        "daily sales over two years chart as 24 calendar months",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return `${day},${(i * 37) % 101}`;
+            });
+            const path = resolve(out, "daily.csv");
+            writeFileSync(path, ["day,sales", ...rows].join("\n"));
+            const shaped = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const month = await call("charts.shape", {
+                    id: opened.id,
+                    shaper: "series",
+                    bindings: { x: "day", y: "sales" },
+                    grain: "month",
+                });
+                const grains = await call("charts.grains");
+                await call("datasets.close", { id: opened.id });
+                return { month, grains: grains.map((g) => g.id) };
+            }, path);
+            if (shaped.month.labels.length !== 24 || shaped.month.labels[0] !== "2023-01")
+                throw new Error(JSON.stringify(shaped.month.labels));
+            if (shaped.month.values[0] !== 1550) throw new Error(`January summed to ${shaped.month.values[0]}`);
+            if (!shaped.grains.includes("fiscal")) throw new Error(shaped.grains.join(", "));
         },
     ],
     [
@@ -724,6 +783,56 @@ const steps = [
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
             await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
             await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() =>
+                import("./js/commands/scripts.js").then((m) =>
+                    m.scripts.list([{ name: "Zones", code: 'table.rename("region", "zone");', enabled: true }]),
+                ),
+            );
+            await page.waitForSelector("[data-panel=scripts] .script-run:has-text('Exécuter')");
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.reveal("code");
+                    m.layout.resize("left", m.MIN);
+                }),
+            );
+            await page.waitForSelector("[data-panel=code] .code-tools .tool");
+            await page.waitForTimeout(300);
+            const clipped = await page.evaluate(() =>
+                [
+                    ...document.querySelectorAll(
+                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select, [data-panel=code] .code-tools .tool",
+                    ),
+                ]
+                    .map((element) => {
+                        const box = element.getBoundingClientRect();
+                        const body = element.closest(".panel-body");
+                        const edge =
+                            body.getBoundingClientRect().left +
+                            body.clientLeft +
+                            body.clientWidth -
+                            parseFloat(getComputedStyle(body).paddingRight);
+                        const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+                        const range = document.createRange();
+                        text && range.selectNodeContents(text);
+                        const rects = text ? [...range.getClientRects()] : [];
+                        const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
+                        const overflow = element.scrollWidth > element.clientWidth + 1;
+                        const outside = box.right > edge + 1;
+                        const label = element.getAttribute("aria-label") ?? element.textContent.trim();
+                        return overflow || outside || wrapped
+                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(edge)}, ${wrapped ? "wrapped" : "one line"})`
+                            : null;
+                    })
+                    .filter(Boolean),
+            );
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.fold("code");
+                    m.layout.resize("left", 248);
+                }),
+            );
+            await page.evaluate(() => import("./js/commands/scripts.js").then((m) => m.scripts.list([])));
+            if (clipped.length) throw new Error(`clipped in French: ${clipped.join(", ")}`);
             const said = await page.evaluate(() =>
                 import("./js/core/i18n.js").then(({ translator }) =>
                     [
@@ -743,6 +852,20 @@ const steps = [
             if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
             await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
+        "every command of the native menus has a handler",
+        async (page) => {
+            const missing = await page.evaluate(() =>
+                Promise.all([import("./js/core/ipc.js"), import("./js/commands/registry.js")]).then(
+                    async ([ipc, registry]) =>
+                        (await ipc.call("app.commands"))
+                            .map((entry) => entry.id)
+                            .filter((id) => !registry.commands.get(id)),
+                ),
+            );
+            if (missing.length) throw new Error(`no handler for ${missing.join(", ")}`);
         },
     ],
     [
@@ -1298,7 +1421,9 @@ const steps = [
         "a linked cell sees the app change and follows it with its dependents",
         async (page) => {
             await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
-            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", {
+                state: "attached",
+            });
             const keep = (value) =>
                 page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
                     action: "keep_where",
@@ -1321,19 +1446,26 @@ const steps = [
             const described = await page.textContent(`${linked} .cell-link-source`);
             if (!/4 × 3/.test(described)) throw new Error(`linked as ${described}`);
             if ((await page.locator(`${linked} .cell-link-drift`).count()) !== 0) throw new Error("still drifted");
-            await until(() => readFileSync(notebook, "utf8").includes('"follow": true'), "follow saved in the notebook");
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"follow": true'),
+                "follow saved in the notebook",
+            );
         },
     ],
     [
         "cells become a pipeline step that runs on an app dataset and opens in the visualizer",
         async (page) => {
             await page.click("#notebook label:has-text('Follow the app') input");
-            const index = await page.$eval("#notebook .notebook-cell:has-text('best = sales')", (n) => Number(n.dataset.index));
+            const index = await page.$eval("#notebook .notebook-cell:has-text('best = sales')", (n) =>
+                Number(n.dataset.index),
+            );
             await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.select(i)), index);
             await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("notebook.step")));
             await page.waitForSelector("#step:not([hidden])");
-            if ((await page.inputValue("#step .step-input")) !== "sales") throw new Error("the step does not read sales");
-            if ((await page.inputValue("#step .step-output")) !== "best") throw new Error("the step does not give best");
+            if ((await page.inputValue("#step .step-input")) !== "sales")
+                throw new Error("the step does not read sales");
+            if ((await page.inputValue("#step .step-output")) !== "best")
+                throw new Error("the step does not give best");
             await page.fill("#step .step-name-input", "top_sales");
             await page.click("#step button:text-is('Make the step')");
             const strip = "#notebook .notebook-step[data-step='top_sales']";
@@ -1350,10 +1482,13 @@ const steps = [
             });
             await page.click("#toolbar button:text-is('Notebook')");
             await page.click(`${strip} button:has-text('Run')`);
-            await page.waitForSelector(".toast:has-text('top_sales: 4 rows in, 2 rows out as best')", { timeout: 30000 });
+            await page.waitForSelector(".toast:has-text('top_sales: 4 rows in, 2 rows out as best')", {
+                timeout: 30000,
+            });
             const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
             await until(async () => (await page.textContent(live)).includes("2 × 3"), "best from the step");
-            if (!(await page.textContent(strip)).includes(`cell ${index + 1}`)) throw new Error("running the step lost its cell");
+            if (!(await page.textContent(strip)).includes(`cell ${index + 1}`))
+                throw new Error("running the step lost its cell");
             await until(() => readFileSync(notebook, "utf8").includes('"top_sales"'), "the step in the notebook file");
             await page.click(`${strip} button:has-text('Visualize')`);
             await page.waitForSelector("#flow:not([hidden])");
@@ -1367,7 +1502,9 @@ const steps = [
         "the app's filters become a notebook cell that regenerates when they change",
         async (page) => {
             await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
-            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", {
+                state: "attached",
+            });
             const keep = (value) =>
                 page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
                     action: "keep_where",
@@ -1379,7 +1516,9 @@ const steps = [
                     rows: [],
                 });
             await keep("west");
-            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", {
+                state: "attached",
+            });
             await page.click("#toolbar button:text-is('Notebook')");
             const before = await page.locator("#notebook .notebook-cell").count();
             await page.click("#notebook .notebook-generate");
@@ -1394,7 +1533,9 @@ const steps = [
             if (!/From sales\.csv · filters and processes.*pandas on sales/.test(origin)) throw new Error(origin);
             if (!(await page.textContent(filters)).includes('"west"')) throw new Error("the filter is not in the cell");
             await keep("south");
-            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", { state: "attached" });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')", {
+                state: "attached",
+            });
             await page.click(`${filters} .cell-origin button:has-text('Regenerate')`);
             await until(async () => (await page.textContent(filters)).includes('"south"'), "the regenerated filter");
             await until(

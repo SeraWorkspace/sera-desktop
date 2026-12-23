@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
+import { grains } from "../engine/grains.js";
 import { words } from "../engine/methods.js";
 import { commands } from "../commands/registry.js";
 import { Preview } from "../engine/previews.js";
@@ -95,6 +96,52 @@ function measure() {
                 store.chart.weight ?? "",
                 [["", "Equal weights"], ...numeric.map((column) => [column.name, column.name])],
                 (weight) => store.setChart({ weight }),
+            ),
+    ];
+}
+
+const MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+function dated() {
+    const dates = new Set(store.schema.filter((column) => column.kind === "date").map((column) => column.name));
+    return Object.values(store.chart.bindings ?? {}).some((name) => dates.has(name));
+}
+
+function calendar() {
+    const grain = store.chart.grain ?? "";
+    return [
+        select("Grain", grain, [["", "Each date"], ...grains.all().map((g) => [g.id, g.title])], (grain) =>
+            store.setChart({ grain }),
+        ),
+        grain === "fiscal" &&
+            select(
+                "Fiscal year starts",
+                String(store.chart.fiscal ?? 1),
+                MONTHS.map((month, i) => [String(i + 1), month]),
+                (fiscal) => store.setChart({ fiscal: Number(fiscal) }),
+            ),
+        grain &&
+            select(
+                "Empty periods",
+                store.chart.empty ?? "gap",
+                [
+                    ["gap", "Leave out"],
+                    ["zero", "Show as zero"],
+                ],
+                (empty) => store.setChart({ empty }),
             ),
     ];
 }
@@ -230,6 +277,7 @@ export function builder() {
                     }),
                 ),
                 shaping.aggregated && measure(),
+                shaping.aggregated && dated() && calendar(),
                 shaping.zoomable && detail(),
                 axes(family),
             ),

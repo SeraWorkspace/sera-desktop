@@ -106,6 +106,7 @@ fn request<'a>(data: &'a Table, aggregate: &'a str) -> Request<'a> {
         aggregate,
         budget: 0,
         detail: Default::default(),
+        calendar: Default::default(),
     }
 }
 

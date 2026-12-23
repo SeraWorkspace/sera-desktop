@@ -17,6 +17,7 @@
 - Aggregate with sum, mean, median, minimum, maximum, counts, distinct count, first, last, standard deviation, variance, any percentile, a weighted mean or the share of the total, choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
 - Add any of SeraPlot's chart methods, grouped like its documentation, see which ones change the chart in front of you, reorder them and reset them.
 - Color points by a column, group bars and lines by another, then zoom, select and annotate on the preview.
+- Group a date axis by calendar period: hour, day, ISO week, month, quarter, year, fiscal year, day of week or month of year.
 - Plot millions of points on a line or area chart and zoom into any range.
 
 ## Chart types
@@ -63,6 +64,25 @@ When a chart groups rows (bars by category, a line with repeated x values, bars 
 | Share of total | The group's sum divided by the sum of every group |
 
 Empty cells are skipped, as pandas does: a group with no value shows 0 on bars and keeps the previous value on lines. Medians and percentiles are exact, with the linear interpolation of pandas `quantile`; they keep the values of each group in memory, 8 bytes per row. The same aggregates are available to the script verbs `group` and `pivot`.
+
+### Group dates by period
+
+When a date column is bound to a chart that aggregates (a line, an area or bars by date), **Grain** in the Inspector buckets the rows by calendar period instead of by date:
+
+| Grain | Label of a bucket |
+| --- | --- |
+| Minute, Hour | `2025-03-31 14:00` |
+| Day | `2025-03-31` |
+| Week (ISO) | `2025-W14`, weeks start on Monday and belong to the year of their Thursday |
+| Month | `2025-03` |
+| Quarter | `Q2 2025` |
+| Year | `2025` |
+| Fiscal year | `FY2026` for a year that starts in April 2025; **Fiscal year starts** picks the month |
+| Day of week, Month of year | `Mon` … `Sun`, `Jan` … `Dec`, to compare seasons |
+
+The chosen aggregate folds each period, so daily rows with **Grain** *Month* and **Aggregate** *Sum* give the same totals as pandas `resample("MS").sum()`. **Empty periods** leaves out the periods with no rows, or shows them as zero so a missing month stands out. **Each date** keeps one point per distinct date, and very long series are thinned for the screen and refined as you zoom.
+
+Dates are kept as the instant they describe: a time with an offset (`2025-03-31T23:30+02:00`) is converted to UTC when the file is read, and a time without one is taken as written. Periods are cut on UTC calendar boundaries.
 
 ### Find a chart and set its parameters
 

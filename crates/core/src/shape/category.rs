@@ -4,7 +4,7 @@ use crate::store::{Column, Kind};
 
 use super::aggregate::{Bucket, Measure, Need, Source};
 use super::pivot::{self, Codes, Grid};
-use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
+use super::{Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const LIMIT: usize = 24;
 const PARALLEL_ROWS: usize = 1 << 18;
@@ -127,7 +127,12 @@ fn grouped(
 
 fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let column = request.column("labels")?;
-    let text = column.precision().map(|_| column.cast(Kind::Categorical));
+    let periods = Periods::of(&request.calendar, column);
+    let text = match periods {
+        Some(periods) => periods.column(column),
+        None => column.precision().map(|_| column.cast(Kind::Categorical)),
+    };
+    let zero = periods.is_some_and(|p| p.2);
     let labels = text.as_ref().unwrap_or(column);
     let wanted = Aggregate::find(request.aggregate);
     let values = request.optional("values");
@@ -150,13 +155,13 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let mut rows: Vec<(String, Bucket, f64)> = dictionary
         .values()
         .zip(buckets)
-        .filter(|(_, bucket)| bucket.rows() > 0)
+        .filter(|(_, bucket)| zero || bucket.rows() > 0)
         .map(|(label, mut bucket)| {
             let value = measure.fold(&mut bucket, total).unwrap_or(0.0);
             (label.to_owned(), bucket, value)
         })
         .collect();
-    if rows.len() > LIMIT {
+    if rows.len() > LIMIT && periods.is_none() {
         rows.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(Ordering::Equal));
         let rest = rows.split_off(LIMIT - 1);
         let count = rest.len();
@@ -206,6 +211,7 @@ mod tests {
             aggregate,
             budget: 0,
             detail: Default::default(),
+            calendar: Default::default(),
         };
         shape(&request).unwrap()
     }
@@ -264,6 +270,7 @@ mod tests {
             aggregate: "sum",
             budget: 0,
             detail: Default::default(),
+            calendar: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(shaped[0].1, Series::Labels(vec!["N".into(), "S".into()]));

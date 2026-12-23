@@ -479,6 +479,52 @@ const steps = [
         },
     ],
     [
+        "a pie filtered down to one slice draws a full disc on the dashboard",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                board.pin();
+                board.pin(store.active, { ...store.chart, family: "pie" });
+                link.use("filter");
+                store.set({ mode: "board" });
+                link.pick(store.board[0], "north");
+            });
+            const pie = page.frameLocator(".tile-frame >> nth=1").locator("svg").first();
+            let disc = null;
+            await until(
+                async () => {
+                    disc = await pie
+                        .evaluate(
+                            (svg) => {
+                                const slices = svg.querySelectorAll("path[data-idx]");
+                                const box = slices[0]?.getBBox() ?? { width: 0, height: 0 };
+                                const d = slices[0]?.getAttribute("d");
+                                return { count: slices.length, d, width: box.width, height: box.height };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return disc?.count === 1;
+                },
+                "the filtered pie",
+                60000,
+            );
+            if ((disc.d.match(/A/g) ?? []).length !== 2 || disc.width < 50 || Math.abs(disc.width - disc.height) > 2)
+                throw new Error(`the single slice is not a disc: ${JSON.stringify(disc)}`);
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                link.use("off");
+                store.board.map((tile) => tile.key).forEach((key) => board.remove(key));
+                store.set({ mode: "chart" });
+            });
+        },
+    ],
+    [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);

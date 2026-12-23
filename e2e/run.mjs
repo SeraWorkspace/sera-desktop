@@ -1592,6 +1592,9 @@ const steps = [
                 throw new Error(`unexpected chart cell ${code}`);
             await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
             await page.waitForSelector(".toast:has-text('Already up to date with the app')");
+            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.remove(i)), index);
+            await page.waitForSelector(cell, { state: "detached" });
         },
     ],
     [

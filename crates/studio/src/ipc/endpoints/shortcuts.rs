@@ -130,10 +130,10 @@ mod tests {
         let moved = dispatch(
             &studio,
             "shortcuts.set",
-            &json!({ "id": "data.cache", "shortcut": "ctrl+shift+k" }),
+            &json!({ "id": "data.cache", "shortcut": "ctrl+shift+j" }),
         )
         .unwrap();
-        assert_eq!(find(&moved, "data.cache")["shortcut"], json!("Mod+Shift+K"));
+        assert_eq!(find(&moved, "data.cache")["shortcut"], json!("Mod+Shift+J"));
         let clash = dispatch(
             &studio,
             "shortcuts.set",

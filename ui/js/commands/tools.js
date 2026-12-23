@@ -1,5 +1,6 @@
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { crafter } from "../engine/craft.js";
 import { commands } from "./registry.js";
 
 export const PICK = `<script>addEventListener("click",(e)=>{const n=e.target.closest("[data-lbl]");n&&parent.postMessage({sera:"pick",label:n.getAttribute("data-lbl"),index:Number(n.getAttribute("data-idx")??-1)},"*")},true)</script>`;
@@ -93,6 +94,13 @@ export class AnnotateTool extends ModeTool {
     }
 }
 
+export class CraftTool extends ModeTool {
+    run() {
+        super.run();
+        this.on() && crafter.load();
+    }
+}
+
 export class ExportTool extends Tool {
     constructor(id, title, glyph, format) {
         super(id, title, glyph);
@@ -129,6 +137,7 @@ export const tools = new Registry();
 tools.register(new MethodTool("zoom", "Zoom and pan with the wheel and drag", "zoom-in", "zoom"));
 tools.register(new SelectTool("select", "Select an element", "pointer"));
 tools.register(new AnnotateTool("annotate", "Annotate an element", "note"));
+tools.register(new CraftTool("craft", "Craft the chart: select an element and edit it in place", "craft"));
 tools.register(new CommandTool("code", "Chart as Python code…", "code", "chart.code", "Python"));
 ["svg", "png", "html"].forEach((format) =>
     tools.register(new ExportTool(`export-${format}`, `Export as ${format.toUpperCase()}…`, "download", format)),

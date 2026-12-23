@@ -584,6 +584,12 @@ const steps = [
                             chart("bubble_map", suggested.bindings, suggested.variant),
                             points.id,
                         ),
+                        globe: await draw(
+                            600,
+                            400,
+                            chart("choropleth", { labels: "zone", values: "score" }, "orthographic"),
+                            shapes.id,
+                        ),
                         searched: bubbles.matching(["bubble"])?.key ?? null,
                         named: bubbles.matching(["bubble", "hexbin"])?.key,
                     };
@@ -612,6 +618,9 @@ const steps = [
             if (seen.dots !== 3) throw new Error(`the points layer drew ${seen.dots} points`);
             if (!seen.hexes || seen.demo) throw new Error(`the bubble map drew ${JSON.stringify(seen)}`);
             if (!seen.themed) throw new Error("the map land does not follow the app look");
+            const sphere = 'circle[fill="#111633"][stroke="#33406e"]';
+            if (!drawn.globe.includes('fill="#111633"') || !drawn.globe.includes(`${sphere}{fill:`))
+                throw new Error("the globe's sea does not follow the app look");
             if (drawn.searched !== null || drawn.named !== "hexbin") throw new Error(JSON.stringify(drawn.named));
         },
     ],

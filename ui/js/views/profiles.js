@@ -8,6 +8,14 @@ function stat(label, value) {
     return h("div.stat", {}, h("span", {}, label), h("strong", {}, value));
 }
 
+function bins(column) {
+    const n = column.histogram.length;
+    const s = column.stats;
+    if (!s || column.dates) return column.histogram.map((_, i) => `#${i + 1}`);
+    const step = (s.max - s.min) / n;
+    return column.histogram.map((_, i) => `${number(s.min + i * step)} – ${number(s.min + (i + 1) * step)}`);
+}
+
 function categories(column) {
     return ranked(
         column.top.map(([label, n]) => [label, n, count(n)]),
@@ -29,7 +37,7 @@ export function card(column) {
             oncontextmenu: (event) => columns.open(event, column),
         },
         h("header", {}, h("strong", {}, column.name), h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind)),
-        column.histogram && histogram(column.histogram, { focus: selected }),
+        column.histogram && histogram(column.histogram, { focus: selected, labels: bins(column) }),
         column.top.length > 0 && categories(column),
         h(
             "div.stats",

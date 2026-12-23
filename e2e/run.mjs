@@ -530,17 +530,22 @@ const steps = [
                 ]
                     .map((element) => {
                         const box = element.getBoundingClientRect();
-                        const panel = element.closest("[data-panel]").getBoundingClientRect();
+                        const body = element.closest(".panel-body");
+                        const edge =
+                            body.getBoundingClientRect().left +
+                            body.clientLeft +
+                            body.clientWidth -
+                            parseFloat(getComputedStyle(body).paddingRight);
                         const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
                         const range = document.createRange();
                         text && range.selectNodeContents(text);
                         const rects = text ? [...range.getClientRects()] : [];
                         const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
                         const overflow = element.scrollWidth > element.clientWidth + 1;
-                        const outside = box.right > panel.right + 1;
+                        const outside = box.right > edge + 1;
                         const label = element.getAttribute("aria-label") ?? element.textContent.trim();
                         return overflow || outside || wrapped
-                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(panel.right)}, ${wrapped ? "wrapped" : "one line"})`
+                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(edge)}, ${wrapped ? "wrapped" : "one line"})`
                             : null;
                     })
                     .filter(Boolean),

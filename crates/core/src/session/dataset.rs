@@ -15,6 +15,23 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DatasetId(pub usize);
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Producer(pub String, pub PathBuf);
+
+impl Producer {
+    pub fn name(&self) -> &str {
+        &self.0
+    }
+
+    pub fn owner(&self) -> &Path {
+        &self.1
+    }
+
+    pub fn key(&self) -> String {
+        format!("{}#{}", self.1.to_string_lossy(), self.0)
+    }
+}
+
 pub struct Dataset {
     pub id: DatasetId,
     pub path: PathBuf,
@@ -32,9 +49,17 @@ pub struct Dataset {
     pub hits: Vec<usize>,
     pub state: Fingerprint,
     pub looks: BTreeMap<String, Look>,
+    pub producer: Option<Producer>,
 }
 
 const LABEL: usize = 40;
+
+fn relative(active: &[&Process]) -> Option<i64> {
+    active
+        .iter()
+        .any(|p| p.operator == "period")
+        .then(process::today)
+}
 
 fn clipped(section: &str) -> String {
     let flat = section.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -68,6 +93,7 @@ impl Dataset {
             hits: Vec::new(),
             state: fingerprint,
             looks: BTreeMap::new(),
+            producer: None,
         }
     }
 
@@ -84,6 +110,9 @@ impl Dataset {
     }
 
     pub fn name(&self) -> String {
+        if let Some(producer) = &self.producer {
+            return producer.name().to_owned();
+        }
         match &self.section {
             Some(section) => format!("{} › {}", self.file(), clipped(section)),
             None => self.file().to_owned(),
@@ -91,6 +120,9 @@ impl Dataset {
     }
 
     pub fn key(&self) -> String {
+        if let Some(producer) = &self.producer {
+            return producer.key();
+        }
         let path = self.path.to_string_lossy();
         match &self.section {
             Some(section) => format!("{path}#{section}"),
@@ -109,9 +141,10 @@ impl Dataset {
         let active: Vec<_> = processes.iter().filter(|p| p.enabled).collect();
         self.state = match scripts.is_empty() && active.is_empty() {
             true => self.fingerprint,
-            false => self
-                .fingerprint
-                .combine(Fingerprint::of(&(&scripts, &active))),
+            false => {
+                self.fingerprint
+                    .combine(Fingerprint::of(&(&scripts, &active, relative(&active))))
+            }
         };
         self.processes = processes;
     }
@@ -176,6 +209,22 @@ mod tests {
         );
         assert_ne!(query.key(), open(Some("orders")).key());
         assert_eq!(open(None).key(), Path::new("dir/shop.db").to_string_lossy());
+    }
+
+    #[test]
+    fn a_produced_dataset_keeps_its_name_and_key_across_files() {
+        let table = Arc::new(TableBuilder::new(["n"]).finish());
+        let mut dataset = Dataset::new(
+            DatasetId(0),
+            Path::new("tmp/df-1.arrow"),
+            Fingerprint(1),
+            table,
+        );
+        dataset.producer = Some(Producer("sales".into(), PathBuf::from("book.ipynb")));
+        let key = dataset.key();
+        dataset.path = PathBuf::from("tmp/df-2.arrow");
+        assert_eq!((dataset.name(), dataset.key()), ("sales".to_owned(), key));
+        assert!(dataset.key().ends_with("book.ipynb#sales"));
     }
 
     #[test]

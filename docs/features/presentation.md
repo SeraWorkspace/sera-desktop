@@ -22,7 +22,7 @@ Present your charts and your dashboard full screen, one slide at a time, without
 
 ### The slides
 
-Every [tab](tabs-and-windows.md) that holds a chart is a slide, in the order of the tabs, titled with the chart's title and showing its type and dataset under it. When the [dashboard](dashboards.md) has charts, it comes last as one slide that keeps its layout, each chart redrawn at its share of the screen.
+Every [tab](tabs-and-windows.md) that holds a chart is a slide, in the order of the tabs, titled with the chart's title and showing its type and dataset under it. When the [dashboard](dashboards.md) has charts, it comes as one slide that keeps its layout, each chart redrawn at its share of the screen. Each [notebook output pinned to the dashboard](notebooks.md#pin-outputs-to-the-dashboard) then gets a slide of its own, titled with the first line of its cell, with the output of the cell's last run.
 
 ### Move around
 

@@ -6,10 +6,11 @@ const SIZE = { w: 6, h: 6 };
 let issued = 0;
 
 export class Tile {
-    constructor({ dataset, chart, x = 0, y = 0, w = SIZE.w, h = SIZE.h }) {
+    constructor({ dataset, chart, pin = null, x = 0, y = 0, w = SIZE.w, h = SIZE.h }) {
         this.key = ++issued;
         this.dataset = dataset;
         this.chart = structuredClone(chart);
+        this.pin = pin;
         Object.assign(this, Tile.fit({ x, y, w, h }));
     }
 
@@ -38,7 +39,8 @@ export class Tile {
     }
 
     saved() {
-        return { dataset: this.dataset, chart: this.chart, x: this.x, y: this.y, w: this.w, h: this.h };
+        const { dataset, chart, pin, x, y, w, h } = this;
+        return { dataset, chart, x, y, w, h, ...(pin ? { pin } : {}) };
     }
 }
 
@@ -88,8 +90,8 @@ class Board {
 
     prune() {
         const open = new Set(store.datasets.map((d) => d.id));
-        store.board.every((tile) => open.has(tile.dataset)) ||
-            this.publish(store.board.filter((tile) => open.has(tile.dataset)));
+        const kept = (tile) => Boolean(tile.pin) || open.has(tile.dataset);
+        store.board.every(kept) || this.publish(store.board.filter(kept));
     }
 
     saved() {
@@ -97,7 +99,7 @@ class Board {
     }
 
     restore(tiles = []) {
-        this.publish(tiles.filter((tile) => tile.chart?.family).map((tile) => new Tile(tile)));
+        this.publish(tiles.filter((tile) => tile.chart?.family || tile.pin?.html).map((tile) => new Tile(tile)));
     }
 
     start() {

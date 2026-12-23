@@ -81,6 +81,9 @@ pub fn matches(
     let index = selection.column(&process.column)?;
     let operator = operator::find(&process.operator)
         .ok_or_else(|| format!("no operator named {}", process.operator))?;
+    if operator.id() == "period" && super::Window::parse(&process.value, 0).is_none() {
+        return Err(format!("{} is not a relative period", process.value));
+    }
     let (_, column) = table
         .columns()
         .nth(index)

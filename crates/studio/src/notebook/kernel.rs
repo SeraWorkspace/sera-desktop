@@ -160,6 +160,30 @@ impl Kernel {
         self.request(json!({ "restore": source }))
     }
 
+    pub fn load(
+        &mut self,
+        name: &str,
+        source: &Path,
+        library: &str,
+        format: &str,
+    ) -> io::Result<Value> {
+        self.request(json!({ "load": name, "from": source, "library": library, "format": format }))
+    }
+
+    pub fn warm(&mut self, library: &str) -> io::Result<Value> {
+        self.request(json!({ "warm": true, "library": library }))
+    }
+
+    pub fn dump(
+        &mut self,
+        names: Option<&[String]>,
+        folder: &Path,
+        stamp: u64,
+    ) -> io::Result<Value> {
+        let wanted = names.map_or(json!(true), |names| json!(names));
+        self.request(json!({ "dump": wanted, "to": folder, "stamp": stamp }))
+    }
+
     pub fn memory(&mut self) -> io::Result<Value> {
         self.request(json!({ "memory": true }))
     }

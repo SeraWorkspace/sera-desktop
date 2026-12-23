@@ -3,6 +3,7 @@ import { Bus } from "./bus.js";
 export class Store extends Bus {
     project = null;
     datasets = [];
+    drifted = "";
     active = null;
     schema = [];
     mode = "table";
@@ -19,9 +20,10 @@ export class Store extends Bus {
     processes = [];
     faults = [];
     sourceColumns = [];
-    processCatalog = { actions: [], operators: [] };
+    processCatalog = { actions: [], operators: [], periods: [] };
     looks = {};
     styles = [];
+    windows = [];
     pipeline = { steps: [] };
     scriptFaults = [];
     scriptLogs = [];

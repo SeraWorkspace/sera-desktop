@@ -112,6 +112,115 @@ def save(name, target):
     return target
 
 
+def whole(value):
+    frame = value.to_frame() if type(value).__name__ == "Series" else value
+    if framer(frame) is not pandas_frame:
+        return frame
+    named = any(name is not None for name in frame.index.names)
+    frame = frame.reset_index() if named else frame
+    return frame.rename(columns=str) if any(not isinstance(column, str) for column in frame.columns) else frame
+
+
+def pandas_arrow(frame, target):
+    frame.reset_index(drop=True).to_feather(target)
+
+
+def pandas_csv(frame, target):
+    frame.to_csv(target, index=False)
+
+
+def polars_arrow(frame, target):
+    frame.write_ipc(target, compression="uncompressed")
+
+
+def polars_csv(frame, target):
+    frame.write_csv(target)
+
+
+WRITERS = (
+    (pandas_frame, "arrow", pandas_arrow),
+    (pandas_frame, "csv", pandas_csv),
+    (polars_frame, "arrow", polars_arrow),
+    (polars_frame, "csv", polars_csv),
+)
+
+
+def written(frame, folder, stem):
+    convert = framer(frame)
+    for owner, extension, write in WRITERS:
+        if owner is not convert:
+            continue
+        target = os.path.join(folder, f"{stem}.{extension}")
+        try:
+            write(frame, target)
+        except ImportError:
+            continue
+        return target
+    raise TypeError("the data frame could not be written")
+
+
+def dump(names, folder, stamp):
+    frames = {name: value for name, value in kept().items() if framer(value) is not None}
+    wanted = sorted(frames) if names is None else [name for name in names if name in frames]
+    out = []
+    for name in wanted:
+        frame = whole(frames[name])
+        out.append({"name": name, "file": written(frame, folder, f"{name}-{stamp}"), "rows": len(frame)})
+    return {"frames": out, "alive": sorted(frames)}
+
+
+def pandas_module():
+    import pandas
+
+    return pandas
+
+
+def polars_module():
+    import polars
+
+    return polars
+
+
+READERS = (
+    ("pandas", "arrow", lambda path: pandas_module().read_feather(path)),
+    ("pandas", "csv", lambda path: pandas_module().read_csv(path)),
+    ("polars", "arrow", lambda path: polars_module().read_ipc(path, memory_map=False)),
+    ("polars", "csv", lambda path: polars_module().read_csv(path, try_parse_dates=True)),
+)
+LIBRARIES = (("pandas", pandas_module), ("polars", polars_module))
+
+
+def library(wanted):
+    for name, module in LIBRARIES:
+        if wanted in ("", name):
+            with contextlib.suppress(ImportError):
+                module()
+                return name
+    raise ImportError(f"No module named '{wanted or 'pandas'}'")
+
+
+def warm(wanted):
+    chosen = library(wanted)
+    with contextlib.suppress(ImportError):
+        import pyarrow
+    return {"ready": chosen}
+
+
+def load(name, path, wanted, kind):
+    chosen = library(wanted)
+    read = next(read for owner, form, read in READERS if owner == chosen and form == kind)
+    started = time.perf_counter()
+    try:
+        value = read(path)
+    except ImportError:
+        if kind == "arrow":
+            return {"missing": "arrow", "library": chosen}
+        raise
+    scope[name] = value
+    shown = table(value)
+    return {"loaded": name, "library": chosen, "elapsed": time.perf_counter() - started, "table": shown}
+
+
 def bundle(value):
     data = {"text/plain": repr(value)}
     found = table(value)
@@ -467,6 +576,9 @@ REQUESTS = (
     ("snapshot", lambda request: snapshot(request["snapshot"])),
     ("restore", lambda request: restore(request["restore"])),
     ("memory", lambda request: profile()),
+    ("warm", lambda request: warm(request.get("library") or "")),
+    ("load", lambda request: load(request["load"], request["from"], request.get("library") or "", request.get("format") or "arrow")),
+    ("dump", lambda request: dump(request["dump"] if isinstance(request["dump"], list) else None, request["to"], request["stamp"])),
 )
 
 

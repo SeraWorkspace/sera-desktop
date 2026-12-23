@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
+import { wardrobe } from "./appearance.js";
 import { SUPPLIED, Variant, catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
@@ -215,7 +216,7 @@ export async function discover() {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export async function recipe(width, height, chart = store.chart, dataset = store.active) {
+export async function recipe(width, height, chart = store.chart, dataset = store.active, { exporting = false } = {}) {
     const family = families.get(chart.family);
     if (!family || dataset === null) throw new Error("pick a chart first");
     const name = store.datasets.find((d) => d.id === dataset)?.name ?? "";
@@ -223,6 +224,7 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     const shaped = await family.shape(dataset, titled);
     const kwargs = { ...shaped.kwargs, width, height };
     const style = [
+        ...wardrobe.ambience({ ...(store.brand?.values ?? {}), ...(chart.style ?? {}) }, exporting),
         ...new Theme(store.brand ?? {}).calls(),
         ...new Theme({ kind: chart.styleKind, values: chart.style ?? {} }).calls(),
     ];
@@ -249,8 +251,8 @@ export async function recipe(width, height, chart = store.chart, dataset = store
     return { family: family.id, kwargs, methods };
 }
 
-export async function draw(width, height, chart = store.chart, dataset = store.active) {
-    const { family, kwargs, methods } = await recipe(width, height, chart, dataset);
+export async function draw(width, height, chart = store.chart, dataset = store.active, options = {}) {
+    const { family, kwargs, methods } = await recipe(width, height, chart, dataset, options);
     const drawn = families.get(family);
     const blocked = drawn.explain(chart, kwargs);
     if (blocked) throw blocked;

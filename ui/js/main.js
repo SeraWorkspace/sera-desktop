@@ -115,6 +115,10 @@ class Shell {
         };
         store.on("change", () => this.layout());
         store.on("chart", () => store.rendered && store.set({ rendered: "" }));
+        wardrobe.on("worn", () => {
+            const screen = this.screens[document.body.dataset.screen];
+            (screen === this.screens.chart || screen === this.screens.board) && screen.render();
+        });
     }
 
     layout() {

@@ -20,7 +20,7 @@ pub mod source;
 pub mod store;
 
 pub use cache::{Cache, Fingerprint, Weigh};
-pub use chart::{ChartSpec, Family};
+pub use chart::{Catalog, ChartSpec, Family};
 pub use command::Command;
 pub use process::Process;
 pub use profile::{profile, Profile};

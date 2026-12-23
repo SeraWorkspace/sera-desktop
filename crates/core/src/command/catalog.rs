@@ -41,6 +41,7 @@ inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the das
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
 inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
+inventory::submit! { Command("chart.library", Group::Chart, 11, "SeraPlot library…", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
 inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
@@ -74,6 +75,7 @@ inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
+inventory::submit! { Command("view.plugins-browse", Group::View, 11, "Browse plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }

@@ -24,7 +24,7 @@ export class ChartView extends View {
         this.note = h("form.chart-note", { hidden: true });
         this.stage = h("div.chart-stage", {}, this.frame, this.overlay, this.pad, this.toolbar, this.note);
         this.size = "";
-        new ResizeObserver(() => this.resized()).observe(this.stage);
+        new ResizeObserver(() => this.resized()).observe(this.frame);
         store.on("tool", () => this.tools());
         store.on("chart", () => this.tools());
         addEventListener("message", ({ source, data }) => {
@@ -106,8 +106,8 @@ export class ChartView extends View {
     }
 
     resized() {
-        const size = `${this.stage.clientWidth}x${this.stage.clientHeight}`;
-        if (size !== this.size && this.stage.clientWidth > 0) {
+        const size = `${this.frame.clientWidth}x${this.frame.clientHeight}`;
+        if (size !== this.size && this.frame.clientWidth > 0) {
             this.size = size;
             this.render();
         }
@@ -123,13 +123,13 @@ export class ChartView extends View {
     async draw() {
         const ticket = ++this.#ticket;
         const family = families.get(store.chart.family);
-        if (!family || store.active === null || !this.stage.clientWidth) {
+        if (!family || store.active === null || !this.frame.clientWidth) {
             this.state("idle", "Pick a chart on the right");
             return;
         }
         this.state("busy", "Rendering");
         try {
-            const html = await draw(Math.max(320, this.stage.clientWidth), Math.max(240, this.stage.clientHeight));
+            const html = await draw(Math.max(320, this.frame.clientWidth), Math.max(240, this.frame.clientHeight));
             if (ticket !== this.#ticket) return;
             this.show(html, family.spatial);
             this.state("ready");

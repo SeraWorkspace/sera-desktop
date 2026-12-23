@@ -28,6 +28,7 @@ REPRICE = 'table.map("revenue", |v| v * 1.08);\ntable.drop_where("region", "=", 
 PIPELINE = {"steps": [{"name": "Tidy names", "code": TIDY, "enabled": True}, {"name": "Big months", "code": BIG, "enabled": True}]}
 MARGIN = {"action": "hide_columns", "enabled": True, "column": "", "operator": "", "value": "", "targets": ["margin"], "rows": []}
 PLUGIN = os.path.join(ROOT, "docs", "plugins", "pipe-tables")
+CATALOG = "https://raw.githubusercontent.com/SeraWorkspace/sera-desktop-plugins/main/index.json"
 BROKEN = {"name": "Unit converter", "version": "0.2.0", "description": "Converts miles to kilometres.", "transforms": [{"function": "km", "title": "table.km(\"column\")"}]}
 RATES = {
     "id": "currency-rates",
@@ -210,6 +211,7 @@ class Studio:
 
 
 def chart_methods(studio, page):
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
     page.click("button.family:has(span:text-is('Bar'))")
     studio.store_chart(
         {
@@ -219,10 +221,21 @@ def chart_methods(studio, page):
             ]
         }
     )
-    page.click(".section-title:text-is('Methods')")
+    page.wait_for_selector(".method-filter small:not(:has-text('measuring'))", timeout=60000)
+    page.fill(".method-search input", "label")
+    page.evaluate("() => document.querySelector('.method-title').scrollIntoView({ block: 'start' })")
     studio.shot("30-chart-methods", 2500)
+    page.fill(".method-search input", "")
     studio.store_chart({"methods": []})
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
     page.click("button.family:has(span:text-is('3D bar'))")
+
+
+def chart_library(studio, page):
+    studio.run("chart.library")
+    page.wait_for_selector("#library:not([hidden]) .library:not(.busy) .library-install", timeout=60000)
+    studio.shot("44-seraplot-library", 1500)
+    studio.close()
 
 
 def chart_catalog(studio, page):
@@ -231,7 +244,8 @@ def chart_catalog(studio, page):
     page.fill(".catalog-search input", "bivariate")
     page.click("button.family:visible >> nth=0")
     page.wait_for_selector("[data-param=secondary_values]")
-    page.locator(".catalog-search").scroll_into_view_if_needed()
+    page.wait_for_timeout(1500)
+    page.evaluate("() => document.querySelector('.catalog-search').scrollIntoView({ block: 'start' })")
     studio.shot("36-chart-catalog", 3000)
     page.fill(".catalog-search input", "")
     page.click(".catalog-kind:text-is('All')")
@@ -439,6 +453,7 @@ def tour(studio, page, db):
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
     chart_catalog(studio, page)
+    chart_library(studio, page)
     theme_studio(studio, page)
     dashboard(studio, page)
     presentation(studio, page)
@@ -522,10 +537,51 @@ def python(studio, page):
 
 def plugins(studio, page):
     studio.run("view.plugins")
-    page.wait_for_selector("#plugins li")
+    page.wait_for_selector("#plugins .plugin-item")
+    page.click("#plugins .plugin-item:has-text('Currency rates')")
     page.click("#plugins button.plugin-grant:has-text('Network')")
     page.wait_for_selector("#plugins button.plugin-grant[aria-pressed=true]")
     studio.shot("18-plugins")
+    page.click("#plugins button:text-is('Done')")
+
+
+def plugin_developer(studio, page, folder):
+    source = os.path.join(folder, "unit-tools")
+    shutil.copytree(os.path.join(ROOT, "docs", "plugins", "examples", "transform"), source)
+    studio.run("view.plugins")
+    page.fill("#plugins input.plugin-source", source)
+    page.click("#plugins button:text-is('Install')")
+    page.wait_for_selector("#plugins .plugin-item:has-text('Example transform')")
+    page.click("#plugins button.plugin-developer")
+    page.wait_for_selector("#plugins button.plugin-developer[aria-pressed=true]")
+    page.click("#plugins button:text-is('Done')")
+    page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.append({ name: 'Double units', code: 'table.double(\"units\");' }))")
+    page.wait_for_timeout(1500)
+    with open(os.path.join(source, "main.rhai"), "a") as handle:
+        handle.write("\nfn triple(name) {\n    this.map(name, |v| v * 3.0);\n}\n")
+    page.wait_for_selector("text=Reloaded example-transform", timeout=15000)
+    for _ in range(3):
+        page.evaluate("() => import('./js/commands/scripts.js').then(m => m.scripts.fresh())")
+    page.wait_for_timeout(1500)
+    studio.run("view.plugins")
+    page.click("#plugins .plugin-item:has-text('Example transform')")
+    page.wait_for_selector("#plugins .plugin-calls")
+    page.locator("#plugins .plugin-calls").scroll_into_view_if_needed()
+    studio.shot("46-plugin-developer", 1500)
+    page.click("#plugins button.plugin-developer")
+    page.click("#plugins button:text-is('Done')")
+
+
+def plugin_catalog(studio, page):
+    index = os.path.join(ROOT, "docs", "plugins", "catalog", "index.json")
+    page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
+    studio.run("view.plugins-browse")
+    page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
+    page.click("#plugins .plugin-item.listing:has-text('Example transform')")
+    page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
+    page.fill("#plugins .plugin-catalog-address input", CATALOG)
+    page.eval_on_selector("#plugins .plugin-catalog-address input", "input => { input.blur(); input.scrollLeft = 0; }")
+    studio.shot("47-plugin-catalog", 1500)
     page.click("#plugins button:text-is('Done')")
 
 
@@ -790,6 +846,8 @@ def extras(studio, page, browser, folder):
     detached(studio, page, browser)
     python(studio, page)
     plugins(studio, page)
+    plugin_developer(studio, page, folder)
+    plugin_catalog(studio, page)
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)

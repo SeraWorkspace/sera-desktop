@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::{json, Map, Value};
 
 use sera_desktop_core::{
-    chart::{Catalog, ChartSpec, Family, Variant},
+    chart::{self, Catalog, ChartSpec, Family, Sources, Variant},
     process,
     shape::{self, Calendar, Detail, Grain, Request, Series},
     store::Table,
@@ -153,6 +153,42 @@ impl Window {
         ))
     }
 
+    fn narrow(&self, dataset: &Dataset) -> Option<Table> {
+        match self.narrowed.is_empty() {
+            true => None,
+            false => process::apply(&dataset.table, &self.narrowed).table,
+        }
+    }
+
+    fn layers(
+        &self,
+        dataset: &Dataset,
+        family: &str,
+        plan: &chart::Plan,
+        kwargs: &mut Map<String, Value>,
+    ) {
+        let filtered = self.narrow(dataset);
+        let table = filtered.as_ref().unwrap_or(&dataset.table);
+        let column = |role: &str| {
+            plan.bindings
+                .iter()
+                .find(|(r, _)| r == role)
+                .and_then(|(_, name)| table.column(name))
+        };
+        let found = chart::layers(
+            family,
+            &Sources {
+                table,
+                labels: column("labels"),
+                values: column("values"),
+                kwargs,
+            },
+        );
+        if let Some(layers) = found {
+            kwargs.insert(chart::LAYERS.into(), layers);
+        }
+    }
+
     fn shape<'a>(
         &'a self,
         dataset: &Dataset,
@@ -162,10 +198,7 @@ impl Window {
         if !self.weight.is_empty() {
             bindings.push(("weight", &self.weight));
         }
-        let filtered: Option<Table> = match self.narrowed.is_empty() {
-            true => None,
-            false => process::apply(&dataset.table, &self.narrowed).table,
-        };
+        let filtered = self.narrow(dataset);
         let request = Request {
             table: filtered.as_ref().unwrap_or(&dataset.table),
             bindings,
@@ -214,10 +247,12 @@ fn planned(studio: &Studio, args: &Value) -> Result<Value, Fault> {
                     .iter()
                     .map(|(r, c)| (r.as_str(), c.as_str()))
                     .collect();
-                plan.assemble(
+                let mut kwargs = plan.assemble(
                     window.shape(dataset, plan.shaper, bound)?,
                     active.catalog.params(variant),
-                )
+                );
+                window.layers(dataset, family.id(), &plan, &mut kwargs);
+                kwargs
             }
         };
         Ok::<_, Fault>(json!({
@@ -341,6 +376,38 @@ mod tests {
         assert!(close.windows(2).all(|w| w[1] - w[0] == 1.0));
         let reducers = dispatch(&studio, "charts.reducers", &Value::Null).unwrap();
         assert_eq!(reducers.as_array().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn a_geojson_choropleth_carries_its_own_shapes() {
+        let dir = std::env::temp_dir().join(format!("sera-geo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("zones.geojson");
+        let square = |x: u32| json!([[[x, 35], [x + 10, 35], [x + 10, 45], [x, 45], [x, 35]]]);
+        let features: Vec<Value> = (1..=3)
+            .map(|i| json!({ "type": "Feature", "properties": { "zone": format!("Zone {i}"), "score": i * 10 }, "geometry": { "type": "Polygon", "coordinates": square(i * 12) } }))
+            .collect();
+        std::fs::write(
+            &path,
+            json!({ "type": "FeatureCollection", "features": features }).to_string(),
+        )
+        .unwrap();
+        let studio = Studio::default();
+        let opened = dispatch(&studio, "datasets.open", &json!({ "path": path })).unwrap();
+        let shaped = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "family": "choropleth", "bindings": { "labels": "zone", "values": "score" } }),
+        )
+        .unwrap();
+        let layer = &shaped["kwargs"]["geo_layers"][0];
+        assert_eq!(layer["kind"], "geojson");
+        assert_eq!(
+            layer["geojson"]["features"].as_array().map(Vec::len),
+            Some(3)
+        );
+        assert_eq!(layer["labels"], json!(["Zone 1", "Zone 2", "Zone 3"]));
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

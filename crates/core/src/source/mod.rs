@@ -22,6 +22,7 @@ pub use columnar::Columnar;
 pub use delimited::Delimited;
 pub use encoding::{decode, Encoding, ENCODINGS};
 pub use excel::Excel;
+pub use geojson::SHAPE;
 pub use json::Json;
 pub use scan::{Fields, Lines, Records};
 pub use sniff::{delimiter, Sniffed};

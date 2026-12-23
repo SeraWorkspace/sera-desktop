@@ -68,6 +68,9 @@ const INKS = {
     light: ["#16181c", "#4c525c", "#767c86"],
 };
 const mix = (color, share, other = "transparent") => `color-mix(in srgb, ${color} ${share}%, ${other})`;
+const MAP = "map";
+const LAND = ["#1a1a2e", "#151b23"];
+const COAST = "#2a2a4a";
 
 export class Rgb {
     static hex(text) {
@@ -724,7 +727,7 @@ class Wardrobe extends Bus {
         return this.#worn;
     }
 
-    ambience(style = {}, exporting = false) {
+    ambience(style = {}, exporting = false, kind = "") {
         const stage = document.querySelector(".chart-stage") ?? document.querySelector(".main");
         const charts = looks.get("charts");
         if (!stage || style.background || !charts.follows(this.#worn.values.charts, exporting)) return [];
@@ -733,6 +736,7 @@ class Wardrobe extends Bus {
         return [
             { name: "set_bg", args: { color: ground.code } },
             { name: "title_color", args: { color: ink.code } },
+            ...(kind === MAP ? [{ name: "inject_css", args: { css: land(stage, ground) } }] : []),
         ];
     }
 
@@ -809,3 +813,12 @@ class Wardrobe extends Bus {
 
 export const wardrobe = new Wardrobe();
 export const audit = new Audit();
+
+function land(stage, ground) {
+    const fill = audit.token(stage, "--active").over(ground).code;
+    const coast = audit.token(stage, "--line-strong").over(ground).code;
+    return [
+        `${LAND.map((color) => `path[fill="${color}"]`).join(",")}{fill:${fill}}`,
+        `path[stroke="${COAST}"]{stroke:${coast}}`,
+    ].join("");
+}

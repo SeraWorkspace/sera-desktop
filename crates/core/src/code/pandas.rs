@@ -34,6 +34,7 @@ static PANDAS: Grammar = Grammar {
         Test("contains", "{col}.str.contains({value}, regex=False).fillna(False)"),
         Test("starts", "{col}.str.startswith({value}).fillna(False)"),
         Test("in", "{col}.isin({list})"),
+        Test("period", "({raw} >= pd.Timestamp({start})) & ({raw} < pd.Timestamp({end}))"),
         Test("empty", "{raw}.isna()"),
         Test("filled", "{raw}.notna()"),
     ],

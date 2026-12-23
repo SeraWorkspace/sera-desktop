@@ -36,6 +36,7 @@ static POLARS: Grammar = Grammar {
         Test("in", "{col}.is_in({list}).fill_null(False)"),
         Test("empty", "{raw}.is_null()"),
         Test("filled", "{raw}.is_not_null()"),
+        Test("period", "{raw}.cast(pl.Datetime).is_between(pl.datetime({start}), pl.datetime({end}), closed=\"left\").fill_null(False)"),
     ],
     start: "keep = pl.lit(True)",
     keep: "keep = keep & {test}",

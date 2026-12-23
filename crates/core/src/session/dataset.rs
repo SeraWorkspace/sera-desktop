@@ -51,6 +51,13 @@ pub struct Dataset {
 
 const LABEL: usize = 40;
 
+fn relative(active: &[&Process]) -> Option<i64> {
+    active
+        .iter()
+        .any(|p| p.operator == "period")
+        .then(process::today)
+}
+
 fn clipped(section: &str) -> String {
     let flat = section.split_whitespace().collect::<Vec<_>>().join(" ");
     match flat.char_indices().nth(LABEL) {
@@ -130,9 +137,10 @@ impl Dataset {
         let active: Vec<_> = processes.iter().filter(|p| p.enabled).collect();
         self.state = match scripts.is_empty() && active.is_empty() {
             true => self.fingerprint,
-            false => self
-                .fingerprint
-                .combine(Fingerprint::of(&(&scripts, &active))),
+            false => {
+                self.fingerprint
+                    .combine(Fingerprint::of(&(&scripts, &active, relative(&active))))
+            }
         };
         self.processes = processes;
     }

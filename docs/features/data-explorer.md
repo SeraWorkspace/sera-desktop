@@ -4,6 +4,8 @@
 
 The **Explorer** panel sums up the open dataset as it stands after its scripts and processes: types, missing values, duplicates and correlations, instant even on files of several gigabytes. It is also where the cleaned rows are exported.
 
+![Right-clicking the revenue column to find its anomalies, then opening the pandas code that computes them](../gifs/data-explorer.gif)
+
 ![The Explorer panel on the retail sample, with the column types, missing values, duplicates and a correlation matrix of the numeric columns](../screenshots/features/31-explorer.png)
 
 ## What you can do

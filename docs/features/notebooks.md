@@ -4,6 +4,8 @@
 
 Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The file stays a standard `.ipynb` (nbformat 4), so it opens unchanged in Jupyter, VS Code or GitHub. On top of that, the runner knows which cells depend on which, so outputs never silently go stale.
 
+![Run all in a notebook: the cells run one after the other, print their results, draw the SeraPlot bar chart and end on the pandas table](../gifs/notebooks.gif)
+
 ![A Jupyter notebook open in Sera Desktop: the header with the notebook name, its cell count and the kernel status, a Markdown heading, highlighted code cells with their execution counts, printed output, a dictionary result and a SeraPlot chart](../screenshots/features/21-notebook.png)
 
 ## What you can do

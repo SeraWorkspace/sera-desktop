@@ -10,6 +10,7 @@ import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 import { paramPanel } from "./params.js";
 import { picker, wanted } from "./picker.js";
+import { Shelf } from "./shelf.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -19,6 +20,8 @@ const GLYPH = new Map([
 ]);
 
 const DEPTH = new Map([["3d", "cube"]]);
+
+const TYPES = new Shelf("types", "Type");
 
 const COLUMN = "column";
 
@@ -138,8 +141,7 @@ export function builder() {
     const family = families.get(store.chart.family);
     const shaping = store.shaping ?? {};
     return [
-        h("div.section-title", {}, "Type"),
-        ...picker(store.families, familyCard),
+        TYPES.render(...picker(store.families, familyCard)),
         family && h("div.section-title", {}, "Data"),
         family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&

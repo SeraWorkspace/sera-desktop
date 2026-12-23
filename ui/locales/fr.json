@@ -1098,5 +1098,7 @@
     "Send an open dataset to this notebook as a variable": "Envoyer un jeu de données ouvert vers ce notebook comme variable",
     "The data lands in the kernel as a variable, through an Arrow file in the cache, not a copy through JSON.": "Les données arrivent dans le noyau comme variable, via un fichier Arrow du cache, sans copie en JSON.",
     "A linked cell keeps the code that rebuilds it, so Jupyter still runs the notebook on its own.": "Une cellule liée garde le code qui la reconstruit, Jupyter exécute donc toujours le notebook seul.",
-    "Into a new notebook, you choose where to save it": "Dans un nouveau notebook, vous choisissez où l'enregistrer"
+    "Into a new notebook, you choose where to save it": "Dans un nouveau notebook, vous choisissez où l'enregistrer",
+    "Resize {name}": "Redimensionner {name}",
+    "Drag to resize {name}": "Glisser pour redimensionner {name}"
 }

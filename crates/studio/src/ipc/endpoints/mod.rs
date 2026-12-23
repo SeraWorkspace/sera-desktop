@@ -3,6 +3,7 @@ mod captures;
 mod catalog;
 mod charts;
 mod code;
+mod code_cells;
 mod column;
 mod connections;
 mod crashes;

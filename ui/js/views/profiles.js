@@ -2,27 +2,29 @@ import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
-import { histogram } from "./spark.js";
+import { Bars, histogram } from "./spark.js";
 
 function stat(label, value) {
     return h("div.stat", {}, h("span", {}, label), h("strong", {}, value));
 }
 
 function categories(column) {
-    const peak = Math.max(1, ...column.top.map(([, n]) => n));
-    return h(
-        "ol.top",
-        {},
-        column.top.map(([label, n]) =>
-            h(
-                "li",
-                {},
-                h("span.bar", { style: { width: `${(n / peak) * 100}%` } }),
-                h("span.label", { translate: "no" }, label),
-                h("span.n", {}, count(n)),
+    const frequencies = new Bars(
+        column.top.map(([label]) => label),
+        column.top.map(([, n]) => n),
+        `Most frequent values of ${column.name}`,
+        { color: store.column === column.name ? "--chart-focus" : "--chart-mark" },
+    );
+    return [
+        frequencies.element,
+        h(
+            "ol.top",
+            {},
+            column.top.map(([label, n]) =>
+                h("li", {}, h("span.label", { translate: "no" }, label), h("span.n", {}, count(n))),
             ),
         ),
-    );
+    ];
 }
 
 export function card(column) {
@@ -43,7 +45,7 @@ export function card(column) {
             h("strong", { translate: "no" }, column.name),
             h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind),
         ),
-        column.histogram && histogram(column.histogram),
+        column.histogram && histogram(column.histogram, { focus: selected }),
         column.top.length > 0 && categories(column),
         h(
             "div.stats",

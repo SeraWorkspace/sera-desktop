@@ -1,63 +1,123 @@
 .shortcuts {
-    width: min(560px, 92vw);
+    width: min(600px, 92vw);
 }
 
 .shortcuts-filter {
-    height: 30px;
-    padding: 0 10px;
-    border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    outline: none;
-}
-
-.shortcuts-filter:focus {
-    border-color: var(--focus);
+    height: var(--control-h-lg);
+    padding: 0 var(--space-5);
 }
 
 .shortcuts-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    max-height: min(420px, 60vh);
+    max-height: min(460px, 60vh);
     overflow: auto;
+    border-top: 1px solid var(--line);
 }
 
 .shortcuts-list li {
     display: grid;
-    grid-template-columns: 1fr auto 24px;
+    grid-template-columns: 1fr auto var(--control-h);
     align-items: center;
-    gap: 8px;
-    padding: 4px 2px;
+    gap: var(--space-4);
+    min-height: var(--control-h-lg);
+    padding: 0 var(--space-2) 0 var(--space-4);
+    border-bottom: 1px dotted var(--line);
+}
+
+.shortcuts-list li:hover {
+    background: var(--hover);
+}
+
+.shortcuts-list .shortcuts-group {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    min-height: 0;
+    padding: var(--space-5) var(--space-4) var(--space-3);
+    background: var(--raised);
     border-bottom: 1px solid var(--line);
+    color: var(--fg-3);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
 }
 
-.shortcut-title {
-    color: var(--fg-2);
-    min-width: 0;
-}
-
-.shortcut-key {
-    min-width: 120px;
-    height: 26px;
-    padding: 0 10px;
-    border-radius: var(--radius);
-    border: 1px solid var(--line-strong);
-    background: var(--bg);
-    font: var(--text-xs) var(--mono);
-    color: var(--fg);
+.shortcuts-list .shortcuts-empty {
+    display: block;
+    padding: var(--space-7) var(--space-4);
+    color: var(--fg-3);
     text-align: center;
 }
 
+.shortcuts-list .shortcuts-group:hover,
+.shortcuts-list .shortcuts-empty:hover {
+    background: var(--raised);
+}
+
+.shortcut-title {
+    min-width: 0;
+    color: var(--fg-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shortcut-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    min-width: 96px;
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--fg);
+    font: var(--text-xs) var(--font);
+}
+
 .shortcut-key:hover {
-    border-color: var(--fg-3);
+    border-color: var(--line-strong);
+    background: var(--surface);
 }
 
 .shortcut-key.unbound {
     color: var(--fg-3);
+    opacity: 0;
+}
+
+.shortcuts-list li:hover .shortcut-key.unbound,
+.shortcut-key.unbound:focus-visible {
+    opacity: 1;
+    border-style: dashed;
+    border-color: var(--line-strong);
 }
 
 .shortcut-key.recording {
-    border-color: var(--focus);
-    color: var(--focus);
+    justify-content: center;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    opacity: 1;
+}
+
+.shortcut-reset .icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
+.shortcuts-summary {
+    margin-right: auto;
+    color: var(--fg-3);
+    font-size: var(--text-xs);
+}
+
+.shortcut-key kbd {
+    color: var(--fg-2);
+    background: var(--surface);
 }

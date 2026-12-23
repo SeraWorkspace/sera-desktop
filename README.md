@@ -184,6 +184,13 @@
       <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles"><img src="docs/screenshots/features/59-dashboard-tiles.png" alt="A sales dashboard with KPI tiles comparing the last month with the one before, a note, a table tile and charts"></a><br>
+      <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
+      <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

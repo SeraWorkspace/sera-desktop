@@ -1,6 +1,7 @@
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
-import { draw, families } from "../engine/families.js";
+import { families } from "../engine/families.js";
+import { tileHtml } from "../engine/tiles.js";
 import { COLUMNS } from "./board.js";
 
 const named = (dataset) => store.datasets.find((d) => d.id === dataset)?.name ?? "";
@@ -74,4 +75,4 @@ sources.register(new SlideSource("board", () => (store.board.length ? [new Board
 export const deck = () => sources.all().flatMap((source) => source.slides());
 
 export const paint = (panel, width, height) =>
-    panel.html ? Promise.resolve(panel.html) : draw(width, height, panel.chart, panel.dataset);
+    panel.html ? Promise.resolve(panel.html) : tileHtml(width, height, panel.chart, panel.dataset);

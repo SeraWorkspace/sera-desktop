@@ -193,6 +193,11 @@
       <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
       <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/canvas.md"><img src="docs/screenshots/features/81-canvas.png" alt="A dataset linked to its script step, its process and two SeraPlot charts on the canvas, with a note"></a><br>
+      <b><a href="docs/features/canvas.md">Think on a canvas</a></b><br>
+      <sub>Datasets, steps, processes, charts, notebook cells and notes as cards on an infinite canvas, linked by where their data comes from and updated live.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">

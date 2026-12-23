@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::store::{Column, Table};
 
-use super::Detail;
+use super::{Calendar, Detail};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ShapeError(pub String);
@@ -21,6 +21,7 @@ pub struct Request<'a> {
     pub aggregate: &'a str,
     pub budget: usize,
     pub detail: Detail,
+    pub calendar: Calendar<'a>,
 }
 
 impl<'a> Request<'a> {

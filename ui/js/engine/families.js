@@ -178,6 +178,7 @@ export class Family {
             variant: variant.key,
             bindings,
             aggregate: chart.aggregate ?? "sum",
+            ...(chart.grain ? { grain: chart.grain, fiscal: chart.fiscal ?? 1, empty: chart.empty ?? "gap" } : {}),
             reduce: chart.reduce ?? "lttb",
             window: chart.window ?? [0, 1],
             ...(chart.where?.length ? { where: chart.where } : {}),

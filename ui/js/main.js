@@ -3,6 +3,7 @@ import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
 import { catalog } from "./engine/catalog.js";
 import { adopt, discover } from "./engine/families.js";
+import { grains } from "./engine/grains.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
@@ -182,6 +183,7 @@ class Shell {
             call("app.commands"),
             call("processes.catalog"),
             plugins.start(),
+            grains.load(),
             preferences.load(),
         ]);
         commands.describe(menu);

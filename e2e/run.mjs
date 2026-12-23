@@ -384,6 +384,35 @@ const steps = [
         },
     ]),
     [
+        "daily sales over two years chart as 24 calendar months",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return `${day},${(i * 37) % 101}`;
+            });
+            const path = resolve(out, "daily.csv");
+            writeFileSync(path, ["day,sales", ...rows].join("\n"));
+            const shaped = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const month = await call("charts.shape", {
+                    id: opened.id,
+                    shaper: "series",
+                    bindings: { x: "day", y: "sales" },
+                    grain: "month",
+                });
+                const grains = await call("charts.grains");
+                await call("datasets.close", { id: opened.id });
+                return { month, grains: grains.map((g) => g.id) };
+            }, path);
+            if (shaped.month.labels.length !== 24 || shaped.month.labels[0] !== "2023-01")
+                throw new Error(JSON.stringify(shaped.month.labels));
+            if (shaped.month.values[0] !== 1550) throw new Error(`January summed to ${shaped.month.values[0]}`);
+            if (!shaped.grains.includes("fiscal")) throw new Error(shaped.grains.join(", "));
+        },
+    ],
+    [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
             const served = await page.evaluate(async () => {

@@ -13,6 +13,7 @@ mod explore;
 mod export;
 mod files;
 mod flow;
+pub mod formats;
 mod journal;
 mod live;
 mod logs;

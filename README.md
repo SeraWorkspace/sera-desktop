@@ -162,7 +162,7 @@
   </tr>
   <tr>
     <td valign="top">
-      <a href="docs/features/languages.md"><img src="docs/screenshots/features/48-languages.png" alt="The chart view in French"></a><br>
+      <a href="docs/features/languages.md"><img src="docs/screenshots/features/52-languages.png" alt="The chart view in French"></a><br>
       <b><a href="docs/features/languages.md">English or French</a></b><br>
       <sub>The whole app, menus included, in English or French, switched at once without a restart. Your data is never translated.</sub>
     </td>

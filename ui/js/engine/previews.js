@@ -11,7 +11,6 @@ const SIZE = 480;
 const SETTLE = 160;
 const FLUSH = 900;
 const LANES = 3;
-const LAZY = /\sloading="lazy"/g;
 const ROOT = document.documentElement;
 const TOKENS = ["--chart-ink", "--bg", "--font"];
 const CLEAR = { background: "transparent" };
@@ -175,10 +174,7 @@ class Previews extends Bus {
             .render(id, kwargs(true))
             .catch((error) => (desktop() ? catalog.draw(id, kwargs(true), []).then(drawing) : Promise.reject(error)))
             .catch((error) => (preview.plain ? engine.render(id, kwargs(false)) : Promise.reject(error)));
-        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), drawn).replace(
-            LAZY,
-            "",
-        );
+        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), drawn);
         const look = { ...LOOK, ink: token("--chart-ink"), ground: token("--bg") };
         return new Capture(bare, {
             width: SIZE,

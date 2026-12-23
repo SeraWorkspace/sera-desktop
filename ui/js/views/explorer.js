@@ -5,6 +5,7 @@ import { store } from "../core/store.js";
 import { finder } from "../commands/find.js";
 import { commands } from "../commands/registry.js";
 import { layout } from "../layout/layout.js";
+import { Bars, Matrix } from "./spark.js";
 import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
@@ -16,7 +17,6 @@ const MATRIX = 12;
 
 const percent = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : "0%");
 const fixed = (r) => (Math.abs(r) < 0.005 ? 0 : r).toFixed(2);
-const tint = (r) => `hsla(${r >= 0 ? 217 : 4}, 80%, 55%, ${Math.abs(r).toFixed(2)})`;
 
 function row(label, value) {
     return h("div.kv", {}, h("span", {}, label), h("strong", {}, value));
@@ -43,19 +43,27 @@ function missing(schema) {
         .sort((a, b) => b.nulls - a.nulls)
         .slice(0, MISSING);
     if (!gaps.length) return h("p.explore-note", {}, "No missing values");
-    return h(
-        "ol.explore-bars",
-        {},
-        gaps.map((c) =>
-            h(
-                "li",
-                { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
-                h("span.bar", { style: { width: percent(c.nulls, c.rows) } }),
-                h("span.label", { translate: "no" }, c.name),
-                h("span.n", {}, percent(c.nulls, c.rows)),
+    const shares = gaps.map((c) => Math.round((c.nulls / c.rows) * 1000) / 10);
+    return [
+        new Bars(
+            gaps.map((c) => c.name),
+            shares,
+            "Missing values by column",
+            { color: "--warn" },
+        ).element,
+        h(
+            "ol.explore-bars",
+            {},
+            gaps.map((c) =>
+                h(
+                    "li",
+                    { title: `${c.name}: ${count(c.nulls)} missing`, onclick: () => store.set({ column: c.name }) },
+                    h("span.label", { translate: "no" }, c.name),
+                    h("span.n", {}, percent(c.nulls, c.rows)),
+                ),
             ),
         ),
-    );
+    ];
 }
 
 function pairs(found) {
@@ -67,20 +75,7 @@ function pairs(found) {
 }
 
 function matrix(found) {
-    const names = found.names;
-    return h(
-        "div.explore-matrix",
-        { style: { gridTemplateColumns: `repeat(${names.length}, minmax(0, 22px))` } },
-        names.flatMap((a, i) =>
-            names.map((b, j) => {
-                const r = found.matrix[i][j];
-                return h("span.explore-cell", {
-                    title: `${a} × ${b}: ${r === null ? "n/a" : fixed(r)}`,
-                    style: { background: r === null ? "transparent" : tint(r) },
-                });
-            }),
-        ),
-    );
+    return new Matrix(found.names, found.matrix, "Correlation matrix").element;
 }
 
 export class ExplorerPanel extends View {
@@ -151,7 +146,7 @@ export class ExplorerPanel extends View {
                     h(
                         "li",
                         {},
-                        h("span.swatch", { style: { background: tint(r) } }),
+                        h(`span.sign.${r >= 0 ? "up" : "down"}`, {}, r >= 0 ? "+" : "−"),
                         h("span.label", {}, `${a} × ${b}`),
                         h("strong", {}, fixed(r)),
                     ),

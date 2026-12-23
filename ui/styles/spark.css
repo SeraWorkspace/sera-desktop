@@ -1,0 +1,31 @@
+.mini-chart {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+}
+
+.mini-chart.heatmap {
+    aspect-ratio: 4 / 3;
+    margin: var(--space-2) 0 var(--space-4);
+}
+
+.spark.meter {
+    height: 22px;
+    margin: var(--space-2) 0 var(--space-4);
+    border-bottom: 0;
+}
+
+.mini-chart.failed {
+    display: none;
+}
+
+.spark {
+    display: block;
+    width: 100%;
+    height: var(--spark-h);
+    margin-bottom: var(--space-4);
+    border: 0;
+    border-bottom: 1px solid var(--line-strong);
+    pointer-events: none;
+}

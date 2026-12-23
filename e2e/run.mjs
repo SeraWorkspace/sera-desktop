@@ -960,6 +960,30 @@ const steps = [
             );
         },
     ],
+    [
+        "a cell output pinned to the dashboard and the presentation follows each run",
+        async (page) => {
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, "pinned = 21\nprint(pinned * 2)");
+            const cell = `#notebook .notebook-cell:nth-child(${count + 1})`;
+            await page.waitForSelector(`${cell} .output-text:has-text('42')`);
+            await page.click(`${cell} button[title='Pin the output to the dashboard']`, { force: true });
+            await page.waitForSelector(`${cell} button[title='Unpin from the dashboard']`, { state: "attached" });
+            await page.click("#toolbar button:text-is('Dashboard')");
+            const tile = ".tile:has(.tile-title:text-is('pinned = 21'))";
+            const shown = page.frameLocator(`${tile} iframe`).locator("pre");
+            await until(async () => (await shown.textContent().catch(() => "")).includes("42"), "the pinned output");
+            await page.click("#toolbar button:text-is('Notebook')");
+            await rewrite(page, count + 1, "pinned = 21\nprint(pinned * 3)");
+            await page.click("#toolbar button:text-is('Dashboard')");
+            await until(async () => (await shown.textContent().catch(() => "")).includes("63"), "the refreshed pin");
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.present")));
+            await page.waitForSelector(".present-dot[title='pinned = 21']", { state: "attached" });
+            await page.keyboard.press("Escape");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

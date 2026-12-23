@@ -6,6 +6,7 @@ pub mod command;
 pub mod diff;
 pub mod flow;
 pub mod kernel;
+pub mod look;
 pub mod plugin;
 pub mod pool;
 pub mod process;

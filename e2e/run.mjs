@@ -184,6 +184,33 @@ const steps = [
         },
     ],
     [
+        "a column format shows revenue as euros in the grid and is saved",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", {
+                    style: "currency",
+                    currency: "EUR",
+                    decimals: 0,
+                    grouping: true,
+                    locale: "en-US",
+                });
+            });
+            const first = page.locator("#table .grid-row[aria-rowindex='2'] .cell");
+            await until(async () => (await first.allInnerTexts()).includes("€120"), "the euro amount");
+            const saved = await page.evaluate(async () => {
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+                return call("formats.get", { id: store.active });
+            });
+            if (saved.revenue?.currency !== "EUR") throw new Error(JSON.stringify(saved));
+            await page.evaluate(async () => {
+                const { looks } = await import("./js/commands/looks.js");
+                await looks.set("revenue", null);
+            });
+        },
+    ],
+    [
         "a relative period keeps the last 7 days and says which days",
         async (page) => {
             const today = Math.floor(Date.now() / 86400000) * 86400000;

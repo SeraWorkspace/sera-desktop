@@ -14,6 +14,7 @@ mod explore;
 mod export;
 mod files;
 mod flow;
+pub mod formats;
 mod gallery;
 mod help;
 mod journal;

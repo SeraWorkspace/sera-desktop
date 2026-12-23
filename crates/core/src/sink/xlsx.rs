@@ -5,7 +5,7 @@ use std::{
 
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
-use super::Sink;
+use super::{Formats, Sink, Styled};
 use crate::store::{Cell, Column, Precision, Table};
 
 pub const ROWS: usize = 1_048_575;
@@ -49,7 +49,58 @@ fn typed(column: &Column) -> Typed {
     }
 }
 
-pub struct Sheet<'a>(pub &'a str, pub &'a Table);
+pub struct Sheet<'a>(pub &'a str, pub &'a Table, pub &'a Formats);
+
+const FIRST_FORMAT: usize = 167;
+const FIRST_STYLE: usize = 5;
+
+struct Codes(Vec<String>);
+
+impl Codes {
+    fn of(sheets: &[Sheet<'_>]) -> Self {
+        let mut codes: Vec<String> = sheets
+            .iter()
+            .flat_map(|Sheet(_, _, formats)| formats.values().cloned())
+            .collect();
+        codes.sort();
+        codes.dedup();
+        Self(codes)
+    }
+
+    fn style(&self, code: &str) -> Option<u8> {
+        self.0
+            .iter()
+            .position(|c| c == code)
+            .and_then(|at| u8::try_from(FIRST_STYLE + at).ok())
+    }
+
+    fn sheet(&self) -> String {
+        let mut formats = String::new();
+        let mut styles = String::new();
+        self.0.iter().enumerate().for_each(|(at, code)| {
+            let id = FIRST_FORMAT + at;
+            let _ = write!(formats, r#"<numFmt numFmtId="{id}" formatCode=""#);
+            escape(code, &mut formats);
+            formats.push_str(r#""/>"#);
+            let _ = write!(
+                styles,
+                r#"<xf numFmtId="{id}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>"#
+            );
+        });
+        let count = self.0.len();
+        STYLES
+            .replace(
+                r#"<numFmts count="3">"#,
+                &format!(r#"<numFmts count="{}">"#, 3 + count),
+            )
+            .replace("</numFmts>", &format!("{formats}</numFmts>"))
+            .replace(
+                r#"<cellXfs count="5">"#,
+                &format!(r#"<cellXfs count="{}">"#, FIRST_STYLE + count),
+            )
+            .replace("</cellXfs>", &format!("{styles}</cellXfs>"))
+    }
+}
 
 fn letters(mut index: usize) -> String {
     let mut name = Vec::new();
@@ -114,14 +165,27 @@ fn width(table: &Table, index: usize, name: &str) -> f64 {
     (widest as f64 + 2.0).clamp(6.0, 60.0)
 }
 
-fn cell(out: &mut String, reference: &str, row: usize, value: Cell<'_>, kind: Typed) {
+fn cell(
+    out: &mut String,
+    reference: &str,
+    row: usize,
+    value: Cell<'_>,
+    kind: Typed,
+    look: Option<u8>,
+) {
     match (value, kind) {
         (Cell::Empty, _) => {}
         (Cell::Number(n), _) if !n.is_finite() => {}
-        (Cell::Number(n), _) => {
-            let _ = write!(out, r#"<c r="{reference}{row}"><v>{n}</v></c>"#);
-        }
+        (Cell::Number(n), _) => match look {
+            Some(style) => {
+                let _ = write!(out, r#"<c r="{reference}{row}" s="{style}"><v>{n}</v></c>"#);
+            }
+            None => {
+                let _ = write!(out, r#"<c r="{reference}{row}"><v>{n}</v></c>"#);
+            }
+        },
         (Cell::Date(ms, _), Typed::Date(style)) => {
+            let style = look.unwrap_or(style);
             let serial = ms / DAY + EPOCH;
             let _ = write!(
                 out,
@@ -143,7 +207,12 @@ fn cell(out: &mut String, reference: &str, row: usize, value: Cell<'_>, kind: Ty
     }
 }
 
-fn sheet(table: &Table, rows: std::ops::Range<usize>, out: &mut dyn Write) -> io::Result<()> {
+fn sheet(
+    table: &Table,
+    rows: std::ops::Range<usize>,
+    looks: &[Option<u8>],
+    out: &mut dyn Write,
+) -> io::Result<()> {
     let names = table.names();
     let references: Vec<String> = (0..names.len()).map(letters).collect();
     let kinds: Vec<Typed> = table.columns().map(|(_, c)| typed(c)).collect();
@@ -184,8 +253,9 @@ fn sheet(table: &Table, rows: std::ops::Range<usize>, out: &mut dyn Write) -> io
             .iter()
             .zip(&references)
             .zip(&kinds)
-            .for_each(|((column, reference), kind)| {
-                cell(&mut text, reference, line, column.cell(row), *kind)
+            .zip(looks)
+            .for_each(|(((column, reference), kind), look)| {
+                cell(&mut text, reference, line, column.cell(row), *kind, *look)
             });
         text.push_str("</row>");
         if text.len() > FLUSH {
@@ -201,10 +271,17 @@ fn sheet(table: &Table, rows: std::ops::Range<usize>, out: &mut dyn Write) -> io
     out.write_all(text.as_bytes())
 }
 
-fn parts<'a>(sheets: &[Sheet<'a>]) -> Vec<(String, &'a Table, std::ops::Range<usize>)> {
+type Part<'a> = (String, &'a Table, std::ops::Range<usize>, Vec<Option<u8>>);
+
+fn parts<'a>(sheets: &[Sheet<'a>], codes: &Codes) -> Vec<Part<'a>> {
     let mut taken: Vec<String> = Vec::new();
     let mut parts = Vec::new();
-    for Sheet(name, table) in sheets {
+    for Sheet(name, table, formats) in sheets {
+        let looks: Vec<Option<u8>> = table
+            .names()
+            .iter()
+            .map(|name| formats.get(name).and_then(|code| codes.style(code)))
+            .collect();
         let rows = table.shape().0;
         let pieces = rows.div_ceil(ROWS).max(1);
         for piece in 0..pieces {
@@ -214,14 +291,20 @@ fn parts<'a>(sheets: &[Sheet<'a>]) -> Vec<(String, &'a Table, std::ops::Range<us
             };
             let named = title(&wanted, &taken);
             taken.push(named.clone());
-            parts.push((named, *table, piece * ROWS..((piece + 1) * ROWS).min(rows)));
+            parts.push((
+                named,
+                *table,
+                piece * ROWS..((piece + 1) * ROWS).min(rows),
+                looks.clone(),
+            ));
         }
     }
     parts
 }
 
 pub fn workbook(sheets: &[Sheet<'_>], out: &mut dyn Write) -> io::Result<()> {
-    let parts = parts(sheets);
+    let codes = Codes::of(sheets);
+    let parts = parts(sheets, &codes);
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .large_file(false);
@@ -239,7 +322,7 @@ pub fn workbook(sheets: &[Sheet<'_>], out: &mut dyn Write) -> io::Result<()> {
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">"#,
     );
     let mut filters = String::new();
-    for (i, (name, table, rows)) in parts.iter().enumerate() {
+    for (i, (name, table, rows, _)) in parts.iter().enumerate() {
         let n = i + 1;
         let _ = write!(
             content,
@@ -285,26 +368,31 @@ pub fn workbook(sheets: &[Sheet<'_>], out: &mut dyn Write) -> io::Result<()> {
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Sera Desktop</Application></Properties>"#.to_owned()),
         ("xl/workbook.xml", book),
         ("xl/_rels/workbook.xml.rels", links),
-        ("xl/styles.xml", STYLES.to_owned()),
+        ("xl/styles.xml", codes.sheet()),
     ];
     for (path, text) in fixed {
         zip.start_file(path, options).map_err(io::Error::other)?;
         zip.write_all(text.as_bytes())?;
     }
-    for (i, (_, table, rows)) in parts.iter().enumerate() {
+    for (i, (_, table, rows, looks)) in parts.iter().enumerate() {
         zip.start_file(format!("xl/worksheets/sheet{}.xml", i + 1), options)
             .map_err(io::Error::other)?;
-        sheet(table, rows.clone(), &mut zip)?;
+        sheet(table, rows.clone(), looks, &mut zip)?;
     }
     let bytes = zip.finish().map_err(io::Error::other)?.into_inner();
     out.write_all(&bytes)
 }
 
+fn styled(table: &Table, formats: &Formats, out: &mut dyn Write) -> io::Result<()> {
+    workbook(&[Sheet("Data", table, formats)], out)
+}
+
 fn xlsx(table: &Table, out: &mut dyn Write) -> io::Result<()> {
-    workbook(&[Sheet("Data", table)], out)
+    styled(table, &Formats::new(), out)
 }
 
 inventory::submit! { Sink("xlsx", "Excel workbook", &xlsx) }
+inventory::submit! { Styled("xlsx", &styled) }
 
 #[cfg(test)]
 mod tests {
@@ -386,11 +474,37 @@ mod tests {
     }
 
     #[test]
+    fn applies_the_number_format_of_each_column() {
+        let formats = Formats::from([
+            ("sales".to_string(), "#,##0\\ \"€\"".to_string()),
+            ("day".to_string(), "dd/mm/yyyy".to_string()),
+        ]);
+        let mut bytes = Vec::new();
+        crate::sink::styled("xlsx")
+            .unwrap()
+            .write(&table(), &formats, &mut bytes)
+            .unwrap();
+        let styles = entry(&bytes, "xl/styles.xml");
+        assert!(styles.contains(r#"<numFmts count="5">"#));
+        assert!(styles.contains(r##"<numFmt numFmtId="167" formatCode="#,##0\ &quot;€&quot;"/>"##));
+        assert!(styles.contains(r#"<numFmt numFmtId="168" formatCode="dd/mm/yyyy"/>"#));
+        assert!(styles.contains(r#"<cellXfs count="7">"#));
+        let data = entry(&bytes, "xl/worksheets/sheet1.xml");
+        assert!(data.contains(r#"<c r="C2" s="5"><v>1250.5</v></c>"#));
+        assert!(data.contains(r#"<c r="A2" s="6"><v>45717</v></c>"#));
+        let read = crate::source::Source::read(&crate::source::Excel, &bytes).unwrap();
+        assert_eq!(read.shape(), (2, 4));
+    }
+
+    #[test]
     fn puts_several_tables_in_one_workbook() {
         let (first, second) = (table(), table());
         let mut bytes = Vec::new();
         workbook(
-            &[Sheet("North", &first), Sheet("North", &second)],
+            &[
+                Sheet("North", &first, &Formats::new()),
+                Sheet("North", &second, &Formats::new()),
+            ],
             &mut bytes,
         )
         .unwrap();

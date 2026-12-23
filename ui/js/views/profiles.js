@@ -2,6 +2,8 @@ import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
+import { looks } from "../commands/looks.js";
+import { lookPanel } from "./looks.js";
 import { histogram, ranked } from "./spark.js";
 
 function stat(label, value) {
@@ -27,6 +29,8 @@ function categories(column) {
 export function card(column) {
     const selected = store.column === column.name;
     const s = column.stats;
+    const look = looks.of(column.name);
+    const shown = (value) => (look ? look.render(value) : number(value));
     return h(
         "article.profile",
         {
@@ -47,11 +51,11 @@ export function card(column) {
         h(
             "div.stats",
             {},
-            column.dates && stat("from", column.dates.min),
-            column.dates && stat("to", column.dates.max),
-            s && !column.dates && stat("min", number(s.min)),
-            s && !column.dates && stat("mean", number(s.mean)),
-            s && !column.dates && stat("max", number(s.max)),
+            column.dates && stat("from", look && s ? look.render(s.min) : column.dates.min),
+            column.dates && stat("to", look && s ? look.render(s.max) : column.dates.max),
+            s && !column.dates && stat("min", shown(s.min)),
+            s && !column.dates && stat("mean", shown(s.mean)),
+            s && !column.dates && stat("max", shown(s.max)),
             column.distinct !== null && stat("distinct", count(column.distinct)),
             stat(
                 "nulls",
@@ -67,5 +71,6 @@ export function profiles() {
     requestAnimationFrame(() =>
         cards.find((c) => c.classList.contains("on"))?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
     );
-    return [h("div.section-title", {}, `${store.schema.length} columns`), h("div.profiles", {}, cards)];
+    store.styles.length || looks.styles().catch(() => {});
+    return [...lookPanel(), h("div.section-title", {}, `${store.schema.length} columns`), h("div.profiles", {}, cards)];
 }

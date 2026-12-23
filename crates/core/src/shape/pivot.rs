@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use crate::store::{Column, Dictionary, Kind, Validity};
 
-use super::aggregate::{Bucket, Measure};
+use super::aggregate::{Bucket, Measure, Need};
 use super::{Series, ShapeError, Shaped};
 
 pub const GROUPS: usize = 8;
@@ -59,6 +59,7 @@ pub fn top(counts: &[usize], limit: usize) -> Vec<usize> {
 pub struct Grid {
     width: usize,
     measure: Measure,
+    need: Need,
     cells: Vec<Bucket>,
 }
 
@@ -67,12 +68,17 @@ impl Grid {
         Self {
             width,
             measure,
+            need: measure.need(),
             cells: vec![Bucket::default(); rows * width],
         }
     }
 
     pub fn add(&mut self, row: usize, column: usize, value: Option<f64>, weight: f64) {
-        self.cells[row * self.width + column].record(value, weight, self.measure.need());
+        let cell = &mut self.cells[row * self.width + column];
+        match self.need.plain() {
+            true => cell.tally(value),
+            false => cell.record(value, weight, self.need),
+        }
     }
 
     pub fn series(mut self, fill: impl Fn(&[Option<f64>]) -> Vec<f64>) -> Vec<Vec<f64>> {

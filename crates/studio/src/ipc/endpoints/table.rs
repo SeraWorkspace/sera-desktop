@@ -69,6 +69,25 @@ fn find(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "count": found.count, "rows": found.rows }))
 }
 
+fn summed(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let session = studio.session();
+    let table = &dataset(&session, arg(args, "id")?)?.table;
+    let (rows, columns) = (
+        arg::<(usize, usize)>(args, "rows")?,
+        arg::<(usize, usize)>(args, "columns")?,
+    );
+    let found = profile::summary(table, rows.0..rows.1, columns.0..columns.1);
+    Ok(json!({
+        "cells": found.cells,
+        "count": found.filled,
+        "numbers": found.numbers,
+        "sum": (found.numbers > 0).then_some(found.sum),
+        "mean": found.mean(),
+        "min": (found.numbers > 0).then_some(found.min),
+        "max": (found.numbers > 0).then_some(found.max),
+    }))
+}
+
 fn copied(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let session = studio.session();
     let table = &dataset(&session, arg(args, "id")?)?.table;
@@ -81,10 +100,12 @@ fn copied(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 inventory::submit! { Endpoint("table.copy", copied) }
+inventory::submit! { Endpoint("table.summary", summed) }
 inventory::submit! { Endpoint("table.search", find) }
 inventory::submit! { Endpoint("table.schema", schema) }
 inventory::submit! { Endpoint("table.rows", rows) }
 inventory::submit! { Grant("table.copy", Role::Viewer) }
+inventory::submit! { Grant("table.summary", Role::Viewer) }
 inventory::submit! { Grant("table.search", Role::Viewer) }
 inventory::submit! { Grant("table.schema", Role::Viewer) }
 inventory::submit! { Grant("table.rows", Role::Viewer) }
@@ -170,5 +191,14 @@ mod tests {
         assert_eq!(copied["tsv"], json!("city\tn\r\nLyon\t2.5\r\nPau\t3"));
         assert_eq!(copied["rows"], json!(2));
         assert!(copied["html"].as_str().unwrap().contains("<th>city</th>"));
+        let summed = dispatch(
+            &studio,
+            "table.summary",
+            &json!({ "id": id, "rows": [0, 3], "columns": [0, 2] }),
+        )
+        .unwrap();
+        assert_eq!(summed["sum"], json!(6.5));
+        assert_eq!(summed["count"], json!(6));
+        assert_eq!(summed["max"], json!(3.0));
     }
 }

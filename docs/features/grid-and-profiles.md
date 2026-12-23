@@ -16,7 +16,7 @@
 - Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, the most frequent values for text, each with its count and a SeraPlot bar on the same row, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
 - Hide a row or a column straight from the grid.
-- Select a range of cells and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
+- Select a range of cells to see its count, sum, average, minimum and maximum in the status bar, and copy it with its headers, ready to paste in Excel, Google Sheets or a mail.
 - Right-click a column header for its distribution, statistics, outliers, a chart or Python code.
 
 ## How to
@@ -42,6 +42,8 @@ Right-click a column header, or a column card in the Inspector, to open the colu
 ### Select and copy cells
 
 Click a cell, then drag or <kbd>Shift</kbd>-click another one to select the range between them; <kbd>Ctrl</kbd> <kbd>A</kbd> selects the whole table and <kbd>Esc</kbd> clears the selection. <kbd>Ctrl</kbd> <kbd>C</kbd>, or *Data › Copy selected cells for Excel*, copies the range with its column names, both as tab-separated text and as an HTML table: Excel pastes numbers as numbers and dates as dates, with no import step, and a mail or a document gets a real table. Numbers are copied at full precision, without the rounding the grid shows. A copy holds at most 2 million cells.
+
+While two cells or more are selected, the status bar sums them up as Excel does: **Count** of the cells that hold a value, then **Sum**, **Average**, **Min** and **Max** of the numbers among them. Text and dates are counted but not summed. The figures are worked out in the engine, so selecting a whole column of millions of rows answers at once.
 
 ### Hide rows and columns
 

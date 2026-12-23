@@ -1,6 +1,7 @@
 mod correlation;
 mod duplicates;
 mod spread;
+mod summary;
 mod top;
 
 use crate::{
@@ -11,6 +12,7 @@ use crate::{
 pub use correlation::{correlations, Correlations};
 pub use duplicates::{duplicates, Duplicates};
 pub use spread::{spread, Spread};
+pub use summary::{summary, Summary};
 pub use top::top;
 
 pub const BINS: usize = 24;

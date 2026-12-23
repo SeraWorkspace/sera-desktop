@@ -170,6 +170,16 @@ const steps = [
                 return call("table.copy", { id: store.active, rows: range.rows, columns: range.columns });
             });
             if (!copied.tsv.startsWith("region\tmonth\trevenue\r\nnorth\tjan\t120")) throw new Error(copied.tsv);
+            await until(
+                async () =>
+                    /Sum\s*400/.test(
+                        await page
+                            .locator(".status .tally")
+                            .innerText()
+                            .catch(() => ""),
+                    ),
+                "the selection sum in the status bar",
+            );
             await page.keyboard.press("Escape");
         },
     ],

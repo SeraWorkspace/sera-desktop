@@ -1,5 +1,5 @@
 import { h } from "../core/dom.js";
-import { bytes, count } from "../core/format.js";
+import { bytes, count, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { loading } from "../commands/loading.js";
 import { commands } from "../commands/registry.js";
@@ -27,6 +27,7 @@ export class StatusBar extends View {
             "loading",
             "update",
             "streams",
+            "tally",
         ]);
     }
 
@@ -63,6 +64,31 @@ export class StatusBar extends View {
         );
     }
 
+    tally() {
+        const tally = store.tally;
+        if (!tally) return null;
+        const parts = [
+            ["Count", count(tally.count)],
+            ...(tally.numbers
+                ? [
+                      ["Sum", number(tally.sum)],
+                      ["Average", number(tally.mean)],
+                      ["Min", number(tally.min)],
+                      ["Max", number(tally.max)],
+                  ]
+                : []),
+        ];
+        return h(
+            "span.tally",
+            {
+                role: "status",
+                "aria-live": "polite",
+                title: `${count(tally.numbers)} numbers in ${count(tally.cells)} cells`,
+            },
+            parts.map(([label, value]) => h("span", {}, h("small", {}, label), value)),
+        );
+    }
+
     progress() {
         const state = store.loading;
         if (!state) return null;
@@ -93,6 +119,7 @@ export class StatusBar extends View {
             this.stream(),
             this.progress(),
             h("div.spacer"),
+            this.tally(),
             this.live(),
             this.update(),
             info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),

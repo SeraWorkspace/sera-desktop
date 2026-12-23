@@ -539,7 +539,10 @@ const steps = [
         "a data frame opens in the data grid",
         async (page) => {
             await page.click("#notebook .notebook-variables tr:has(td:text-is('frame')) .variable-open");
-            await page.waitForSelector("#tabs :text('frame.csv')", { timeout: 30000 });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.live.on:has-text('frame')", {
+                timeout: 30000,
+            });
+            await page.waitForSelector("#table .grid-row:has-text('west')");
             await page.click("#toolbar button:has-text('Notebook')");
             await page.waitForSelector("#notebook .notebook-cell");
         },
@@ -748,6 +751,52 @@ const steps = [
             await until(
                 async () => /^40 rows/.test((await page.textContent("#status span.dim")) ?? ""),
                 "the table to hold every row",
+            );
+        },
+    ],
+    [
+        "a filtered dataset goes to the notebook and its result comes back as a live dataset",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')");
+            await page.waitForSelector(".grid-head .header:has-text('revenue')");
+            const keep = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...keep,
+                targets: [],
+                rows: [],
+            });
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.click("[data-panel=datasets] .datasets li.on .send");
+            await page.fill("#send .send-variable", "sales");
+            await page.click("#send .send-choice button:has-text('pandas')");
+            await page.click("#send button:text-is('Send')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .output-table`, { timeout: 60000 });
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/sales\.csv · 4 × 3 · 1 app step · pandas/.test(described)) throw new Error(`linked as ${described}`);
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-add button:has-text('Code')");
+            await rewrite(page, count + 1, 'best = sales[sales["revenue"] > 100]\nlen(best)');
+            await page.waitForSelector(`#notebook .notebook-cell:nth-child(${count + 1}) .output-text:text-is('2')`);
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.waitForSelector(live, { timeout: 30000 });
+            if (!(await page.textContent(live)).includes("2 × 3")) throw new Error("best is not 2 rows of 3 columns");
+            await until(() => readFileSync(notebook, "utf8").includes('"bind"'), "the binding in the notebook file");
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const cell = saved.cells.find((c) => c.metadata?.sera?.bind);
+            const source = cell.source.join("");
+            if (
+                cell.metadata.sera.bind.variable !== "sales" ||
+                !source.includes("pd.read_csv") ||
+                !source.includes("sales = df")
+            )
+                throw new Error(`unexpected linked cell ${source}`);
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar button:text-is('Data')");
+            await until(
+                async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
+                "the live rows in the grid",
             );
         },
     ],

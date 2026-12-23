@@ -554,6 +554,67 @@ const steps = [
         },
     ],
     [
+        "monthly sales compare with last year and a process adds a rolling mean",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+            const channels = ["Web", "Store"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) =>
+                    channels.forEach((channel, c) =>
+                        rows.push(`${day},${region},${channel},${(i * 7 + r * 13 + c * 5) % 97}`),
+                    ),
+                );
+            }
+            const path = resolve(out, "regional.csv");
+            writeFileSync(path, ["day,region,channel,sales", ...rows].join("\n"));
+            const result = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const shape = (calculation, extra = {}) =>
+                    call("charts.shape", {
+                        id: opened.id,
+                        shaper: "series",
+                        bindings: { x: "day", y: "sales" },
+                        grain: "month",
+                        calculation,
+                        ...extra,
+                    });
+                const months = await shape("");
+                const yoy = await shape("yoy");
+                const rolling = await shape("rolling_mean", { span: 3 });
+                const state = await call("processes.set", {
+                    id: opened.id,
+                    processes: [
+                        {
+                            action: "calculate",
+                            enabled: true,
+                            column: "sales",
+                            operator: "rolling_mean",
+                            value: "7",
+                            targets: ["day", "region", "channel"],
+                        },
+                    ],
+                });
+                const schema = await call("table.schema", { id: opened.id });
+                const listed = await call("charts.calculations");
+                await call("datasets.close", { id: opened.id });
+                return { months, yoy, rolling, faults: state.faults, schema: schema.map((c) => c.name), listed };
+            }, path);
+            if (result.yoy.labels.length !== 12 || result.yoy.labels[0] !== "2024-01")
+                throw new Error(JSON.stringify(result.yoy.labels));
+            const expected = result.months.values[12] / result.months.values[0] - 1;
+            if (Math.abs(result.yoy.values[0] - expected) > 1e-9)
+                throw new Error(`${result.yoy.values[0]} != ${expected}`);
+            if (result.rolling.values.length !== 22) throw new Error(`${result.rolling.values.length} rolling months`);
+            if (result.faults.length) throw new Error(JSON.stringify(result.faults));
+            if (!result.schema.includes("sales_rolling_mean_7")) throw new Error(result.schema.join(", "));
+            if (result.listed.length !== 10) throw new Error(`${result.listed.length} calculations`);
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

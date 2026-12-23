@@ -14,6 +14,16 @@
 </p>
 
 <p align="center">
+  <a href="https://seraworkspace.github.io/Sera-workspace/tooling/desktop.html"><b>Guide</b></a> ·
+  <a href="https://seraworkspace.github.io/Sera-workspace/">SeraPlot site</a> ·
+  <a href="https://seraworkspace.github.io/Sera-workspace/showcase.html">Chart catalog</a> ·
+  <a href="https://seraworkspace.github.io/Sera-workspace/getting-started/chart-methods.html">Chart methods</a> ·
+  <a href="https://github.com/SeraWorkspace/notebook-sera">Notebooks</a> ·
+  <a href="https://seraworkspace.github.io/Sera-workspace/tooling/vscode.html">VS Code extension</a> ·
+  <a href="https://github.com/SeraWorkspace/Sera-workspace/discussions">Discussions</a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/features/00-hero.png" alt="Sera Desktop in the dark theme showing retail revenue by region as a 3D bar chart, with the datasets, processes and scripts on the left and the chart types on the right">
 </p>
 

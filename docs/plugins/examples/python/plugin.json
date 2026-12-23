@@ -1,0 +1,25 @@
+{
+  "id": "example-python",
+  "name": "Example Python",
+  "version": "0.1.0",
+  "api": "^2",
+  "description": "Standardises a numeric column with pandas.",
+  "author": "SeraWorkspace",
+  "license": "MIT",
+  "transforms": [
+    {
+      "function": "zscore",
+      "title": "table.zscore(\"column\")",
+      "description": "Standardises a numeric column with pandas"
+    }
+  ],
+  "capabilities": [
+    "python"
+  ],
+  "environment": {
+    "frame": "pandas",
+    "packages": [
+      "pandas>=2"
+    ]
+  }
+}

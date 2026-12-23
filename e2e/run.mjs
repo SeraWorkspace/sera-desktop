@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve(import.meta.dirname, "..");
@@ -11,6 +11,11 @@ const harness =
     resolve(root, "target", "debug", "examples", process.platform === "win32" ? "harness.exe" : "harness");
 const fixture = resolve(root, "e2e", "fixtures", "sales.csv");
 const notebook = resolve(out, "review.ipynb");
+const REGISTRY = [
+    "import json, seraplot as sp",
+    "native = getattr(sp, '_chart_variants_json', None)",
+    "print(native() if native else json.dumps(sp.chart_variants()))",
+].join("; ");
 const exports = [
     ["png", 1000],
     ["svg", 500],
@@ -22,6 +27,43 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 copyFileSync(resolve(root, "e2e", "fixtures", "review.ipynb"), notebook);
 copyFileSync(fixture, resolve(out, "sales.csv"));
+const addon = resolve(out, "config", "plugins", "tuned");
+mkdirSync(addon, { recursive: true });
+writeFileSync(
+    resolve(addon, "plugin.json"),
+    JSON.stringify({
+        id: "tuned",
+        name: "Tuned",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["files", "network"],
+        settings: [
+            { key: "factor", title: "Factor", type: "number", default: 2, min: 1, max: 10 },
+            { key: "unit", title: "Unit", type: "enum", options: ["km", "mi"] },
+            { key: "accent", title: "Accent", type: "color", default: "#336699" },
+        ],
+        transforms: [{ function: "scale", title: 'table.scale("column")' }],
+        contributes: {
+            columnActions: [{ title: "Scale by the factor", transform: "scale", kinds: ["numeric"] }],
+            snippets: [{ title: "Peek at the frame", code: "frame.head()" }],
+        },
+    }),
+);
+writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
+const shared = resolve(out, "shared-plugin");
+mkdirSync(shared, { recursive: true });
+writeFileSync(
+    resolve(shared, "plugin.json"),
+    JSON.stringify({
+        id: "shared",
+        name: "Shared lines",
+        version: "1.0.0",
+        api: "^2",
+        capabilities: ["network"],
+        commands: [{ function: "tidy", title: "Tidy shared lines" }],
+    }),
+);
+writeFileSync(resolve(shared, "main.rhai"), 'fn tidy() { this.lower("region"); }\n');
 
 const server = spawn(
     harness,
@@ -85,6 +127,126 @@ const steps = [
         },
     ],
     [
+        "a plugin's permissions and settings change without a restart",
+        async (page) => {
+            const listed = () =>
+                page.evaluate(() =>
+                    import("./js/core/ipc.js")
+                        .then((m) => m.call("plugins.list"))
+                        .then((list) => list.plugins.find((p) => p.id === "tuned")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            const files = page.locator("#plugins button.plugin-grant:has-text('Read files')");
+            await files.waitFor();
+            if ((await files.getAttribute("aria-pressed")) !== "false") throw new Error("granted by default");
+            await files.click();
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Read files')");
+            await page.fill("#plugins label:has-text('Factor') input", "7");
+            await page.selectOption("#plugins label:has-text('Unit') select", "mi");
+            await page.click("#plugins button:has-text('Save settings')");
+            await until(async () => (await listed())?.settings[0].value === 7, "the saved factor");
+            const tuned = await listed();
+            const granted = tuned.capabilities.filter((c) => c.granted).map((c) => c.id);
+            if (granted.join() !== "files" || tuned.settings[1].value !== "mi")
+                throw new Error(`unexpected plugin state ${JSON.stringify(tuned)}`);
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin's column action adds its step and its snippet becomes a command",
+        async (page) => {
+            await page.click(".grid-head .header:has-text('region')", { button: "right" });
+            const action = page.locator(".context-menu button:has-text('Scale by the factor')");
+            if (!(await action.isDisabled())) throw new Error("the column action offered on a text column");
+            await page.keyboard.press("Escape");
+            await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
+            await page.click(".context-menu button:has-text('Scale by the factor')");
+            const scaled = () =>
+                page.evaluate(() =>
+                    import("./js/core/store.js").then((m) =>
+                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    ),
+                );
+            await until(scaled, "the column action step");
+            await page.evaluate(() =>
+                Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
+                    m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
+                ),
+            );
+            await until(async () => !(await scaled()), "the column action step to leave");
+            const snippet = await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
+            );
+            if (!snippet) throw new Error("the snippet command is missing");
+        },
+    ],
+    [
+        "a plugin installs from a folder, asks for its permissions, turns off and uninstalls",
+        async (page) => {
+            const command = () =>
+                page.evaluate(() =>
+                    import("./js/commands/registry.js").then((m) => m.commands.has("plugin.shared.tidy")),
+                );
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins")));
+            await page.evaluate((path) => window.harness.answers.open.push(path), shared);
+            await page.click("#plugins button:has-text('Folder…')");
+            await page.waitForSelector("#plugins .plugin-ask:has-text('Shared lines asks for a permission')");
+            await page.click("#plugins .plugin-ask button:has-text('Allow selected')");
+            await page.waitForSelector("#plugins button.plugin-grant[aria-pressed=true]:has-text('Network')");
+            await until(command, "the plugin command in the palette");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.off:has-text('Shared lines')");
+            await until(async () => !(await command()), "the command to leave with the plugin");
+            await page.click("#plugins .plugin-actions button.plugin-toggle");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Shared lines')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Shared lines')").count()) === 0,
+                "the plugin to leave the list",
+            );
+            if (existsSync(resolve(out, "config", "plugins", "shared")))
+                throw new Error("the plugin folder is still there");
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
+        "a plugin installs from the community catalog after its checksum is verified",
+        async (page) => {
+            const index = resolve(root, "docs", "plugins", "catalog", "index.json");
+            await page.evaluate(
+                (address) => import("./js/commands/plugins.js").then((m) => m.plugins.point(address)),
+                index,
+            );
+            await page.evaluate(() =>
+                import("./js/commands/registry.js").then((m) => m.commands.run("view.plugins-browse")),
+            );
+            await page.waitForSelector("#plugins .plugin-item.listing:has-text('Pipe tables')");
+            await page.fill("#plugins input[type=search]", "lowercase");
+            await page.click("#plugins .plugin-item.listing:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:text-is('Install')");
+            await page.waitForSelector("#plugins .plugin-item.on:has-text('Example command')");
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/commands/registry.js").then((m) => m.commands.has("plugin.example-command.tidy")),
+                    ),
+                "the catalog plugin command",
+            );
+            await page.click("#plugins .plugin-tabs button:text-is('Browse')");
+            await page.waitForSelector("#plugins .plugin-item.listing.installed:has-text('Example command')");
+            await page.click("#plugins .plugin-tabs button:text-is('Installed')");
+            await page.click("#plugins .plugin-item:has-text('Example command')");
+            await page.click("#plugins .plugin-actions button:has-text('Uninstall')");
+            await page.click("#plugins .plugin-actions button:has-text('Click again to uninstall')");
+            await until(
+                async () => (await page.locator("#plugins .plugin-item:has-text('Example command')").count()) === 0,
+                "the catalog plugin to leave the list",
+            );
+            await page.click("#plugins button:text-is('Done')");
+        },
+    ],
+    [
         "a saved version is compared with the filtered data",
         async (page) => {
             await page.evaluate(() => import("./js/commands/versions.js").then((m) => m.versions.save("raw")));
@@ -99,6 +261,30 @@ const steps = [
             await page.click("#diff .diff-tabs button[data-tab=removed]");
             await page.waitForSelector("#diff .diff-table td:has-text('west')");
             await page.keyboard.press("Escape");
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+        },
+    ],
+    [
+        "a recorded run replays and its steps come back",
+        async (page) => {
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                ...drop,
+                targets: [],
+                rows: [],
+            });
+            await page.evaluate(() => import("/js/commands/registry.js").then((m) => m.commands.run("data.capture")));
+            const panel = page.locator("[data-panel=runs]");
+            await panel.locator(".run").first().waitFor();
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+            await panel.locator(".run").first().hover();
+            await panel.locator(".run button:has-text('Replay')").first().click();
+            await panel.locator(".run-verdict.same").waitFor();
+            await panel.locator(".run button:has-text('Use steps')").first().click();
+            await until(
+                () => page.evaluate(() => document.querySelector(".process-counter")?.textContent.includes(" of ")),
+                "the steps of the run",
+            );
             await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
         },
     ],
@@ -121,7 +307,7 @@ const steps = [
         "a bar chart is built",
         async (page) => {
             await page.click("#toolbar [role='tab']:has-text('Chart')");
-            await page.click("button.family:has-text('Bar')");
+            await page.click("button.family:has(span:text-is('Bar'))");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
             const frame = page.frameLocator(".chart-frame");
             await frame.locator("svg, canvas").first().waitFor({ timeout: 30000 });
@@ -139,39 +325,101 @@ const steps = [
         },
     ]),
     [
-        "the chart catalog matches the SeraPlot library count for count",
+        "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
-            const counted = () =>
-                page.evaluate(async () => {
-                    const { families } = await import("./js/engine/families.js");
-                    const library = JSON.parse(window.SeraplotWASM.chartVariants());
-                    const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
-                    return {
-                        app: listed(families.all().map((family) => [family.id, family.variants.join(",")])),
-                        library: listed(
-                            Object.entries(library).map(([id, entry]) => [
-                                id,
-                                entry.variants.map((v) => v.key).join(","),
-                            ]),
-                        ),
-                        cards: document.querySelectorAll("[data-panel=inspector] button.family").length,
-                        size: Object.keys(library).length,
-                    };
-                });
-            await until(async () => (await counted()).cards === (await counted()).size, "every family in the picker");
-            const { app, library } = await counted();
-            if (app !== library) throw new Error(`the app catalog differs from the library\n${app}\n${library}`);
+            const served = await page.evaluate(async () => {
+                const { catalog } = await import("./js/engine/catalog.js");
+                const { families } = await import("./js/engine/families.js");
+                await catalog.load(true);
+                return {
+                    source: catalog.source,
+                    title: catalog.title,
+                    app: families.all().map((family) => [family.id, family.variants.map((v) => v.key)]),
+                    engine: JSON.parse(window.SeraplotWASM.chartVariants()),
+                };
+            });
+            const python = (flags, env) =>
+                JSON.parse(
+                    execFileSync(served.source.interpreter, [...flags, "-c", REGISTRY], { encoding: "utf8", env }),
+                );
+            const registry =
+                served.source.origin === "device"
+                    ? python(["-I"], process.env)
+                    : served.source.origin === "release"
+                      ? python([], { ...process.env, PYTHONPATH: dirname(served.source.package) })
+                      : served.engine;
+            const listed = (pairs) => JSON.stringify(pairs.sort(([a], [b]) => a.localeCompare(b)));
+            const app = listed(served.app.map(([id, keys]) => [id, keys.join(",")]));
+            const library = listed(
+                Object.entries(registry).map(([id, entry]) => [id, entry.variants.map((v) => v.key).join(",")]),
+            );
+            if (app !== library) throw new Error(`${served.title} differs from the app catalog\n${app}\n${library}`);
+            const cards = () => page.locator("[data-panel=inspector] button.family").count();
+            await until(async () => (await cards()) === served.app.length, "every family in the picker");
+            await page.waitForSelector(`.catalog-source:text-is('${served.title}')`);
+            await page.waitForSelector(`#status button.engine:has-text('${served.title}')`);
+        },
+    ],
+    [
+        "the chart types fold, unfold and resize, and remember it",
+        async (page) => {
+            const head = "[data-shelf=types] .shelf-head";
+            const height = () =>
+                page.evaluate(
+                    () => document.querySelector("[data-shelf=types] .shelf-body").getBoundingClientRect().height,
+                );
+            const saved = () =>
+                page.evaluate(() =>
+                    import("./js/layout/preferences.js").then(({ preferences }) => preferences.get("shelf.types", {})),
+                );
+            await page.click(head);
+            await page.waitForSelector("[data-shelf=types].closed .shelf-head[aria-expanded=false]");
+            if (await page.locator("[data-shelf=types] button.family").first().isVisible())
+                throw new Error("the folded chart types are still shown");
+            await page.click(head);
+            await page.waitForSelector("[data-shelf=types]:not(.closed) .shelf-head[aria-expanded=true]");
+            const start = await height();
+            await page.focus("[data-shelf=types] .shelf-grip");
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("ArrowDown");
+            await until(async () => (await height()) === start + 48, "the keyboard to grow the chart types");
+            await page.locator("[data-shelf=types] .shelf-grip").scrollIntoViewIfNeeded();
+            const grip = await page.locator("[data-shelf=types] .shelf-grip").boundingBox();
+            await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - 100, { steps: 5 });
+            await page.mouse.up();
+            await until(async () => (await height()) === start - 52, "the drag to shrink the chart types");
+            const kept = await saved();
+            if (kept.open !== true || kept.height !== start - 52)
+                throw new Error(`the chart types state was not saved: ${JSON.stringify(kept)}`);
+            await page.keyboard.press("End");
+            await page.keyboard.press("Home");
+            await until(async () => (await saved()).height === 120, "the smallest height");
+            await page.dblclick("[data-shelf=types] .shelf-grip");
+            await until(async () => (await height()) === 320, "the default height");
         },
     ],
     [
         "a map variant renders and its own parameters are editable",
         async (page) => {
+            const source = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const previous = await source();
             await page.fill(".catalog-search input", "choropleth bivariate");
             await page.click("button.family:visible >> nth=0");
             await page.waitForSelector("[data-param=secondary_values]");
-            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
-            const before = await page.evaluate(() => document.querySelector(".chart-frame").src);
-            await page.selectOption("[data-param=map] select", "world");
+            await until(
+                async () => (await source()) !== previous && (await page.locator(".chart-overlay.ready").count()) > 0,
+                "the choropleth to render",
+                60000,
+            );
+            const before = await source();
+            const chosen = () =>
+                page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.chart.params?.map));
+            await until(async () => {
+                (await chosen()) === "world" || (await page.selectOption("[data-param=map] select", "world"));
+                return (await chosen()) === "world";
+            }, "the world map to be chosen");
             await until(
                 async () => (await page.evaluate(() => document.querySelector(".chart-frame").src)) !== before,
                 "the map to render again",
@@ -193,6 +441,93 @@ const steps = [
             await page.fill(".catalog-search input", "");
             await page.click("button.family:has(span:text-is('Bar'))");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
+        "charts the bundled engine lacks are drawn by the SeraPlot library in use",
+        async (page) => {
+            const origin = await page.evaluate(async () => {
+                const { catalog, Beyond } = await import("./js/engine/catalog.js");
+                if (catalog.source.origin === "engine") return "engine";
+                const html = await catalog.draw(
+                    "bar",
+                    { labels: ["a", "b"], values: [1, 2], width: 320, height: 200 },
+                    [{ name: "rotate_labels", args: { angle: 30 } }],
+                );
+                if (!html.includes("<svg")) throw new Error("the library drew no chart");
+                catalog.beyond = new Beyond({ families: ["bar"] }, catalog.beyond.selectors);
+                return catalog.source.origin;
+            });
+            if (origin === "engine") return;
+            await page.fill(".catalog-search input", "pie");
+            await page.click("button.family:visible >> nth=0");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.frameLocator(".chart-frame").locator("svg, canvas").first().waitFor({ timeout: 30000 });
+            await page.evaluate(async () => {
+                const { catalog } = await import("./js/engine/catalog.js");
+                await catalog.load();
+            });
+        },
+    ],
+    [
+        "chart methods from the library apply in order and reach the code",
+        async (page) => {
+            const add = async (query, title) => {
+                await page.fill(".method-search input", query);
+                await page.click(`.method-option:has(.method-name:text-is('${title}'))`);
+                await page.waitForSelector(`.methods .method strong:text-is('${title}')`);
+                await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            };
+            await page.waitForSelector(".method-filter small:not(:has-text('measuring'))", { timeout: 60000 });
+            const frame = () => page.evaluate(() => document.querySelector(".chart-frame").src);
+            const plain = await frame();
+            await add("highlight", "Highlight");
+            await until(async () => (await frame()) !== plain, "the highlighted chart");
+            await add("trendline", "Trendline");
+            await page.fill(".method-search input", "");
+            await page.focus(".methods .method >> nth=1");
+            await page.keyboard.press("Alt+ArrowUp");
+            await page.waitForSelector(".methods .method >> nth=0 >> strong:text-is('Trendline')");
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => {
+                const code = document.querySelector("#code .code-source")?.value ?? "";
+                return code.indexOf(".trendline(") > 0 && code.indexOf(".trendline(") < code.indexOf(".highlight(");
+            });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#code", { state: "hidden" });
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
+        "the interface switches to French and back",
+        async (page) => {
+            await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
+            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
+            await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
+            await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
+        "the charts and the dashboard are presented full screen",
+        async (page) => {
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.keyboard.press("F5");
+            await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "2 / 2");
+            await page
+                .frameLocator(".present-frame >> nth=0")
+                .locator("svg, canvas")
+                .first()
+                .waitFor({ timeout: 30000 });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#present", { state: "hidden" });
         },
     ],
     [
@@ -667,7 +1002,7 @@ async function rewrite(page, nth, code) {
 let failed = false;
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
     for (const [name, step] of steps) {
         const started = Date.now();

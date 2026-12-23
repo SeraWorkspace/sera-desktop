@@ -1,0 +1,16 @@
+{
+  "id": "example-transform",
+  "name": "Example transform",
+  "version": "0.1.0",
+  "api": "^2",
+  "description": "Adds table.double(\"column\") to scripts.",
+  "author": "SeraWorkspace",
+  "license": "MIT",
+  "transforms": [
+    {
+      "function": "double",
+      "title": "table.double(\"column\")",
+      "description": "Doubles a numeric column"
+    }
+  ]
+}

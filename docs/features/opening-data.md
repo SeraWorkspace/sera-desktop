@@ -2,7 +2,9 @@
 
 [Feature guide](../FEATURES.md) › Opening data
 
-Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets, SQLite databases and PostgreSQL, MySQL and SQL Server servers, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
+Sera Desktop reads delimited text, JSON, GeoJSON, Parquet, Arrow, spreadsheets, SQLite databases and PostgreSQL, MySQL and SQL Server servers, from your disk, from a URL or from the clipboard. Everything detectable is detected for you: delimiter, encoding, header row, column types and dates.
+
+![Opening an Excel workbook and picking its sheets, then a SQLite database with a SQL query typed in](../gifs/opening-data.gif)
 
 ![The start screen with its start actions, the recent files and the bundled samples](../screenshots/features/01-welcome.png)
 
@@ -24,6 +26,7 @@ Sera Desktop reads delimited text, JSON, Parquet, Arrow, spreadsheets, SQLite da
 | --- | --- | --- |
 | Delimited text | `.csv` `.tsv` `.txt` `.dat` `.psv` `.ssv` `.tab` | Delimiter, encoding (UTF-8, UTF-16, Windows-1252) and header row detected |
 | JSON | `.json` `.ndjson` `.jsonl` | Nested objects become dotted columns such as `metrics.latency` |
+| GeoJSON | `.geojson` | One row per feature: its `id`, its properties as columns, the `geometry` type and the `longitude` and `latitude` of its centre, ready for bubble and scatter maps or a choropleth keyed by a property |
 | Parquet and Arrow | `.parquet` `.arrow` `.feather` `.ipc` `.arrows` | Loaded column by column; Snappy, LZ4, Zstandard and gzip read as they are |
 | Spreadsheets | `.xlsx` `.xlsm` `.xlsb` `.xls` `.ods` | Header row detected, dates kept as dates, one dataset per sheet |
 | SQLite | `.sqlite` `.sqlite3` `.db` `.db3` | Tables, views or a read-only SQL query, one dataset each |
@@ -76,6 +79,8 @@ An address without an extension, such as an API endpoint, is named from the serv
 Copy a range in a spreadsheet and press <kbd>Ctrl</kbd> <kbd>V</kbd> anywhere outside a text field, or run *Data › Paste table from clipboard*. The table opens as a new dataset.
 
 ### Follow a live stream
+
+![A recorded sensor file replayed as a live stream: the table and the line chart grow with every line that arrives](../gifs/live-streams.gif)
 
 ![A recording replayed as a live stream, its line chart growing while the status bar counts the lines](../screenshots/features/39-live-stream.png)
 

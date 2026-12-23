@@ -10,7 +10,6 @@ use serde_json::{json, Value};
 
 use crate::{
     live::{http, Live},
-    plugins::Plugins,
     Studio,
 };
 
@@ -59,7 +58,11 @@ impl Harness {
         studio.settings.attach(&config.join("settings.json"));
         studio.crashes.attach(&studio.settings);
         studio.journal.attach(&studio.settings);
-        studio.plugins.load(&Plugins::folder(&studio.settings));
+        studio
+            .library
+            .attach(&studio.settings.directory().join(crate::library::FOLDER));
+        crate::logs::attach(&studio.settings);
+        studio.plugins.load(&studio.settings);
         Ok(Self {
             ui: ui.to_owned(),
             shim: fs::read_to_string(shim)?,

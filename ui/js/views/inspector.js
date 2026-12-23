@@ -1,12 +1,14 @@
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { effects } from "../engine/effects.js";
 import { builder } from "./builder.js";
 import { profiles } from "./profiles.js";
 import { View } from "./view.js";
 
 export class Inspector extends View {
     constructor(root) {
-        super(root, ["active", "schema", "column", "mode", "chart", "suggestions", "families", "engine"]);
+        super(root, ["active", "schema", "column", "mode", "chart", "suggestions", "families", "engine", "shaping"]);
+        effects.on("measured", () => store.mode === "chart" && this.render());
     }
 
     render() {

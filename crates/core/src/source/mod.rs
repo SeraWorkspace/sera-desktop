@@ -4,6 +4,7 @@ mod columnar;
 mod delimited;
 mod encoding;
 mod excel;
+mod geojson;
 pub mod header;
 mod json;
 mod scan;

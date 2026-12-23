@@ -1,14 +1,16 @@
 import { h, icon } from "../core/dom.js";
 import { KINDS } from "../core/format.js";
 import { store } from "../core/store.js";
-import { accepting, draggable } from "../layout/sortable.js";
+import { draggable } from "../layout/sortable.js";
 import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
+import { words } from "../engine/methods.js";
 import { commands } from "../commands/registry.js";
 import { reducers } from "../engine/reducers.js";
 import { methodPanel } from "./methods.js";
 import { paramPanel } from "./params.js";
-import { picker } from "./picker.js";
+import { picker, wanted } from "./picker.js";
+import { Shelf } from "./shelf.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -17,51 +19,30 @@ const GLYPH = new Map([
     ["distribution", "bars"],
 ]);
 
-const AXIS = new Map([["orientation3d", "Orientation"]]);
+const DEPTH = new Map([["3d", "cube"]]);
 
-const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-
-function glyph(family) {
-    if (families.get(family.id)?.spatial) return "cube";
-    return family.id.startsWith("pie") ? "pie" : (GLYPH.get(family.shaper) ?? "chart");
-}
-
-function candidates(role) {
-    return store.schema.filter((c) => role.kinds.includes(c.kind));
-}
-
-function usable(family) {
-    return family.roles.filter((r) => r.required).every((r) => candidates(r).length > 0);
-}
+const TYPES = new Shelf("types", "Type");
 
 const COLUMN = "column";
 
-function kindOf(name) {
-    return store.schema.find((c) => c.name === name)?.kind;
+const named = (axis) => words(axis.replace(/_?\d+d$/i, ""));
+
+function glyph(family) {
+    return DEPTH.get(family.kind) ?? GLYPH.get(family.shaper) ?? "chart";
 }
 
 function chip(column) {
     const node = h(
         "span.column-chip",
-        { title: `Drag ${column.name} onto a role`, "aria-label": `${column.name}, ${KINDS[column.kind]?.label}` },
+        {
+            title: `Drag ${column.name} onto a parameter`,
+            "aria-label": `${column.name}, ${KINDS[column.kind]?.label}`,
+        },
         h("span.kind", {}, KINDS[column.kind]?.glyph ?? "?"),
-        h("span.label", {}, column.name),
+        h("span.label", { translate: "no" }, column.name),
     );
     draggable(node, COLUMN, column.name, node, "copy");
     return node;
-}
-
-function well(role, field) {
-    const needs = role.kinds.map((kind) => KINDS[kind]?.label ?? kind).join(" or ");
-    field.classList.add("well");
-    field.dataset.hint = `${role.name} needs a ${needs} column`;
-    accepting(
-        field,
-        COLUMN,
-        (name) => role.kinds.includes(kindOf(name)),
-        (name) => store.setChart({ bindings: { ...store.chart.bindings, [role.name]: name } }),
-    );
-    return field;
 }
 
 function select(label, value, options, onchange) {
@@ -79,14 +60,14 @@ function select(label, value, options, onchange) {
 
 function familyCard(family) {
     const suggested = store.suggestions.some((s) => s.family === family.id);
-    const enabled = usable(family);
+    const enabled = family.usable(store.schema);
     return h(
         "button.family",
         {
             className: `family${store.chart.family === family.id ? " on" : ""}${suggested ? " suggested" : ""}`,
             disabled: !enabled,
             title: enabled ? family.title : "This dataset has no columns of the kind this chart needs",
-            onclick: () => choose(family.id),
+            onclick: () => choose(family.id, wanted(family)?.key),
         },
         icon(glyph(family)),
         h("span", {}, family.title),
@@ -94,37 +75,18 @@ function familyCard(family) {
     );
 }
 
-export function choose(id) {
-    const suggestion = store.suggestions.find((s) => s.family === id);
-    const family = store.families.find((f) => f.id === id);
-    const bindings = suggestion
-        ? { ...suggestion.bindings }
-        : Object.fromEntries(
-              family.roles.map((role) => [role.name, role.required ? (candidates(role)[0]?.name ?? "") : ""]),
-          );
+export function choose(id, key) {
+    const family = families.get(id);
+    const suggestion = store.suggestions.find((s) => s.family === id && (!key || s.variant === key));
     store.setChart({
         family: id,
-        bindings,
+        bindings: { ...(suggestion?.bindings ?? {}) },
         variant: "",
         window: [0, 1],
         params: {},
-        example: false,
-        ...families.get(id)?.start(),
+        example: !suggestion,
+        ...(family ? { [family.selector]: key ?? suggestion?.variant ?? "" } : {}),
     });
-}
-
-function roles(family) {
-    return family.roles.map((role) =>
-        well(
-            role,
-            select(
-                `${role.name}${role.required ? "" : " (optional)"}`,
-                store.chart.bindings[role.name] ?? "",
-                [...(role.required ? [] : [["", "None"]]), ...candidates(role).map((c) => [c.name, c.name])],
-                (name) => store.setChart({ bindings: { ...store.chart.bindings, [role.name]: name } }),
-            ),
-        ),
-    );
 }
 
 function bound(label, index) {
@@ -162,12 +124,24 @@ function detail() {
     ];
 }
 
+function axes(family) {
+    return family.axes
+        .filter((axis) => axis.keys.length > 1)
+        .map((axis) =>
+            select(
+                named(axis.name),
+                family.pick(axis, store.chart),
+                axis.keys.map((key) => [key, words(key)]),
+                (value) => store.setChart({ [axis.name]: value }),
+            ),
+        );
+}
+
 export function builder() {
-    const family = store.families.find((f) => f.id === store.chart.family);
-    const engine = family && families.get(family.id);
+    const family = families.get(store.chart.family);
+    const shaping = store.shaping ?? {};
     return [
-        h("div.section-title", {}, "Type"),
-        ...picker(store.families, familyCard),
+        TYPES.render(...picker(store.families, familyCard)),
         family && h("div.section-title", {}, "Data"),
         family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&
@@ -184,27 +158,17 @@ export function builder() {
                         oninput: (e) => store.setChart({ title: e.target.value }),
                     }),
                 ),
-                roles(family),
-                engine?.aggregated &&
+                shaping.aggregated &&
                     select(
                         "Aggregate",
                         store.chart.aggregate,
                         aggregates.all().map((a) => [a.id, a.title]),
                         (aggregate) => store.setChart({ aggregate }),
                     ),
-                engine?.zoomable && detail(),
-                engine?.axes
-                    .filter((axis) => axis.keys.length > 1)
-                    .map((axis) =>
-                        select(
-                            AXIS.get(axis.name) ?? words(axis.name),
-                            axis.pick(store.chart),
-                            axis.keys.map((key) => [key, words(key)]),
-                            (value) => store.setChart({ [axis.name]: value }),
-                        ),
-                    ),
+                shaping.zoomable && detail(),
+                axes(family),
             ),
-        ...(family ? paramPanel() : []),
+        ...(family ? paramPanel(family) : []),
         family && h("div.section-title", {}, "Style"),
         family &&
             h(

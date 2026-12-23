@@ -2,7 +2,10 @@ use std::{
     fs, io,
     path::Path,
     process::{Command, Stdio},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -55,6 +58,7 @@ pub struct Job<'a> {
 pub struct Bridge {
     pub interpreter: String,
     pub timeout: Duration,
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 pub const SETTING: &str = "python";
@@ -103,6 +107,7 @@ impl Default for Bridge {
         Self {
             interpreter: interpreter().to_owned(),
             timeout: Duration::from_secs(120),
+            cancel: None,
         }
     }
 }
@@ -164,7 +169,11 @@ impl Bridge {
             if let Some(status) = child.try_wait()? {
                 break Some(status);
             }
-            if started.elapsed() > self.timeout {
+            let cancelled = self
+                .cancel
+                .as_ref()
+                .is_some_and(|cancel| cancel.load(Ordering::SeqCst));
+            if cancelled || started.elapsed() > self.timeout {
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;

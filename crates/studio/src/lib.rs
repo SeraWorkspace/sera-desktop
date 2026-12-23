@@ -1,11 +1,14 @@
+mod captures;
 mod crashes;
 mod database;
 mod download;
 pub mod harness;
 mod ipc;
 mod journal;
+mod library;
 mod live;
 mod loads;
+mod logs;
 mod menu;
 mod notebook;
 mod pipelines;
@@ -30,7 +33,10 @@ pub use studio::Studio;
 use ipc::endpoints::shortcuts;
 use std::sync::Arc;
 
-use sera_desktop_core::cache::{Disk, DEFAULT_DISK_BUDGET};
+use sera_desktop_core::{
+    activity,
+    cache::{Disk, DEFAULT_DISK_BUDGET},
+};
 use tauri::{Emitter, Manager};
 
 const CONFIG: &str = "SERA_DESKTOP_CONFIG";
@@ -59,9 +65,28 @@ pub fn run() {
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
+            logs::attach(&studio.settings);
+            let handle = app.handle().clone();
+            activity::sink::listen(move |entry| drop(handle.emit(logs::EVENT, entry.json())));
+            sera_desktop_core::plugin::fetch_with(download::text);
             studio
-                .plugins
-                .load(&plugins::Plugins::folder(&studio.settings));
+                .library
+                .attach(&studio.settings.directory().join(library::FOLDER));
+            let handle = app.handle().clone();
+            studio
+                .library
+                .listen(move || drop(handle.emit(library::EVENT, ())));
+            studio.plugins.load(&studio.settings);
+            let handle = app.handle().clone();
+            studio.plugins.listen(move || {
+                let studio = handle.state::<Studio>();
+                let _ = studio
+                    .menus
+                    .build(&handle, &shortcuts::keymap(&studio))
+                    .and_then(|menu| handle.set_menu(menu));
+                let _ = handle.emit(plugins::EVENT, ());
+            });
+            plugins::develop::watch(app.handle().clone());
             let handle = app.handle().clone();
             studio
                 .journal

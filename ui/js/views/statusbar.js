@@ -3,6 +3,7 @@ import { bytes, count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { loading } from "../commands/loading.js";
 import { commands } from "../commands/registry.js";
+import { catalog } from "../engine/catalog.js";
 import { View } from "./view.js";
 
 const UPDATES = new Map([
@@ -15,7 +16,18 @@ const ENGINE = { loading: "Loading engine", ready: "Engine ready", missing: "Eng
 
 export class StatusBar extends View {
     constructor(root) {
-        super(root, ["active", "datasets", "info", "engine", "project", "live", "loading", "update", "streams"]);
+        super(root, [
+            "active",
+            "datasets",
+            "info",
+            "engine",
+            "families",
+            "project",
+            "live",
+            "loading",
+            "update",
+            "streams",
+        ]);
     }
 
     live() {
@@ -68,8 +80,8 @@ export class StatusBar extends View {
         const dataset = store.dataset;
         const info = store.info;
         this.fill(
-            store.project && h("span", { title: store.project.path }, store.project.name),
-            dataset && h("span", {}, dataset.name),
+            store.project && h("span", { title: store.project.path, translate: "no" }, store.project.name),
+            dataset && h("span", { translate: "no" }, dataset.name),
             dataset &&
                 h(
                     "span.dim",
@@ -84,7 +96,15 @@ export class StatusBar extends View {
             this.live(),
             this.update(),
             info && h("span.dim", { title: `Available: ${info.kernels.join(", ")}` }, `${info.kernel} kernel`),
-            h(`span.engine.${store.engine}`, {}, ENGINE[store.engine]),
+            h(
+                `button.engine.${store.engine}`,
+                {
+                    type: "button",
+                    title: `${ENGINE[store.engine]} · charts from ${catalog.title}`,
+                    onclick: () => commands.run("chart.library"),
+                },
+                catalog.title || ENGINE[store.engine],
+            ),
             info && h("span.dim", {}, `v${info.version}`),
         );
     }

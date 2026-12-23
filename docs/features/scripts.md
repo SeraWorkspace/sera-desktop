@@ -4,6 +4,8 @@
 
 Scripts clean and reshape a dataset with a few lines of code. Each dataset has a pipeline: an ordered list of scripts that runs before its [processes](processes.md), again whenever it changes, and can write its result to disk. Scripts are written in [Rhai](https://rhai.rs), built into the app: nothing to install, the same on every system.
 
+![Writing a new script that renames and adds columns, then Save and run updating the table](../gifs/scripts.gif)
+
 ![The script editor with highlighted code, line numbers and the verb reference, over the Scripts panel holding a two-step pipeline](../screenshots/features/16-scripts.png)
 
 ## What you can do

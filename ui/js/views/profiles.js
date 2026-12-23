@@ -20,7 +20,9 @@ function categories(column) {
         h(
             "ol.top",
             {},
-            column.top.map(([label, n]) => h("li", {}, h("span.label", {}, label), h("span.n", {}, count(n)))),
+            column.top.map(([label, n]) =>
+                h("li", {}, h("span.label", { translate: "no" }, label), h("span.n", {}, count(n))),
+            ),
         ),
     ];
 }
@@ -37,7 +39,12 @@ export function card(column) {
             onclick: () => store.set({ column: column.name }),
             oncontextmenu: (event) => columns.open(event, column),
         },
-        h("header", {}, h("strong", {}, column.name), h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind)),
+        h(
+            "header",
+            {},
+            h("strong", { translate: "no" }, column.name),
+            h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind),
+        ),
         column.histogram && histogram(column.histogram, { focus: selected }),
         column.top.length > 0 && categories(column),
         h(

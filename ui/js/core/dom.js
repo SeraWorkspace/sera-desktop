@@ -7,7 +7,7 @@ export function h(tag, props = {}, ...children) {
         if (key.startsWith("on")) node.addEventListener(key.slice(2).toLowerCase(), value);
         else if (key === "style" && typeof value === "object") Object.assign(node.style, value);
         else if (key === "dataset") Object.assign(node.dataset, value);
-        else if (key in node && key !== "list") node[key] = value;
+        else if (key in node && key !== "list" && key !== "translate") node[key] = value;
         else node.setAttribute(key, value === true ? "" : value);
     });
     node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));

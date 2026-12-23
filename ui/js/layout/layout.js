@@ -18,11 +18,11 @@ const WEIGHTS = {
 export const DEFAULT = {
     docks: {
         left: ["datasets", "processes", "code", "scripts", "cache", "live"],
-        right: ["inspector", "explorer", "versions", "activity"],
+        right: ["inspector", "explorer", "versions", "runs", "activity"],
     },
     sizes: { left: 248, right: 320 },
-    folded: ["code", "cache", "versions", "activity", "live"],
-    toolbar: ["open", "modes", "spacer", "search", "copy", "export", "theme"],
+    folded: ["code", "cache", "versions", "runs", "activity", "live"],
+    toolbar: ["open", "modes", "spacer", "search", "copy", "present", "export", "theme"],
 };
 
 function restore(list, order, id) {

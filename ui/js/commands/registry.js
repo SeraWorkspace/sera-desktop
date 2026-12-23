@@ -1,4 +1,5 @@
 import { Registry } from "../core/registry.js";
+import { translator } from "../core/i18n.js";
 import { toasts } from "../views/toast.js";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -64,7 +65,7 @@ class Commands extends Registry {
     search(query, pool = this.available()) {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
         return pool.filter((c) => {
-            const haystack = `${c.group} ${c.title} ${c.id}`.toLowerCase();
+            const haystack = `${c.group} ${c.title} ${translator.text(c.title)} ${c.id}`.toLowerCase();
             return words.every((word) => haystack.includes(word));
         });
     }

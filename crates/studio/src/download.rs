@@ -101,6 +101,28 @@ fn agent() -> Agent {
         .into()
 }
 
+pub fn text(url: &str) -> Result<String, String> {
+    if !SCHEMES.iter().any(|scheme| url.starts_with(scheme)) {
+        return Err("only http and https addresses can be read".into());
+    }
+    agent()
+        .get(url)
+        .call()
+        .and_then(|mut response| response.body_mut().read_to_string())
+        .map_err(|error| error.to_string())
+}
+
+pub fn bytes(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+    if !SCHEMES.iter().any(|scheme| url.starts_with(scheme)) {
+        return Err("only http and https addresses can be downloaded".into());
+    }
+    agent()
+        .get(url)
+        .call()
+        .and_then(|mut response| response.body_mut().with_config().limit(limit).read_to_vec())
+        .map_err(|error| format!("{url}: {error}"))
+}
+
 fn extension(mime: Option<&str>) -> &'static str {
     let mime = mime.and_then(|m| m.split(';').next()).map(str::trim);
     MIMES

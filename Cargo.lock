@@ -4556,13 +4556,19 @@ dependencies = [
  "calamine",
  "criterion",
  "inventory",
+ "libc",
  "memchr",
  "memmap2",
  "parquet",
  "rayon",
  "rhai",
  "rusqlite",
+ "semver",
+ "serde",
  "serde_json",
+ "sha2 0.11.3",
+ "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]
@@ -4592,6 +4598,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "ureq",
+ "zip",
 ]
 
 [[package]]

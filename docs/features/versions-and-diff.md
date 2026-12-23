@@ -4,6 +4,8 @@
 
 A **version** keeps the data exactly as you see it, after its scripts and processes, so you can come back to it later. The **data diff** compares any two versions, or two open datasets, and shows which rows were added or removed, which values changed, which columns changed type and which distributions moved.
 
+![Comparing a saved raw version with the repriced table: changed cells, the match key and the distributions that drifted](../gifs/versions-and-diff.gif)
+
 ![The Versions panel with two saved versions of the retail sample, raw and repriced](../screenshots/features/42-versions.png)
 
 ## What you can do

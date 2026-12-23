@@ -33,6 +33,8 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | View | Data view / Chart view / Dashboard | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | View | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
+| View | Logs and run metrics | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> |
+| View | Present | <kbd>F5</kbd> |
 | View | Focus the next / previous area | <kbd>F6</kbd> / <kbd>Shift</kbd> <kbd>F6</kbd> |
 | Help | SeraPlot documentation | <kbd>F1</kbd> |
 

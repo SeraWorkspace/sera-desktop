@@ -1892,6 +1892,75 @@ const steps = [
                 throw new Error(`charts follow the app as ${ambience} on screen and in exports`);
         },
     ],
+    [
+        "insights rank planted facts as SeraPlot cards that open, pin and stay dismissed",
+        async (page) => {
+            const path = resolve(out, "orders.csv");
+            const rows = Array.from({ length: 720 }, (_, i) => {
+                const day = new Date(Date.UTC(2022, 0, 1) + Math.floor(i * 1.5) * 86400000).toISOString().slice(0, 10);
+                const region = ["north", "south", "east", "west"][i % 4];
+                const revenue = 100 + i + (region === "west" ? 600 : 0) + (i % 7) * 3;
+                const units = i === 360 ? 90000 : 10 + (i % 9);
+                return `${day},${region},${revenue},${(revenue * 0.6 + (i % 5)).toFixed(1)},${units}`;
+            });
+            writeFileSync(path, ["day,region,revenue,cost,units", ...rows].join("\n"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), path);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=orders.csv");
+            await page.click("#toolbar [role=tab]:has-text('Insights')");
+            const card = (detector) => page.locator(`#insights .insight[data-detector=${detector}]`).first();
+            for (const detector of ["correlation", "outlier", "segment", "trend"])
+                await card(detector).waitFor({ timeout: 30000 });
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        [...document.querySelectorAll("#insights .insight[data-drawn] iframe")].some((frame) =>
+                            /<svg[\s\S]*(rect|path|circle)/.test(frame.srcdoc),
+                        ),
+                    ),
+                "a card drawn by SeraPlot",
+            );
+            const statement = await card("correlation").locator(".insight-statement").innerText();
+            if (!/revenue.*cost|cost.*revenue/.test(statement)) throw new Error(statement);
+            const before = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.board.length));
+            await card("trend").locator(".insight-pin").click();
+            await until(
+                () =>
+                    page.evaluate(
+                        (before) => import("./js/core/store.js").then((m) => m.store.board.length === before + 1),
+                        before,
+                    ),
+                "the pinned trend",
+            );
+            const outlier = await card("outlier").getAttribute("data-key");
+            await card("outlier").locator(".insight-dismiss").click();
+            await until(
+                async () => (await page.locator(`#insights .insight[data-key="${outlier}"]`).count()) === 0,
+                "the dismissed card to leave",
+            );
+            await until(
+                () =>
+                    page.evaluate(
+                        (key) =>
+                            import("./js/core/ipc.js")
+                                .then((m) => m.call("settings.get"))
+                                .then((s) => JSON.stringify(s["insights.dismissed"] ?? {}).includes(key)),
+                        outlier,
+                    ),
+                "the dismissal in the settings",
+            );
+            await card("correlation").locator(".insight-open").click();
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/core/store.js").then(
+                            ({ store }) => store.mode === "chart" && store.chart.family === "scatter",
+                        ),
+                    ),
+                "the correlation opened as a scatter",
+            );
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

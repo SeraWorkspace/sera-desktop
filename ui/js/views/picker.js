@@ -2,6 +2,7 @@ import { h, icon } from "../core/dom.js";
 import { commands } from "../commands/registry.js";
 import { catalog } from "../engine/catalog.js";
 import { words } from "../engine/methods.js";
+import { gallery } from "./gallery.js";
 
 const state = { query: "", kind: "" };
 
@@ -13,7 +14,14 @@ export function wanted(family) {
     return family.matching(tokens());
 }
 
-function filter(grid, cards, count) {
+function narrow(nodes) {
+    const query = tokens();
+    nodes.forEach((node) => {
+        node.hidden = !query.every((token) => node.dataset.terms.includes(token));
+    });
+}
+
+function filter(grid, cards, count, variants) {
     const query = tokens();
     const named = (node) => query.every((token) => node.dataset.name.includes(token));
     grid.append(...cards.filter(named), ...cards.filter((node) => !named(node)));
@@ -24,6 +32,7 @@ function filter(grid, cards, count) {
         return !node.hidden;
     });
     count.textContent = shown.length === cards.length ? "" : `${shown.length} of ${cards.length}`;
+    narrow(variants);
 }
 
 function described(family, node) {
@@ -35,9 +44,9 @@ function described(family, node) {
     return node;
 }
 
-export function picker(list, card) {
+export function picker(list, card, variants = []) {
     const cards = list.map((family) => described(family, card(family)));
-    const grid = h("div.families", {}, cards);
+    const grid = gallery("types", cards, "Chart types");
     const count = h("small.catalog-count");
     const kinds = [...new Set(cards.map((node) => node.dataset.kind))];
     const tabs = h(
@@ -56,7 +65,7 @@ export function picker(list, card) {
                             tab.classList.toggle("on", tab === event.currentTarget);
                             tab.setAttribute("aria-selected", String(tab === event.currentTarget));
                         });
-                        filter(grid, cards, count);
+                        filter(grid, cards, count, variants);
                     },
                 },
                 text,
@@ -72,10 +81,10 @@ export function picker(list, card) {
         "aria-label": "Search charts and variants",
         oninput: (event) => {
             state.query = event.target.value;
-            filter(grid, cards, count);
+            filter(grid, cards, count, variants);
         },
     });
-    filter(grid, cards, count);
+    filter(grid, cards, count, variants);
     const source = h(
         "button.catalog-source",
         { type: "button", title: "Choose the SeraPlot library", onclick: () => commands.run("chart.library") },

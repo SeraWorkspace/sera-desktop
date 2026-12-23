@@ -243,6 +243,6 @@ mod tests {
             .draw(&Source::engine("9.9.9"), &folder, &request(vec![]))
             .is_err());
         worker.stop();
-        fs::remove_dir_all(root).unwrap();
+        let _ = fs::remove_dir_all(root);
     }
 }

@@ -1272,5 +1272,7 @@
     "the picture is larger than 48 MB": "l'image dépasse 48 Mo",
     "Follow the app on screen": "Suivre l'application à l'écran",
     "Follow the app on screen and in exports": "Suivre l'application à l'écran et dans les exports",
-    "Keep SeraPlot's own colors": "Garder les couleurs de SeraPlot"
+    "Keep SeraPlot's own colors": "Garder les couleurs de SeraPlot",
+    "result is a {kind}, not a DataFrame": "result est un {kind}, pas un DataFrame",
+    "{rows} rows × {columns} columns, from {file}": "{rows} lignes × {columns} colonnes, depuis {file}"
 }

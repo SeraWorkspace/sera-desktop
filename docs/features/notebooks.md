@@ -22,6 +22,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 - Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
+- Pin a cell's output to the dashboard and the presentation, where it follows each run of the cell.
 - Turn what you did in the app, reading a file, its scripts, filters and processes, into pandas or Polars cells that you can regenerate when the app changes.
 
 ## How to
@@ -181,6 +182,14 @@ Variables are kept with Python's `pickle`. Open files, connections, generators a
 Running a cell once to load data is not a leak: only re-runs of the same code count, and failed runs are left out. **Refresh** reads the kernel again without closing the dialog. Restarting the kernel starts a new record; the last 400 runs are kept.
 
 ![The By object view: a SeraPlot bar chart of the variables by size, above the list of variables with their type, shape, size and share](../screenshots/features/38-notebook-memory-objects.png)
+
+### Pin outputs to the dashboard
+
+![The dashboard with a SeraPlot chart pinned from a notebook cell next to a data frame pinned from another cell, each titled with the first line of its code](../screenshots/features/77-notebook-pins.png)
+
+Point at a cell that has an output and click the grid button, **Pin the output to the dashboard**. The output goes on the [dashboard](dashboards.md) as a panel titled with the first line of the cell, next to the charts pinned from the app, and gets its own slide in the [presentation](presentation.md). SeraPlot charts stay interactive; tables, images, drawings and printed text are shown as in the notebook.
+
+The panel follows the cell: each successful run replaces it with the new output, so a chart computed in the notebook stays current on the dashboard. **Unpin from the dashboard** on the cell, or the × on the panel, removes it. The pin is kept in the cell's metadata, so it works again when you reopen the notebook, and the dashboard keeps the last output in the project.
 
 ### Share a report
 

@@ -11,6 +11,7 @@ The **Dashboard** is the third mode next to Data and Chart: pin charts to it, ar
 ## What you can do
 
 - Pin any chart, with its data, variant, theme and methods, to the dashboard.
+- Pin the output of a notebook cell, which follows each run of the cell ([notebooks](notebooks.md#pin-outputs-to-the-dashboard)).
 - Move and resize charts on a twelve-column grid with snapping and alignment guides.
 - Link the charts of a dataset: highlight or filter them all from one click.
 - Save the dashboard in the project.

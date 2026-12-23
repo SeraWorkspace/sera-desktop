@@ -1,9 +1,11 @@
 pub mod install;
 mod probe;
 pub mod release;
+mod worker;
 
 pub use install::Install;
 pub use probe::Probed;
+pub use worker::{Request, Worker};
 
 use std::{
     fs, io,
@@ -19,7 +21,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use sera_desktop_core::chart::{Catalog, Dump};
+use sera_desktop_core::chart::{Beyond, Catalog, Dump};
 
 pub const FOLDER: &str = "library";
 pub const EVENT: &str = "catalog";
@@ -95,19 +97,26 @@ struct Stored {
 pub struct Active {
     pub source: Source,
     pub catalog: Catalog,
+    pub beyond: Beyond,
     pub wire: Value,
 }
 
 impl Active {
     pub fn new(source: Source, catalog: Catalog) -> Self {
+        let beyond = match source.origin {
+            Origin::Engine => Beyond::default(),
+            _ => catalog.beyond(Catalog::engine()),
+        };
         let mut wire = serde_json::to_value(&catalog).unwrap_or_default();
         if let Some(fields) = wire.as_object_mut() {
             fields.insert("title".into(), json!(source.title()));
             fields.insert("source".into(), json!(source));
+            fields.insert("beyond".into(), json!(beyond));
         }
         Self {
             source,
             catalog,
+            beyond,
             wire,
         }
     }
@@ -143,6 +152,7 @@ struct Inner {
     status: Mutex<Status>,
     listeners: Mutex<Vec<Listener>>,
     releases: Mutex<Option<String>>,
+    worker: Worker,
 }
 
 #[derive(Clone, Default)]
@@ -173,6 +183,7 @@ impl Library {
             .filter(|stored| !stored.dump.families.is_empty())
             .map(|stored| Arc::new(Active::new(stored.source, Catalog::derive(&stored.dump))));
         *self.0.active.write().unwrap_or_else(|p| p.into_inner()) = restored;
+        self.prepare();
     }
 
     pub fn releases(&self, location: &str) {
@@ -205,6 +216,25 @@ impl Library {
         }
     }
 
+    pub fn draw(&self, request: &Request) -> io::Result<String> {
+        self.0
+            .worker
+            .draw(&self.current().source, &self.folder(), request)
+    }
+
+    fn prepare(&self) {
+        let active = self.current();
+        match active.beyond.is_empty() {
+            true => self.0.worker.stop(),
+            false => {
+                let library = self.clone();
+                thread::spawn(move || {
+                    let _ = library.0.worker.warm(&active.source, &library.folder());
+                });
+            }
+        }
+    }
+
     fn swap(&self, next: Option<Arc<Active>>) {
         let changed = {
             let mut active = self.0.active.write().unwrap_or_else(|p| p.into_inner());
@@ -214,6 +244,7 @@ impl Library {
             before != after
         };
         if changed {
+            self.prepare();
             lock(&self.0.listeners)
                 .iter()
                 .for_each(|listener| listener());

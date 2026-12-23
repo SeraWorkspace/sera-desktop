@@ -479,6 +479,52 @@ const steps = [
         },
     ],
     [
+        "a pie filtered down to one slice draws a full disc on the dashboard",
+        async (page) => {
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                board.pin();
+                board.pin(store.active, { ...store.chart, family: "pie" });
+                link.use("filter");
+                store.set({ mode: "board" });
+                link.pick(store.board[0], "north");
+            });
+            const pie = page.frameLocator(".tile-frame >> nth=1").locator("svg").first();
+            let disc = null;
+            await until(
+                async () => {
+                    disc = await pie
+                        .evaluate(
+                            (svg) => {
+                                const slices = svg.querySelectorAll("path[data-idx]");
+                                const box = slices[0]?.getBBox() ?? { width: 0, height: 0 };
+                                const d = slices[0]?.getAttribute("d");
+                                return { count: slices.length, d, width: box.width, height: box.height };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return disc?.count === 1;
+                },
+                "the filtered pie",
+                60000,
+            );
+            if ((disc.d.match(/A/g) ?? []).length !== 2 || disc.width < 50 || Math.abs(disc.width - disc.height) > 2)
+                throw new Error(`the single slice is not a disc: ${JSON.stringify(disc)}`);
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                const { board } = await import("./js/commands/board.js");
+                const { link } = await import("./js/commands/link.js");
+                link.use("off");
+                store.board.map((tile) => tile.key).forEach((key) => board.remove(key));
+                store.set({ mode: "chart" });
+            });
+        },
+    ],
+    [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);
@@ -594,6 +640,67 @@ const steps = [
         },
     ],
     [
+        "monthly sales compare with last year and a process adds a rolling mean",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+            const channels = ["Web", "Store"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) =>
+                    channels.forEach((channel, c) =>
+                        rows.push(`${day},${region},${channel},${(i * 7 + r * 13 + c * 5) % 97}`),
+                    ),
+                );
+            }
+            const path = resolve(out, "regional.csv");
+            writeFileSync(path, ["day,region,channel,sales", ...rows].join("\n"));
+            const result = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const opened = await call("datasets.open", { path });
+                const shape = (calculation, extra = {}) =>
+                    call("charts.shape", {
+                        id: opened.id,
+                        shaper: "series",
+                        bindings: { x: "day", y: "sales" },
+                        grain: "month",
+                        calculation,
+                        ...extra,
+                    });
+                const months = await shape("");
+                const yoy = await shape("yoy");
+                const rolling = await shape("rolling_mean", { span: 3 });
+                const state = await call("processes.set", {
+                    id: opened.id,
+                    processes: [
+                        {
+                            action: "calculate",
+                            enabled: true,
+                            column: "sales",
+                            operator: "rolling_mean",
+                            value: "7",
+                            targets: ["day", "region", "channel"],
+                        },
+                    ],
+                });
+                const schema = await call("table.schema", { id: opened.id });
+                const listed = await call("charts.calculations");
+                await call("datasets.close", { id: opened.id });
+                return { months, yoy, rolling, faults: state.faults, schema: schema.map((c) => c.name), listed };
+            }, path);
+            if (result.yoy.labels.length !== 12 || result.yoy.labels[0] !== "2024-01")
+                throw new Error(JSON.stringify(result.yoy.labels));
+            const expected = result.months.values[12] / result.months.values[0] - 1;
+            if (Math.abs(result.yoy.values[0] - expected) > 1e-9)
+                throw new Error(`${result.yoy.values[0]} != ${expected}`);
+            if (result.rolling.values.length !== 22) throw new Error(`${result.rolling.values.length} rolling months`);
+            if (result.faults.length) throw new Error(JSON.stringify(result.faults));
+            if (!result.schema.includes("sales_rolling_mean_7")) throw new Error(result.schema.join(", "));
+            if (result.listed.length !== 10) throw new Error(`${result.listed.length} calculations`);
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");
@@ -637,6 +744,53 @@ const steps = [
             if (failed.length) throw new Error(JSON.stringify(failed));
             if (drawn.basic.bars !== 6 || drawn.stacked.bars !== 6) throw new Error(JSON.stringify(drawn));
             if (drawn.callout.bars !== 6 || !drawn.callout.named) throw new Error(JSON.stringify(drawn.callout));
+        },
+    ],
+    [
+        "daily sales join a region table with a diagnosis and a folder of months appends",
+        async (page) => {
+            const start = Date.UTC(2023, 0, 1);
+            const regions = ["North", "South", "East", "West", "Central"];
+            const rows = [];
+            for (let i = 0; i < 731; i++) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                regions.forEach((region, r) => rows.push(`${day},${region},${(i * 7 + r * 13) % 97}`));
+            }
+            const sales = resolve(out, "daily-regions.csv");
+            writeFileSync(sales, ["day,region,sales", ...rows].join("\n"));
+            const managers = resolve(out, "managers.csv");
+            writeFileSync(managers, "region,manager\nNorth,Ada\nSouth,Grace\nEast,Linus\nEast,Ken\nIslands,Barbara\n");
+            const months = resolve(out, "monthly");
+            mkdirSync(months, { recursive: true });
+            for (let m = 1; m <= 12; m++)
+                writeFileSync(
+                    resolve(months, `2025-${String(m).padStart(2, "0")}.csv`),
+                    `region,sales\nNorth,${m}\nSouth,${m * 2}\n`,
+                );
+            const result = await page.evaluate(
+                async ([sales, managers, months]) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const left = await call("datasets.open", { path: sales });
+                    const right = await call("datasets.open", { path: managers });
+                    const args = { id: left.id, other: right.id, left: ["region"], right: ["region"], how: "left" };
+                    const preview = await call("combine.preview", args);
+                    const joined = await call("combine.join", args);
+                    const lonely = await call("combine.unmatched", { ...args, side: "right" });
+                    const folder = await call("combine.folder", { path: months });
+                    const schema = await call("table.schema", { id: folder.dataset.id });
+                    for (const id of [left.id, right.id, joined.dataset.id, lonely.dataset.id, folder.dataset.id])
+                        await call("datasets.close", { id });
+                    return { preview, joined, lonely, folder, schema: schema.map((c) => c.name) };
+                },
+                [sales, managers, months],
+            );
+            const { preview, joined, lonely, folder, schema } = result;
+            if (preview.rows !== 731 * 6 || preview.unmatchedLeft !== 731 * 2) throw new Error(JSON.stringify(preview));
+            if (preview.duplicatedKeys !== 1 || preview.fannedRows !== 731) throw new Error(JSON.stringify(preview));
+            if (joined.dataset.rows !== preview.rows) throw new Error(`${joined.dataset.rows} != ${preview.rows}`);
+            if (lonely.dataset.rows !== 1) throw new Error(`${lonely.dataset.rows} unmatched managers`);
+            if (folder.dataset.rows !== 24 || folder.files.length !== 12) throw new Error(JSON.stringify(folder));
+            if (!schema.includes("source_file")) throw new Error(schema.join(", "));
         },
     ],
     [
@@ -716,6 +870,12 @@ const steps = [
                             chart("bubble_map", suggested.bindings, suggested.variant),
                             points.id,
                         ),
+                        globe: await draw(
+                            600,
+                            400,
+                            chart("choropleth", { labels: "zone", values: "score" }, "orthographic"),
+                            shapes.id,
+                        ),
                         searched: bubbles.matching(["bubble"])?.key ?? null,
                         named: bubbles.matching(["bubble", "hexbin"])?.key,
                     };
@@ -744,6 +904,9 @@ const steps = [
             if (seen.dots !== 3) throw new Error(`the points layer drew ${seen.dots} points`);
             if (!seen.hexes || seen.demo) throw new Error(`the bubble map drew ${JSON.stringify(seen)}`);
             if (!seen.themed) throw new Error("the map land does not follow the app look");
+            const sphere = 'circle[fill="#111633"][stroke="#33406e"]';
+            if (!drawn.globe.includes('fill="#111633"') || !drawn.globe.includes(`${sphere}{fill:`))
+                throw new Error("the globe's sea does not follow the app look");
             if (drawn.searched !== null || drawn.named !== "hexbin") throw new Error(JSON.stringify(drawn.named));
         },
     ],
@@ -1016,6 +1179,57 @@ const steps = [
             await page.waitForSelector("#code", { state: "hidden" });
             await page.click(".method-clear");
             await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
+        "chart methods left at their defaults draw the documented line and the bar values",
+        async (page) => {
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.evaluate(async () => {
+                const { store } = await import("./js/core/store.js");
+                store.setChart({
+                    methods: [
+                        { name: "hline", enabled: true, args: { value: 100, label: "Target" } },
+                        { name: "value_labels", enabled: true, args: {} },
+                    ],
+                });
+            });
+            const svg = page.frameLocator(".chart-frame").locator("svg").first();
+            let drawn = null;
+            await until(
+                async () => {
+                    drawn = await svg
+                        .evaluate(
+                            (root) => {
+                                const line = root.querySelector("line[stroke-dasharray]");
+                                const bars = [...root.querySelectorAll("rect[data-idx][data-v]")];
+                                const values = new Set(bars.map((bar) => String(Math.round(Number(bar.dataset.v)))));
+                                const labels = [...root.querySelectorAll("text")].filter((text) =>
+                                    values.has(text.textContent),
+                                );
+                                const floor = Math.max(...bars.map((bar) => bar.getBBox().y + bar.getBBox().height));
+                                return {
+                                    stroke: line?.getAttribute("stroke") ?? null,
+                                    bars: bars.length,
+                                    labels: labels.length,
+                                    grounded: labels.filter((text) => text.getBBox().y > floor).length,
+                                };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return drawn?.stroke !== null && drawn?.bars > 0 && drawn.labels >= drawn.bars;
+                },
+                "the hline and the value labels",
+                60000,
+            );
+            if (!drawn.stroke || drawn.grounded > 0)
+                throw new Error(`the defaults did not apply: ${JSON.stringify(drawn)}`);
+            await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => store.setChart({ methods: [] })),
+            );
         },
     ],
     [
@@ -1661,6 +1875,7 @@ const steps = [
                 rows: [],
             });
             await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('4 × 3')");
+            await page.hover("[data-panel=datasets] .datasets li.on");
             await page.click("[data-panel=datasets] .datasets li.on .send");
             await page.fill("#send .send-variable", "sales");
             await page.click("#send .send-choice button:has-text('pandas')");
@@ -1692,6 +1907,41 @@ const steps = [
                 async () => (await page.locator("#table .grid-row:has-text('north')").count()) === 2,
                 "the live rows in the grid",
             );
+        },
+    ],
+    [
+        "the live result becomes a chart whose SeraPlot code is a regenerable notebook cell",
+        async (page) => {
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('The chart as SeraPlot code')");
+            const cell = "#notebook .notebook-cell:has(.cell-origin):has-text('sp.bar(')";
+            await page.waitForSelector(cell);
+            if ((await page.locator("#notebook .notebook-cell").count()) !== count + 1)
+                throw new Error("no chart cell");
+            const origin = await page.textContent(`${cell} .cell-origin`);
+            if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
+                "the chart origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const generated = saved.cells.find((c) => c.metadata?.sera?.generated?.part === "chart");
+            const code = generated.source.join("");
+            if (generated.metadata.sera.generated.variable !== "best" || !/sp\.bar\(.*values=\[120, 140\]/.test(code))
+                throw new Error(`unexpected chart cell ${code}`);
+            await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
+            await page.waitForSelector(".toast:has-text('Already up to date with the app')");
+            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.remove(i)), index);
+            await page.waitForSelector(cell, { state: "detached" });
         },
     ],
     [

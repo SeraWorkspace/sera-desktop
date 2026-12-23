@@ -44,7 +44,7 @@ When *Labels* holds country names or codes, or the regions of another map chosen
 
 ### Colors
 
-The land and the borders follow the app's look, so a map is never a dark block on a light workspace. The colors that carry your values stay SeraPlot's. A chart method you set yourself, such as a palette or your own CSS, always wins. Exports keep SeraPlot's own colors unless the [appearance](appearance.md) asks exports to follow the app.
+The land, the borders and the sea of the globe projections (the *orthographic* choropleth, the *globe* bubble map) follow the app's look, so a map is never a dark block on a light workspace. The colors that carry your values stay SeraPlot's. A chart method you set yourself, such as a palette or your own CSS, always wins. Exports keep SeraPlot's own colors unless the [appearance](appearance.md) asks exports to follow the app.
 
 ## Good to know
 

@@ -77,6 +77,21 @@ static PANDAS: Grammar = Grammar {
         Phrase("drop_empty_on", "df = df.dropna(subset=[{name}])"),
         Phrase("head", "df = df.head({n})"),
     ],
+    calculations: &[
+        Test("running_total", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.cumsum())"#),
+        Test("difference", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.diff())"#),
+        Test("change", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.pct_change(fill_method=None))"#),
+        Test("last_year", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.set_axis(df.loc[s.index, {order}]).shift(freq=pd.DateOffset(years=1)).reindex(df.loc[s.index, {order}]).set_axis(s.index))"#),
+        Test("yoy", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s / s.set_axis(df.loc[s.index, {order}]).shift(freq=pd.DateOffset(years=1)).reindex(df.loc[s.index, {order}]).set_axis(s.index) - 1)"#),
+        Test("rolling_mean", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.rolling({n}).mean())"#),
+        Test("rolling_sum", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.rolling({n}).sum())"#),
+        Test("rank", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.rank(ascending=False, method="min"))"#),
+        Test("share", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s / s.sum())"#),
+        Test("pareto", r#"df[{name}] = {frame}.groupby({by})[{col}].transform(lambda s: s.sort_values(ascending=False, kind="stable").cumsum().reindex(s.index) / s.sum())"#),
+    ],
+    ordered: r#"df.sort_values({order}, kind="stable")"#,
+    unordered: "df",
+    everyone: "lambda _: 0",
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

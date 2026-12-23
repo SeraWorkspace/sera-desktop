@@ -6,7 +6,7 @@ use sera_desktop_core::{
     kernel,
     process::{self, Form},
     profile,
-    shape::{self, Aggregate, Request},
+    shape::{self, Aggregate, Calculation, Calendar, Quick, Request},
     sink, source, Process, Table, TableBuilder,
 };
 
@@ -107,6 +107,7 @@ fn request<'a>(data: &'a Table, aggregate: &'a str) -> Request<'a> {
         budget: 0,
         detail: Default::default(),
         calendar: Default::default(),
+        quick: Default::default(),
     }
 }
 
@@ -185,6 +186,41 @@ fn processing(c: &mut Criterion) {
     group.finish();
 }
 
+fn calculating(c: &mut Criterion) {
+    let data = table();
+    let mut group = c.benchmark_group("calculate");
+    for calculation in Calculation::all() {
+        let step = Process {
+            action: "calculate".into(),
+            enabled: true,
+            column: "amount".into(),
+            operator: calculation.id().into(),
+            value: "7".into(),
+            targets: vec!["day".into(), "region".into()],
+            ..Default::default()
+        };
+        group.bench_function(BenchmarkId::new("rows", calculation.id()), |b| {
+            b.iter(|| process::apply(black_box(&data), std::slice::from_ref(&step)))
+        });
+        let monthly = Request {
+            bindings: vec![("x", "day"), ("y", "amount")],
+            calendar: Calendar {
+                grain: "month",
+                ..Default::default()
+            },
+            quick: Quick {
+                id: calculation.id(),
+                span: 3,
+            },
+            ..request(&data, "sum")
+        };
+        group.bench_function(BenchmarkId::new("series", calculation.id()), |b| {
+            b.iter(|| shape::shape("series", black_box(&monthly)))
+        });
+    }
+    group.finish();
+}
+
 fn settings() -> Criterion {
     Criterion::default()
         .sample_size(20)
@@ -197,6 +233,6 @@ fn settings() -> Criterion {
 criterion_group! {
     name = engine;
     config = settings();
-    targets = parsing, kernels, binding, aggregation, processing
+    targets = parsing, kernels, binding, aggregation, processing, calculating
 }
 criterion_main!(engine);

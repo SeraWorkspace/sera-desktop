@@ -53,7 +53,7 @@
       <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Unchanged steps come from a cache, and scripts open from and save to <code>.rhai</code> files.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle and a dashed target line"></a><br>
+      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, value labels and a dashed target line"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
       <sub>Every chart, variant and method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot itself, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
@@ -170,6 +170,18 @@
       <a href="docs/features/geojson.md"><img src="docs/screenshots/features/53-geojson.png" alt="A GeoJSON file of cities placed on a choropleth and sized by population"></a><br>
       <b><a href="docs/features/geojson.md">Map your GeoJSON</a></b><br>
       <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/charts.md#compare-periods-running-totals-and-ranks"><img src="docs/screenshots/features/54-chart-calculations.png" alt="Monthly sales as the percent change from the same month last year"></a><br>
+      <b><a href="docs/features/charts.md#compare-periods-running-totals-and-ranks">Compare periods</a></b><br>
+      <sub>Change from last month or last year, rolling means, running totals, ranks and Pareto shares on any chart, or as a calculated column per region and channel.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/combining-data.md"><img src="docs/screenshots/features/56-combine.png" alt="Daily sales joined with a regions table, with matched, unmatched and repeated keys counted before applying"></a><br>
+      <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
+      <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
     </td>
   </tr>
   <tr>

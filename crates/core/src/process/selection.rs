@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use crate::store::{Kind, Table};
 
+use super::Process;
+
 pub type Condition = (String, String, String);
 
 pub struct Selection {
@@ -10,6 +12,7 @@ pub struct Selection {
     pub kinds: Vec<Option<Kind>>,
     pub order: Vec<(usize, bool)>,
     pub prepared: HashMap<Condition, Vec<bool>>,
+    pub derived: Vec<Process>,
     names: Vec<String>,
 }
 
@@ -22,6 +25,7 @@ impl Selection {
             kinds: vec![None; width],
             order: Vec::new(),
             prepared: HashMap::new(),
+            derived: Vec::new(),
             names: table.names().to_vec(),
         }
     }
@@ -68,5 +72,6 @@ impl Selection {
         self.rows.iter().chain(&self.columns).all(|kept| *kept)
             && self.kinds.iter().all(Option::is_none)
             && self.order.is_empty()
+            && self.derived.is_empty()
     }
 }

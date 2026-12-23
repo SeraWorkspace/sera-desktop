@@ -165,6 +165,49 @@ impl Column {
         }
     }
 
+    pub fn pick(&self, rows: &[Option<u32>]) -> Column {
+        let validity = self.validity();
+        let mut kept = Validity::with_capacity(rows.len());
+        rows.iter()
+            .for_each(|row| kept.push(row.is_some_and(|r| validity.get(r as usize))));
+        let at = |row: &Option<u32>| row.map_or(0, |r| r as usize);
+        match self {
+            Column::Numeric(values, _) if values.is_empty() => {
+                Column::Numeric(vec![0.0; rows.len()], kept)
+            }
+            Column::Numeric(values, _) => {
+                Column::Numeric(rows.iter().map(|row| values[at(row)]).collect(), kept)
+            }
+            Column::Date(values, _, precision) if values.is_empty() => {
+                Column::Date(vec![0.0; rows.len()], kept, *precision)
+            }
+            Column::Date(values, _, precision) => Column::Date(
+                rows.iter().map(|row| values[at(row)]).collect(),
+                kept,
+                *precision,
+            ),
+            Column::Text(codes, dictionary, _) => {
+                let mut compact = Dictionary::default();
+                let mut remap = vec![u32::MAX; dictionary.len()];
+                let codes = rows
+                    .iter()
+                    .map(|row| match row.filter(|r| validity.get(*r as usize)) {
+                        None => 0,
+                        Some(row) => {
+                            let code = codes[row as usize];
+                            let slot = &mut remap[code as usize];
+                            if *slot == u32::MAX {
+                                *slot = compact.intern(dictionary.get(code).unwrap_or_default());
+                            }
+                            *slot
+                        }
+                    })
+                    .collect();
+                Column::Text(codes, compact, kept)
+            }
+        }
+    }
+
     pub fn bytes(&self) -> usize {
         match self {
             Column::Numeric(values, validity) | Column::Date(values, validity, _) => {

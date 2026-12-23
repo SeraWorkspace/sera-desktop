@@ -969,7 +969,9 @@ const steps = [
             await rewrite(page, count + 1, "pinned = 21\nprint(pinned * 2)");
             const cell = `#notebook .notebook-cell:nth-child(${count + 1})`;
             await page.waitForSelector(`${cell} .output-text:has-text('42')`);
-            await page.click(`${cell} button[title='Pin the output to the dashboard']`, { force: true });
+            const pin = `${cell} button[title='Pin the output to the dashboard']`;
+            await page.waitForSelector(pin, { state: "attached" });
+            await page.$eval(pin, (button) => button.click());
             await page.waitForSelector(`${cell} button[title='Unpin from the dashboard']`, { state: "attached" });
             await page.click("#toolbar button:text-is('Dashboard')");
             const tile = ".tile:has(.tile-title:text-is('pinned = 21'))";

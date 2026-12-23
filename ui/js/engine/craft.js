@@ -86,7 +86,9 @@ function hand(config) {
                     document.querySelectorAll(p.selector).forEach((n) => n.classList.add("sp-craft-movable")),
                 );
         const picked = state.on && state.selected && locate(state.selected);
-        picked ? describe(picked) : state.on && state.selected && parent.postMessage({ sera: "craft-lost" }, "*");
+        picked
+            ? [0, 450, 1100].forEach((wait) => setTimeout(() => describe(picked), wait))
+            : state.on && state.selected && parent.postMessage({ sera: "craft-lost" }, "*");
     };
     addEventListener(
         "click",

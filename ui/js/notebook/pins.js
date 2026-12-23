@@ -62,7 +62,9 @@ class Pins {
     constructor() {
         notebooks.pins = this;
         sources.register(
-            new SlideSource("pins", () => store.board.filter((tile) => tile.pin).map((tile) => new PinSlide(tile))),
+            new SlideSource("pins", () =>
+                store.board.filter((tile) => tile.pin?.notebook).map((tile) => new PinSlide(tile)),
+            ),
         );
     }
 

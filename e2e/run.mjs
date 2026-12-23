@@ -1892,6 +1892,127 @@ const steps = [
                 throw new Error(`charts follow the app as ${ambience} on screen and in exports`);
         },
     ],
+    [
+        "insights rank planted facts as SeraPlot cards that open, pin and stay dismissed",
+        async (page) => {
+            const path = resolve(out, "orders.csv");
+            const rows = Array.from({ length: 720 }, (_, i) => {
+                const day = new Date(Date.UTC(2022, 0, 1) + Math.floor(i * 1.5) * 86400000).toISOString().slice(0, 10);
+                const region = ["north", "south", "east", "west"][i % 4];
+                const revenue = 100 + i + (region === "west" ? 600 : 0) + (i % 7) * 3;
+                const units = i === 360 ? 90000 : 10 + (i % 9);
+                return `${day},${region},${revenue},${(revenue * 0.6 + (i % 5)).toFixed(1)},${units}`;
+            });
+            writeFileSync(path, ["day,region,revenue,cost,units", ...rows].join("\n"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), path);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=orders.csv");
+            await page.click("#toolbar [role=tab]:has-text('Insights')");
+            const card = (detector) => page.locator(`#insights .insight[data-detector=${detector}]`).first();
+            for (const detector of ["correlation", "outlier", "segment", "trend"])
+                await card(detector).waitFor({ timeout: 30000 });
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        [...document.querySelectorAll("#insights .insight[data-drawn] iframe")].some((frame) =>
+                            /<svg[\s\S]*(rect|path|circle)/.test(frame.srcdoc),
+                        ),
+                    ),
+                "a card drawn by SeraPlot",
+            );
+            const statement = await card("correlation").locator(".insight-statement").innerText();
+            if (!/revenue.*cost|cost.*revenue/.test(statement)) throw new Error(statement);
+            const before = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.board.length));
+            await card("trend").locator(".insight-pin").click();
+            await until(
+                () =>
+                    page.evaluate(
+                        (before) => import("./js/core/store.js").then((m) => m.store.board.length === before + 1),
+                        before,
+                    ),
+                "the pinned trend",
+            );
+            const outlier = await card("outlier").getAttribute("data-key");
+            await card("outlier").locator(".insight-dismiss").click();
+            await until(
+                async () => (await page.locator(`#insights .insight[data-key="${outlier}"]`).count()) === 0,
+                "the dismissed card to leave",
+            );
+            await until(
+                () =>
+                    page.evaluate(
+                        (key) =>
+                            import("./js/core/ipc.js")
+                                .then((m) => m.call("settings.get"))
+                                .then((s) => JSON.stringify(s["insights.dismissed"] ?? {}).includes(key)),
+                        outlier,
+                    ),
+                "the dismissal in the settings",
+            );
+            await card("correlation").locator(".insight-open").click();
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/core/store.js").then(
+                            ({ store }) => store.mode === "chart" && store.chart.family === "scatter",
+                        ),
+                    ),
+                "the correlation opened as a scatter",
+            );
+        },
+    ],
+    [
+        "data contracts are suggested, saved beside the data, and point at the rows that break them",
+        async (page) => {
+            const path = resolve(out, "payments.csv");
+            const rows = Array.from({ length: 240 }, (_, i) => {
+                const day = new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10);
+                return `P${1000 + i},${["card", "transfer", "cash"][i % 3]},${(20 + (i % 37) * 3.5).toFixed(2)},${day}`;
+            });
+            writeFileSync(path, ["id,method,amount,day", ...rows].join("\n"));
+            await page.evaluate((path) => window.harness.answers.open.push(path), path);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=payments.csv");
+            await page.click("#toolbar [role=tab]:has-text('Data')");
+            await page.waitForSelector("[data-panel=inspector] .contract-status.none");
+            await page.click("[data-panel=inspector] .contract-edit");
+            await page.click("#contract .contract-suggest");
+            await until(async () => (await page.locator("#contract .contract-clause").count()) >= 6, "suggested rules");
+            await page.click("#contract .contract-save");
+            await page.waitForSelector("[data-panel=inspector] .contract-status.ok");
+            if (!existsSync(resolve(out, "payments.contract.json"))) throw new Error("no contract beside the data");
+            await page.evaluate(() =>
+                import("./js/commands/contracts.js").then(({ contracts }) =>
+                    contracts.save({
+                        clauses: [
+                            ...contracts.contract.clauses,
+                            { rule: "range", column: "amount", params: { min: 0, max: 100 } },
+                        ],
+                    }),
+                ),
+            );
+            await page.waitForSelector("[data-panel=inspector] .contract-status.bad");
+            await page.waitForSelector(".datasets .contract-dot.bad");
+            await page.click("[data-panel=inspector] .contract-outcome.bad .contract-rows");
+            await until(
+                () => page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.find.rows.length > 0)),
+                "the failing rows in the finder",
+            );
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        /<svg[\s\S]*rect/.test(
+                            document.querySelector("[data-panel=inspector] .contract-monitor")?.srcdoc ?? "",
+                        ),
+                    ),
+                "the monitor drawn by SeraPlot",
+            );
+            const journal = await page.evaluate(() =>
+                import("./js/core/ipc.js").then((m) => m.call("journal.list", {})),
+            );
+            if (!JSON.stringify(journal).includes("contract.failed")) throw new Error("no journal entry");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

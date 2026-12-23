@@ -10,8 +10,8 @@ import { View } from "./view.js";
 const DEBOUNCE = 160;
 
 const CRAFT = new Map([
-    ["craft", (pick) => crafter.select(pick)],
-    ["craft-lost", () => crafter.select(null)],
+    ["craft", (pick) => crafter.report(pick, pick)],
+    ["craft-lost", (lost) => crafter.report(lost, null)],
     ["craft-drag", ({ dx, dy }) => crafter.dragging({ dx, dy })],
     ["craft-drop", ({ dx, dy }) => crafter.nudge(dx, dy)],
     ["craft-key", (key) => crafter.key(key)],

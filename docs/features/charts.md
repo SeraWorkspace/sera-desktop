@@ -4,6 +4,8 @@
 
 **Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. Charts are shaped in Rust, so only a few thousand values reach the window, whatever the size of the file.
 
+![Switching a bar chart to a pie and a line from the chart types, then finding the treemap by name in the catalog search](../gifs/charts.gif)
+
 ![A bar chart of revenue by region with the inspector listing the chart types and their data bindings](../screenshots/features/04-chart-builder.png)
 
 ## What you can do

@@ -9,6 +9,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, GeoJSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
 | <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, cells copied for Excel, column types and a profile per column |
 | <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows, also to Excel |
+| <img src="screenshots/features/80-insights.png" width="160" alt=""> | [Insights](features/insights.md) | Notable facts ranked as soon as a dataset opens: outliers, trends, breaks, seasons, correlations, concentration, driving segments, missing patterns and duplicates, each with its test and a SeraPlot chart to open, pin or send to a notebook |
 
 ## Clean and reshape
 
@@ -19,6 +20,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Browse the community catalog, install, update and remove plugins without restarting, and write your own in Rhai or Python with the developer kit; file formats, script verbs, output formats, commands, column actions, notebook snippets, chart presets and themes, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
 | <img src="screenshots/features/46-runs.png" width="160" alt=""> | [Reproducible runs](features/reproducibility.md) | Record the data, steps and versions behind a table, replay them later and see what changed |
+| <img src="screenshots/features/82-contract.png" width="160" alt=""> | [Data contracts and monitors](features/data-contracts.md) | Expected types, ranges, nulls, unique keys, allowed values, freshness, row counts and row expressions, suggested from the data, checked on every open and refresh, with the failing rows one click away and a SeraPlot history of checks |
 
 ## Visualize
 

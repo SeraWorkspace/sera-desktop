@@ -3,6 +3,7 @@ import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
 import { catalog } from "./engine/catalog.js";
 import { adopt, discover } from "./engine/families.js";
+import { aggregates } from "./engine/aggregate.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
@@ -172,6 +173,7 @@ class Shell {
             call("processes.catalog"),
             plugins.start(),
             preferences.load(),
+            aggregates.load(),
         ]);
         commands.describe(menu);
         translator.on("change", (locale) =>

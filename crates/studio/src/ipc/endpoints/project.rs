@@ -34,6 +34,7 @@ fn entry(studio: &Studio, base: &Path, dataset: &Dataset) -> Result<Entry, Fault
         processes,
         pipeline: Pipeline::of(dataset, &options, |folder| relative(base, folder)),
         formats: dataset.looks.clone(),
+        paints: dataset.paints.clone(),
     })
 }
 
@@ -117,6 +118,7 @@ fn load(
         });
         dataset.process(processes);
         super::formats::adopt(dataset, entry.formats.clone());
+        super::paints::adopt(dataset, entry.paints.clone());
     }
     Ok(id)
 }

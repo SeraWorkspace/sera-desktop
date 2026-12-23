@@ -1299,6 +1299,41 @@ const steps = [
         },
     ],
     [
+        "a DataFrame left in result comes back from the Python dialog as a dataset",
+        async (page) => {
+            const before = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.active));
+            await page.evaluate(() => import("./js/commands/actions.js").then((m) => m.actions.python.open()));
+            await page.waitForSelector("#python:not([hidden])");
+            const first = 'result = df.head(3).copy()\nresult["twice"] = 2\nprint("made")\n';
+            await page.fill("#python .python-code", first);
+            await page.click("#python .python-run");
+            await page.waitForSelector("#python .python-result-name:has-text('result')", { timeout: 60000 });
+            const note = await page.textContent("#python .python-result .python-result-note");
+            if (!/^3 rows/.test(note)) throw new Error(`result described as ${note}`);
+            await page.fill("#python .python-code", "result = df.head(2)\n");
+            await page.click("#python .python-run");
+            await until(
+                async () => /^2 rows/.test(await page.textContent("#python .python-result .python-result-note")),
+                "the second result",
+            );
+            const made = await page.evaluate(() =>
+                import("./js/core/store.js").then((m) => m.store.datasets.filter((d) => d.name === "result").length),
+            );
+            if (made !== 1) throw new Error(`${made} result datasets after two runs`);
+            await page.click("#python .python-result-open");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('result')");
+            const id = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.active));
+            await page.evaluate(
+                ([gone, back]) =>
+                    import("./js/commands/actions.js").then(async ({ actions }) => {
+                        await actions.close(gone);
+                        await actions.activate(back);
+                    }),
+                [id, before],
+            );
+        },
+    ],
+    [
         "the pipeline editor indents with Tab without a page error",
         async (page) => {
             const errors = [];

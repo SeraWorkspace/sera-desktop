@@ -3,6 +3,7 @@ import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
 import { catalog } from "./engine/catalog.js";
 import { adopt, discover } from "./engine/families.js";
+import { aggregates } from "./engine/aggregate.js";
 import { grains } from "./engine/grains.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
@@ -185,6 +186,7 @@ class Shell {
             plugins.start(),
             grains.load(),
             preferences.load(),
+            aggregates.load(),
         ]);
         commands.describe(menu);
         translator.on("change", (locale) =>

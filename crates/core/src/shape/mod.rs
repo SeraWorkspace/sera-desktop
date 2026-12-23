@@ -10,7 +10,7 @@ mod reduce;
 mod request;
 mod series;
 
-pub use aggregate::Aggregate;
+pub use aggregate::{Aggregate, Bucket, Measure, Need, Source};
 pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
 pub use reduce::{minmax, reducer, reducers, Detail, Reducer};

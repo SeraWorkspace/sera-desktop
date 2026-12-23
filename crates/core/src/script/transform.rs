@@ -7,40 +7,10 @@ use super::{
     verb::{fail, indices, listed, text, Verb},
     Shared,
 };
+use crate::shape::{Aggregate, Bucket, Measure};
 use crate::store::{Cell, Column, Table};
 
 type Fold = fn(&[Cell<'_>]) -> Dynamic;
-
-fn numbers<'a>(cells: &'a [Cell<'_>]) -> impl Iterator<Item = f64> + 'a {
-    cells.iter().filter_map(|cell| match cell {
-        Cell::Number(n) | Cell::Date(n, _) => Some(*n),
-        _ => None,
-    })
-}
-
-fn total(cells: &[Cell<'_>]) -> Dynamic {
-    Dynamic::from_float(numbers(cells).sum())
-}
-
-fn mean(cells: &[Cell<'_>]) -> Dynamic {
-    let (sum, count) = numbers(cells).fold((0.0, 0usize), |(s, c), n| (s + n, c + 1));
-    match count {
-        0 => Dynamic::UNIT,
-        count => Dynamic::from_float(sum / count as f64),
-    }
-}
-
-fn least(cells: &[Cell<'_>]) -> Dynamic {
-    numbers(cells)
-        .reduce(f64::min)
-        .map_or(Dynamic::UNIT, Dynamic::from_float)
-}
-
-fn most(cells: &[Cell<'_>]) -> Dynamic {
-    numbers(cells)
-        .reduce(f64::max)
-        .map_or(Dynamic::UNIT, Dynamic::from_float)
-}
 
 fn count(cells: &[Cell<'_>]) -> Dynamic {
     Dynamic::from_float(cells.iter().filter(|c| **c != Cell::Empty).count() as f64)
@@ -72,26 +42,87 @@ fn last(cells: &[Cell<'_>]) -> Dynamic {
         .map_or(Dynamic::UNIT, |c| value(c.clone()))
 }
 
-const FOLDS: [(&str, Fold); 8] = [
-    ("sum", total),
-    ("mean", mean),
-    ("min", least),
-    ("max", most),
+const CELLS: [(&str, Fold); 4] = [
     ("count", count),
     ("distinct", distinct),
     ("first", first),
     ("last", last),
 ];
 
-fn fold(name: &str) -> Fallible<Fold> {
-    FOLDS
+#[derive(Clone, Copy)]
+enum Rule {
+    Cells(Fold),
+    Numbers(Measure),
+}
+
+fn rule(name: &str) -> Fallible<Rule> {
+    CELLS
         .iter()
         .find(|(id, _)| *id == name)
-        .map(|(_, fold)| *fold)
+        .map(|(_, fold)| Rule::Cells(*fold))
+        .or_else(|| Aggregate::lookup(name).map(Rule::Numbers))
         .ok_or_else(|| {
-            let known: Vec<_> = FOLDS.iter().map(|(id, _)| *id).collect();
-            format!("no aggregate named {name}, use {}", known.join(", ")).into()
+            let mut known: Vec<_> = Aggregate::all().iter().map(|a| a.id()).collect();
+            known.extend(CELLS.iter().map(|(id, _)| *id));
+            known.sort_unstable();
+            known.dedup();
+            format!(
+                "no aggregate named {name}, use {} or p<n>",
+                known.join(", ")
+            )
+            .into()
         })
+}
+
+fn number(cell: Cell<'_>) -> Option<f64> {
+    match cell {
+        Cell::Number(n) | Cell::Date(n, _) => Some(n),
+        _ => None,
+    }
+}
+
+struct Measured<'a> {
+    source: &'a Column,
+    weight: Option<&'a Column>,
+    total: f64,
+}
+
+impl<'a> Measured<'a> {
+    fn new(source: &'a Column, weight: Option<&'a Column>) -> Self {
+        let total = (0..source.len())
+            .filter_map(|r| number(source.cell(r)))
+            .sum();
+        Self {
+            source,
+            weight,
+            total,
+        }
+    }
+
+    fn fold(&self, rule: Rule, rows: impl Iterator<Item = u32>) -> Dynamic {
+        match rule {
+            Rule::Cells(fold) => {
+                let cells: Vec<Cell<'_>> = rows.map(|r| self.source.cell(r as usize)).collect();
+                fold(&cells)
+            }
+            Rule::Numbers(measure) => {
+                let mut bucket = Bucket::default();
+                rows.for_each(|r| {
+                    let weight = self
+                        .weight
+                        .map_or(Some(1.0), |w| number(w.cell(r as usize)));
+                    bucket.record(
+                        number(self.source.cell(r as usize)),
+                        weight.unwrap_or(f64::NAN),
+                        measure.need(),
+                    )
+                });
+                measure
+                    .fold(&mut bucket, self.total)
+                    .map_or(Dynamic::UNIT, Dynamic::from_float)
+            }
+        }
+    }
 }
 
 fn key(columns: &[&Column], row: usize) -> Vec<String> {
@@ -111,17 +142,6 @@ fn groups(columns: &[&Column], rows: usize) -> Vec<Vec<u32>> {
     members
 }
 
-fn folded(source: &Column, members: &[Vec<u32>], fold: Fold) -> Column {
-    let values: Vec<Dynamic> = members
-        .iter()
-        .map(|rows| {
-            let cells: Vec<Cell<'_>> = rows.iter().map(|r| source.cell(*r as usize)).collect();
-            fold(&cells)
-        })
-        .collect();
-    column(&values)
-}
-
 fn picked<'a>(table: &'a Table, found: &[usize]) -> Vec<&'a Column> {
     let all: Vec<&Column> = table.columns().map(|(_, c)| c).collect();
     found.iter().map(|i| all[*i]).collect()
@@ -139,15 +159,25 @@ fn group(frame: &mut Frame, by: Dynamic, spec: Map) -> Fallible<()> {
         .collect();
     for (name, how) in spec {
         let how = text(&how);
+        let (how, by) = match how.split_once(" by ") {
+            Some((how, by)) => (how.to_owned(), Some(by.trim().to_owned())),
+            None => (how, None),
+        };
         let mut words = how.split_whitespace();
-        let rule = fold(words.next().unwrap_or_default())?;
+        let rule = rule(words.next().unwrap_or_default())?;
         let rest = words.collect::<Vec<_>>().join(" ");
         let from = if rest.is_empty() {
             name.as_str()
         } else {
             rest.as_str()
         };
-        columns.push(folded(frame.source(from)?, &members, rule));
+        let weight = by.as_deref().map(|by| frame.source(by)).transpose()?;
+        let measured = Measured::new(frame.source(from)?, weight);
+        let values: Vec<Dynamic> = members
+            .iter()
+            .map(|rows| measured.fold(rule, rows.iter().copied()))
+            .collect();
+        columns.push(column(&values));
         names.push(name.to_string());
     }
     frame.replace(names, columns);
@@ -155,12 +185,9 @@ fn group(frame: &mut Frame, by: Dynamic, spec: Map) -> Fallible<()> {
 }
 
 fn pivot(frame: &mut Frame, index: &str, across: &str, values: &str, how: &str) -> Fallible<()> {
-    let rule = fold(how)?;
-    let (rows, spread, measured) = (
-        frame.source(index)?,
-        frame.source(across)?,
-        frame.source(values)?,
-    );
+    let rule = rule(how)?;
+    let (rows, spread) = (frame.source(index)?, frame.source(across)?);
+    let measured = Measured::new(frame.source(values)?, None);
     let members = groups(&[rows], frame.rows());
     let heads = groups(&[spread], frame.rows());
     let firsts: Vec<u32> = members.iter().map(|m| m[0]).collect();
@@ -171,14 +198,14 @@ fn pivot(frame: &mut Frame, index: &str, across: &str, values: &str, how: &str) 
         let cells: Vec<Dynamic> = members
             .iter()
             .map(|group| {
-                let picked: Vec<Cell<'_>> = group
+                let mut picked = group
                     .iter()
-                    .filter(|r| spread.cell(**r as usize).to_string() == wanted)
-                    .map(|r| measured.cell(*r as usize))
-                    .collect();
-                match picked.is_empty() {
+                    .copied()
+                    .filter(|r| spread.cell(*r as usize).to_string() == wanted)
+                    .peekable();
+                match picked.peek().is_none() {
                     true => Dynamic::UNIT,
-                    false => rule(&picked),
+                    false => measured.fold(rule, picked),
                 }
             })
             .collect();
@@ -333,7 +360,7 @@ fn register_join(engine: &mut Engine, shared: &Shared) {
     );
 }
 
-inventory::submit! { Verb("group", "table.group([\"region\"], #{ revenue: \"sum\", orders: \"count revenue\" })", "Groups rows by columns and aggregates: sum, mean, min, max, count, distinct, first, last", register_group) }
+inventory::submit! { Verb("group", "table.group([\"region\"], #{ revenue: \"sum\", orders: \"count revenue\", basket: \"median revenue\" })", "Groups rows by columns and aggregates: sum, mean, median, min, max, count, distinct, first, last, std, var, p25, p75, p90 or any p<n>, share, and wmean <column> by <weight>", register_group) }
 inventory::submit! { Verb("pivot", "table.pivot(\"region\", \"month\", \"revenue\", \"sum\")", "One row per index value and one column per value of another column", register_pivot) }
 inventory::submit! { Verb("melt", "table.melt([\"region\"], \"month\", \"revenue\")", "Turns every other column into name and value rows", register_melt) }
 inventory::submit! { Verb("table_of", "table_of([\"region\", \"revenue\"], [[\"north\", 120], [\"south\", 80]])", "Builds a new table from column names and rows, for plugins that read their own formats", register_table_of) }
@@ -406,6 +433,31 @@ mod tests {
         assert_eq!(cells(&grouped, "revenue"), ["18", "4"]);
         assert_eq!(cells(&grouped, "orders"), ["3", "1"]);
         assert_eq!(cells(&grouped, "top"), ["10", "4"]);
+    }
+
+    #[test]
+    fn groups_with_the_shared_aggregates() {
+        let grouped = after(
+            r#"table.group("region", #{ mid: "median revenue", p90: "p90 revenue", part: "share revenue", heavy: "wmean revenue by revenue", spread: "std revenue" });"#,
+        );
+        assert_eq!(cells(&grouped, "mid"), ["6", "4"]);
+        assert_eq!(cells(&grouped, "p90"), ["9.2", "4"]);
+        let part = grouped.column("part").unwrap().numbers().unwrap();
+        assert!((part[0] - 18.0 / 22.0).abs() < 1e-12);
+        let heavy = grouped.column("heavy").unwrap().numbers().unwrap();
+        assert!((heavy[0] - 140.0 / 18.0).abs() < 1e-12);
+        assert_eq!(cells(&grouped, "spread")[1], "");
+        let fault = run_with(
+            &sales(),
+            &[Script {
+                name: "t".into(),
+                code: r#"table.group("region", #{ x: "mode revenue" });"#.into(),
+                enabled: true,
+            }],
+            Limits::default(),
+            Vec::new(),
+        );
+        assert!(fault.faults[0].message.contains("median"));
     }
 
     #[test]

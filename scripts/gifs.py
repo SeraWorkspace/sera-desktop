@@ -332,11 +332,9 @@ def live_stream(reel, studio, page, folder):
     studio.run("view.tab-new")
     page.click("button.family:has(span:text-is('Line'))")
     studio.store_chart({"title": "Bench sensor, replayed"})
-    page.wait_for_timeout(5000)
+    page.wait_for_timeout(6000)
     reel.stop("live-streams")
     studio.run("data.stream-stop")
-    page.click("button.entry:has(span.name:text-is('retail_sales.csv'))")
-    page.wait_for_timeout(1000)
 
 
 def chart3d(reel, studio, page):

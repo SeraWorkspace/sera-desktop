@@ -331,12 +331,15 @@ def pipeline_flow(studio, page):
     page.click("#flow button:has-text('Run fresh')")
     page.wait_for_selector("#flow .flow-chart iframe", state="attached", timeout=90000)
     page.click("#flow .flow-tabs button:has-text('Time')")
-    page.click("#flow .flow-node:has-text('Best months')")
+    page.locator("#flow .flow-node.kind-filter").first.dispatch_event("pointerdown", {"button": 0})
+    page.locator("#flow .flow-board").dispatch_event("pointerup")
+    page.focus("#flow .flow-board")
+    page.keyboard.press("0")
     studio.shot("37-pipeline-flow", 2500)
     page.click("#flow .flow-tabs button:has-text('Debugger')")
-    page.click("#flow .flow-node:has-text('Growth')")
+    page.click("#flow .flow-findings button:has-text('pct_change')")
     studio.shot("38-data-debugger", 800)
-    studio.close()
+    page.click("#flow button:has-text('Close')")
 
 
 def theme_studio(studio, page):
@@ -445,8 +448,13 @@ def tour(studio, page, db):
     page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [REGION, MARGIN])
     pipeline_flow(studio, page)
     studio.store({"mode": "chart"})
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.fold('explorer'))")
+    page.evaluate("() => import('./js/layout/preferences.js').then(m => m.preferences.set('shelf.types', { open: true, height: 236 }))")
     page.click("button.family:has-text('Bar') >> nth=0")
+    page.evaluate("() => document.querySelector('[data-panel=inspector] .panel-body').scrollTo(0, 0)")
+    page.locator("[data-shelf=types] .shelf-grip").hover()
     studio.shot("04-chart-builder", 2500)
+    page.evaluate("() => import('./js/layout/layout.js').then(m => m.layout.reveal('explorer'))")
     page.click("button.family:has-text('3D bar')")
     studio.shot("05-chart-3d", 3500)
     chart_methods(studio, page)
@@ -568,7 +576,6 @@ def plugin_developer(studio, page, folder):
     studio.shot("46-plugin-developer", 1500)
     page.click("#plugins button.plugin-developer")
     page.click("#plugins button:text-is('Done')")
-    page.evaluate("(p) => import('./js/commands/scripts.js').then(m => m.scripts.apply(p))", PIPELINE)
 
 
 def plugin_catalog(studio, page):
@@ -576,7 +583,7 @@ def plugin_catalog(studio, page):
     page.evaluate("(address) => import('./js/commands/plugins.js').then(m => m.plugins.point(address))", index)
     studio.run("view.plugins-browse")
     page.wait_for_selector("#plugins .plugin-item.listing:has-text('Pipe tables')")
-    page.click("#plugins .plugin-item.listing:has-text('Example source')")
+    page.click("#plugins .plugin-item.listing:has-text('Example transform')")
     page.wait_for_selector("#plugins .plugin-actions button:text-is('Install')")
     page.fill("#plugins .plugin-catalog-address input", CATALOG)
     page.eval_on_selector("#plugins .plugin-catalog-address input", "input => { input.blur(); input.scrollLeft = 0; }")

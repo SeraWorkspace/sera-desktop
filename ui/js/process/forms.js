@@ -51,9 +51,48 @@ export class ConditionForm extends Form {
 
     summary(process) {
         const operator = this.operator(process.operator);
+        if (process.operator === "period") {
+            const window = store.windows[store.processes.indexOf(process)];
+            return [process.column, operator?.label, window ?? process.value].filter(Boolean).join(" ");
+        }
         return [process.column, operator?.label ?? process.operator, operator?.value ? `“${process.value ?? ""}”` : ""]
             .filter(Boolean)
             .join(" ");
+    }
+
+    reading(value = "") {
+        const [id, count] = value.split(/\s+/);
+        return { id: id || "last_days", count: Number(count) || 7 };
+    }
+
+    writing(id, count) {
+        return store.processCatalog.periods?.find((p) => p.id === id)?.counted ? `${id} ${count}` : id;
+    }
+
+    period(process, change) {
+        const periods = store.processCatalog.periods ?? [];
+        const { id, count } = this.reading(process.value);
+        return [
+            choice(
+                "Period",
+                id,
+                periods.map((p) => [p.id, p.title.replace("N ", "")]),
+                (next) => change({ value: this.writing(next, count) }),
+            ),
+            periods.find((p) => p.id === id)?.counted &&
+                h(
+                    "label.field",
+                    {},
+                    h("span", {}, "How many"),
+                    h("input", {
+                        type: "number",
+                        min: 1,
+                        value: count,
+                        onchange: (e) =>
+                            change(commit(e, { value: this.writing(id, Math.max(1, Number(e.target.value) || 1)) })),
+                    }),
+                ),
+        ];
     }
 
     editor(process, change) {
@@ -69,9 +108,11 @@ export class ConditionForm extends Form {
                 "Operator",
                 process.operator,
                 store.processCatalog.operators.map((o) => [o.id, o.label]),
-                (id) => change({ operator: id }),
+                (id) => change({ operator: id, ...(id === "period" ? { value: "last_days 7" } : {}) }),
             ),
+            process.operator === "period" && this.period(process, change),
             operator?.value &&
+                process.operator !== "period" &&
                 h(
                     "label.field",
                     {},

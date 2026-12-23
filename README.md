@@ -55,7 +55,7 @@
     <td valign="top">
       <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle and a dashed target line"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
-      <sub>Every chart, variant and method of the SeraPlot installed with your Python, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
+      <sub>Every chart, variant and method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot itself, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>
   </tr>
   <tr>
@@ -79,7 +79,7 @@
     <td valign="top">
       <a href="docs/features/notebooks.md"><img src="docs/screenshots/features/22-notebook-execution.png" alt="A notebook with stale cells flagged and run times shown"></a><br>
       <b><a href="docs/features/notebooks.md">Run notebooks</a></b><br>
-      <sub>Jupyter notebooks with smart re-runs, interactive tables, a variable inspector, a run history to go back to, a memory profiler that catches leaks, and HTML or PDF reports.</sub>
+      <sub>Jupyter notebooks that trade data with the app both ways, with smart re-runs, interactive tables, a variable inspector, a run history to go back to, a memory profiler that catches leaks, and HTML or PDF reports.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
@@ -162,9 +162,9 @@
   </tr>
   <tr>
     <td valign="top">
-      <a href="docs/features/languages.md"><img src="docs/screenshots/features/52-languages.png" alt="The chart view in French"></a><br>
-      <b><a href="docs/features/languages.md">English or French</a></b><br>
-      <sub>The whole app, menus included, in English or French, switched at once without a restart. Your data is never translated.</sub>
+      <a href="docs/features/chart-catalog.md"><img src="docs/screenshots/features/48-catalog-2d.png" alt="The chart catalog with every 2D chart family and the bar variants pictured by SeraPlot"></a><br>
+      <b><a href="docs/features/chart-catalog.md">Browse every chart</a></b><br>
+      <sub>Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself with its name underneath.</sub>
     </td>
   </tr>
 </table>

@@ -1,3 +1,4 @@
+mod arrow;
 mod parquet;
 
 use std::io::{self, Write};

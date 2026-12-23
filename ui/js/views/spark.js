@@ -1,6 +1,5 @@
 import { h } from "../core/dom.js";
 import { engine } from "../engine/engine.js";
-import { families } from "../engine/families.js";
 import { glyph } from "./glyph.js";
 
 const STILL = "svg *{animation:none!important;transition:none!important}";
@@ -11,19 +10,9 @@ const BLEED =
 const INKED = ".sp-xt,.sp-yt,.sp-cb text,svg>text:not([class])";
 const SCRIPT = /<script\b[\s\S]*?<\/script>/gi;
 const FIT = /<svg([^>]*?)\swidth="[\d.]+"\sheight="[\d.]+"/;
-const SKETCH = { glyph: 360 };
 const ROOT = document.documentElement;
-const DEPTH = /_?3d$/;
-const FLAT = new Map([["globe", "choropleth"]]);
-const TONES = ["--chart-focus", "--chart-mark", "--chart-pos", "--chart-neg"];
-const OPENED = /<svg\b[^>]*>/;
-const SIZING = /\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/g;
-const MARKS = "svg :is(path,circle,ellipse,polygon,polyline,line,image,rect[data-idx])";
-const BARE = ":host{display:block;overflow:hidden}foreignObject{display:none!important}";
-const WORDS = /<(text|title|desc|h1)\b[\s\S]*?<\/\1>/g;
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
-const rgb = (name) => parseInt(token(name).replace("#", ""), 16);
 
 class Painter {
     #charts = new WeakMap();
@@ -133,62 +122,6 @@ export class MiniChart {
             await engine.render(this.chart, kwargs),
         );
         return this.fit(html).replace(SCRIPT, "");
-    }
-}
-
-export class Glyph extends MiniChart {
-    static #drawn = new Map();
-
-    constructor(family, label) {
-        super(FLAT.get(family) ?? family.replace(DEPTH, ""), label);
-    }
-
-    host(label) {
-        const node = h("span.glyph", { role: "img", "aria-label": label });
-        node.attachShadow({ mode: "open" });
-        return node;
-    }
-
-    show(html) {
-        this.frame.shadowRoot.innerHTML = html;
-        this.frame.shadowRoot.querySelector(MARKS) && (this.frame.dataset.painted = "");
-    }
-
-    kwargs() {
-        const family = families.get(this.chart);
-        const variant = family.variant();
-        return {
-            ...variant?.example,
-            ...(variant && { [family.selector]: variant.key }),
-            width: SKETCH.glyph,
-            height: (SKETCH.glyph * 3) / 4,
-        };
-    }
-
-    methods() {
-        return [...super.methods(), ["no_axes", {}], ["no_hover", {}], ["palette", { colors: TONES.map(rgb) }]];
-    }
-
-    css() {
-        return `${super.css()}${BARE}`;
-    }
-
-    fit(html) {
-        const tag = html.match(OPENED)?.[0];
-        if (!tag) throw new Error(`${this.chart} draws no svg`);
-        const read = (name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
-        const plot = (read("data-sp") ?? "").split(",").map(Number);
-        const view =
-            plot.length === 4 && plot.every(Number.isFinite) && plot[2] > 0 && plot[3] > 0
-                ? plot.join(" ")
-                : (read("viewBox") ?? `0 0 ${read("width")} ${read("height")}`);
-        const sized = tag.replace(SIZING, "").replace("<svg", `<svg width="100%" height="100%" viewBox="${view}"`);
-        return html.replace(tag, sized).replace(WORDS, "");
-    }
-
-    draw(key, kwargs, methods) {
-        Glyph.#drawn.has(key) || Glyph.#drawn.set(key, super.draw(key, kwargs, methods));
-        return Glyph.#drawn.get(key);
     }
 }
 

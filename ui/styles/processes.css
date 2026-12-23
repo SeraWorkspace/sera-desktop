@@ -147,6 +147,7 @@
 
 .process-add select {
     flex: 1;
+    min-width: 0;
     height: 100%;
     padding: 0 var(--space-4) 0 calc(var(--space-4) + var(--icon-sm) + var(--space-3));
     border: 0;
@@ -176,6 +177,7 @@
 
 .process-footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-4);
@@ -193,6 +195,8 @@
 
 .process-footer .link {
     margin-top: 0;
+    flex: none;
+    white-space: nowrap;
 }
 
 .entry .meta .filtered {

@@ -15,12 +15,40 @@ use super::{
     fit::{self, Fit},
     literal,
     plan::{Bound, Plan, SEPARATOR},
-    ChartSpec, Dump, Form, Method,
+    ChartSpec, Dump, Form, Method, Purpose,
 };
 
 pub const SUPPLIED: [&str; 3] = ["title", "width", "height"];
 pub const SELECTOR: &str = "variant";
 const HINTS: usize = 12;
+const PLACES: [(&str, &[&str]); 2] = [
+    ("lat", &["lat", "lats", "latitude"]),
+    ("lon", &["lon", "lons", "lng", "long", "longitude"]),
+];
+
+fn place(name: &str) -> Option<&'static [&'static str]> {
+    PLACES
+        .iter()
+        .find(|(token, _)| {
+            name.split('_')
+                .any(|part| part.trim_end_matches('s') == *token)
+        })
+        .map(|(_, names)| *names)
+}
+
+fn locates(param: &Param, column: &str) -> bool {
+    param.purpose == Purpose::Place
+        && place(&param.name).is_some_and(|names| names.contains(&column.to_lowercase().as_str()))
+}
+
+fn located(table: &Table) -> bool {
+    PLACES.iter().all(|(_, names)| {
+        table
+            .names()
+            .iter()
+            .any(|column| names.contains(&column.to_lowercase().as_str()))
+    })
+}
 
 const ENGINE: &str = include_str!("engine.json");
 
@@ -382,7 +410,7 @@ impl Catalog {
                     .iter()
                     .map(String::as_str)
                     .filter(|c| !taken.contains(c) && table.kind(c) == Some(*kind))
-                    .min_by_key(|c| !fit::readable(table, c))
+                    .min_by_key(|c| (!locates(param, c), !fit::readable(table, c)))
             });
             match (column, param.required) {
                 (Some(column), _) => {
@@ -409,12 +437,25 @@ impl Catalog {
     }
 
     pub fn suggest(&self, table: &Table) -> Vec<ChartSpec<'_>> {
+        let placed = located(table);
         let mut ranked: Vec<ChartSpec<'_>> = self
             .families
             .iter()
             .filter_map(|family| {
-                let variant = family.variant(&family.default)?;
-                self.bind(family, variant, table, false)
+                let default = family.variant(&family.default)?;
+                family
+                    .variants
+                    .iter()
+                    .filter(|variant| {
+                        placed
+                            && self
+                                .params(variant)
+                                .iter()
+                                .any(|p| p.purpose == Purpose::Place)
+                    })
+                    .filter_map(|variant| self.bind(family, variant, table, false))
+                    .max_by_key(|spec| spec.score)
+                    .or_else(|| self.bind(family, default, table, false))
             })
             .collect();
         ranked.sort_by(|a, b| {
@@ -615,5 +656,43 @@ mod tests {
             empty * 10 < engine.variants,
             "{empty} variants without data"
         );
+    }
+
+    #[test]
+    fn points_with_coordinates_land_on_a_map_variant_that_places_them() {
+        let engine = Catalog::engine();
+        let points = table(
+            &["name", "pop", "longitude", "latitude"],
+            &[
+                &["A", "10", "2.35", "48.85"],
+                &["B", "20", "4.83", "45.76"],
+                &["C", "5", "7.26", "43.70"],
+            ],
+        );
+        let suggested = engine.suggest(&points);
+        let bubbles = suggested
+            .iter()
+            .find(|spec| spec.family.id() == "bubble_map")
+            .expect("a bubble map for points");
+        assert!(engine
+            .params(bubbles.variant)
+            .iter()
+            .any(|p| p.purpose == Purpose::Place));
+        let bound = |name: &str| {
+            bubbles
+                .bindings
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, column)| column.as_str())
+        };
+        assert_eq!(bound("lats"), Some("latitude"));
+        assert_eq!(bound("lons"), Some("longitude"));
+        let regions = table(&["country", "sales"], &[&["FR", "1"], &["DE", "2"]]);
+        let filled = engine
+            .suggest(&regions)
+            .into_iter()
+            .find(|spec| spec.family.id() == "bubble_map")
+            .map(|spec| spec.variant.key.clone());
+        assert_eq!(filled.as_deref(), Some("proportional"));
     }
 }

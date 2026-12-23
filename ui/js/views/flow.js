@@ -443,14 +443,14 @@ export class FlowDialog {
         fresh ? this.board.draw(graph, this.#layout, this.look()) : this.board.update(graph, this.look());
         first && this.board.fit();
         this.legend.dataset.color = this.view.color;
-        this.legend.replaceChildren(...this.key(graph));
+        this.legend.replaceChildren(...this.swatches(graph));
         this.inspector.show(graph, this.#picked, { ...this.look(), paused: this.#state.paused });
         this.debug();
         const lost = document.activeElement === document.body || !document.activeElement?.isConnected;
         !this.root.hidden && lost && this.board.root.focus({ preventScroll: true });
     }
 
-    key(graph) {
+    swatches(graph) {
         if (this.view.color === "kind") {
             const used = [...new Set(graph.nodes.map((node) => node.kind))].map((id) => graph.kind({ kind: id }));
             return used

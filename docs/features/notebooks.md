@@ -76,6 +76,20 @@ The notebook and the rest of the app share their data both ways.
 - **The app changed**: when the data of a linked cell changes in the app, because a filter or process changed, a script ran, the file was reloaded or a stream added rows, the cell's banner says so with the new size. **Refresh** sends the new data.
 - **Follow the app** in the notebook header (shown once the notebook has a linked cell) does it for you: a linked cell whose data changed runs again on its own, then the cells that read its variable, so a data frame they build and its live dataset follow the app's filters. The choice is saved in the notebook's metadata.
 
+#### Use cells as a pipeline step
+
+![A pipeline step listed under the notebook header: top_sales, cell 2, sales from sales.csv to best, with Run, Visualize and Remove](../screenshots/features/75-notebook-step.png)
+
+Select one or more code cells and use *Notebook › Make a pipeline step from the selected cells…*. Name the step and say what it **takes**, a variable filled from a dataset of the app, and what it **gives**, a data frame. Both are guessed from what the cells read and write. The step is listed under the notebook header:
+
+- **Run** sends the dataset as it is shown in the app, runs the step's cells in order and publishes the data frame it gives as a live dataset, with the rows in and out and the time it took.
+- **Visualize** opens the step in the [pipeline visualizer](pipelines.md) on its dataset, with a block per cell, so you can follow the rows and catch bad values cell by cell.
+- **Remove** turns the cells back into plain cells.
+
+![The pipeline visualizer opened from the step: the sales.csv input, a block that takes sales from the app, a block per cell, and a last block that gives best back, with the rows each block dropped in the debugger](../screenshots/features/76-notebook-step-flow.png)
+
+The step and its cells are stored in the notebook's metadata (`metadata.sera.steps`, and `metadata.sera.step` on each cell), which Jupyter ignores.
+
 ### Smart execution
 
 ![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)

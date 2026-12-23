@@ -160,6 +160,13 @@
       <sub>An activity journal of every change in the project, with who made it and when, kept on your computer.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/languages.md"><img src="docs/screenshots/features/48-languages.png" alt="The chart view in French"></a><br>
+      <b><a href="docs/features/languages.md">English or French</a></b><br>
+      <sub>The whole app, menus included, in English or French, switched at once without a restart. Your data is never translated.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

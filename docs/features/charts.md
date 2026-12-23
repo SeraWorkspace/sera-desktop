@@ -29,6 +29,8 @@ Everything listed draws. The engine bundled with the app draws instantly in the 
 
 ### The gallery
 
+The [chart catalog](chart-catalog.md) page shows the gallery across 2D, 3D and maps.
+
 Every chart type, and every variant of the chosen type, is a card: a small picture drawn by SeraPlot from its own demo data for that variant, with the name under it. The pictures are bare (no title, axes, legend, grid or background), so the marks are what you compare, and they follow the app's light or dark theme. A variant without a demo of its own is drawn from sample data built from its parameters.
 
 Pictures are drawn only when their card scrolls into view, a few at a time in the background, and kept in the app's settings folder for that SeraPlot version and theme: the next time the gallery opens, and every time you scroll back, they are there at once. A new SeraPlot version draws them again and drops the old ones.

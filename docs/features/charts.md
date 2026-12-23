@@ -21,7 +21,7 @@
 
 ## Chart types
 
-The picker lists every chart family of the SeraPlot installed on your computer, in 2D, in [3D](3d-charts.md) and on maps, with all their variants, their parameters and its chart methods. Nothing is listed by hand: the app asks the `seraplot` package of your Python for its chart registry (`_chart_variants_json`), each variant's demo call and required parameters, its documentation (`_docs_json`), its chart methods with their aliases and its map regions, then derives the catalog in Rust. Updating SeraPlot in that Python brings its new charts, variants, parameters and methods to the app without a change to the app. Each chart type is shown with a small picture of its demo drawn by SeraPlot itself, without axes, text or background, in the colors of the app theme; 3D types show their flat counterpart.
+The picker lists every chart family of the SeraPlot installed on your computer, in 2D, in [3D](3d-charts.md) and on maps, with all their variants, their parameters and its chart methods. Nothing is listed by hand: the app asks the `seraplot` package of your Python for its chart registry (`_chart_variants_json`), each variant's demo call and required parameters, its documentation (`_docs_json`), its chart methods with their aliases and its map regions, then derives the catalog in Rust. Updating SeraPlot in that Python brings its new charts, variants, parameters and methods to the app without a change to the app.
 
 The catalog is cached in the app's settings folder, so the next start is instant, and checked again in the background: a new SeraPlot version, another install or another interpreter swaps it live. When your Python has no SeraPlot, the app downloads the wheel built for it from the latest [Sera-workspace release](https://github.com/SeraWorkspace/Sera-workspace/releases/latest) once and reads the registry from there; without Python at all, it falls back to the registry of the engine bundled with the app.
 
@@ -31,7 +31,7 @@ Everything listed draws. The engine bundled with the app draws instantly in the 
 
 The [chart catalog](chart-catalog.md) page shows the gallery across 2D, 3D and maps.
 
-Every chart type, and every variant of the chosen type, is a card: a small picture drawn by SeraPlot from its own demo data for that variant, with the name under it. The pictures are bare (no title, axes, legend, grid or background), so the marks are what you compare, and they follow the app's light or dark theme. A variant without a demo of its own is drawn from sample data built from its parameters.
+Every chart type, and every variant of the chosen type, is a card: a small picture drawn by SeraPlot from its own demo data for that variant, with the name under it. The pictures are bare (no title, axes, legend, grid or background), so the marks are what you compare, and they follow the app's light or dark theme. 3D types show a still frame of their scene and maps their region demo. A variant without a demo of its own is drawn from sample data built from its parameters.
 
 Pictures are drawn only when their card scrolls into view, a few at a time in the background, and kept in the app's settings folder for that SeraPlot version and theme: the next time the gallery opens, and every time you scroll back, they are there at once. A new SeraPlot version draws them again and drops the old ones.
 

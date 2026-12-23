@@ -47,7 +47,7 @@ The editor colours the code and lists every verb with an example, and the datase
 
 ### Reshape
 
-- `table.group(["region"], #{ revenue: "sum", orders: "count revenue" })` groups rows and aggregates them (sum, mean, min, max, count, distinct, first, last).
+- `table.group(["region"], #{ revenue: "sum", orders: "count revenue" })` groups rows and aggregates them with the [chart aggregates](charts.md#aggregate-the-values): `sum`, `mean`, `median`, `min`, `max`, `count`, `distinct`, `first`, `last`, `std`, `var`, `p25`, `p75`, `p90` or any `p<n>` such as `p95`, `share`, and `wmean price by quantity` for a weighted mean.
 - `table.pivot("region", "month", "revenue", "sum")` makes one column per month.
 - `table.melt(["region"], "month", "revenue")` turns columns back into rows.
 - `table.join("managers.csv", "region")` adds the columns of another open dataset where the keys match; `"inner"` keeps only matching rows.

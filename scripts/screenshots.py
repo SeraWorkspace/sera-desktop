@@ -660,6 +660,29 @@ def notebook(studio, page, folder):
     notebook_tools(studio, page)
 
 
+def notebook_pins(studio, page, folder):
+    path = os.path.join(folder, "Projects", "sales-review.ipynb").replace("\\", "/")
+    if not page.locator("[data-panel=datasets] li").count():
+        page.evaluate("(p) => import('./js/commands/actions.js').then(m => m.actions.openPath(p))", os.path.join(folder, "Projects", "sales.csv").replace("\\", "/"))
+        page.wait_for_selector("[data-panel=datasets] li.on")
+    page.evaluate("(p) => import('./js/commands/notebooks.js').then(m => m.notebooks.open(p))", path)
+    page.wait_for_selector(".notebook-cell")
+    studio.store({"mode": "notebook"})
+    page.wait_for_timeout(500)
+    if not page.locator(".notebook-cell .output-table").count():
+        studio.run("notebook.run-all")
+        page.wait_for_selector(".output-table", timeout=90000)
+    page.wait_for_selector(".notebook-cell .output-frame", timeout=90000)
+    picks = page.evaluate(
+        "() => ['.output-frame', '.output-table'].map((s) => Number(document.querySelector(s).closest('.notebook-cell').dataset.index))"
+    )
+    for index in picks:
+        page.evaluate("(i) => import('./js/notebook/pins.js').then(m => m.pins.pin(i))", index)
+    studio.store({"mode": "board"})
+    page.wait_for_selector(".tile .tile-frame", timeout=30000)
+    studio.shot("77-notebook-pins", 4500)
+
+
 def notebook_tools(studio, page):
     page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
     page.click(".output-table th:has-text('revenue') button")
@@ -779,6 +802,7 @@ def extras(studio, page, browser, folder):
     crashes(studio, page, folder)
     brand(studio, page, folder)
     notebook(studio, page, folder)
+    notebook_pins(studio, page, folder)
     run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)

@@ -35,7 +35,7 @@ export class ChartSlide extends Slide {
 
 export class BoardSlide extends Slide {
     constructor(tiles) {
-        super("board", "Dashboard", `${tiles.length} chart${tiles.length === 1 ? "" : "s"}`);
+        super("board", "Dashboard", `${tiles.length} panel${tiles.length === 1 ? "" : "s"}`);
         this.tiles = tiles;
     }
 
@@ -48,6 +48,7 @@ export class BoardSlide extends Slide {
             h: tile.h / rows,
             chart: tile.chart,
             dataset: tile.dataset,
+            html: tile.pin?.html,
         }));
     }
 }
@@ -72,4 +73,5 @@ sources.register(new SlideSource("board", () => (store.board.length ? [new Board
 
 export const deck = () => sources.all().flatMap((source) => source.slides());
 
-export const paint = (panel, width, height) => draw(width, height, panel.chart, panel.dataset);
+export const paint = (panel, width, height) =>
+    panel.html ? Promise.resolve(panel.html) : draw(width, height, panel.chart, panel.dataset);

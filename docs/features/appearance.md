@@ -4,6 +4,8 @@
 
 *View › Appearance…* dresses the app itself: the mode and accent, the color of each surface, the corners and density, a picture or animated GIF behind the whole window, and the fonts. Every change shows on the app as you edit, a contrast check warns about text that gets hard to read, and the look can be saved, shared as a file and restored on the next launch.
 
+![Loading the Harbor, Paper, Terminal and Atelier presets, then changing the accent and the density while the chart behind follows](../gifs/appearance.gif)
+
 ![The appearance dialog with the Harbor preset and a contour-line picture showing through the panels](../screenshots/features/34-appearance.png)
 
 ## What you can do

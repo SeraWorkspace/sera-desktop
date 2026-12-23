@@ -1,5 +1,6 @@
 use crate::store::{date, Column};
 
+use super::aggregate::{Bucket, Measure, Source};
 use super::pivot::{self, Codes, Grid};
 use super::{stride, Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
 
@@ -30,12 +31,15 @@ fn label(x: f64, column: &Column) -> String {
     }
 }
 
-fn merge(points: &[(f64, f64)], aggregate: &Aggregate) -> Vec<(f64, f64)> {
+fn merge(points: &[(f64, f64, f64)], measure: Measure) -> Vec<(f64, f64)> {
+    let need = measure.need();
+    let total = points.iter().map(|p| p.1).sum();
     points
         .chunk_by(|a, b| a.0 == b.0)
         .map(|run| {
-            let sum = run.iter().map(|p| p.1).sum();
-            (run[0].0, aggregate.fold(sum, run.len()))
+            let mut bucket = Bucket::default();
+            run.iter().for_each(|p| bucket.record(Some(p.1), p.2, need));
+            (run[0].0, measure.fold(&mut bucket, total).unwrap_or(0.0))
         })
         .collect()
 }
@@ -53,20 +57,17 @@ fn grouped(
     y: &Column,
     group: &Column,
 ) -> Result<Shaped, ShapeError> {
+    let measure = Aggregate::find(request.aggregate);
+    let source = Source::new(Some(y), request.optional("weight"), measure);
     let periods = Periods::of(&request.calendar, x);
-    let (xs, ys) = (keyed(x, periods), y.numbers().unwrap_or_default());
+    let xs = keyed(x, periods);
     let columns = Codes::of(group);
     let names = columns.names();
     let kept = pivot::top(&columns.counts(), pivot::GROUPS);
     let at = pivot::index(&kept, names.len());
-    let rows: Vec<(f64, usize, f64)> = (0..xs.len())
+    let rows: Vec<(f64, usize, usize)> = (0..xs.len())
         .filter(|r| x.validity().get(*r) && y.validity().get(*r))
-        .filter_map(|r| {
-            columns
-                .code(r)
-                .and_then(|c| at[c])
-                .map(|g| (xs[r], g, ys[r]))
-        })
+        .filter_map(|r| columns.code(r).and_then(|c| at[c]).map(|g| (xs[r], g, r)))
         .collect();
     let mut domain: Vec<f64> = rows.iter().map(|r| r.0).collect();
     domain.sort_by(f64::total_cmp);
@@ -80,9 +81,16 @@ fn grouped(
             .copied()
             .collect(),
     };
-    let mut grid = Grid::new(starts.len(), kept.len());
-    rows.iter()
-        .for_each(|(x, g, y)| grid.add(starts.partition_point(|s| s <= x) - 1, *g, *y));
+    let mut grid = Grid::new(starts.len(), kept.len(), measure);
+    let at = |x: &f64| starts.partition_point(|s| s <= x) - 1;
+    match (measure.need().plain(), y.numbers()) {
+        (true, Some(ys)) => rows
+            .iter()
+            .for_each(|(x, g, r)| grid.tally(at(x), *g, Some(ys[*r]))),
+        _ => rows
+            .iter()
+            .for_each(|(x, g, r)| grid.add(at(x), *g, source.value(*r), source.weight(*r))),
+    }
     pivot::shaped(
         starts
             .iter()
@@ -90,8 +98,8 @@ fn grouped(
             .collect(),
         kept.iter().map(|c| names[*c].clone()).collect(),
         match periods.is_some_and(|p| p.2) {
-            true => grid.series(Aggregate::find(request.aggregate), pivot::zeros),
-            false => grid.series(Aggregate::find(request.aggregate), pivot::carried),
+            true => grid.series(pivot::zeros),
+            false => grid.series(pivot::carried),
         },
     )
 }
@@ -101,18 +109,22 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     if let Some(group) = request.optional("group") {
         return grouped(request, x, y, group);
     }
+    let measure = Aggregate::find(request.aggregate);
+    let source = Source::new(Some(y), request.optional("weight"), measure);
     let periods = Periods::of(&request.calendar, x);
     let (xs, ys) = (keyed(x, periods), y.numbers().unwrap_or_default());
-    let mut points: Vec<(f64, f64)> = (0..xs.len())
+    let mut points: Vec<(f64, f64, f64)> = (0..xs.len())
         .filter(|r| x.validity().get(*r) && y.validity().get(*r))
-        .map(|r| (xs[r], ys[r]))
+        .map(|r| (xs[r], ys[r], source.weight(r)))
         .collect();
     if points.windows(2).any(|w| w[0].0 > w[1].0) {
         points.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
-    if points.windows(2).any(|w| w[0].0 == w[1].0) {
-        points = merge(&points, Aggregate::find(request.aggregate));
-    }
+    let repeated = points.windows(2).any(|w| w[0].0 == w[1].0);
+    let mut points: Vec<(f64, f64)> = match repeated || !measure.keeps_single_values() {
+        true => merge(&points, measure),
+        false => points.iter().map(|p| (p.0, p.1)).collect(),
+    };
     if let Some(periods) = periods {
         points = periods.fill(points);
     }

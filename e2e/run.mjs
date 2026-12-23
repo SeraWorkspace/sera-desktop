@@ -441,6 +441,34 @@ const steps = [
         },
     ]),
     [
+        "the bar chart aggregates with a percentile and a weighted mean",
+        async (page) => {
+            const chart = () => page.evaluate(() => import("./js/core/store.js").then((m) => m.store.chart));
+            const pick = (name, value) =>
+                page.evaluate(
+                    ([name, value]) => {
+                        const label = [...document.querySelectorAll("[data-panel=inspector] label.field")].find(
+                            (node) => node.querySelector(":scope > span")?.textContent === name,
+                        );
+                        const control = label?.querySelector("select, input");
+                        if (!control) return false;
+                        control.value = value;
+                        control.dispatchEvent(new Event("change", { bubbles: true }));
+                        return true;
+                    },
+                    [name, value],
+                );
+            const settle = async (name, value, check, what) =>
+                until(async () => (await pick(name, value)) && check(await chart()), what);
+            await settle("Aggregate", "percentile", (c) => c.aggregate === "p95", "the percentile aggregate");
+            await settle("Percentile", "80", (c) => c.aggregate === "p80", "the 80th percentile");
+            await settle("Aggregate", "wmean", (c) => c.aggregate === "wmean", "the weighted mean");
+            await settle("Weight", "revenue", (c) => c.weight === "revenue", "the revenue weight");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await settle("Aggregate", "sum", (c) => c.aggregate === "sum", "the sum");
+        },
+    ],
+    [
         "daily sales over two years chart as 24 calendar months",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);

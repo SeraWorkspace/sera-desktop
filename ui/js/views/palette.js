@@ -8,7 +8,7 @@ export class Palette {
     constructor(root) {
         this.root = root;
         this.input = h("input.palette-input", {
-            placeholder: "Type a command",
+            placeholder: "Search commands, e.g. export png",
             "aria-label": "Command",
             oninput: () => this.filter(),
             onkeydown: (e) => this.key(e),
@@ -19,6 +19,13 @@ export class Palette {
             { role: "dialog", "aria-modal": "true" },
             h("div.palette-field", {}, icon("search"), this.input),
             this.list,
+            h(
+                "div.palette-foot",
+                {},
+                h("span", {}, h("kbd", {}, "↑"), h("kbd", {}, "↓"), "Move"),
+                h("span", {}, h("kbd", {}, "Enter"), "Run"),
+                h("span", {}, h("kbd", {}, "Esc"), "Close"),
+            ),
         );
         this.root.append(this.dialog);
         this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
@@ -53,11 +60,14 @@ export class Palette {
                         onmousemove: () => this.#index !== i && ((this.#index = i), this.paint()),
                         onclick: () => this.run(command),
                     },
-                    h("span", {}, command.title),
+                    h("span.palette-group", {}, command.group),
+                    h("span.palette-title", {}, command.title),
                     command.shortcut && h("kbd", {}, commands.keys(command.id)),
                 ),
             ),
         );
+        this.#matches.length ||
+            this.list.append(h("li.palette-empty", {}, `No command matches “${this.input.value.trim()}”`));
         this.list.children[this.#index]?.scrollIntoView({ block: "nearest" });
     }
 

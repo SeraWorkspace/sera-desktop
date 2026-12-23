@@ -31,21 +31,22 @@ const data = () => store.active !== null;
 const notebook = () => store.notebook !== null;
 
 const MODES = [
-    ["table", "Data", always, data],
-    ["chart", "Chart", always, data],
-    ["board", "Dashboard", always, data],
-    ["notebook", "Notebook", notebook, notebook],
+    ["table", "Data", always, data, "view.data"],
+    ["chart", "Chart", always, data, "view.chart"],
+    ["board", "Dashboard", always, data, "view.board"],
+    ["notebook", "Notebook", notebook, notebook, ""],
 ];
 
 const modes = () =>
     h(
         "div.segmented",
         { role: "tablist" },
-        MODES.filter(([, , shown]) => shown()).map(([mode, label, , enabled]) =>
+        MODES.filter(([, , shown]) => shown()).map(([mode, label, , enabled, command]) =>
             h(
                 "button",
                 {
                     role: "tab",
+                    title: commands.hint(command) || label,
                     "aria-selected": String(store.mode === mode),
                     className: store.mode === mode ? "on" : "",
                     disabled: !enabled(),

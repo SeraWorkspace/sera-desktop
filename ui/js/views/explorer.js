@@ -157,7 +157,7 @@ export class ExplorerPanel extends View {
             missing(schema),
             heading("Duplicates"),
             this.duplicates(),
-            heading("Correlations"),
+            heading("Correlations", "strength |r|"),
             this.correlations(rows),
             h(
                 "button.tool.explore-export",

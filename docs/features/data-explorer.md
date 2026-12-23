@@ -24,7 +24,7 @@ Open the panel with *Data › Explore data*; it sits under the Inspector.
 - **Rows, columns and types**: the size of the table and its column types.
 - **Missing values**: the share of empty cells in the whole table, and the columns with the most gaps, each with its share and a SeraPlot bar on the same row. Click a column name to profile it in the Inspector.
 - **Duplicates**: how many rows repeat an earlier row, in how many groups. Every row is hashed in parallel, so 3 million rows take about 65 ms. Click a row number to jump to it in the grid.
-- **Correlations**: a Pearson matrix of the numeric columns drawn as a SeraPlot correlation heatmap, blue for positive and red for negative, with the strongest pairs below it marked + or −. On very large tables the matrix is measured on an evenly spaced sample of up to a million rows, and the panel says so.
+- **Correlations**: a Pearson matrix of the numeric columns drawn as a SeraPlot heatmap in the theme's accent, darker for a stronger link whatever its sign, with |r| in each cell when there is room and the signed value on hover. The strongest pairs are listed below it with their sign. On very large tables the matrix is measured on an evenly spaced sample of up to a million rows, and the panel says so.
 
 Search and sorting come from the [grid](grid-and-profiles.md), filters from [processes](processes.md), and each column's histogram from the Inspector.
 

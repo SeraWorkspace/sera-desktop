@@ -26,7 +26,7 @@ Click a header to sort by that column. *Data › Find in table* (<kbd>Ctrl</kbd>
 
 ### Read the profiles
 
-The **Inspector** lists every column with its profile. *Data › Column statistics* and *Data › Show cache usage* open the same information from the [command palette](workspace.md#command-palette-and-menus). For an overview of the whole table, with duplicates and correlations, open the [Data Explorer](data-explorer.md).
+The **Inspector** lists every column with its profile, in Data and Dashboard mode. Histograms and most frequent values are small SeraPlot charts: no axes, one colour from the theme, the selected column in the accent, and the bin range or value with its count on hover. They follow the light and dark themes and are redrawn to the width of the panel. *Data › Column statistics* and *Data › Show cache usage* open the same information from the [command palette](workspace.md#command-palette-and-menus). For an overview of the whole table, with duplicates and correlations, open the [Data Explorer](data-explorer.md).
 
 ### Change a column's type
 

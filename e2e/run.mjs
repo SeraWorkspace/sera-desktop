@@ -508,6 +508,92 @@ const steps = [
         },
     ],
     [
+        "KPI, text and table tiles follow the dashboard filter and Refresh all",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+            const write = (scale) =>
+                writeFileSync(
+                    path,
+                    [
+                        "day,region,channel,sales",
+                        ...Array.from({ length: 731 }, (_, i) => {
+                            const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                            return regions.flatMap((region, r) =>
+                                ["Web", "Store"].map(
+                                    (channel, c) => `${day},${region},${channel},${scale * (10 + r + c + (i % 5))}`,
+                                ),
+                            );
+                        }).flat(),
+                    ].join("\n"),
+                );
+            const path = resolve(out, "tiles.csv");
+            write(1);
+            const expected = (scale) =>
+                Array.from({ length: 731 }, (_, i) => 2 * scale * (10 + (i % 5)) + scale).reduce((a, b) => a + b, 0);
+            const opened = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                const before = { mode: store.mode, active: store.active };
+                await actions.openPath(path);
+                const { board } = await import("./js/commands/board.js");
+                board.add("kpi", { values: "sales", aggregate: "sum", date: "day", grain: "month" });
+                board.add("text", { text: "# Weekly review\nSales **by region**" });
+                board.add("table", { labels: "region", values: "sales", aggregate: "sum" });
+                store.set({ mode: "board" });
+                return { id: store.active, before };
+            }, path);
+            await until(
+                () => page.evaluate(() => document.querySelectorAll("#board .tile").length === 3),
+                "three tiles",
+            );
+            await page.evaluate(() =>
+                import("./js/commands/board.js").then(({ board }) => board.filter("region", ["North"])),
+            );
+            const figure = (id) =>
+                page.evaluate(async (id) => {
+                    const { call } = await import("./js/core/ipc.js");
+                    const { store } = await import("./js/core/store.js");
+                    const { board } = await import("./js/commands/board.js");
+                    const tile = store.board.find((t) => t.chart.tile === "kpi");
+                    const chart = board.narrow(tile.chart, new Set(["region"]));
+                    const found = await call("charts.shape", {
+                        id,
+                        shaper: "figure",
+                        bindings: { values: "sales", x: "day" },
+                        grain: "month",
+                        where: chart.where,
+                    });
+                    return found.value[0];
+                }, id);
+            const north = await figure(opened.id);
+            if (north !== expected(1)) throw new Error(`North summed to ${north}, not ${expected(1)}`);
+            const tile = (nth) => page.frameLocator(`#board .tile-frame >> nth=${nth}`);
+            await until(
+                async () => (await tile(2).locator("tbody tr").count()) === 1,
+                "the table tile to keep North only",
+            );
+            await tile(0).locator(".kpi .value").waitFor({ timeout: 30000 });
+            await tile(1).locator("h1:text('Weekly review')").waitFor({ timeout: 30000 });
+            await new Promise((done) => setTimeout(done, 1100));
+            write(2);
+            const changed = await page.evaluate(() =>
+                import("./js/commands/board.js").then(({ board }) => board.refresh()),
+            );
+            if (changed.length !== 1) throw new Error(`${changed.length} sources changed`);
+            const doubled = await figure(opened.id);
+            if (doubled !== expected(2)) throw new Error(`after Refresh all North summed to ${doubled}`);
+            await page.evaluate(async ({ id, before }) => {
+                const { store } = await import("./js/core/store.js");
+                const { actions } = await import("./js/commands/actions.js");
+                store.set({ board: [], boardFilter: [] });
+                await actions.close(id);
+                before.active !== null && (await actions.activate(before.active));
+                store.set({ mode: before.mode });
+            }, opened);
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

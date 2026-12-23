@@ -162,18 +162,21 @@ const steps = [
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
             await page.click(".context-menu button:has-text('Scale by the factor')");
             const scaled = () =>
-                page.evaluate(() =>
-                    import("./js/core/store.js").then((m) =>
-                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
-                    ),
-                );
-            await until(scaled, "the column action step");
+                page.evaluate(async () => {
+                    const { store } = await import("./js/core/store.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const saved = await call("scripts.get", { id: store.active });
+                    return [store.pipeline, saved.pipeline].map((pipeline) =>
+                        (pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    );
+                });
+            await until(async () => (await scaled()).every(Boolean), "the column action step");
             await page.evaluate(() =>
                 Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
                     m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
                 ),
             );
-            await until(async () => !(await scaled()), "the column action step to leave");
+            await until(async () => !(await scaled()).some(Boolean), "the column action step to leave");
             const snippet = await page.evaluate(() =>
                 import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
             );

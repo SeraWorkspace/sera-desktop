@@ -14,7 +14,7 @@
 - Browse every chart of the SeraPlot installed with your Python, 2D, 3D and maps, and search them by name, variant or alias.
 - Pick a chart type and bind columns to its roles by dragging them.
 - Set each variant's own parameters with typed inputs (numbers, on/off flags, colors, choices, lists and text), starting from SeraPlot's example values, with the required ones flagged.
-- Aggregate (sum, mean, count…), choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
+- Aggregate with sum, mean, median, minimum, maximum, counts, distinct count, first, last, standard deviation, variance, any percentile, a weighted mean or the share of the total, choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
 - Add any of SeraPlot's chart methods, grouped like its documentation, see which ones change the chart in front of you, reorder them and reset them.
 - Color points by a column, group bars and lines by another, then zoom, select and annotate on the preview.
 - Plot millions of points on a line or area chart and zoom into any range.
@@ -37,6 +37,24 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 2. In the **Inspector**, pick a type: the ones that fit the data are marked. Click the **Type** header to fold or unfold the list, and drag the line under it (or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd>) to make it taller or shorter; double-click the line to restore its height. The app remembers both.
 3. Drag columns from the chip list onto the role wells, or pick them in the selects. A well that accepts the column highlights; one that does not turns red with the kinds it needs (*x needs a date or number column*).
 4. Choose the title, the aggregation and, when the type has them, its variant and 3D options.
+
+### Aggregate the values
+
+When a chart groups rows (bars by category, a line with repeated x values, bars or lines grouped by a column), **Aggregate** in the Inspector decides how the values of each group become one number:
+
+| Aggregate | What each group shows |
+| --- | --- |
+| Sum, Mean | The total or the average of the values |
+| Median, 25th, 75th and 90th percentile, Percentile | The value below which that share of the values falls; **Percentile** asks for any number from 0 to 100 |
+| Minimum, Maximum | The smallest or largest value |
+| Count of rows, Count of non-empty values | How many rows the group has, or how many of them have a value |
+| Distinct count | How many different values the group has; it also counts a text column, such as customers |
+| First, Last | The first or last value in the order of the rows |
+| Standard deviation, Variance | The spread of the values (sample, as pandas computes it) |
+| Weighted mean | The mean weighted by another numeric column picked in **Weight**; without one, every row weighs the same |
+| Share of total | The group's sum divided by the sum of every group |
+
+Empty cells are skipped, as pandas does: a group with no value shows 0 on bars and keeps the previous value on lines. Medians and percentiles are exact, with the linear interpolation of pandas `quantile`; they keep the values of each group in memory, 8 bytes per row. The same aggregates are available to the script verbs `group` and `pivot`.
 
 ### Find a chart and set its parameters
 

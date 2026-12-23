@@ -1,8 +1,3 @@
-#canvas {
-    position: relative;
-    overflow: hidden;
-}
-
 .canvas-board {
     position: absolute;
     inset: 0;

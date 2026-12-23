@@ -969,6 +969,36 @@ const steps = [
             );
         },
     ],
+    [
+        "a linked cell sees the app change and follows it with its dependents",
+        async (page) => {
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('sales.csv')", { state: "attached" });
+            const keep = (value) =>
+                page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                    action: "keep_where",
+                    enabled: true,
+                    column: "region",
+                    operator: "ne",
+                    value,
+                    targets: [],
+                    rows: [],
+                });
+            await keep("north");
+            await page.click("#toolbar button:text-is('Notebook')");
+            const linked = "#notebook .notebook-cell:has(.cell-link)";
+            await page.waitForSelector(`${linked} .cell-link-drift:has-text('The app changed: now 4 × 3')`);
+            await page.click("#notebook label:has-text('Follow the app') input");
+            await page.waitForSelector(`${linked} .cell-link-drift`, { state: "detached", timeout: 30000 });
+            await keep("south");
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("4 × 3"), "best to follow the new filter");
+            const described = await page.textContent(`${linked} .cell-link-source`);
+            if (!/4 × 3/.test(described)) throw new Error(`linked as ${described}`);
+            if ((await page.locator(`${linked} .cell-link-drift`).count()) !== 0) throw new Error("still drifted");
+            await until(() => readFileSync(notebook, "utf8").includes('"follow": true'), "follow saved in the notebook");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

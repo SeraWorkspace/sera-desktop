@@ -65,6 +65,32 @@ const steps = [
         },
     ],
     [
+        "the inspector draws its charts with SeraPlot",
+        async (page) => {
+            const drawn = () =>
+                page.evaluate(() =>
+                    [...document.querySelectorAll("[data-panel=inspector] .glyph")].map((glyph) => ({
+                        kind: [...glyph.classList].find((name) => name !== "glyph"),
+                        marks: glyph.shadowRoot?.querySelectorAll("svg rect[data-idx]").length ?? 0,
+                    })),
+                );
+            await until(async () => {
+                const glyphs = await drawn();
+                return (
+                    glyphs.some((g) => g.kind === "histogram" && g.marks > 0) &&
+                    glyphs.some((g) => g.kind === "ranking" && g.marks > 0)
+                );
+            }, "SeraPlot histograms and frequent values");
+            const handmade = await page.evaluate(
+                () =>
+                    document.querySelectorAll(
+                        "svg.spark, .top .bar, .explore-bars, .explore-cell, .meter-fill, .explore-pairs .swatch",
+                    ).length,
+            );
+            if (handmade) throw new Error(`${handmade} hand-drawn chart elements remain`);
+        },
+    ],
+    [
         "the explorer scans the data and exports it as parquet",
         async (page) => {
             const panel = page.locator("[data-panel=explorer]");

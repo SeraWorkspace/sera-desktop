@@ -53,7 +53,7 @@
       <sub>Sandboxed pipelines that rename, group, pivot, melt and join, then save the result every time the file changes. Unchanged steps come from a cache, and scripts open from and save to <code>.rhai</code> files.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle and a dashed target line"></a><br>
+      <a href="docs/features/charts.md"><img src="docs/screenshots/features/30-chart-methods.png" alt="A bar chart with a subtitle, value labels and a dashed target line"></a><br>
       <b><a href="docs/features/charts.md">Build charts</a></b><br>
       <sub>Every chart, variant and method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot itself, suggested from the shape of the data, columns dragged onto roles, then zoomed, selected and annotated right on the chart.</sub>
     </td>

@@ -1122,5 +1122,8 @@
     "Buttons: text on the accent at {ratio}:1, needs 4.5:1": "Boutons : texte sur l'accent à {ratio}:1, il faut 4.5:1",
     "{where}: the picture shows through at {share}%": "{where} : l'image transparaît à {share} %",
     "pick a PNG, JPEG, GIF, WebP, AVIF or SVG picture": "choisissez une image PNG, JPEG, GIF, WebP, AVIF ou SVG",
-    "the picture is larger than 48 MB": "l'image dépasse 48 Mo"
+    "the picture is larger than 48 MB": "l'image dépasse 48 Mo",
+    "Follow the app on screen": "Suivre l'application à l'écran",
+    "Follow the app on screen and in exports": "Suivre l'application à l'écran et dans les exports",
+    "Keep SeraPlot's own colors": "Garder les couleurs de SeraPlot"
 }

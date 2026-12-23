@@ -346,6 +346,16 @@ export class NotebookView extends View {
                         "button.tool",
                         {
                             type: "button",
+                            title: "See the notebook as a graph of its data operations",
+                            onclick: () => commands.run("notebook.flow"),
+                        },
+                        icon("pulse"),
+                        "Pipeline",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
                             title: "Turn the notebook into a web page or a PDF",
                             onclick: () => commands.run("notebook.report"),
                         },

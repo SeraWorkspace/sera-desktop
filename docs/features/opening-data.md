@@ -6,11 +6,12 @@ Sera Desktop reads delimited text, JSON, GeoJSON, Parquet, Arrow, spreadsheets, 
 
 ![Opening an Excel workbook and picking its sheets, then a SQLite database with a SQL query typed in](../gifs/opening-data.gif)
 
-![The start screen with Open file, Open from URL, the command palette and the bundled samples](../screenshots/features/01-welcome.png)
+![The start screen with its start actions, the recent files and the bundled samples](../screenshots/features/01-welcome.png)
 
 ## What you can do
 
 - Open one or several files at once, or drop them anywhere on the window.
+- Reopen any of the last eight files in one click from the start screen.
 - Try the app on a bundled sample: flower measurements, server latency or retail sales.
 - Pick the sheets of a workbook, or the tables, views and SQL queries of a database.
 - Connect to PostgreSQL, MySQL, MariaDB or SQL Server, with the password kept in the system keychain.
@@ -40,6 +41,8 @@ Sera Desktop reads delimited text, JSON, GeoJSON, Parquet, Arrow, spreadsheets, 
 ### Open a file
 
 *File › Open dataset or project…* (<kbd>Ctrl</kbd> <kbd>O</kbd>) opens one or several files. Each file becomes a dataset in the **Datasets** panel; opening a file that is already open just selects it.
+
+The start screen lists the files you opened last, newest first, with their folder, their size in rows and columns and when you opened them. Click one to reopen it; the cross on its right removes it from the list, and a file that has moved or been deleted drops out of the list by itself.
 
 Files are read in the background: the window stays usable while a large file loads, and the status bar shows how far the read has got, with a **Cancel** button that stops it at once. Files over 1 MiB are memory-mapped and parsed on every core: 2 million rows take about 150 ms.
 
@@ -97,7 +100,7 @@ Every line is recorded as it arrives. *Data › Save the stream recording…* ke
 
 ### Reopen large files instantly
 
-Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is stored (up to 4 GiB, oldest out first) and *Data › Clear disk cache* empties it.
+Files of 1 MiB or more are also saved in a parsed form in the cache folder, so reopening an unchanged file, even after a restart, skips parsing. The **Cache** panel shows how much is stored (up to 4 GiB, oldest out first), with a SeraPlot bar for the share of the memory and disk budgets in use, and *Data › Clear disk cache* empties it.
 
 ## Good to know
 

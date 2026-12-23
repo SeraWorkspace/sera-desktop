@@ -1,7 +1,12 @@
-use std::path::{Component, Path, PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Component, Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use sera_desktop_core::look::Look;
 
 use crate::{
     ipc::endpoints::{processes::Step, scripts::Pipeline},
@@ -29,6 +34,8 @@ pub struct Entry {
     pub processes: Vec<Step>,
     #[serde(default, skip_serializing_if = "Pipeline::is_empty")]
     pub pipeline: Pipeline,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub formats: BTreeMap<String, Look>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -234,12 +241,20 @@ mod tests {
                     section: None,
                     processes: Vec::new(),
                     pipeline: Pipeline::default(),
+                    formats: BTreeMap::from([(
+                        "sales".to_string(),
+                        Look {
+                            style: "percent".into(),
+                            ..Look::default()
+                        },
+                    )]),
                 },
                 Entry {
                     origin: Origin::Sample("retail".into()),
                     section: None,
                     processes: Vec::new(),
                     pipeline: Pipeline::default(),
+                    formats: BTreeMap::new(),
                 },
             ],
             Some(1),
@@ -248,6 +263,7 @@ mod tests {
         let text = project.text();
         assert!(!text.contains("tabs"));
         assert!(text.contains("\"file\": \"data/sales.csv\""));
+        assert!(text.contains("\"style\": \"percent\""));
         assert!(text.contains("\"sample\": \"retail\""));
         assert!(!text.contains("processes") && !text.contains("pipeline"));
         assert_eq!(Project::parse(&text).unwrap(), project);

@@ -29,6 +29,7 @@ inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproduc
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
 inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live stream", None) }
 inventory::submit! { Command("data.stream-save", Group::Data, 15, "Save the stream recording…", None) }
+inventory::submit! { Command("data.copy", Group::Data, 17, "Copy selected cells for Excel", None) }
 inventory::submit! { Command("data.code", Group::Data, 16, "Show the filters as pandas or Polars code", None) }
 inventory::submit! { Command("chart.new", Group::Chart, 1, "New chart", Some("Mod+N")) }
 inventory::submit! { Command("chart.suggest", Group::Chart, 2, "Suggest a chart for this data", None) }

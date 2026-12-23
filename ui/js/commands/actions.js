@@ -170,8 +170,18 @@ class Actions {
             scripts.load(id),
         ]);
         store.set({ active: id, schema, suggestions, column: schema[0]?.name ?? null, rendered: "" });
-        const first = suggestions[0]?.family ?? store.families.find((f) => f.id === "histogram")?.id;
-        first && choose(first);
+        const first = suggestions[0];
+        first && choose(first.family, first.variant);
+    }
+
+    async adopt(families) {
+        store.set({ families });
+        const id = store.active;
+        if (id === null) return;
+        const suggestions = await call("charts.suggest", { id });
+        store.set({ suggestions, rendered: "" });
+        const kept = families.some((family) => family.id === store.chart.family);
+        kept || !suggestions.length ? store.setChart({}) : choose(suggestions[0].family, suggestions[0].variant);
     }
 
     async close(id) {

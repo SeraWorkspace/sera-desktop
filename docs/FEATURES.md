@@ -16,7 +16,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | --- | --- | --- |
 | <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
 | <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes with unchanged steps cached, kept as `.rhai` files |
-| <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Install, turn on or off, update and remove plugins without restarting; file formats, script verbs, output formats and commands with permissions and settings |
+| <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Browse the community catalog, install, update and remove plugins without restarting, and write your own in Rhai or Python with the developer kit; file formats, script verbs, output formats, commands, column actions, notebook snippets, chart presets and themes, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
 | <img src="screenshots/features/46-runs.png" width="160" alt=""> | [Reproducible runs](features/reproducibility.md) | Record the data, steps and versions behind a table, replay them later and see what changed |
 
@@ -24,7 +24,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every SeraPlot chart, variant and parameter, suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, methods and millions of points |
+| <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, suggested charts, drag-and-drop roles, color and group by, zoom, select and annotate, and millions of points |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts to a snapping grid and link them with highlight and filter |
@@ -76,5 +76,7 @@ python scripts/screenshots.py
 ```
 
 The script needs Python with `playwright` and `pillow`. It starts the release build in US English with a throwaway settings folder (`SERA_DESKTOP_CONFIG`), drives it through the WebView2 debugging port, and writes `docs/screenshots/features/*.png` at 1440 pixels wide. It runs on Windows, where the window is drawn by WebView2; the first and second arguments override the binary and the output folder. Three screenshots are taken by hand: the two live notebook ones, which need a second app as the guest, and the first page of a PDF report.
+
+The animated GIFs at the top of the pages come from a second script, `python scripts/gifs.py`, which plays a short storyboard per feature in the same throwaway setup, records it through the debugging port's screencast at 12 frames a second with a visible pointer, and writes `docs/gifs/*.gif`. Extra arguments pick the storyboards to record, for example `python scripts/gifs.py target/release/sera-studio.exe docs/gifs charts notebooks`.
 
 The Python, notebook, memory profiler, plugin and update screenshots need no setup of their own: the script writes two sample notebooks, two virtual environments, two plugins and a release list with a dummy installer into its throwaway folder, points the app's temporary folder and update source (`SERA_DESKTOP_RELEASES`) there, and puts only that folder's Python on the app's `PATH`. The Python running the script must have `seraplot` and `pandas` installed, since the virtual environment borrows its packages. `SERA_SCREENSHOTS_PORT` changes the debugging port (9333 by default) and `SERA_SCREENSHOTS_ROOT` the parent of the throwaway folder; point it outside your home folder so that no personal path shows in the kernel dialog.

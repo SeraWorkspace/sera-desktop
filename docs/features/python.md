@@ -4,6 +4,8 @@
 
 Run your own Python on the open table and see the SeraPlot charts it makes, right next to the script. It is the quickest way to go beyond [scripts](scripts.md) with pandas, NumPy or any package you have installed.
 
+![Running a Python script on the table: the output prints the best region and shows the SeraPlot chart](../gifs/python.gif)
+
 ![The Python runner with a script opened from disk: highlighted code with line numbers on the left, its SeraPlot bar chart, its printed output and a Done status on the right](../screenshots/features/19-python.png)
 
 ## What you can do

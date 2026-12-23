@@ -1,5 +1,7 @@
+pub mod catalog;
 pub mod develop;
 pub mod origin;
+pub mod python;
 
 use std::{
     fs, io,
@@ -36,7 +38,11 @@ pub struct Loaded {
 type Listener = Box<dyn Fn() + Send + Sync>;
 
 #[derive(Default)]
-pub struct Plugins(Mutex<Loaded>, Mutex<Option<Listener>>);
+pub struct Plugins(
+    Mutex<Loaded>,
+    Mutex<Option<Listener>>,
+    Mutex<Option<catalog::Shelf>>,
+);
 
 fn guard<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -123,6 +129,7 @@ impl Plugins {
     }
 
     pub fn load_from(&self, settings: &Settings, root: &Path) {
+        python::attach(crate::python::chosen(settings, None));
         let mut failures = Vec::new();
         let found: Vec<Plugin> = plugin::folders(root)
             .into_iter()
@@ -214,6 +221,9 @@ impl Plugins {
 
     pub fn update(&self, settings: &Settings, id: &str) -> io::Result<String> {
         let origin = Self::state(settings, id)["origin"].clone();
+        if origin["kind"] == catalog::KIND {
+            return self.get(settings, id);
+        }
         let from = origin["from"].as_str().ok_or_else(|| {
             other(format!(
                 "{id} was added by hand, there is nothing to update it from"

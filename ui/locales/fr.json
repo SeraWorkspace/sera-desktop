@@ -1083,6 +1083,8 @@
     "{when} · {shape} · {s} scripts · {p} process": "{when} · {shape} · {s} scripts · {p} traitement",
     "{when} · {shape} · {s} script · {p} processes": "{when} · {shape} · {s} script · {p} traitements",
     "{when} · {shape} · {s} scripts · {p} processes": "{when} · {shape} · {s} scripts · {p} traitements",
+    "Resize {name}": "Redimensionner {name}",
+    "Drag to resize {name}": "Glisser pour redimensionner {name}",
     "Mode and accent": "Mode et accent",
     "Follow the toolbar": "Suivre la barre d'outils",
     "Light": "Clair",

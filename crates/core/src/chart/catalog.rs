@@ -1,77 +1,619 @@
-use crate::store::Kind;
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, HashMap},
+    sync::OnceLock,
+};
 
-use super::{Family, Need, Role, Score, Shape};
+use serde::Serialize;
+use serde_json::{Map, Value};
 
-const CATEGORY: Role = Role("labels", &[Kind::Categorical, Kind::Date], Need::Required);
-const VALUE: Role = Role("values", &[Kind::Numeric], Need::Required);
-const TIME: Role = Role("x", &[Kind::Date, Kind::Numeric], Need::Required);
-const X: Role = Role("x", &[Kind::Numeric], Need::Required);
-const Y: Role = Role("y", &[Kind::Numeric], Need::Required);
-const Z: Role = Role("z", &[Kind::Numeric], Need::Required);
-const SIZE: Role = Role("size", &[Kind::Numeric], Need::Optional);
-const COLOR: Role = Role("color", &[Kind::Categorical, Kind::Numeric], Need::Manual);
-const GROUP: Role = Role("group", &[Kind::Categorical], Need::Manual);
+use crate::store::{Kind, Table};
 
-const DEPTH: i32 = 15;
+use super::{
+    dump::Entry,
+    family::{title, words, Axis, Family, Param, Variant},
+    fit::{self, Fit},
+    literal,
+    plan::{Bound, Plan, SEPARATOR},
+    ChartSpec, Dump, Form, Method,
+};
 
-fn bars(shape: &Shape) -> i32 {
-    match (shape.categories, shape.dated) {
-        (Some(2..=30), _) => 50,
-        (Some(31..=60), _) => 20,
-        (Some(_), _) => -30,
-        (None, true) => 20,
-        (None, false) => 0,
+pub const SUPPLIED: [&str; 3] = ["title", "width", "height"];
+pub const SELECTOR: &str = "variant";
+const HINTS: usize = 12;
+
+const ENGINE: &str = include_str!("engine.json");
+
+pub struct Choice(pub &'static str, pub fn(&Dump) -> Vec<(String, String)>);
+
+inventory::collect!(Choice);
+
+fn regions(dump: &Dump) -> Vec<(String, String)> {
+    dump.regions
+        .regions
+        .iter()
+        .map(|region| {
+            let label = match region.display_name.is_empty() {
+                true => words(&region.key),
+                false => region.display_name.clone(),
+            };
+            (region.key.clone(), label)
+        })
+        .collect()
+}
+
+inventory::submit! { Choice("map", regions) }
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
+pub struct Catalog {
+    pub version: String,
+    pub families: Vec<Family>,
+    pub signatures: Vec<Vec<Param>>,
+    pub examples: Vec<Map<String, Value>>,
+    pub methods: Vec<Method>,
+    pub vocabulary: Vec<Param>,
+    pub choices: BTreeMap<String, Vec<(String, String)>>,
+    pub hints: BTreeMap<String, Vec<String>>,
+    pub variants: usize,
+}
+
+type Demos = HashMap<(String, String), Map<String, Value>>;
+
+fn parse(code: &str) -> Option<Map<String, Value>> {
+    literal::call(code)
+        .map(|call| call.kwargs)
+        .or_else(|_| literal::kwargs(code))
+        .ok()
+        .filter(|kwargs| !kwargs.is_empty())
+}
+
+fn demos(dump: &Dump) -> Demos {
+    let all: Vec<(&String, &String, &String)> = dump
+        .demos
+        .iter()
+        .flat_map(|(family, variants)| variants.iter().map(move |(v, code)| (family, v, code)))
+        .collect();
+    crate::pool::map(&all, |(family, variant, code)| {
+        parse(code).map(|kwargs| (((*family).clone(), (*variant).clone()), kwargs))
+    })
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+fn vocabulary(demos: &Demos) -> BTreeMap<String, Form> {
+    let mut forms: BTreeMap<String, Form> = BTreeMap::new();
+    let mut sorted: Vec<_> = demos.iter().collect();
+    sorted.sort_by(|a, b| a.0.cmp(b.0));
+    sorted
+        .into_iter()
+        .flat_map(|(_, kwargs)| kwargs.iter())
+        .filter(|(name, _)| !SUPPLIED.contains(&name.as_str()))
+        .for_each(|(name, value)| {
+            let form = Form::of(value);
+            let known = forms.entry(name.clone()).or_insert(form);
+            if *known == Form::Any {
+                *known = form;
+            }
+        });
+    forms
+}
+
+fn hints(demos: &Demos) -> BTreeMap<String, Vec<String>> {
+    let mut seen: BTreeMap<&str, (usize, Vec<&str>)> = BTreeMap::new();
+    demos
+        .values()
+        .flat_map(|kwargs| kwargs.iter())
+        .filter(|(name, _)| !SUPPLIED.contains(&name.as_str()))
+        .filter_map(|(name, value)| Some((name.as_str(), value.as_str()?)))
+        .filter(|(_, text)| Form::of(&Value::String((*text).to_owned())) == Form::Text)
+        .for_each(|(name, text)| {
+            let (count, values) = seen.entry(name).or_default();
+            *count += 1;
+            if !values.contains(&text) {
+                values.push(text);
+            }
+        });
+    seen.into_iter()
+        .filter(|(_, (count, values))| (2..=HINTS).contains(&values.len()) && *count > values.len())
+        .map(|(name, (_, mut values))| {
+            values.sort_unstable();
+            (
+                name.to_owned(),
+                values.into_iter().map(str::to_owned).collect(),
+            )
+        })
+        .collect()
+}
+
+fn selected(id: &str, entry: &Entry, demos: &Demos) -> Option<String> {
+    entry
+        .variants
+        .iter()
+        .filter(|variant| variant.key != entry.default)
+        .find_map(|variant| {
+            demos
+                .get(&(id.to_owned(), variant.key.clone()))?
+                .iter()
+                .find(|(_, value)| value.as_str() == Some(variant.key.as_str()))
+                .map(|(name, _)| name.clone())
+        })
+}
+
+fn signature(
+    example: &Map<String, Value>,
+    required: &[String],
+    vocabulary: &BTreeMap<String, Form>,
+    skipped: &[&str],
+) -> Vec<Param> {
+    let listed: Vec<(&str, Form)> = example
+        .iter()
+        .map(|(name, value)| (name.as_str(), Form::of(value)))
+        .collect();
+    let named = |name: &str| listed.iter().any(|(n, _)| *n == name);
+    let demanded = |name: &str| required.iter().any(|r| r == name);
+    let missing: Vec<(&str, Form)> = required
+        .iter()
+        .map(String::as_str)
+        .filter(|name| !named(name) && !skipped.contains(name))
+        .map(|name| (name, vocabulary.get(name).copied().unwrap_or(Form::Any)))
+        .collect();
+    let mut needed: Vec<&str> = listed
+        .iter()
+        .filter(|(name, _)| demanded(name))
+        .map(|(name, _)| *name)
+        .collect();
+    missing.iter().for_each(|(_, form)| {
+        let stand = listed.iter().find(|(name, f)| {
+            f.data() && !demanded(name) && !needed.contains(name) && f.widened() == form.widened()
+        });
+        if let Some((name, _)) = stand {
+            needed.push(name);
+        }
+    });
+    let data = |name: &&str| listed.iter().any(|(n, f)| n == name && f.data());
+    if !needed.iter().any(data) {
+        needed.extend(listed.iter().filter(|(_, f)| f.data()).map(|(n, _)| *n));
+    }
+    listed
+        .iter()
+        .map(|(name, form)| Param::new(name, *form, needed.contains(name)))
+        .chain(
+            missing
+                .iter()
+                .map(|(name, form)| Param::new(name, *form, false)),
+        )
+        .collect()
+}
+
+#[derive(Default)]
+struct Interner<T> {
+    items: Vec<T>,
+    seen: HashMap<String, usize>,
+}
+
+impl<T: Serialize> Interner<T> {
+    fn intern(&mut self, item: T) -> usize {
+        let key = serde_json::to_string(&item).unwrap_or_default();
+        *self.seen.entry(key).or_insert_with(|| {
+            self.items.push(item);
+            self.items.len() - 1
+        })
     }
 }
 
-fn slices(shape: &Shape) -> i32 {
-    match shape.categories {
-        Some(2..=6) => 45,
-        Some(7..=8) => 10,
-        _ => -40,
+fn ideal(params: &[Param]) -> &'static str {
+    let bound: Vec<Bound<'_>> = params
+        .iter()
+        .filter(|p| p.required && p.data())
+        .filter_map(|p| {
+            Some(Bound {
+                key: &p.name,
+                param: p,
+                column: &p.name,
+                kind: *p.prefers.first().or(p.kinds.first())?,
+            })
+        })
+        .collect();
+    Plan::choose(params, &bound).shaper
+}
+
+impl Catalog {
+    pub fn derive(dump: &Dump) -> Catalog {
+        let demos = demos(dump);
+        let vocabulary = vocabulary(&demos);
+        let fallback = demos
+            .iter()
+            .flat_map(|((_, variant), kwargs)| {
+                kwargs
+                    .iter()
+                    .filter(move |(_, v)| v.as_str() == Some(variant.as_str()))
+                    .map(|(name, _)| name.clone())
+            })
+            .fold(BTreeMap::<String, usize>::new(), |mut counts, name| {
+                *counts.entry(name).or_default() += 1;
+                counts
+            })
+            .into_iter()
+            .max_by_key(|(name, count)| (*count, Reverse(name.clone())))
+            .map_or_else(|| SELECTOR.to_owned(), |(name, _)| name);
+        let mut signatures = Interner::default();
+        let mut examples = Interner::default();
+        let families = dump
+            .families
+            .iter()
+            .map(|(id, entry)| {
+                let selector = selected(id, entry, &demos).unwrap_or_else(|| fallback.clone());
+                let mut skipped: Vec<&str> = SUPPLIED.to_vec();
+                skipped.push(&selector);
+                skipped.extend(entry.axes.keys().map(String::as_str));
+                let empty = Map::new();
+                let base = std::iter::once(&entry.default)
+                    .chain(entry.variants.iter().map(|variant| &variant.key))
+                    .find_map(|key| demos.get(&(id.clone(), key.clone())));
+                let variants: Vec<Variant> = entry
+                    .variants
+                    .iter()
+                    .map(|key| {
+                        let own = demos.get(&(id.clone(), key.key.clone()));
+                        let demo = own.or(base).unwrap_or(&empty);
+                        let example: Map<String, Value> = demo
+                            .iter()
+                            .filter(|(name, _)| !skipped.contains(&name.as_str()))
+                            .map(|(name, value)| (name.clone(), value.clone()))
+                            .collect();
+                        let params =
+                            signature(&example, dump.required(id, &key.key), &vocabulary, &skipped);
+                        Variant {
+                            key: key.key.clone(),
+                            aliases: key.aliases.clone(),
+                            signature: signatures.intern(params),
+                            example: examples.intern(example),
+                            demo: own.is_some(),
+                        }
+                    })
+                    .collect();
+                let default = variants
+                    .iter()
+                    .find(|v| v.key == entry.default)
+                    .or(variants.first())
+                    .map_or(0, |v| v.signature);
+                Family {
+                    id: id.clone(),
+                    title: title(id),
+                    kind: match entry.kind.is_empty() {
+                        true => "2d".into(),
+                        false => entry.kind.clone(),
+                    },
+                    default: entry.default.clone(),
+                    selector,
+                    shaper: signatures
+                        .items
+                        .get(default)
+                        .map_or(super::plan::COLUMNS, |p| ideal(p)),
+                    lineage: dump
+                        .families
+                        .keys()
+                        .filter(|other| *other != id && other.starts_with(id.as_str()))
+                        .count(),
+                    variants,
+                    axes: entry
+                        .axes
+                        .iter()
+                        .map(|(name, axis)| Axis {
+                            name: name.clone(),
+                            default: axis.default.clone(),
+                            keys: axis.keys.clone(),
+                        })
+                        .collect(),
+                }
+            })
+            .collect();
+        Catalog {
+            version: dump.version.clone(),
+            families,
+            signatures: signatures.items,
+            examples: examples.items,
+            methods: Method::derive(dump),
+            vocabulary: vocabulary
+                .iter()
+                .map(|(name, form)| Param::new(name, *form, false))
+                .collect(),
+            choices: inventory::iter::<Choice>
+                .into_iter()
+                .map(|Choice(name, options)| ((*name).to_owned(), options(dump)))
+                .filter(|(_, options)| !options.is_empty())
+                .collect(),
+            hints: hints(&demos),
+            variants: dump.variants(),
+        }
+    }
+
+    pub fn engine() -> &'static Catalog {
+        static BUNDLED: OnceLock<Catalog> = OnceLock::new();
+        BUNDLED.get_or_init(|| {
+            Dump::parse(ENGINE)
+                .map(|dump| Catalog::derive(&dump))
+                .unwrap_or_default()
+        })
+    }
+
+    pub fn engine_dump() -> Dump {
+        Dump::parse(ENGINE).unwrap_or_default()
+    }
+
+    pub fn find(&self, id: &str) -> Option<&Family> {
+        self.families.iter().find(|family| family.id == id)
+    }
+
+    pub fn params(&self, variant: &Variant) -> &[Param] {
+        self.signatures
+            .get(variant.signature)
+            .map_or(&[], Vec::as_slice)
+    }
+
+    pub fn example(&self, variant: &Variant) -> Option<&Map<String, Value>> {
+        self.examples.get(variant.example)
+    }
+
+    pub fn bind<'a>(
+        &'a self,
+        family: &'a Family,
+        variant: &'a Variant,
+        table: &Table,
+        optional: bool,
+    ) -> Option<ChartSpec<'a>> {
+        let params = self.params(variant);
+        let ordered = params.iter().filter(|p| p.data() && p.required).chain(
+            params
+                .iter()
+                .filter(|p| p.data() && !p.required && optional),
+        );
+        let mut taken: Vec<&str> = Vec::new();
+        let mut bindings = Vec::new();
+        for param in ordered {
+            let kinds = match optional {
+                true => &param.kinds,
+                false => &param.prefers,
+            };
+            let column = kinds.iter().find_map(|kind| {
+                table
+                    .names()
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|c| !taken.contains(c) && table.kind(c) == Some(*kind))
+                    .min_by_key(|c| !fit::readable(table, c))
+            });
+            match (column, param.required) {
+                (Some(column), _) => {
+                    taken.push(column);
+                    let key = match param.multiple {
+                        true => format!("{}{SEPARATOR}0", param.name),
+                        false => param.name.clone(),
+                    };
+                    bindings.push((key, column.to_owned()));
+                }
+                (None, true) => return None,
+                (None, false) => {}
+            }
+        }
+        (!bindings.is_empty()).then(|| {
+            let score = Fit::of(table, family, params, &bindings).score();
+            ChartSpec {
+                family,
+                variant,
+                bindings,
+                score,
+            }
+        })
+    }
+
+    pub fn suggest(&self, table: &Table) -> Vec<ChartSpec<'_>> {
+        let mut ranked: Vec<ChartSpec<'_>> = self
+            .families
+            .iter()
+            .filter_map(|family| {
+                let variant = family.variant(&family.default)?;
+                self.bind(family, variant, table, false)
+            })
+            .collect();
+        ranked.sort_by(|a, b| {
+            (Reverse(a.score), Reverse(a.bindings.len()), a.family.id()).cmp(&(
+                Reverse(b.score),
+                Reverse(b.bindings.len()),
+                b.family.id(),
+            ))
+        });
+        ranked
+    }
+
+    pub fn plan(&self, variant: &Variant, bindings: &[(String, String)], table: &Table) -> Plan {
+        let params = self.params(variant);
+        let bound: Vec<Bound<'_>> = bindings
+            .iter()
+            .filter_map(|(key, column)| {
+                let name = super::plan::base(key);
+                Some(Bound {
+                    key,
+                    param: params.iter().find(|p| p.name == name)?,
+                    column,
+                    kind: table.kind(column).filter(|kind| *kind != Kind::Empty)?,
+                })
+            })
+            .collect();
+        Plan::choose(params, &bound)
     }
 }
 
-fn trend(shape: &Shape) -> i32 {
-    match shape.dated {
-        true => 70,
-        false => 15,
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::TableBuilder;
+
+    fn table(columns: &[&str], rows: &[&[&str]]) -> Table {
+        let mut builder = TableBuilder::new(columns.iter().copied());
+        rows.iter()
+            .for_each(|r| builder.push_row(r.iter().copied()));
+        builder.finish()
+    }
+
+    fn fixture() -> Dump {
+        Dump::parse(include_str!("fixture.json")).unwrap()
+    }
+
+    #[test]
+    fn derives_every_family_and_variant_from_the_dump() {
+        let dump = fixture();
+        let catalog = Catalog::derive(&dump);
+        assert_eq!(catalog.families.len(), dump.families.len());
+        assert_eq!(catalog.variants, dump.variants());
+        let line = catalog.find("line").unwrap();
+        assert_eq!(
+            (line.title.as_str(), line.selector.as_str(), line.shaper),
+            ("Line", "variant", "series")
+        );
+        let params = catalog.params(line.variant("basic").unwrap());
+        let required: Vec<_> = params
+            .iter()
+            .filter(|p| p.required)
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(required, vec!["x_labels", "values"]);
+        assert!(params.iter().any(|p| p.name == "labels" && !p.required));
+        assert!(line.variant("basic").unwrap().demo);
+        let example = catalog.example(line.variant("basic").unwrap()).unwrap();
+        assert!(!example.contains_key("variant") && example.contains_key("values"));
+        let deep = catalog.find("bar_3d").unwrap();
+        assert_eq!((deep.title.as_str(), deep.axes.len()), ("3D bar", 3));
+        let methods: Vec<_> = catalog.methods.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(methods, vec!["grid_x", "highlight", "outline", "playback"]);
+        assert_eq!(catalog.methods[1].aliases, vec!["mark", "spotlight"]);
+        assert_eq!(catalog.methods[1].group, "Chart");
+        assert_eq!(catalog.choices["map"][0].0, "world");
+    }
+
+    #[test]
+    fn shares_identical_signatures_and_examples() {
+        let catalog = Catalog::derive(&fixture());
+        let bar = catalog.find("bar").unwrap();
+        assert_eq!(bar.variants[0].signature, bar.variants[1].signature);
+        assert!(catalog.signatures.len() < catalog.variants);
+    }
+
+    #[test]
+    fn suggests_from_role_shapes_for_any_family() {
+        let catalog = Catalog::derive(&fixture());
+        let ids = |data: &Table| -> Vec<String> {
+            catalog
+                .suggest(data)
+                .iter()
+                .map(|s| s.family.id.clone())
+                .collect()
+        };
+        let sales = table(
+            &["region", "sales"],
+            &[&["north", "3"], &["south", "5"], &["east", "2"]],
+        );
+        let ranked = ids(&sales);
+        assert_eq!(ranked.first().map(String::as_str), Some("bar"));
+        assert!(!ranked.contains(&"scatter".to_owned()));
+        let days = table(
+            &["day", "sales"],
+            &[
+                &["2024-01-01", "3"],
+                &["2024-01-02", "5"],
+                &["2024-01-03", "4"],
+            ],
+        );
+        assert_eq!(ids(&days).first().map(String::as_str), Some("line"));
+        let cloud = table(&["x", "y", "z"], &[&["1", "2", "3"], &["2", "3", "1"]]);
+        let points = ids(&cloud);
+        assert_eq!(points.first().map(String::as_str), Some("scatter"));
+        assert!(!points.contains(&"bar".to_owned()));
+        let spec = &catalog.suggest(&sales)[0];
+        assert_eq!(spec.describe(), "labels=region, values=sales");
+    }
+
+    #[test]
+    fn suggests_sensible_first_charts_from_the_bundled_registry() {
+        let engine = Catalog::engine();
+        let first = |data: &Table| engine.suggest(data).first().map(|s| s.family.id.clone());
+        let sales = table(
+            &["region", "sales"],
+            &[&["north", "3"], &["south", "5"], &["east", "2"]],
+        );
+        assert_eq!(first(&sales).as_deref(), Some("bar"));
+        let days = table(
+            &["day", "sales"],
+            &[
+                &["2024-01-01", "3"],
+                &["2024-01-02", "5"],
+                &["2024-01-03", "4"],
+            ],
+        );
+        assert_eq!(first(&days).as_deref(), Some("line"));
+        let cloud = table(&["x", "y", "z"], &[&["1", "2", "3"], &["2", "3", "1"]]);
+        assert_eq!(first(&cloud).as_deref(), Some("scatter"));
+        let crossed = table(
+            &["day", "hour", "load"],
+            &[
+                &["mon", "8h", "3"],
+                &["mon", "9h", "4"],
+                &["tue", "8h", "5"],
+            ],
+        );
+        let ranked: Vec<_> = engine
+            .suggest(&crossed)
+            .iter()
+            .map(|s| s.family.id.clone())
+            .collect();
+        assert_eq!(ranked.first().map(String::as_str), Some("bar"));
+        assert!(ranked.contains(&"heatmap".to_owned()));
+    }
+
+    #[test]
+    fn plans_the_shaper_from_the_bound_columns() {
+        let catalog = Catalog::derive(&fixture());
+        let bar = catalog.find("bar").unwrap();
+        let sales = table(&["region", "sales"], &[&["north", "3"]]);
+        let plan = catalog.plan(
+            bar.variant("basic").unwrap(),
+            &[
+                ("labels".into(), "region".into()),
+                ("values".into(), "sales".into()),
+            ],
+            &sales,
+        );
+        assert_eq!(plan.shaper, "category");
+    }
+
+    #[test]
+    fn the_bundled_engine_registry_lists_every_family() {
+        let engine = Catalog::engine();
+        let dump = Catalog::engine_dump();
+        assert_eq!(engine.families.len(), dump.families.len());
+        assert_eq!(engine.variants, dump.variants());
+        assert!(engine.families.len() > 50 && !engine.methods.is_empty());
+        let documented = dump
+            .docs
+            .iter()
+            .filter(|doc| {
+                std::iter::once(&doc.name)
+                    .chain(&doc.aliases)
+                    .any(|name| dump.methods.contains(name))
+            })
+            .count();
+        assert_eq!(engine.methods.len(), documented);
+        assert!(!engine.hints.contains_key("title"));
+        let empty = engine
+            .families
+            .iter()
+            .flat_map(|f| f.variants.iter().map(move |v| (f, v)))
+            .filter(|(_, v)| engine.params(v).iter().all(|p| !p.data()))
+            .count();
+        assert!(
+            empty * 10 < engine.variants,
+            "{empty} variants without data"
+        );
     }
 }
-
-fn points(shape: &Shape) -> i32 {
-    40 + 5 * shape.optional as i32
-}
-
-fn spread(shape: &Shape) -> i32 {
-    match shape.rows {
-        30.. => 30,
-        _ => 5,
-    }
-}
-
-inventory::submit! { Family("bar", "Bar", "category", &[CATEGORY, VALUE, GROUP], Score(bars, 0)) }
-inventory::submit! { Family("pie", "Pie", "category", &[CATEGORY, VALUE], Score(slices, 0)) }
-inventory::submit! { Family("line", "Line", "series", &[TIME, Y, GROUP], Score(trend, 0)) }
-inventory::submit! { Family("scatter", "Scatter", "points", &[X, Y, SIZE, COLOR], Score(points, 0)) }
-inventory::submit! { Family("histogram", "Histogram", "distribution", &[VALUE], Score(spread, 0)) }
-inventory::submit! { Family("scatter_3d", "3D scatter", "points", &[X, Y, Z], Score(points, -DEPTH)) }
-inventory::submit! { Family("bar_3d", "3D bar", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH)) }
-inventory::submit! { Family("area", "Area", "series", &[TIME, Y], Score(trend, -10)) }
-inventory::submit! { Family("pulse", "Pulse", "series", &[TIME, Y], Score(trend, -20)) }
-inventory::submit! { Family("lollipop", "Lollipop", "category", &[CATEGORY, VALUE], Score(bars, -10)) }
-inventory::submit! { Family("treemap", "Treemap", "category", &[CATEGORY, VALUE], Score(bars, -20)) }
-inventory::submit! { Family("waterfall", "Waterfall", "category", &[CATEGORY, VALUE], Score(bars, -25)) }
-inventory::submit! { Family("funnel", "Funnel", "category", &[CATEGORY, VALUE], Score(bars, -30)) }
-inventory::submit! { Family("kde", "Density", "distribution", &[VALUE], Score(spread, -5)) }
-inventory::submit! { Family("hexbin", "Hexbin", "points", &[X, Y], Score(points, -10)) }
-inventory::submit! { Family("line_3d", "3D line", "series", &[TIME, Y], Score(trend, -DEPTH)) }
-inventory::submit! { Family("area3d", "3D area", "series", &[TIME, Y], Score(trend, -DEPTH - 10)) }
-inventory::submit! { Family("pie3d", "3D pie", "category", &[CATEGORY, VALUE], Score(slices, -DEPTH)) }
-inventory::submit! { Family("lollipop3d", "3D lollipop", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH - 10)) }
-inventory::submit! { Family("treemap3d", "3D treemap", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH - 20)) }
-inventory::submit! { Family("waterfall3d", "3D waterfall", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH - 25)) }
-inventory::submit! { Family("funnel3d", "3D funnel", "category", &[CATEGORY, VALUE], Score(bars, -DEPTH - 30)) }
-inventory::submit! { Family("histogram3d", "3D histogram", "distribution", &[VALUE], Score(spread, -DEPTH)) }
-inventory::submit! { Family("kde3d", "3D density", "distribution", &[VALUE], Score(spread, -DEPTH - 5)) }
-inventory::submit! { Family("hexbin3d", "3D hexbin", "points", &[X, Y], Score(points, -DEPTH - 10)) }

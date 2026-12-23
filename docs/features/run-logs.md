@@ -4,6 +4,8 @@
 
 Every action that does work is logged with what it cost: imports, explorer queries, chart shaping, scripts, notebook cells, kernel events, pipeline changes, exports, live-session events and the cache. Steps that belong to the same run share a run number, so you can follow one run end to end.
 
+![The Logs window grouped by run, a step's details, then the duration and slowest steps charts](../gifs/run-logs.gif)
+
 ![The Logs window grouped by run, with the duration, CPU time, peak memory, rows and cache lookups of each step](../screenshots/features/44-run-logs.png)
 
 ## What is measured

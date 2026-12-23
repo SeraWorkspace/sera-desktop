@@ -2,6 +2,7 @@ mod captures;
 mod crashes;
 mod database;
 mod download;
+mod gallery;
 pub mod harness;
 mod ipc;
 mod journal;

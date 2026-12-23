@@ -11,6 +11,7 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 ## What you can do
 
 - Keep or drop rows where a condition holds (`region ≠ North`, `amount > 100`, `month ≥ 2025-07`).
+- Keep the rows of a date column that fall in a period relative to today: the last 7 days, this month, the previous quarter, year to date.
 - Hide columns, keep only some columns, or force columns and rows back in.
 - Force a column's type to number or text.
 - Switch any step off without losing it, reorder steps, or copy them from another open file.
@@ -26,6 +27,21 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 Each step has a checkbox to switch it off, a handle to reorder it and a button to remove it; **Copy from…** at the top of the panel copies the processes of another open file. You can also hide a row or a column straight from the [grid](grid-and-profiles.md), which adds the matching step.
 
 Processes run after the dataset's [scripts](scripts.md). They are saved with each file, restored when it is opened again, and stored in [projects](projects-and-recovery.md).
+
+### Filter on a relative period
+
+Pick a date column and the operator **is in**, then the **Period**:
+
+| Period | Days it keeps, on Wednesday 23 December 2026 |
+| --- | --- |
+| Last N days, weeks or months | The last N days, 7 × N days or N months up to today, today included: *last 7 days* is 17 to 23 December, *last 3 months* is 24 September to 23 December |
+| This week, previous week | ISO weeks, Monday to Sunday: 21 to 27 December, 14 to 20 December |
+| This month, previous month | 1 to 31 December, 1 to 30 November |
+| This quarter, previous quarter | October to December, July to September |
+| This year, previous year | 2026, 2025 |
+| Year to date, month to date | 1 January or 1 December up to today |
+
+The period is worked out each time the processes run, so a project saved with *last 7 days* shows the last 7 days on the day it is opened. The step says which days it kept, for example *day is in last 7 days, 2026-12-17 to 2026-12-23*. Days are calendar days in UTC, like the dates of the file. The pandas or Polars code holds the dates the period resolved to when the code was written.
 
 ### The steps as pandas or Polars code
 

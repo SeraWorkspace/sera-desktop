@@ -180,7 +180,8 @@ mod tests {
             (figure.family.as_str(), figure.labels[0].as_str()),
             ("bar", "big0")
         );
-        assert_eq!(figure.labels.len(), 10);
+        assert_eq!(figure.labels.len(), 9);
+        assert_eq!(figure.labels.last().map(String::as_str), Some("Other"));
         assert_eq!(figure.values.iter().sum::<f64>(), 300.0);
     }
 }

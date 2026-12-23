@@ -513,6 +513,20 @@ const steps = [
         },
     ],
     [
+        "every command of the native menus has a handler",
+        async (page) => {
+            const missing = await page.evaluate(() =>
+                Promise.all([import("./js/core/ipc.js"), import("./js/commands/registry.js")]).then(
+                    async ([ipc, registry]) =>
+                        (await ipc.call("app.commands"))
+                            .map((entry) => entry.id)
+                            .filter((id) => !registry.commands.get(id)),
+                ),
+            );
+            if (missing.length) throw new Error(`no handler for ${missing.join(", ")}`);
+        },
+    ],
+    [
         "the charts and the dashboard are presented full screen",
         async (page) => {
             await page.keyboard.press("ControlOrMeta+Shift+D");

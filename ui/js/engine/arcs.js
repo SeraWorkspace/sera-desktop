@@ -68,9 +68,13 @@ export class Arcs {
         if (!full.some(Boolean)) return d;
         const centre = this.centre(steps);
         if (!centre) return d;
+        const rings = steps.map((step, at) => full[at] && Math.abs(apart(step.end, centre) - step.values[0]) < SNUG);
+        if (!rings.some(Boolean)) return d;
         return steps
             .flatMap((step, at) => {
-                if (!full[at] || Math.abs(apart(step.end, centre) - step.values[0]) > SNUG) return [step];
+                if (step.command === "L" && (rings[at - 1] || rings[at + 1]))
+                    return [...(rings[at - 1] ? [new Step("Z", [])] : []), new Step("M", step.values)];
+                if (!rings[at]) return [step];
                 const [rx, ry, turn, , sweep] = step.values;
                 const across = step.end.map((value, axis) => 2 * centre[axis] - value);
                 return [

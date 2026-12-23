@@ -85,9 +85,9 @@ fn stem(name: &str) -> String {
 }
 
 fn written(studio: &Studio, name: &str, stamp: &str, table: &Table) -> Result<Value, Fault> {
-    let dir = studio.settings.directory().join(FOLDER);
+    let dir = studio.settings.directory().join(FOLDER).join(&stamp[..8]);
     std::fs::create_dir_all(&dir).map_err(|e| Fault::new(e.to_string()))?;
-    let path = dir.join(format!("{}-{}.parquet", stem(name), &stamp[..8]));
+    let path = dir.join(format!("{}.parquet", stem(name)));
     let parquet = sink::find("parquet").ok_or_else(|| Fault::new("no Parquet writer"))?;
     let bytes = parquet
         .bytes(table)

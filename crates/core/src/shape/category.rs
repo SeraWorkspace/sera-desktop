@@ -2,81 +2,95 @@ use std::cmp::Ordering;
 
 use crate::store::{Column, Kind};
 
+use super::aggregate::{Bucket, Measure, Need, Source};
 use super::pivot::{self, Codes, Grid};
 use super::{Aggregate, Request, Series, ShapeError, Shaped, Shaper};
 
 pub const LIMIT: usize = 24;
 const PARALLEL_ROWS: usize = 1 << 18;
+const PARALLEL_WIDTH: usize = 1 << 16;
 
-struct Groups {
-    sums: Vec<f64>,
-    counts: Vec<usize>,
-}
+struct Groups(Vec<Bucket>);
 
 impl Groups {
     fn new(width: usize) -> Self {
-        Self {
-            sums: vec![0.0; width],
-            counts: vec![0; width],
-        }
+        Self(vec![Bucket::default(); width])
     }
 
     fn fill(
         mut self,
         codes: &[u32],
         labels: &Column,
-        values: Option<&Column>,
+        source: &Source<'_>,
+        need: Need,
         offset: usize,
     ) -> Self {
         let present = labels.validity();
-        let numbers = values.and_then(Column::numbers);
+        let buckets = &mut self.0;
+        match (need.plain(), source.numbers()) {
+            (true, Some((numbers, valid))) => {
+                for (i, code) in codes.iter().enumerate() {
+                    let row = offset + i;
+                    if present.get(row) {
+                        buckets[*code as usize].tally(valid.get(row).then(|| numbers[row]));
+                    }
+                }
+                return self;
+            }
+            (true, None) if !source.bound() => {
+                for (i, code) in codes.iter().enumerate() {
+                    if present.get(offset + i) {
+                        buckets[*code as usize].tally(None);
+                    }
+                }
+                return self;
+            }
+            _ => {}
+        }
         for (i, code) in codes.iter().enumerate() {
             let row = offset + i;
-            if !present.get(row) {
-                continue;
-            }
-            let code = *code as usize;
-            self.counts[code] += 1;
-            if let (Some(numbers), Some(column)) = (numbers, values) {
-                if column.validity().get(row) {
-                    self.sums[code] += numbers[row];
-                }
+            if present.get(row) {
+                self.0[*code as usize].record(source.value(row), source.weight(row), need);
             }
         }
         self
     }
 
-    fn merge(mut self, other: Groups) -> Self {
-        self.sums
-            .iter_mut()
-            .zip(other.sums)
-            .for_each(|(a, b)| *a += b);
-        self.counts
-            .iter_mut()
-            .zip(other.counts)
-            .for_each(|(a, b)| *a += b);
-        self
+    fn merge(self, other: Groups) -> Self {
+        Self(
+            self.0
+                .into_iter()
+                .zip(other.0)
+                .map(|(a, b)| a.merge(b))
+                .collect(),
+        )
     }
 }
 
-fn groups(labels: &Column, values: Option<&Column>) -> Result<Groups, ShapeError> {
+fn groups(labels: &Column, source: &Source<'_>, measure: Measure) -> Result<Groups, ShapeError> {
     let Column::Text(codes, dictionary, _) = labels else {
         return Err(ShapeError("labels needs a text column".into()));
     };
     let width = dictionary.len();
-    Ok(crate::pool::map(
-        &crate::pool::split(codes, PARALLEL_ROWS),
-        |(start, part)| Groups::new(width).fill(part, labels, values, *start),
+    let minimum = match width > PARALLEL_WIDTH {
+        true => usize::MAX,
+        false => PARALLEL_ROWS,
+    };
+    Ok(
+        crate::pool::map(&crate::pool::split(codes, minimum), |(start, part)| {
+            Groups::new(width).fill(part, labels, source, measure.need(), *start)
+        })
+        .into_iter()
+        .reduce(Groups::merge)
+        .unwrap_or_else(|| Groups::new(width)),
     )
-    .into_iter()
-    .fold(Groups::new(width), Groups::merge))
 }
 
 fn grouped(
     labels: &Column,
     group: &Column,
-    values: Option<&Column>,
-    aggregate: &Aggregate,
+    source: &Source<'_>,
+    measure: Measure,
 ) -> Result<Shaped, ShapeError> {
     let (rows, columns) = (Codes::of(labels), Codes::of(group));
     let (row_names, column_names) = (rows.names(), columns.names());
@@ -84,17 +98,12 @@ fn grouped(
     let kept_columns = pivot::top(&columns.counts(), pivot::GROUPS);
     let row_at = pivot::index(&kept_rows, row_names.len());
     let column_at = pivot::index(&kept_columns, column_names.len());
-    let numbers = values.and_then(|column| column.numbers().map(|n| (n, column.validity())));
-    let mut grid = Grid::new(kept_rows.len(), kept_columns.len());
+    let mut grid = Grid::new(kept_rows.len(), kept_columns.len(), measure);
     (0..labels.len()).for_each(|row| {
         let at = rows.code(row).and_then(|c| row_at[c]);
         let of = columns.code(row).and_then(|c| column_at[c]);
-        let value = match numbers {
-            Some((numbers, validity)) => validity.get(row).then(|| numbers[row]),
-            None => Some(0.0),
-        };
-        if let (Some(at), Some(of), Some(value)) = (at, of, value) {
-            grid.add(at, of, value);
+        if let (Some(at), Some(of)) = (at, of) {
+            grid.add(at, of, source.value(row), source.weight(row));
         }
     });
     pivot::shaped(
@@ -103,7 +112,7 @@ fn grouped(
             .iter()
             .map(|c| column_names[*c].clone())
             .collect(),
-        grid.series(aggregate, pivot::zeros),
+        grid.series(pivot::zeros),
     )
 }
 
@@ -111,32 +120,43 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     let column = request.column("labels")?;
     let text = column.precision().map(|_| column.cast(Kind::Categorical));
     let labels = text.as_ref().unwrap_or(column);
-    let values = request.optional("values").filter(|c| c.numbers().is_some());
-    let aggregate = Aggregate::find(match values {
-        Some(_) => request.aggregate,
-        None => "count",
-    });
+    let wanted = Aggregate::find(request.aggregate);
+    let values = request.optional("values");
+    let probe = Source::new(values, None, wanted);
+    let measure = match probe.bound() {
+        true => wanted,
+        false => Aggregate::find("count"),
+    };
+    let source = Source::new(
+        values.filter(|_| probe.bound()),
+        request.optional("weight"),
+        measure,
+    );
     if let Some(group) = request.optional("group") {
-        return grouped(labels, group, values, aggregate);
+        return grouped(labels, group, &source, measure);
     }
-    let groups = groups(labels, values)?;
+    let Groups(buckets) = groups(labels, &source, measure)?;
+    let total = Measure::total(&buckets);
     let dictionary = labels.dictionary().expect("labels were checked to be text");
-    let mut rows: Vec<(String, f64, usize)> = dictionary
+    let mut rows: Vec<(String, Bucket, f64)> = dictionary
         .values()
-        .zip(groups.sums.iter().zip(&groups.counts))
-        .filter(|(_, (_, count))| **count > 0)
-        .map(|(label, (sum, count))| (label.to_owned(), *sum, *count))
+        .zip(buckets)
+        .filter(|(_, bucket)| bucket.rows() > 0)
+        .map(|(label, mut bucket)| {
+            let value = measure.fold(&mut bucket, total).unwrap_or(0.0);
+            (label.to_owned(), bucket, value)
+        })
         .collect();
     if rows.len() > LIMIT {
-        rows.sort_by(|a, b| {
-            aggregate
-                .fold(b.1, b.2)
-                .partial_cmp(&aggregate.fold(a.1, a.2))
-                .unwrap_or(Ordering::Equal)
-        });
+        rows.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(Ordering::Equal));
         let rest = rows.split_off(LIMIT - 1);
-        let (sum, count) = rest.iter().fold((0.0, 0), |(s, c), r| (s + r.1, c + r.2));
-        rows.push((format!("Other ({})", rest.len()), sum, count));
+        let count = rest.len();
+        let mut other = rest
+            .into_iter()
+            .map(|r| r.1)
+            .fold(Bucket::default(), Bucket::merge);
+        let value = measure.fold(&mut other, total).unwrap_or(0.0);
+        rows.push((format!("Other ({count})"), other, value));
     }
     Ok(vec![
         (
@@ -145,7 +165,7 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
         ),
         (
             "values".into(),
-            Series::Numbers(rows.iter().map(|r| aggregate.fold(r.1, r.2)).collect()),
+            Series::Numbers(rows.iter().map(|r| r.2).collect()),
         ),
     ])
 }

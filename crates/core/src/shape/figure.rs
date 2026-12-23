@@ -38,6 +38,7 @@ fn trend(request: &Request<'_>) -> Result<Option<Trend>, ShapeError> {
             budget: request.budget,
             detail: request.detail,
             calendar: request.calendar,
+            quick: Default::default(),
         },
     )?;
     let mut labels = Vec::new();
@@ -129,6 +130,7 @@ mod tests {
                 fiscal: 1,
                 zero: false,
             },
+            quick: Default::default(),
         })
         .unwrap()
     }
@@ -179,6 +181,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         })
         .unwrap();
         assert_eq!(numbers(&shaped, "value"), vec![2.0]);
@@ -189,6 +192,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         })
         .is_err());
         assert_eq!(change(110.0, 100.0), Some(0.1));

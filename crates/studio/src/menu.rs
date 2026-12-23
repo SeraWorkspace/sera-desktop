@@ -80,6 +80,7 @@ impl Menus {
     }
 
     pub fn build(&self, app: &AppHandle, keymap: &Keymap) -> tauri::Result<Menu<Wry>> {
+        self.items().clear();
         let menu = Menu::new(app)?;
         #[cfg(target_os = "macos")]
         menu.append(&Submenu::with_items(

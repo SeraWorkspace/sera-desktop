@@ -4,6 +4,7 @@ import { ActivityPanel } from "../views/activity.js";
 import { CachePanel } from "../views/cache.js";
 import { CodePanel } from "../views/code-panel.js";
 import { VersionsPanel } from "../views/versions.js";
+import { RunsPanel } from "../views/runs.js";
 import { ExplorerPanel } from "../views/explorer.js";
 import { Inspector } from "../views/inspector.js";
 import { LivePanel } from "../views/live.js";
@@ -27,7 +28,10 @@ export class Panel {
             const body = h("div.panel-body");
             const header = h(
                 "header.panel-header",
-                { title: "Drag to move this panel" },
+                {
+                    title: "Click to collapse, drag to move",
+                    onclick: (event) => event.target.closest("button") || layout.fold(this.id),
+                },
                 h("span.grip", {}, icon("grip")),
                 h("span.panel-title", {}, this.title),
                 h(
@@ -70,5 +74,6 @@ panels.register(new Panel("cache", "Cache", CachePanel));
 panels.register(new Panel("inspector", "Inspector", Inspector));
 panels.register(new Panel("explorer", "Explorer", ExplorerPanel));
 panels.register(new Panel("versions", "Versions", VersionsPanel));
+panels.register(new Panel("runs", "Runs", RunsPanel));
 panels.register(new Panel("activity", "Activity", ActivityPanel));
 panels.register(new Panel("live", "Live session", LivePanel));

@@ -2,6 +2,7 @@ import { h, icon } from "../core/dom.js";
 import { count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { processes } from "../commands/processes.js";
+import { commands } from "../commands/registry.js";
 import { draggable, droppable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
@@ -111,6 +112,8 @@ export class ProcessPanel extends View {
 
     footer() {
         const others = store.datasets.filter((d) => d.id !== store.active);
+        const { undo, redo } = store.history;
+        if (!others.length && !undo && !redo && !store.processes.length) return null;
         return h(
             "div.process-footer",
             {},
@@ -128,9 +131,9 @@ export class ProcessPanel extends View {
             h(
                 "button.icon-button",
                 {
-                    title: "Undo (Ctrl+Z)",
+                    title: commands.hint("edit.undo") || "Undo",
                     "aria-label": "Undo",
-                    disabled: !store.history.undo,
+                    disabled: !undo,
                     onclick: () => processes.undo(),
                 },
                 "↶",
@@ -138,9 +141,9 @@ export class ProcessPanel extends View {
             h(
                 "button.icon-button",
                 {
-                    title: "Redo (Ctrl+Shift+Z)",
+                    title: commands.hint("edit.redo") || "Redo",
                     "aria-label": "Redo",
-                    disabled: !store.history.redo,
+                    disabled: !redo,
                     onclick: () => processes.redo(),
                 },
                 "↷",

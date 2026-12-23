@@ -4,13 +4,16 @@
 
 **Data** mode shows every row of the active dataset, and the **Inspector** profiles every column next to it. Both stay fast whatever the size of the file.
 
+![Picking columns in the grid to see their profiles in the inspector and scrolling through the rows](../gifs/grid-and-profiles.gif)
+
 ![The data grid of the retail sample with the inspector showing a profile for every column](../screenshots/features/02-grid-profiles.png)
 
 ## What you can do
 
 - Scroll through every row of a file of any size: the grid is virtualized and only draws the visible rows.
+- Compare numbers at a glance: they are right-aligned in a monospaced face, and every value of a column shows the same number of decimals, up to four.
 - Sort by any column, and find a value with *Find in table*.
-- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, most frequent values for text, the date range for dates.
+- Read a profile of each column: type, nulls, distinct values, memory, minimum, mean and maximum with a histogram for numbers, a bar chart of the most frequent values for text, the date range for dates. Every small chart is drawn by SeraPlot and follows the app theme; the selected column's chart is drawn in the accent color.
 - Switch a column between number and text with one click.
 - Hide a row or a column straight from the grid.
 - Right-click a column header for its distribution, statistics, outliers, a chart or Python code.

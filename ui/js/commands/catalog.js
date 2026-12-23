@@ -14,7 +14,9 @@ import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
+import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
+import { runs } from "./runs.js";
 import { streams } from "./streams.js";
 
 const hasData = () => store.active !== null;
@@ -39,6 +41,15 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
     ["notebook.memory", () => actions.memory.open()],
+    [
+        "notebook.flow",
+        () =>
+            actions.flow.open(notebook(notebooks.cells), {
+                key: `notebook:${store.notebook?.path ?? ""}`,
+                name: store.notebook?.name,
+                folder: folder(store.notebook?.path),
+            }),
+    ],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
 ];
@@ -116,6 +127,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.diff", () => versions.compare(), hasData),
         new Command(
+            "data.capture",
+            () => runs.take().then(() => actions.reveal("runs")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command(
             "data.export",
             () => actions.exportData(),
             () => hasData() && store.live.mode !== "guest",
@@ -173,6 +189,9 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && Boolean(store.chart.family),
         ),
         new Command("chart.from-code", () => coder.blank()),
+        new Command("view.data", () => store.set({ mode: "table" }), hasData),
+        new Command("view.chart", () => store.set({ mode: "chart" }), hasData),
+        new Command("chart.library", () => actions.library.open(), solo),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command(
             "view.present",
@@ -195,8 +214,10 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("view.layout", () => actions.resetLayout()),
         new Command("view.activity", () => actions.activity()),
+        new Command("view.logs", () => actions.logs.open()),
         new Command("view.scripts", () => actions.reveal("scripts")),
         new Command("view.plugins", () => actions.plugins.open()),
+        new Command("view.plugins-browse", () => actions.plugins.open("browse")),
         new Command("view.crashes", () => actions.crashes.open()),
         new Command(
             "data.python",

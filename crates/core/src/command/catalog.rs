@@ -25,6 +25,7 @@ inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", Non
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproducible run", None) }
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
 inventory::submit! { Command("data.stream-stop", Group::Data, 14, "Stop the live stream", None) }
 inventory::submit! { Command("data.stream-save", Group::Data, 15, "Save the stream recording…", None) }
@@ -39,6 +40,7 @@ inventory::submit! { Command("chart.pin", Group::Chart, 8, "Pin chart to the das
 inventory::submit! { Command("chart.detach", Group::Chart, 4, "Open chart in its own window", None) }
 inventory::submit! { Command("chart.code", Group::Chart, 9, "Chart as Python code…", Some("Mod+Shift+G")) }
 inventory::submit! { Command("chart.from-code", Group::Chart, 10, "Chart from Python code…", None) }
+inventory::submit! { Command("chart.library", Group::Chart, 11, "SeraPlot library…", None) }
 inventory::submit! { Command("notebook.run", Group::Notebook, 1, "Run cell", None) }
 inventory::submit! { Command("notebook.run-all", Group::Notebook, 2, "Run all cells", Some("Mod+Shift+Enter")) }
 inventory::submit! { Command("notebook.run-selected", Group::Notebook, 3, "Run selected cells", None) }
@@ -59,19 +61,24 @@ inventory::submit! { Command("notebook.history", Group::Notebook, 17, "Run histo
 inventory::submit! { Command("notebook.report", Group::Notebook, 18, "Export report…", None) }
 inventory::submit! { Command("notebook.share", Group::Notebook, 19, "Share in live sessions", None) }
 inventory::submit! { Command("notebook.memory", Group::Notebook, 20, "Memory profiler…", None) }
+inventory::submit! { Command("notebook.flow", Group::Notebook, 21, "Visualize as a pipeline…", None) }
 inventory::submit! { Command("view.palette", Group::View, 1, "Command palette", Some("Mod+Shift+P")) }
 inventory::submit! { Command("view.theme", Group::View, 2, "Toggle light and dark theme", None) }
 inventory::submit! { Command("view.layout", Group::View, 3, "Reset layout", None) }
 inventory::submit! { Command("view.shortcuts", Group::View, 4, "Keyboard shortcuts…", None) }
 inventory::submit! { Command("view.activity", Group::View, 5, "Activity journal", None) }
+inventory::submit! { Command("view.logs", Group::View, 5, "Logs and run metrics…", Some("Mod+Shift+L")) }
 inventory::submit! { Command("view.tab-new", Group::View, 6, "New tab", Some("Mod+T")) }
 inventory::submit! { Command("view.tab-close", Group::View, 7, "Close tab", Some("Mod+W")) }
 inventory::submit! { Command("view.tab-next", Group::View, 8, "Next tab", Some("Mod+PageDown")) }
 inventory::submit! { Command("view.tab-previous", Group::View, 9, "Previous tab", Some("Mod+PageUp")) }
 inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
+inventory::submit! { Command("view.plugins-browse", Group::View, 11, "Browse plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
-inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", None) }
+inventory::submit! { Command("view.data", Group::View, 0, "Data view", Some("Mod+1")) }
+inventory::submit! { Command("view.chart", Group::View, 1, "Chart view", Some("Mod+2")) }
+inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", Some("Mod+3")) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }

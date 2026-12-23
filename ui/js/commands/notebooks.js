@@ -138,12 +138,12 @@ class NotebookActions {
         this.publish(cells, { cell: at, picked: [], focus: at, editing: kind === "markdown" ? at : store.editing });
     }
 
-    async insert(text) {
+    async insert(text, kind = "code") {
         store.notebook || (await this.create());
         if (!store.notebook) return;
         const cells = [...this.cells];
         const at = Math.min(store.cell + 1, cells.length);
-        cells.splice(at, 0, { ...BLANKS.get("code")(), source: lines(text) });
+        cells.splice(at, 0, { ...BLANKS.get(kind)(), source: lines(text) });
         this.publish(cells, { cell: at, picked: [], focus: at, mode: "notebook" });
         toasts.show(`Added the code to ${store.notebook.name}`);
     }
@@ -274,6 +274,7 @@ class NotebookActions {
             const { reply, kernel } = await call("notebooks.run", {
                 path: notebook.path,
                 code: this.source(cell),
+                cell: index,
             });
             const cells = [...store.notebook.notebook.cells];
             const { elapsed, memory, reads, writes, ok } = reply;

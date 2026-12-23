@@ -1,0 +1,2018 @@
+{
+ "version": "2.8.9",
+ "families": {
+  "bar": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "h",
+      "hbar"
+     ],
+     "key": "horizontal"
+    },
+    {
+     "aliases": [
+      "group"
+     ],
+     "key": "grouped"
+    },
+    {
+     "aliases": [
+      "stack"
+     ],
+     "key": "stacked"
+    },
+    {
+     "aliases": [
+      "rel"
+     ],
+     "key": "relative"
+    },
+    {
+     "aliases": [
+      "groupstack",
+      "grouped-stacked"
+     ],
+     "key": "grouped_stacked"
+    },
+    {
+     "aliases": [
+      "mekko",
+      "mosaic"
+     ],
+     "key": "marimekko"
+    },
+    {
+     "aliases": [
+      "icon"
+     ],
+     "key": "pictogram"
+    },
+    {
+     "aliases": [
+      "multi",
+      "hierarchical"
+     ],
+     "key": "multicategory"
+    },
+    {
+     "aliases": [
+      "circular_basic",
+      "radial_bar",
+      "polar_bar"
+     ],
+     "key": "circular"
+    },
+    {
+     "aliases": [
+      "radial_grouped",
+      "circular_groups"
+     ],
+     "key": "circular_grouped"
+    },
+    {
+     "aliases": [
+      "pyramid",
+      "age_pyramid"
+     ],
+     "key": "population_pyramid"
+    },
+    {
+     "aliases": [
+      "signed",
+      "delta",
+      "bidirectional"
+     ],
+     "key": "diverging"
+    },
+    {
+     "aliases": [
+      "bar_box",
+      "boxbar",
+      "bar_boxplot"
+     ],
+     "key": "distribution"
+    },
+    {
+     "aliases": [
+      "spiral_bar",
+      "nautilus",
+      "radial_spiral",
+      "growth_spiral"
+     ],
+     "key": "spiral"
+    },
+    {
+     "aliases": [
+      "flow_fan",
+      "quill",
+      "spike_flow",
+      "relocation_fan"
+     ],
+     "key": "hedgehog"
+    },
+    {
+     "aliases": [
+      "capital_flow",
+      "hierarchical_radial",
+      "sankey_radial",
+      "flow_arc"
+     ],
+     "key": "radial_flow"
+    }
+   ]
+  },
+  "bar_3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "h",
+      "hbar"
+     ],
+     "key": "horizontal"
+    },
+    {
+     "aliases": [
+      "group"
+     ],
+     "key": "grouped"
+    },
+    {
+     "aliases": [
+      "stack"
+     ],
+     "key": "stacked"
+    },
+    {
+     "aliases": [
+      "rel"
+     ],
+     "key": "relative"
+    },
+    {
+     "aliases": [
+      "groupstack",
+      "grouped-stacked"
+     ],
+     "key": "grouped_stacked"
+    },
+    {
+     "aliases": [
+      "mekko",
+      "mosaic"
+     ],
+     "key": "marimekko"
+    },
+    {
+     "aliases": [
+      "icon"
+     ],
+     "key": "pictogram"
+    },
+    {
+     "aliases": [
+      "multi",
+      "hierarchical"
+     ],
+     "key": "multicategory"
+    },
+    {
+     "aliases": [
+      "circular_basic",
+      "radial_bar",
+      "polar_bar"
+     ],
+     "key": "circular"
+    },
+    {
+     "aliases": [
+      "radial_grouped",
+      "circular_groups"
+     ],
+     "key": "circular_grouped"
+    },
+    {
+     "aliases": [
+      "pyramid",
+      "age_pyramid"
+     ],
+     "key": "population_pyramid"
+    },
+    {
+     "aliases": [
+      "signed",
+      "delta",
+      "bidirectional"
+     ],
+     "key": "diverging"
+    },
+    {
+     "aliases": [
+      "bar_box",
+      "boxbar",
+      "bar_boxplot"
+     ],
+     "key": "distribution"
+    },
+    {
+     "aliases": [
+      "spiral_bar",
+      "nautilus",
+      "radial_spiral",
+      "growth_spiral"
+     ],
+     "key": "spiral"
+    },
+    {
+     "aliases": [
+      "flow_fan",
+      "quill",
+      "spike_flow",
+      "relocation_fan"
+     ],
+     "key": "hedgehog"
+    },
+    {
+     "aliases": [
+      "capital_flow",
+      "hierarchical_radial",
+      "sankey_radial",
+      "flow_arc"
+     ],
+     "key": "radial_flow"
+    }
+   ]
+  },
+  "choropleth": {
+   "default": "sequential",
+   "kind": "map",
+   "variants": [
+    {
+     "aliases": [
+      "basic",
+      "default",
+      "heat"
+     ],
+     "key": "sequential"
+    },
+    {
+     "aliases": [
+      "quantile",
+      "classed",
+      "steps"
+     ],
+     "key": "binned"
+    },
+    {
+     "aliases": [
+      "delta",
+      "change",
+      "rdbu"
+     ],
+     "key": "diverging"
+    },
+    {
+     "aliases": [
+      "globe",
+      "sphere",
+      "space"
+     ],
+     "key": "orthographic"
+    },
+    {
+     "aliases": [
+      "azimuthal",
+      "pole"
+     ],
+     "key": "polar"
+    },
+    {
+     "aliases": [
+      "two_variable",
+      "cross",
+      "dual"
+     ],
+     "key": "bivariate"
+    },
+    {
+     "aliases": [
+      "dots",
+      "stipple",
+      "scatter_fill"
+     ],
+     "key": "dot_density"
+    },
+    {
+     "aliases": [
+      "day_night",
+      "terminator",
+      "solar"
+     ],
+     "key": "daynight"
+    }
+   ]
+  },
+  "funnel": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "default",
+      "trapezoid",
+      "classic"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "bar",
+      "rect",
+      "rectangle"
+     ],
+     "key": "stepped"
+    },
+    {
+     "aliases": [
+      "round",
+      "pill",
+      "smooth"
+     ],
+     "key": "rounded"
+    },
+    {
+     "aliases": [
+      "arrow",
+      "pipeline",
+      "pointer"
+     ],
+     "key": "chevron"
+    },
+    {
+     "aliases": [
+      "triangle",
+      "cone",
+      "point"
+     ],
+     "key": "pyramid"
+    },
+    {
+     "aliases": [
+      "inverse",
+      "reverse",
+      "upside_down"
+     ],
+     "key": "inverted"
+    },
+    {
+     "aliases": [
+      "dropoff",
+      "rate",
+      "steps"
+     ],
+     "key": "conversion"
+    },
+    {
+     "aliases": [
+      "multi",
+      "side_by_side",
+      "funnels"
+     ],
+     "key": "compare"
+    },
+    {
+     "aliases": [
+      "colored",
+      "by_color",
+      "shared_stages"
+     ],
+     "key": "grouped"
+    }
+   ]
+  },
+  "hexbin": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "default",
+      "classic",
+      "filled"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "outline",
+      "stroke",
+      "labeled"
+     ],
+     "key": "outlined"
+    },
+    {
+     "aliases": [
+      "gapped",
+      "confetti"
+     ],
+     "key": "spaced"
+    },
+    {
+     "aliases": [
+      "top",
+      "hotspot",
+      "peak"
+     ],
+     "key": "highlight"
+    },
+    {
+     "aliases": [
+      "threshold",
+      "sparse"
+     ],
+     "key": "mincnt"
+    },
+    {
+     "aliases": [
+      "magnitude",
+      "rings",
+      "centroids"
+     ],
+     "key": "nested"
+    },
+    {
+     "aliases": [
+      "log",
+      "log_scale",
+      "logarithmic"
+     ],
+     "key": "log_counts"
+    },
+    {
+     "aliases": [
+      "mean",
+      "aggregate",
+      "reduce_mean"
+     ],
+     "key": "weighted"
+    },
+    {
+     "aliases": [
+      "dashed",
+      "styled",
+      "magma"
+     ],
+     "key": "dotted"
+    },
+    {
+     "aliases": [
+      "joint",
+      "with_histograms",
+      "density_marginals"
+     ],
+     "key": "marginals"
+    },
+    {
+     "aliases": [
+      "density_voronoi",
+      "tessellation",
+      "particle_density",
+      "cells"
+     ],
+     "key": "voronoi"
+    },
+    {
+     "aliases": [
+      "mesh",
+      "turbidity",
+      "particle_mesh",
+      "neural_mesh"
+     ],
+     "key": "neural"
+    },
+    {
+     "aliases": [
+      "contour",
+      "density_bloom",
+      "iso_contour",
+      "organic_contour"
+     ],
+     "key": "bloom"
+    }
+   ]
+  },
+  "hexbin3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [
+      "default",
+      "classic",
+      "filled"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "outline",
+      "stroke",
+      "labeled"
+     ],
+     "key": "outlined"
+    },
+    {
+     "aliases": [
+      "gapped",
+      "confetti"
+     ],
+     "key": "spaced"
+    },
+    {
+     "aliases": [
+      "top",
+      "hotspot",
+      "peak"
+     ],
+     "key": "highlight"
+    },
+    {
+     "aliases": [
+      "threshold",
+      "sparse"
+     ],
+     "key": "mincnt"
+    },
+    {
+     "aliases": [
+      "magnitude",
+      "rings",
+      "centroids"
+     ],
+     "key": "nested"
+    },
+    {
+     "aliases": [
+      "log",
+      "log_scale",
+      "logarithmic"
+     ],
+     "key": "log_counts"
+    },
+    {
+     "aliases": [
+      "mean",
+      "aggregate",
+      "reduce_mean"
+     ],
+     "key": "weighted"
+    },
+    {
+     "aliases": [
+      "dashed",
+      "styled",
+      "magma"
+     ],
+     "key": "dotted"
+    },
+    {
+     "aliases": [
+      "joint",
+      "with_histograms",
+      "density_marginals"
+     ],
+     "key": "marginals"
+    },
+    {
+     "aliases": [
+      "density_voronoi",
+      "tessellation",
+      "particle_density",
+      "cells"
+     ],
+     "key": "voronoi"
+    },
+    {
+     "aliases": [
+      "mesh",
+      "turbidity",
+      "particle_mesh",
+      "neural_mesh"
+     ],
+     "key": "neural"
+    },
+    {
+     "aliases": [
+      "contour",
+      "density_bloom",
+      "iso_contour",
+      "organic_contour"
+     ],
+     "key": "bloom"
+    }
+   ]
+  },
+  "histogram": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "simple",
+      "default",
+      "vertical"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "h",
+      "barh",
+      "hbar"
+     ],
+     "key": "horizontal"
+    },
+    {
+     "aliases": [
+      "probability",
+      "density",
+      "norm",
+      "pdf"
+     ],
+     "key": "normalized"
+    },
+    {
+     "aliases": [
+      "cdf",
+      "cum"
+     ],
+     "key": "cumulative"
+    },
+    {
+     "aliases": [
+      "stack",
+      "stack_by"
+     ],
+     "key": "stacked"
+    },
+    {
+     "aliases": [
+      "overlapping",
+      "compare",
+      "ab"
+     ],
+     "key": "overlay"
+    },
+    {
+     "aliases": [
+      "outline",
+      "stair"
+     ],
+     "key": "step"
+    }
+   ]
+  },
+  "histogram3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [
+      "simple",
+      "default",
+      "vertical"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "h",
+      "barh",
+      "hbar"
+     ],
+     "key": "horizontal"
+    },
+    {
+     "aliases": [
+      "probability",
+      "density",
+      "norm",
+      "pdf"
+     ],
+     "key": "normalized"
+    },
+    {
+     "aliases": [
+      "cdf",
+      "cum"
+     ],
+     "key": "cumulative"
+    },
+    {
+     "aliases": [
+      "stack",
+      "stack_by"
+     ],
+     "key": "stacked"
+    },
+    {
+     "aliases": [
+      "overlapping",
+      "compare",
+      "ab"
+     ],
+     "key": "overlay"
+    },
+    {
+     "aliases": [
+      "outline",
+      "stair"
+     ],
+     "key": "step"
+    }
+   ]
+  },
+  "line": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "multiline",
+      "multiple"
+     ],
+     "key": "multi"
+    },
+    {
+     "aliases": [
+      "step",
+      "hv",
+      "vh",
+      "hvh",
+      "vhv"
+     ],
+     "key": "stepped"
+    },
+    {
+     "aliases": [
+      "smooth",
+      "curved"
+     ],
+     "key": "spline"
+    },
+    {
+     "aliases": [
+      "area",
+      "fill"
+     ],
+     "key": "filled"
+    },
+    {
+     "aliases": [
+      "spark",
+      "tiny"
+     ],
+     "key": "sparkline"
+    },
+    {
+     "aliases": [
+      "dotted",
+      "styled"
+     ],
+     "key": "dashed"
+    },
+    {
+     "aliases": [
+      "markers",
+      "lines+markers"
+     ],
+     "key": "connected_scatter"
+    },
+    {
+     "aliases": [
+      "gaps",
+      "missing"
+     ],
+     "key": "gapped"
+    },
+    {
+     "aliases": [
+      "confidence_band",
+      "forecast",
+      "range_band"
+     ],
+     "key": "band"
+    },
+    {
+     "aliases": [
+      "slope_glow",
+      "trend_pulse"
+     ],
+     "key": "momentum"
+    },
+    {
+     "aliases": [
+      "chapters",
+      "regime_bands"
+     ],
+     "key": "epoch"
+    },
+    {
+     "aliases": [
+      "pacing",
+      "glidepath",
+      "runway"
+     ],
+     "key": "pace"
+    }
+   ]
+  },
+  "line_3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "multiline",
+      "multiple"
+     ],
+     "key": "multi"
+    },
+    {
+     "aliases": [
+      "step",
+      "hv",
+      "vh",
+      "hvh",
+      "vhv"
+     ],
+     "key": "stepped"
+    },
+    {
+     "aliases": [
+      "smooth",
+      "curved"
+     ],
+     "key": "spline"
+    },
+    {
+     "aliases": [
+      "area",
+      "fill"
+     ],
+     "key": "filled"
+    },
+    {
+     "aliases": [
+      "spark",
+      "tiny"
+     ],
+     "key": "sparkline"
+    },
+    {
+     "aliases": [
+      "dotted",
+      "styled"
+     ],
+     "key": "dashed"
+    },
+    {
+     "aliases": [
+      "markers",
+      "lines+markers"
+     ],
+     "key": "connected_scatter"
+    },
+    {
+     "aliases": [
+      "gaps",
+      "missing"
+     ],
+     "key": "gapped"
+    },
+    {
+     "aliases": [
+      "confidence_band",
+      "forecast",
+      "range_band"
+     ],
+     "key": "band"
+    },
+    {
+     "aliases": [
+      "slope_glow",
+      "trend_pulse"
+     ],
+     "key": "momentum"
+    },
+    {
+     "aliases": [
+      "chapters",
+      "regime_bands"
+     ],
+     "key": "epoch"
+    },
+    {
+     "aliases": [
+      "pacing",
+      "glidepath",
+      "runway"
+     ],
+     "key": "pace"
+    }
+   ]
+  },
+  "pie": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "pie"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "ring",
+      "hole"
+     ],
+     "key": "donut"
+    },
+    {
+     "aliases": [
+      "pulled",
+      "pull",
+      "explode"
+     ],
+     "key": "exploded"
+    },
+    {
+     "aliases": [
+      "grid",
+      "facet",
+      "multi"
+     ],
+     "key": "subplots"
+    },
+    {
+     "aliases": [
+      "scaled",
+      "scalegroup",
+      "area_proportional"
+     ],
+     "key": "proportional"
+    },
+    {
+     "aliases": [
+      "semicircle",
+      "half",
+      "halfpie",
+      "half_pie"
+     ],
+     "key": "semi"
+    },
+    {
+     "aliases": [
+      "center",
+      "centered",
+      "indicator",
+      "donut_kpi",
+      "metric"
+     ],
+     "key": "kpi"
+    },
+    {
+     "aliases": [
+      "concentric",
+      "rings",
+      "double_ring",
+      "multi_ring"
+     ],
+     "key": "nested"
+    },
+    {
+     "aliases": [
+      "patterned",
+      "textured",
+      "hatched"
+     ],
+     "key": "pattern"
+    },
+    {
+     "aliases": [
+      "rose",
+      "coxcomb",
+      "polar_area"
+     ],
+     "key": "nightingale"
+    },
+    {
+     "aliases": [
+      "square",
+      "pie_square",
+      "grid_pie",
+      "squarepie"
+     ],
+     "key": "waffle"
+    }
+   ]
+  },
+  "pie3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [
+      "pie"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "ring",
+      "hole"
+     ],
+     "key": "donut"
+    },
+    {
+     "aliases": [
+      "pulled",
+      "pull",
+      "explode"
+     ],
+     "key": "exploded"
+    },
+    {
+     "aliases": [
+      "grid",
+      "facet",
+      "multi"
+     ],
+     "key": "subplots"
+    },
+    {
+     "aliases": [
+      "scaled",
+      "scalegroup",
+      "area_proportional"
+     ],
+     "key": "proportional"
+    },
+    {
+     "aliases": [
+      "semicircle",
+      "half",
+      "halfpie",
+      "half_pie"
+     ],
+     "key": "semi"
+    },
+    {
+     "aliases": [
+      "center",
+      "centered",
+      "indicator",
+      "donut_kpi",
+      "metric"
+     ],
+     "key": "kpi"
+    },
+    {
+     "aliases": [
+      "concentric",
+      "rings",
+      "double_ring",
+      "multi_ring"
+     ],
+     "key": "nested"
+    },
+    {
+     "aliases": [
+      "patterned",
+      "textured",
+      "hatched"
+     ],
+     "key": "pattern"
+    },
+    {
+     "aliases": [
+      "rose",
+      "coxcomb",
+      "polar_area"
+     ],
+     "key": "nightingale"
+    },
+    {
+     "aliases": [
+      "square",
+      "pie_square",
+      "grid_pie",
+      "squarepie"
+     ],
+     "key": "waffle"
+    }
+   ]
+  },
+  "sankey": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "default",
+      "classic"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "spaced",
+      "separated"
+     ],
+     "key": "gapped"
+    },
+    {
+     "aliases": [
+      "wide",
+      "thick"
+     ],
+     "key": "ribbon"
+    },
+    {
+     "aliases": [
+      "thin",
+      "outline"
+     ],
+     "key": "minimal"
+    },
+    {
+     "aliases": [
+      "reordered",
+      "by_flow",
+      "ranked"
+     ],
+     "key": "sorted"
+    },
+    {
+     "aliases": [
+      "radiant_flow",
+      "nutrient_flow",
+      "braided",
+      "flow_bloom"
+     ],
+     "key": "hourglass"
+    },
+    {
+     "aliases": [
+      "mosaic",
+      "dot_matrix",
+      "grid_flow",
+      "big_data"
+     ],
+     "key": "matrix"
+    },
+    {
+     "aliases": [
+      "flight_radar",
+      "route_wheel",
+      "departure_board",
+      "hub_wheel"
+     ],
+     "key": "beacon"
+    }
+   ]
+  },
+  "scatter": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "simple",
+      "default"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "grouped",
+      "groups",
+      "category"
+     ],
+     "key": "categorical"
+    },
+    {
+     "aliases": [
+      "marker",
+      "markers",
+      "shape",
+      "shapes"
+     ],
+     "key": "symbols"
+    },
+    {
+     "aliases": [
+      "labels",
+      "text",
+      "annotated"
+     ],
+     "key": "labeled"
+    },
+    {
+     "aliases": [
+      "trendline",
+      "fit",
+      "ols"
+     ],
+     "key": "regression"
+    },
+    {
+     "aliases": [
+      "residuals",
+      "residplot"
+     ],
+     "key": "residual"
+    },
+    {
+     "aliases": [
+      "hue_style",
+      "two_way"
+     ],
+     "key": "dual_style"
+    },
+    {
+     "aliases": [
+      "numeric_hue",
+      "colormap"
+     ],
+     "key": "continuous_hue"
+    },
+    {
+     "aliases": [
+      "facets",
+      "small_multiples",
+      "relplot"
+     ],
+     "key": "facet"
+    },
+    {
+     "aliases": [
+      "size_scale",
+      "bubble_scatter",
+      "magnitude_size"
+     ],
+     "key": "sized"
+    },
+    {
+     "aliases": [
+      "wide",
+      "multi_series",
+      "columns"
+     ],
+     "key": "wide_form"
+    },
+    {
+     "aliases": [
+      "rugplot",
+      "marginal_ticks",
+      "carpet_ticks"
+     ],
+     "key": "rug"
+    }
+   ]
+  },
+  "scatter3d": {
+   "axes": {
+    "orientation3d": {
+     "default": "iso",
+     "keys": [
+      "iso",
+      "horizontal",
+      "vertical",
+      "front"
+     ]
+    },
+    "scene": {
+     "default": "default",
+     "keys": [
+      "default",
+      "terrain",
+      "tower",
+      "radial",
+      "podium"
+     ]
+    },
+    "theme": {
+     "default": "none",
+     "keys": [
+      "none",
+      "deluxe",
+      "prism",
+      "aurora",
+      "inferno",
+      "frost",
+      "glow",
+      "glass",
+      "neon",
+      "cosmic"
+     ]
+    }
+   },
+   "default": "basic",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [
+      "simple",
+      "default"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "grouped",
+      "groups",
+      "category"
+     ],
+     "key": "categorical"
+    },
+    {
+     "aliases": [
+      "marker",
+      "markers",
+      "shape",
+      "shapes"
+     ],
+     "key": "symbols"
+    },
+    {
+     "aliases": [
+      "labels",
+      "text",
+      "annotated"
+     ],
+     "key": "labeled"
+    },
+    {
+     "aliases": [
+      "trendline",
+      "fit",
+      "ols"
+     ],
+     "key": "regression"
+    },
+    {
+     "aliases": [
+      "residuals",
+      "residplot"
+     ],
+     "key": "residual"
+    },
+    {
+     "aliases": [
+      "hue_style",
+      "two_way"
+     ],
+     "key": "dual_style"
+    },
+    {
+     "aliases": [
+      "numeric_hue",
+      "colormap"
+     ],
+     "key": "continuous_hue"
+    },
+    {
+     "aliases": [
+      "facets",
+      "small_multiples",
+      "relplot"
+     ],
+     "key": "facet"
+    },
+    {
+     "aliases": [
+      "size_scale",
+      "bubble_scatter",
+      "magnitude_size"
+     ],
+     "key": "sized"
+    },
+    {
+     "aliases": [
+      "wide",
+      "multi_series",
+      "columns"
+     ],
+     "key": "wide_form"
+    },
+    {
+     "aliases": [
+      "rugplot",
+      "marginal_ticks",
+      "carpet_ticks"
+     ],
+     "key": "rug"
+    }
+   ]
+  },
+  "scatter_3d": {
+   "default": "default",
+   "kind": "3d",
+   "variants": [
+    {
+     "aliases": [
+      "classic",
+      "categorical"
+     ],
+     "key": "default"
+    },
+    {
+     "aliases": [
+      "mountain",
+      "dense"
+     ],
+     "key": "terrain"
+    },
+    {
+     "aliases": [
+      "cylinder",
+      "skyline"
+     ],
+     "key": "tower"
+    },
+    {
+     "aliases": [
+      "circular",
+      "polar"
+     ],
+     "key": "radial"
+    },
+    {
+     "aliases": [
+      "stepped",
+      "amphitheater"
+     ],
+     "key": "podium"
+    }
+   ]
+  },
+  "scatterternary": {
+   "default": "basic",
+   "kind": "2d",
+   "variants": [
+    {
+     "aliases": [
+      "default",
+      "classic",
+      "dots"
+     ],
+     "key": "basic"
+    },
+    {
+     "aliases": [
+      "sized",
+      "weighted",
+      "proportional"
+     ],
+     "key": "bubble"
+    },
+    {
+     "aliases": [
+      "labelled",
+      "annotated",
+      "named"
+     ],
+     "key": "labeled"
+    },
+    {
+     "aliases": [
+      "line",
+      "path",
+      "trajectory"
+     ],
+     "key": "lines"
+    },
+    {
+     "aliases": [
+      "fill",
+      "area",
+      "region"
+     ],
+     "key": "filled"
+    },
+    {
+     "aliases": [
+      "density",
+      "kde",
+      "isolines"
+     ],
+     "key": "contour"
+    }
+   ]
+  }
+ },
+ "demos": {
+  "bar": {
+   "basic": "import seraplot as sp\n\nc = sp.bar(\n    \"Basic demo\",\n    labels=[\"Alpha\",\"Beta\",\"Gamma\",\"Delta\",\"Epsilon\"], values=[24,38,17,42,29]\n)\n",
+   "horizontal": "import seraplot as sp\n\nc = sp.bar(\n    \"Horizontal demo\",\n    labels=[\"Alpha\",\"Beta\",\"Gamma\",\"Delta\",\"Epsilon\"], values=[24,38,17,42,29],\n    variant=\"horizontal\"\n)\n",
+   "grouped": "import seraplot as sp\n\nc = sp.bar(\n    \"Grouped demo\",\n    labels=[\"Q1\",\"Q2\",\"Q3\",\"Q4\"], series=[[24,38,17,42],[18,29,33,21],[12,15,28,30]], series_names=[\"Product A\",\"Product B\",\n        \"Product C\"],\n    variant=\"grouped\"\n)\n"
+  },
+  "bar_3d": {
+   "basic": "import seraplot as sp\n\nc = sp.bar_3d(\n    \"Basic demo\",\n    labels=[\"Alpha\",\"Beta\",\"Gamma\",\"Delta\",\"Epsilon\"], values=[24,38,17,42,29]\n)\n",
+   "horizontal": "import seraplot as sp\n\nc = sp.bar_3d(\n    \"Horizontal demo\",\n    labels=[\"Alpha\",\"Beta\",\"Gamma\",\"Delta\",\"Epsilon\"], values=[24,38,17,42,29],\n    variant=\"horizontal\"\n)\n",
+   "grouped": "import seraplot as sp\n\nc = sp.bar_3d(\n    \"Grouped demo\",\n    labels=[\"Q1\",\"Q2\",\"Q3\",\"Q4\"], series=[[24,38,17,42],[18,29,33,21],[12,15,28,30]], series_names=[\"Product A\",\"Product B\",\n        \"Product C\"],\n    variant=\"grouped\"\n)\n"
+  },
+  "line": {
+   "basic": "import seraplot as sp\n\nc = sp.line(\n    \"Basic demo\",\n    x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"], values=[12,19,15,22,28,24]\n)\n",
+   "multi": "import seraplot as sp\n\nc = sp.line(\n    \"Multi demo\",\n    x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"], series=[[12,19,15,22,28,24],[8,14,18,16,22,20],[5,9,12,15,18,21]], series_names=[\"A\",\n        \"B\",\"C\"],\n    variant=\"multi\"\n)\n",
+   "stepped": "import seraplot as sp\n\nc = sp.line(\n    \"Stepped demo\",\n    x_labels=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"], values=[12,19,15,22,28,24],\n    variant=\"stepped\"\n)\n"
+  },
+  "scatter": {
+   "basic": "import seraplot as sp\n\nc = sp.scatter(\n    \"Basic demo\",\n    x=[1,2,3,4,5,6,7,8,9,10], y=[2,5,3,8,7,9,6,11,9,13]\n)\n",
+   "categorical": "import seraplot as sp\n\nc = sp.scatter(\n    \"Categorical demo\",\n    x=[1,2,3,4,5,6,7,8,9,10], y=[2,5,3,8,7,9,6,11,9,13], categories=[\"A\",\"B\",\"A\",\"B\",\"C\",\"A\",\"C\",\"B\",\"A\",\"C\"],\n    variant=\"categorical\"\n)\n",
+   "symbols": "import seraplot as sp\n\nc = sp.scatter(\n    \"Symbols demo\",\n    x=[1,2,3,4,5,6,7,8,9,10], y=[2,5,3,8,7,9,6,11,9,13],\n    variant=\"symbols\"\n)\n"
+  },
+  "histogram": {
+   "basic": "import seraplot as sp\n\nc = sp.histogram(\n    \"Basic demo\",\n    values=[2.1,2.3,2.7,3.1,3.4,3.6,3.9,4.0,4.2,4.5,4.6,4.8,5.0,5.3,5.7,6.1,6.3,6.5,6.8,7.0,3.2,4.1,5.2,4.7,3.8,4.4,\n        5.1,4.9,5.5,6.2]\n)\n",
+   "horizontal": "import seraplot as sp\n\nc = sp.histogram(\n    \"Horizontal demo\",\n    values=[2.1,2.3,2.7,3.1,3.4,3.6,3.9,4.0,4.2,4.5,4.6,4.8,5.0,5.3,5.7,6.1,6.3,6.5,6.8,7.0,3.2,4.1,5.2,4.7,3.8,4.4,\n        5.1,4.9,5.5,6.2],\n    variant=\"horizontal\"\n)\n",
+   "normalized": "import seraplot as sp\n\nc = sp.histogram(\n    \"Normalized demo\",\n    values=[2.1,2.3,2.7,3.1,3.4,3.6,3.9,4.0,4.2,4.5,4.6,4.8,5.0,5.3,5.7,6.1,6.3,6.5,6.8,7.0,3.2,4.1,5.2,4.7,3.8,4.4,\n        5.1,4.9,5.5,6.2],\n    variant=\"normalized\"\n)\n"
+  },
+  "pie": {
+   "basic": "import seraplot as sp\n\nc = sp.pie(\n    \"Basic demo\",\n    labels=[\"Apple\",\"Banana\",\"Cherry\",\"Date\",\"Fig\"], values=[40,25,20,10,5]\n)\n",
+   "donut": "import seraplot as sp\n\nc = sp.pie(\n    \"Donut demo\",\n    labels=[\"Apple\",\"Banana\",\"Cherry\",\"Date\",\"Fig\"], values=[40,25,20,10,5],\n    variant=\"donut\"\n)\n",
+   "exploded": "import seraplot as sp\n\nc = sp.pie(\n    \"Exploded demo\",\n    labels=[\"Apple\",\"Banana\",\"Cherry\",\"Date\",\"Fig\"], values=[40,25,20,10,5],\n    variant=\"exploded\"\n)\n"
+  },
+  "sankey": {
+   "basic": "import seraplot as sp\n\nc = sp.sankey(\n    \"Basic demo\",\n    labels=[\"A\",\"B\",\"C\",\"D\",\"E\"], edges_i=[0,0,1,2], edges_j=[2,3,4,4], edges_w=[10,5,8,7]\n)\n",
+   "gapped": "import seraplot as sp\n\nc = sp.sankey(\n    \"Gapped demo\",\n    labels=[\"In\",\"Mid\",\"Out1\",\"Out2\"], edges_i=[0,0,1,1], edges_j=[1,2,2,3], edges_w=[20,5,12,8],\n    variant=\"gapped\"\n)\n",
+   "ribbon": "import seraplot as sp\n\nc = sp.sankey(\n    \"Ribbon demo\",\n    labels=[\"Source\",\"A\",\"B\",\"Sink\"], edges_i=[0,0,1,2], edges_j=[1,2,3,3], edges_w=[15,10,15,10],\n    variant=\"ribbon\"\n)\n"
+  },
+  "choropleth": {
+   "sequential": "import seraplot as sp\n\nc = sp.choropleth(\n    \"Sequential demo\",\n    labels=[\"AL\",\"AK\",\"AZ\",\"AR\",\"CA\",\"CO\",\"CT\",\"DE\",\"FL\",\"GA\",\"HI\",\"ID\",\"IL\",\"IN\",\"IA\",\"KS\",\"KY\",\"LA\",\"ME\",\"MD\",\"MA\",\n        \"MI\",\"MN\",\"MS\",\"MO\",\"MT\",\"NE\",\"NV\",\"NH\",\"NJ\",\"NM\",\"NY\",\"NC\",\"ND\",\"OH\",\"OK\",\"OR\",\"PA\",\"RI\",\"SC\",\"SD\",\"TN\",\n        \"TX\",\"UT\",\"VT\",\"VA\",\"WA\",\"WV\",\"WI\",\"WY\",\"DC\"], values=[5.1,0.73,7.4,3.0,38.9,5.9,3.6,1.0,22.6,11.0,1.4,\n        2.0,12.6,6.8,3.2,2.9,4.5,4.6,1.4,6.2,7.0,10.0,5.7,2.9,6.2,1.1,2.0,3.2,1.4,9.3,2.1,19.6,10.8,0.78,11.8,4.0,\n        4.2,12.9,1.1,5.4,0.92,7.1,30.5,3.4,0.65,8.7,7.8,1.8,5.9,0.58,0.68], title=\"Population by State (millions)\", map=\"usa_states\",\n    variant=\"sequential\"\n)\n",
+   "binned": "import seraplot as sp\n\nc = sp.choropleth(\n    \"Binned demo\",\n    labels=[\"AL\",\"AK\",\"AZ\",\"AR\",\"CA\",\"CO\",\"CT\",\"DE\",\"FL\",\"GA\",\"HI\",\"ID\",\"IL\",\"IN\",\"IA\",\"KS\",\"KY\",\"LA\",\"ME\",\"MD\",\"MA\",\n        \"MI\",\"MN\",\"MS\",\"MO\",\"MT\",\"NE\",\"NV\",\"NH\",\"NJ\",\"NM\",\"NY\",\"NC\",\"ND\",\"OH\",\"OK\",\"OR\",\"PA\",\"RI\",\"SC\",\"SD\",\"TN\",\n        \"TX\",\"UT\",\"VT\",\"VA\",\"WA\",\"WV\",\"WI\",\"WY\",\"DC\"], values=[5.1,0.73,7.4,3.0,38.9,5.9,3.6,1.0,22.6,11.0,1.4,\n        2.0,12.6,6.8,3.2,2.9,4.5,4.6,1.4,6.2,7.0,10.0,5.7,2.9,6.2,1.1,2.0,3.2,1.4,9.3,2.1,19.6,10.8,0.78,11.8,4.0,\n        4.2,12.9,1.1,5.4,0.92,7.1,30.5,3.4,0.65,8.7,7.8,1.8,5.9,0.58,0.68], title=\"Population by State (binned)\", map=\"usa_states\", variant=\"binned\"\n)\n",
+   "diverging": "import seraplot as sp\n\nc = sp.choropleth(\n    \"Diverging demo\",\n    labels=[\"AL\",\"AK\",\"AZ\",\"AR\",\"CA\",\"CO\",\"CT\",\"DE\",\"FL\",\"GA\",\"HI\",\"ID\",\"IL\",\"IN\",\"IA\",\"KS\",\"KY\",\"LA\",\"ME\",\"MD\",\"MA\",\n        \"MI\",\"MN\",\"MS\",\"MO\",\"MT\",\"NE\",\"NV\",\"NH\",\"NJ\",\"NM\",\"NY\",\"NC\",\"ND\",\"OH\",\"OK\",\"OR\",\"PA\",\"RI\",\"SC\",\"SD\",\"TN\",\n        \"TX\",\"UT\",\"VT\",\"VA\",\"WA\",\"WV\",\"WI\",\"WY\",\"DC\"], values=[0.8,-0.4,2.1,0.3,-1.4,1.6,-0.2,1.1,3.2,1.9,-0.6,\n        2.8,-1.9,0.5,-0.1,0.2,-0.3,-1.1,0.9,0.1,-0.5,-0.8,0.4,-0.9,0.3,1.4,0.2,2.3,1.0,-0.7,0.6,-2.1,2.2,0.5,-0.6,\n        0.4,0.7,-0.9,-0.3,1.8,0.6,1.5,2.9,2.5,0.2,0.8,1.2,-1.3,0.3,-0.5,-1.6], title=\"Unemployment Change YoY (pts)\", map=\"usa_states\", variant=\"diverging\"\n)\n"
+  },
+  "hexbin": {
+   "basic": "import seraplot as sp\n\nc = sp.hexbin(\n    \"Basic demo\",\n    x=[1,2,2,3,3,3,4,4,5,1,2,3], y=[1,2,3,2,3,4,3,5,4,2,1,1]\n)\n",
+   "outlined": "import seraplot as sp\n\nc = sp.hexbin(\n    \"Outlined demo\",\n    x=[1,2,2,3,3,3,4,4,5,1,2,3], y=[1,2,3,2,3,4,3,5,4,2,1,1],\n    variant=\"outlined\"\n)\n",
+   "spaced": "import seraplot as sp\n\nc = sp.hexbin(\n    \"Spaced demo\",\n    x=[1,2,2,3,3,3,4,4,5,1,2,3], y=[1,2,3,2,3,4,3,5,4,2,1,1],\n    variant=\"spaced\"\n)\n"
+  },
+  "funnel": {
+   "basic": "import seraplot as sp\n\nc = sp.funnel(\n    \"Basic demo\",\n    labels=[\"Visits\",\"Signups\",\"Trial\",\"Paid\",\"Renewed\"], values=[1000,520,210,85,40]\n)\n",
+   "stepped": "import seraplot as sp\n\nc = sp.funnel(\n    \"Stepped demo\",\n    labels=[\"Visits\",\"Signups\",\"Trial\",\"Paid\",\"Renewed\"], values=[1000,520,210,85,40],\n    variant=\"stepped\"\n)\n",
+   "rounded": "import seraplot as sp\n\nc = sp.funnel(\n    \"Rounded demo\",\n    labels=[\"Visits\",\"Signups\",\"Trial\",\"Paid\",\"Renewed\"], values=[1000,520,210,85,40],\n    variant=\"rounded\"\n)\n"
+  }
+ },
+ "required": {
+  "bar": {
+   "basic": [
+    "values",
+    "labels"
+   ],
+   "horizontal": [
+    "values",
+    "labels"
+   ],
+   "grouped": [
+    "labels",
+    "series"
+   ]
+  },
+  "bar_3d": {
+   "basic": [
+    "values",
+    "labels"
+   ],
+   "horizontal": [
+    "values",
+    "labels"
+   ],
+   "grouped": [
+    "labels",
+    "series"
+   ]
+  },
+  "line": {
+   "basic": [
+    "labels",
+    "values"
+   ],
+   "multi": [
+    "x_labels",
+    "series_names"
+   ],
+   "stepped": [
+    "values",
+    "labels"
+   ]
+  },
+  "scatter": {
+   "basic": [
+    "x",
+    "y",
+    "labels"
+   ],
+   "categorical": [
+    "categories",
+    "x",
+    "y"
+   ],
+   "symbols": [
+    "categories",
+    "x",
+    "y",
+    "symbols"
+   ]
+  },
+  "histogram": {
+   "basic": [
+    "values"
+   ],
+   "horizontal": [
+    "values"
+   ],
+   "normalized": [
+    "values"
+   ]
+  },
+  "pie": {
+   "basic": [
+    "labels",
+    "values"
+   ],
+   "donut": [
+    "labels",
+    "values"
+   ],
+   "exploded": [
+    "values",
+    "labels"
+   ]
+  },
+  "sankey": {
+   "basic": [
+    "labels",
+    "edges_i",
+    "edges_j",
+    "edges_w"
+   ],
+   "gapped": [
+    "labels",
+    "edges_i",
+    "edges_j",
+    "edges_w"
+   ],
+   "ribbon": [
+    "labels",
+    "edges_i",
+    "edges_j",
+    "edges_w"
+   ]
+  },
+  "choropleth": {
+   "sequential": [],
+   "binned": [],
+   "diverging": []
+  },
+  "hexbin": {
+   "basic": [
+    "x",
+    "y",
+    "values"
+   ],
+   "outlined": [
+    "x",
+    "y",
+    "values"
+   ],
+   "spaced": [
+    "x",
+    "y",
+    "values"
+   ]
+  },
+  "funnel": {
+   "basic": [
+    "labels",
+    "values"
+   ],
+   "stepped": [
+    "labels",
+    "values"
+   ],
+   "rounded": [
+    "labels",
+    "values"
+   ]
+  }
+ },
+ "docs": [
+  {
+   "name": "grid_x",
+   "category": "chart_method",
+   "module": "",
+   "file": "charts/chart.md",
+   "en": "Shows only horizontal grid lines, hiding vertical ones.",
+   "fr": "Affiche uniquement les lignes de grille horizontales, masquant les verticales.",
+   "params": [],
+   "aliases": [
+    "grid_horizontal",
+    "x_grid"
+   ]
+  },
+  {
+   "name": "highlight",
+   "category": "chart_method",
+   "module": "",
+   "file": "charts/chart.md",
+   "en": "Highlights a single data element by index with a distinct color and glow, dimming nothing else.",
+   "fr": "Met en évidence un seul élément de données par son index avec une couleur distincte et une lueur, sans assombrir le reste.",
+   "params": [
+    {
+     "name": "index",
+     "ty": "int",
+     "en": "Zero-based index of the data element to highlight.",
+     "fr": "Index (à partir de 0) de l'élément de données à mettre en évidence."
+    },
+    {
+     "name": "color",
+     "ty": "str | None",
+     "en": "Highlight color. Default: #f59e0b.",
+     "fr": "Couleur de mise en évidence. Défaut : #f59e0b."
+    }
+   ],
+   "aliases": [
+    "mark",
+    "spotlight"
+   ]
+  },
+  {
+   "name": "outline",
+   "category": "chart_method",
+   "module": "",
+   "file": "charts/chart.md",
+   "en": "Draws a solid colored outline around every data element, without blurring like glow().",
+   "fr": "Trace un contour coloré et net autour de chaque élément de données, sans flou comme glow().",
+   "params": [
+    {
+     "name": "color",
+     "ty": "str | None",
+     "en": "Outline color. Defaults to the chart's accent color (#6366f1).",
+     "fr": "Couleur du contour. Par défaut, la couleur d'accent du graphique (#6366f1)."
+    },
+    {
+     "name": "width",
+     "ty": "float",
+     "en": "Outline width in pixels. Default: 2.0.",
+     "fr": "Épaisseur du contour en pixels. Défaut : 2.0."
+    }
+   ],
+   "aliases": [
+    "border",
+    "stroke"
+   ]
+  }
+ ],
+ "methods": [
+  "highlight",
+  "outline",
+  "grid_x",
+  "playback"
+ ],
+ "signatures": {
+  "highlight": "($self, index, color=None)",
+  "outline": "($self, color=None, width=2.0)",
+  "grid_x": "($self)"
+ },
+ "regions": {
+  "default": "world",
+  "regions": [
+   {
+    "aliases": [
+     "countries",
+     "global",
+     "earth"
+    ],
+    "count": 250,
+    "display_name": "World (countries)",
+    "groups": [
+     "Africa",
+     "Europe",
+     "Asia",
+     "Americas",
+     "Oceania",
+     "European Union",
+     "G7",
+     "G20",
+     "ASEAN",
+     "BRICS",
+     "Nordic",
+     "Middle East"
+    ],
+    "key": "world"
+   }
+  ]
+ }
+}

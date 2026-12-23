@@ -1,6 +1,7 @@
 mod args;
 pub(crate) mod endpoints;
 mod fault;
+pub mod logged;
 
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
@@ -13,6 +14,7 @@ use crate::{
 
 pub use args::arg;
 pub use fault::Fault;
+pub use logged::Logged;
 
 pub type Handler = fn(&Studio, &Value) -> Result<Value, Fault>;
 
@@ -50,8 +52,11 @@ pub fn dispatch_as(
 ) -> Result<Value, Fault> {
     let found =
         find(endpoint).ok_or_else(|| Fault::new(format!("no endpoint named {endpoint}")))?;
-    let result = actor
-        .acting(|| Trace::follow(studio, actor, endpoint, args, || found.handle(studio, args)))?;
+    let handle = || match Logged::find(endpoint) {
+        Some(logged) => logged.follow(studio, args, || found.handle(studio, args)),
+        None => found.handle(studio, args),
+    };
+    let result = actor.acting(|| Trace::follow(studio, actor, endpoint, args, handle))?;
     if let Some(trace) = Trace::find(endpoint) {
         studio.live.changed(actor, trace.kind());
     }

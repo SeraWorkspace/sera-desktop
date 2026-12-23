@@ -1,14 +1,15 @@
 import { call, desktop, onDrop, onMenu } from "./core/ipc.js";
 import { store } from "./core/store.js";
 import { engine } from "./engine/engine.js";
-import { discover } from "./engine/families.js";
-import { discover as learn } from "./engine/methods.js";
+import { catalog } from "./engine/catalog.js";
+import { adopt, discover } from "./engine/families.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
 import { commands } from "./commands/registry.js";
 import { Dock } from "./layout/dock.js";
 import { focus } from "./layout/focus.js";
 import { layout } from "./layout/layout.js";
+import { overlays } from "./layout/overlays.js";
 import { preferences } from "./layout/preferences.js";
 import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
@@ -20,13 +21,16 @@ import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
+import { recent } from "./commands/recent.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
 import { plugins } from "./commands/plugins.js";
-import { PluginsDialog } from "./views/plugins.js";
+import { PluginManager } from "./views/plugins.js";
+import { LibraryDialog } from "./views/library.js";
 import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
 import { versions } from "./commands/versions.js";
+import { runs } from "./commands/runs.js";
 import { FlowDialog } from "./views/flow.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
@@ -35,6 +39,7 @@ import { KernelDialog } from "./views/kernel.js";
 import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
 import { MemoryDialog } from "./views/memory.js";
+import { LogsDialog } from "./views/logs.js";
 import { UpdatesDialog } from "./views/updates.js";
 import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
@@ -78,11 +83,13 @@ class Shell {
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
         streams.dialog = new StreamDialog($("stream"));
-        actions.plugins = new PluginsDialog($("plugins"));
+        actions.plugins = new PluginManager($("plugins"));
+        actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         actions.diff = new DiffDialog($("diff"));
         versions.attach(actions.diff);
+        runs.attach();
         actions.flow = new FlowDialog($("flow"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));
@@ -90,6 +97,7 @@ class Shell {
         actions.figures = new FiguresDialog($("figures"));
         actions.history = new HistoryDialog($("history"));
         actions.memory = new MemoryDialog($("memory"));
+        actions.logs = new LogsDialog($("logs"));
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
@@ -153,21 +161,22 @@ class Shell {
             this.presenter,
         );
         commands.listen(window);
+        overlays.watch(window);
         focus.start();
         if (!desktop()) {
             toasts.show("Open this page from Sera Desktop to load data", "error");
             return;
         }
-        const [info, families, samples, catalog, processCatalog] = await Promise.all([
+        const [info, families, samples, menu, processCatalog] = await Promise.all([
             call("app.info"),
-            call("charts.families"),
+            discover(),
             call("samples.list"),
             call("app.commands"),
             call("processes.catalog"),
             plugins.start(),
             preferences.load(),
         ]);
-        commands.describe(catalog);
+        commands.describe(menu);
         translator.on("change", (locale) =>
             call("menu.label", { words: Object.fromEntries(locale.words) }).catch(() => {}),
         );
@@ -176,7 +185,9 @@ class Shell {
         actions.restoreTheme();
         wardrobe.restore();
         layout.load();
+        recent.start();
         store.set({ info, families, samples, processCatalog, suggestions: [], brand: preferences.get("brand", null) });
+        catalog.watch((wire) => actions.adopt(adopt(wire)));
         this.workspace();
         tabs.start(actions);
         board.start();
@@ -203,16 +214,13 @@ class Shell {
                 Promise.resolve(),
             ),
         );
-        engine
-            .load()
-            .then(() => Promise.all([discover(store.families).then((all) => store.set({ families: all })), learn()]))
-            .then(
-                () => store.set({ engine: "ready" }),
-                (error) => {
-                    store.set({ engine: "missing" });
-                    toasts.error(error);
-                },
-            );
+        engine.load().then(
+            () => store.set({ engine: "ready" }),
+            (error) => {
+                store.set({ engine: "missing" });
+                toasts.error(error);
+            },
+        );
         await this.recover();
         (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));

@@ -514,30 +514,43 @@ const steps = [
                 ),
             );
             await page.waitForSelector("[data-panel=scripts] .script-run:has-text('Exécuter')");
-            await page.evaluate(() => import("./js/layout/layout.js").then((m) => m.layout.resize("left", m.MIN)));
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.reveal("code");
+                    m.layout.resize("left", m.MIN);
+                }),
+            );
+            await page.waitForSelector("[data-panel=code] .code-tools .tool");
             await page.waitForTimeout(300);
             const clipped = await page.evaluate(() =>
                 [
                     ...document.querySelectorAll(
-                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select",
+                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select, [data-panel=code] .code-tools .tool",
                     ),
                 ]
-                    .filter((element) => {
+                    .map((element) => {
                         const box = element.getBoundingClientRect();
                         const panel = element.closest("[data-panel]").getBoundingClientRect();
                         const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
                         const range = document.createRange();
                         text && range.selectNodeContents(text);
-                        const lines = text
-                            ? new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
-                            : 1;
-                        return (
-                            element.scrollWidth > element.clientWidth + 1 || box.right > panel.right + 1 || lines > 1
-                        );
+                        const rects = text ? [...range.getClientRects()] : [];
+                        const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
+                        const overflow = element.scrollWidth > element.clientWidth + 1;
+                        const outside = box.right > panel.right + 1;
+                        const label = element.getAttribute("aria-label") ?? element.textContent.trim();
+                        return overflow || outside || wrapped
+                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(panel.right)}, ${wrapped ? "wrapped" : "one line"})`
+                            : null;
                     })
-                    .map((element) => element.getAttribute("aria-label") ?? element.textContent.trim()),
+                    .filter(Boolean),
             );
-            await page.evaluate(() => import("./js/layout/layout.js").then((m) => m.layout.resize("left", 248)));
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.fold("code");
+                    m.layout.resize("left", 248);
+                }),
+            );
             await page.evaluate(() => import("./js/commands/scripts.js").then((m) => m.scripts.list([])));
             if (clipped.length) throw new Error(`clipped in French: ${clipped.join(", ")}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));

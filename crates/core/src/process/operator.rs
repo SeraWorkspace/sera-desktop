@@ -1,11 +1,13 @@
 use std::{borrow::Cow, cmp::Ordering};
 
+use super::period::{self, Window};
 use crate::store::Cell;
 
 pub struct Needle {
     folded: String,
     number: Option<f64>,
     list: Vec<(String, Option<f64>)>,
+    window: Option<Window>,
 }
 
 fn number(text: &str) -> Option<f64> {
@@ -17,7 +19,12 @@ fn number(text: &str) -> Option<f64> {
 
 impl Needle {
     pub fn new(raw: &str) -> Self {
+        Self::on(raw, period::today())
+    }
+
+    pub fn on(raw: &str, today: i64) -> Self {
         Self {
+            window: Window::parse(raw, today),
             folded: raw.trim().to_lowercase(),
             number: number(raw),
             list: raw
@@ -131,6 +138,13 @@ fn one_of(cell: &Cell<'_>, needle: &Needle) -> bool {
         })
 }
 
+fn within(cell: &Cell<'_>, needle: &Needle) -> bool {
+    match (cell, needle.window) {
+        (Cell::Date(moment, _), Some(window)) => window.holds(*moment),
+        _ => false,
+    }
+}
+
 fn empty(cell: &Cell<'_>, _: &Needle) -> bool {
     *cell == Cell::Empty
 }
@@ -148,6 +162,7 @@ inventory::submit! { Operator("ge", "≥", true, at_least) }
 inventory::submit! { Operator("contains", "contains", true, contains) }
 inventory::submit! { Operator("starts", "starts with", true, starts) }
 inventory::submit! { Operator("in", "is one of", true, one_of) }
+inventory::submit! { Operator("period", "is in", true, within) }
 inventory::submit! { Operator("empty", "is empty", false, empty) }
 inventory::submit! { Operator("filled", "is not empty", false, filled) }
 
@@ -178,6 +193,20 @@ mod tests {
         assert!(!check("in", Cell::Empty, "a"));
         assert!(check("empty", Cell::Empty, ""));
         assert!(check("filled", Cell::Number(0.0), ""));
+    }
+
+    #[test]
+    fn keeps_dates_inside_a_relative_period() {
+        let today = crate::store::date::days_from_civil(2026, 12, 23);
+        let moment =
+            |d: u32| crate::store::date::days_from_civil(2026, 12, d) as f64 * 86_400_000.0;
+        let within = |cell, raw| find("period").unwrap().test(&cell, &Needle::on(raw, today));
+        let day = crate::store::Precision::Day;
+        assert!(within(Cell::Date(moment(17), day), "last_days 7"));
+        assert!(!within(Cell::Date(moment(16), day), "last_days 7"));
+        assert!(within(Cell::Date(moment(1), day), "month_to_date"));
+        assert!(!within(Cell::Number(5.0), "this_month"));
+        assert!(!within(Cell::Date(moment(1), day), "not a period"));
     }
 
     #[test]

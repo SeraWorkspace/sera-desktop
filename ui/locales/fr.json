@@ -1374,5 +1374,20 @@
     "{column}: {n} rule": "{column} : {n} règle",
     "{column}: {n} rules": "{column} : {n} règles",
     "result is a {kind}, not a DataFrame": "result est un {kind}, pas un DataFrame",
-    "{rows} rows × {columns} columns, from {file}": "{rows} lignes × {columns} colonnes, depuis {file}"
+    "{rows} rows × {columns} columns, from {file}": "{rows} lignes × {columns} colonnes, depuis {file}",
+    "Canvas": "Canevas",
+    "Add a note": "Ajouter une note",
+    "Arrange by lineage": "Ranger par lignée",
+    "Fit everything": "Tout afficher",
+    "Add a note to the canvas": "Ajouter une note au canevas",
+    "Arrange the canvas by lineage": "Ranger le canevas par lignée",
+    "Open a dataset: its steps, charts and notebook cells appear here, linked by where their data comes from. Double-click the background to add a note.": "Ouvrez un jeu de données : ses étapes, ses graphiques et ses cellules de notebook apparaissent ici, reliés par l'origine de leurs données. Double-cliquez sur le fond pour ajouter une note.",
+    "Canvas, drag to pan, wheel to zoom, arrow keys move the view": "Canevas, faites glisser pour vous déplacer, la molette pour zoomer, les flèches déplacent la vue",
+    "Write a note": "Écrire une note",
+    "Remove the note": "Supprimer la note",
+    "Script step": "Étape de script",
+    "Process": "Traitement",
+    "Notebook cell": "Cellule de notebook",
+    "Notebook variable": "Variable du notebook",
+    "Turned off": "Désactivé"
 }

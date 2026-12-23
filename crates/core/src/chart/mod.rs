@@ -1,3 +1,4 @@
+mod beyond;
 mod catalog;
 pub mod dump;
 mod family;
@@ -9,6 +10,7 @@ pub mod plan;
 mod rule;
 mod spec;
 
+pub use beyond::{Beyond, JOINT};
 pub use catalog::{Catalog, Choice, SELECTOR, SUPPLIED};
 pub use dump::Dump;
 pub use family::{title, words, Axis, Family, Param, Variant};

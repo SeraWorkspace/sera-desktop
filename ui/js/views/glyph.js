@@ -221,7 +221,7 @@ class Drawings {
     #recent = new Map();
 
     key(kind, data, tone, size) {
-        const colors = tones.read(kind.tones);
+        const colors = tones.read([...new Set([...kind.tones, tone])]);
         const stem = [kind.id, hash(JSON.stringify(data)), tone, Object.values(colors).join(".")].join("|");
         return { stem, full: size ? `${stem}|${size.width}x${size.height}` : null, colors };
     }

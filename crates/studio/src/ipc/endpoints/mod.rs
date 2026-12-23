@@ -58,6 +58,7 @@ pub fn summary(dataset: &Dataset) -> Value {
         "processes": dataset.processes.iter().filter(|p| p.enabled).count(),
         "bytes": dataset.table.bytes(),
         "state": dataset.state.to_string(),
+        "fingerprint": dataset.fingerprint.to_string(),
         "producer": dataset.producer.as_ref().map(|producer| json!({
             "name": producer.name(),
             "path": producer.owner(),

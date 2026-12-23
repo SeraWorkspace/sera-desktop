@@ -666,6 +666,23 @@ const steps = [
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
             await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
             await page.waitForFunction(() => document.documentElement.lang === "fr");
+            const said = await page.evaluate(() =>
+                import("./js/core/i18n.js").then(({ translator }) =>
+                    [
+                        "Sepal and petal sizes of three species",
+                        "Monthly revenue, units and margin by region and channel",
+                        "3 of 10",
+                        "Sort ascending by revenue",
+                    ].map((text) => translator.text(text)),
+                ),
+            );
+            const wanted = [
+                "Sepal and petal sizes of three species",
+                "Monthly revenue, units and margin by region and channel",
+                "3 sur 10",
+                "Tri croissant par revenue",
+            ];
+            if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
             await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
             await page.waitForSelector("#toolbar button:has-text('Open')");
         },

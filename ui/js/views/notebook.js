@@ -10,6 +10,7 @@ import { chart } from "../notebook/charts.js";
 import { banner } from "../notebook/links.js";
 import { bridge, reveal } from "../notebook/bridge.js";
 import { follower } from "../notebook/live.js";
+import { steps } from "../notebook/steps.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -150,7 +151,7 @@ export class NotebookView extends View {
         const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
         const outdated = stale(notebook.notebook.cells);
         this.fill(
-            h("div.notebook-top", {}, this.header(notebook), store.inspecting && this.variables()),
+            h("div.notebook-top", {}, this.header(notebook), steps.strip(), store.inspecting && this.variables()),
             this.page(notebook, outdated),
         );
         const target = store.focus ?? (focused === undefined ? null : Number(focused));

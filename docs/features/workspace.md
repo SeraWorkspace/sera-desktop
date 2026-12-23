@@ -46,7 +46,7 @@ Translations live in one dictionary per language, `ui/locales/<id>.json`, keyed 
 ## Good to know
 
 - The layout, the theme, the appearance and the shortcuts are kept in the app's settings folder. Set `SERA_DESKTOP_CONFIG` to another folder to run Sera Desktop with separate settings, for example from a USB stick.
-- Chart themes and app themes are separate. Charts follow the app's colors on screen and in exports unless the look is set to keep SeraPlot's own colors; see [Appearance](appearance.md).
+- Chart themes and app themes are separate. Charts follow the app's colors on screen, while exports keep SeraPlot's own colors unless the look opts in; see [Appearance](appearance.md).
 
 ## Shortcuts
 

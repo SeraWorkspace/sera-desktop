@@ -42,6 +42,7 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.memory", () => actions.memory.open()],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
+    ["notebook.data", () => actions.sender.open()],
 ];
 
 const hosting = () => store.live.mode === "host";
@@ -110,6 +111,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
+        new Command("data.notebook", () => actions.sender.open(), hasData),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

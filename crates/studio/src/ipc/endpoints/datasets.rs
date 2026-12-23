@@ -44,6 +44,7 @@ fn open(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     restore(studio, &mut session, id)?;
     scripts::restore(studio, &mut session, id)?;
     super::formats::restore(studio, &mut session, id)?;
+    super::paints::restore(studio, &mut session, id)?;
     Ok(summary(dataset(&session, id.0)?))
 }
 

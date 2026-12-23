@@ -5,3 +5,5 @@
 /ui/vendor
 /e2e/node_modules
 __pycache__/
+/scripts/screenshots.py
+/scripts/gifs.py

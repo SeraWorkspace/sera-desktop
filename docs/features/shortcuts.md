@@ -4,6 +4,8 @@
 
 Every command can be bound to a key. Shortcuts are written for Windows and Linux; on macOS, <kbd>Ctrl</kbd> is <kbd>Cmd</kbd>.
 
+![Typing export in the command palette and moving through the matches, then opening the keyboard shortcuts dialog](../gifs/shortcuts.gif)
+
 ![The keyboard shortcuts dialog listing every command grouped by menu with its keycaps](../screenshots/features/12-shortcuts.png)
 
 ## Change a shortcut

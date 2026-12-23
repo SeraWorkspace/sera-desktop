@@ -4,6 +4,8 @@
 
 A plugin is a small folder that adds file formats, script verbs, output formats and commands to Sera Desktop. Plugins use the same registries as the app itself and run in the same sandbox as [scripts](scripts.md).
 
+![Browsing the community catalog, picking Example source and installing it, which opens it in the Installed tab](../gifs/plugins.gif)
+
 ![The plugin manager: installed plugins on the left with their state, the selected plugin's permissions, settings, error console and origin on the right](../screenshots/features/18-plugins.png)
 
 ## What you can do

@@ -55,7 +55,7 @@ export class Studio {
                 "aria-modal": "true",
                 "aria-label": title,
                 onsubmit: (e) => (e.preventDefault(), this.apply()),
-                onkeydown: (e) => e.key === "Escape" && this.close(),
+                onkeydown: (e) => e.key === "Escape" && (menu.root.hidden ? this.dismiss() : menu.close()),
             },
             h("h2.dialog-title", {}, title),
             this.shelfBar,
@@ -70,7 +70,7 @@ export class Studio {
             ),
         );
         this.root.append(this.dialog);
-        this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
+        this.root.addEventListener("mousedown", (e) => e.target === this.root && this.dismiss());
     }
 
     blank() {
@@ -104,6 +104,7 @@ export class Studio {
         this.draft = draft;
         this.root.hidden = false;
         this.name.value = name;
+        this.opened = this.signature();
         this.render();
         this.preview();
         this.refresh();
@@ -227,6 +228,14 @@ export class Studio {
         if (!key) return;
         await library.remove(key).catch((error) => toasts.error(error));
         await this.refresh();
+    }
+
+    signature() {
+        return JSON.stringify(this.current());
+    }
+
+    dismiss() {
+        this.signature() === this.opened ? this.close() : this.apply();
     }
 
     close() {

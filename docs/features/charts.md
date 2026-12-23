@@ -4,9 +4,9 @@
 
 **Chart** mode draws the active dataset with the SeraPlot engine, the same one used by the Python, JavaScript, C#, C++ and Java libraries. Charts are shaped in Rust, so only a few thousand values reach the window, whatever the size of the file.
 
-![Switching a bar chart to a pie and a line from the chart types, then finding the treemap by name in the catalog search](../gifs/charts.gif)
+![Picking a bar variant and a pie from the gallery of SeraPlot pictures, switching the pie to a donut, then finding the treemap by name in the catalog search](../gifs/charts.gif)
 
-![A bar chart of revenue by region with the inspector listing the chart types and their data bindings](../screenshots/features/04-chart-builder.png)
+![A bar chart of revenue by region with the inspector showing the chart types and the bar variants as SeraPlot pictures with their names](../screenshots/features/04-chart-builder.png)
 
 ## What you can do
 
@@ -46,7 +46,7 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 
 ### Find a chart and set its parameters
 
-![The chart picker searched for bivariate on the Map tab, a bivariate choropleth and the parameters of its variant](../screenshots/features/36-chart-catalog.png)
+![The chart gallery searched for bivariate on the Map tab, with the choropleth pictures and its bivariate variant, and the bivariate choropleth drawn](../screenshots/features/36-chart-catalog.png)
 
 1. Type in the search box above the chart types: it matches chart names, variants and their aliases, so *bivariate* or *donut* finds the chart that offers it, picking it selects that variant, and the **Variants** gallery narrows to the matching variants. **All**, **2D**, **3D** and **Map** narrow the list.
 2. **Parameters** lists what the chosen variant takes, with the type SeraPlot gives it in its demo: numbers, text, on/off flags, lists, tables of lists and, for maps, the region set.

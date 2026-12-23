@@ -7,6 +7,7 @@ use sera_desktop_core::plugin::{self, Plugin};
 
 use crate::{
     ipc::{arg, Endpoint, Fault},
+    pictures::Gallery,
     Studio,
 };
 
@@ -111,7 +112,8 @@ fn shelf(studio: &Studio) -> Vec<Theme> {
 }
 
 fn keep(studio: &Studio, theme: Theme) -> Result<Value, Fault> {
-    let theme = theme.named()?;
+    let mut theme = theme.named()?;
+    Gallery::of(&studio.settings).absorb(&mut theme.values)?;
     std::fs::create_dir_all(folder(studio))?;
     theme.write(&file(studio, &theme.id))?;
     Ok(json!({ "theme": theme, "themes": shelf(studio) }))
@@ -139,9 +141,10 @@ fn import(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     keep(studio, Theme::read(&arg::<PathBuf>(args, "path")?)?)
 }
 
-fn export(_: &Studio, args: &Value) -> Result<Value, Fault> {
+fn export(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let path: PathBuf = arg(args, "path")?;
-    let theme = arg::<Theme>(args, "theme")?.named()?;
+    let mut theme = arg::<Theme>(args, "theme")?.named()?;
+    Gallery::of(&studio.settings).inline(&mut theme.values);
     theme.write(&path)?;
     Ok(json!({ "path": path }))
 }
@@ -199,6 +202,35 @@ mod tests {
             &json!({ "theme": { "name": " ", "kind": "app" } })
         )
         .is_err());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn shares_app_themes_with_their_background_picture() {
+        let dir = std::env::temp_dir().join(format!("sera-themes-picture-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let home = studio(&dir);
+        let gif = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+        let theme = json!({ "name": "Dusk", "kind": "app", "values": { "backdrop": gif } });
+        let saved = dispatch(&home, "themes.save", &json!({ "theme": theme })).unwrap();
+        let reference = saved["theme"]["values"]["backdrop"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(reference.starts_with("picture:"));
+        let shared = dir.join("dusk.json");
+        dispatch(
+            &home,
+            "themes.export",
+            &json!({ "theme": saved["theme"], "path": shared }),
+        )
+        .unwrap();
+        assert!(std::fs::read_to_string(&shared).unwrap().contains(gif));
+        let other = studio(&dir.join("elsewhere"));
+        let imported = dispatch(&other, "themes.import", &json!({ "path": shared })).unwrap();
+        assert_eq!(imported["theme"]["values"]["backdrop"], json!(reference));
+        let read = dispatch(&other, "pictures.read", &json!({ "reference": reference })).unwrap();
+        assert_eq!(read["url"], gif);
         std::fs::remove_dir_all(dir).ok();
     }
 }

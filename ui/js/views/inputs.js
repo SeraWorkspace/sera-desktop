@@ -82,6 +82,35 @@ const INPUTS = new Map([
             );
         },
     ],
+    [
+        "colors",
+        (param, value, options) => {
+            const field = text(param, value, options);
+            const entry = [field].flat()[0];
+            const swatches = h("span.input-swatches");
+            const colors = () => param.show(param.parse(entry.value)).split(", ").filter(Boolean);
+            const paint = () =>
+                swatches.replaceChildren(
+                    ...colors().map((color, at) =>
+                        h("input", {
+                            type: "color",
+                            value: swatch(color),
+                            title: "Pick a color",
+                            "aria-label": `${options.label} ${at + 1}`,
+                            oninput: (e) => {
+                                entry.value = colors()
+                                    .map((c, i) => (i === at ? e.target.value : c))
+                                    .join(", ");
+                                options.onchange(entry.value);
+                            },
+                        }),
+                    ),
+                );
+            entry.addEventListener("input", paint);
+            paint();
+            return h("span.input-color.input-palette", {}, field, swatches);
+        },
+    ],
 ]);
 
 export function input(param, value, options) {

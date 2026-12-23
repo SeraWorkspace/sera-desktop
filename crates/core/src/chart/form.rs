@@ -14,6 +14,7 @@ pub enum Form {
     Texts,
     Numbers,
     Integers,
+    Colors,
     Matrix,
     Grid,
     Record,
@@ -24,7 +25,7 @@ pub enum Form {
 const ANY: &[Kind] = &[Kind::Categorical, Kind::Date, Kind::Numeric];
 const NUMERIC: &[Kind] = &[Kind::Numeric];
 
-const FORMS: [(Form, &str, &[Kind]); 13] = [
+const FORMS: [(Form, &str, &[Kind]); 14] = [
     (Form::Flag, "bool", &[]),
     (Form::Integer, "int", &[]),
     (Form::Number, "float", &[]),
@@ -33,6 +34,7 @@ const FORMS: [(Form, &str, &[Kind]); 13] = [
     (Form::Texts, "list[str]", ANY),
     (Form::Numbers, "list[float]", NUMERIC),
     (Form::Integers, "list[int]", NUMERIC),
+    (Form::Colors, "list[color]", &[]),
     (Form::Matrix, "list[list[float]]", NUMERIC),
     (Form::Grid, "list[list[str]]", ANY),
     (Form::Record, "dict", &[]),
@@ -51,6 +53,8 @@ const TYPES: [(&str, Form); 5] = [
 const OPEN: [&str; 2] = ["list[", "tuple["];
 
 const HUES: [&str; 3] = ["color", "colour", "background"];
+
+const PALETTES: [&str; 3] = ["colors", "colours", "palette"];
 
 const HEX: [usize; 4] = [3, 4, 6, 8];
 
@@ -154,18 +158,20 @@ impl Form {
 
     pub fn refine(self, name: &str, default: Option<&Value>) -> Form {
         let painted = default.is_some_and(|value| Form::of(value) == Form::Color);
-        let hued = name
-            .split('_')
-            .any(|token| HUES.contains(&token.to_ascii_lowercase().as_str()));
-        match (self, painted, hued) {
+        let named = |words: &[&str]| {
+            name.split('_')
+                .any(|token| words.contains(&token.to_ascii_lowercase().as_str()))
+        };
+        match (self, painted, named(&HUES)) {
             (Form::Text | Form::Any, true, _) | (Form::Text, _, true) => Form::Color,
+            (Form::Integers, _, _) if named(&PALETTES) => Form::Colors,
             (form, _, _) => form,
         }
     }
 
     pub fn widened(self) -> Form {
         match self {
-            Form::Integers => Form::Numbers,
+            Form::Integers | Form::Colors => Form::Numbers,
             Form::Integer => Form::Number,
             Form::Color => Form::Text,
             other => other,
@@ -228,6 +234,10 @@ mod tests {
         );
         assert_eq!(Form::Text.refine("label", None), Form::Text);
         assert_eq!(Form::Integer.refine("color_hex", None), Form::Integer);
+        assert_eq!(Form::Integers.refine("colors", None), Form::Colors);
+        assert_eq!(Form::Integers.refine("bar_palette", None), Form::Colors);
+        assert_eq!(Form::Integers.refine("counts", None), Form::Integers);
+        assert_eq!(Form::Colors.widened(), Form::Numbers);
         assert_eq!(Form::Color.widened(), Form::Text);
     }
 

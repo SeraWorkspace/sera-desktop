@@ -83,6 +83,16 @@ export class PythonDialog {
                     ),
                     h(
                         "button.tool",
+                        {
+                            type: "button",
+                            title: "See this script as a graph of its data operations",
+                            onclick: () => this.visualize(),
+                        },
+                        icon("pulse"),
+                        "Pipeline",
+                    ),
+                    h(
+                        "button.tool",
                         { type: "button", title: "Start again from the example", onclick: () => this.reset() },
                         icon("reset"),
                         "Example",
@@ -136,6 +146,13 @@ export class PythonDialog {
         file ? this.adopt(file) : this.write(preferences.get(SCRIPT, EXAMPLE), this.file.textContent);
         this.root.hidden = false;
         this.code.focus();
+    }
+
+    async visualize() {
+        const { actions } = await import("../commands/actions.js");
+        const code = this.code.value;
+        this.close();
+        actions.flow.open(code, { key: `python:${this.file.textContent || "script"}`, name: this.file.textContent });
     }
 
     close() {

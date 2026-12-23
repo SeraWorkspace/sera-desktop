@@ -4,6 +4,11 @@ const BINARY = "vendor/seraplot_bg.wasm";
 class Engine {
     #ready = null;
     #tables = new Map();
+    #remote = () => null;
+
+    delegate(remote) {
+        this.#remote = remote;
+    }
 
     load() {
         this.#ready ??= new Promise((resolve, reject) => {
@@ -40,6 +45,8 @@ class Engine {
     }
 
     async render(id, kwargs) {
+        const remote = this.#remote(id, kwargs);
+        if (remote) return remote;
         await this.load();
         const html = window.SeraplotWASM.call(id, JSON.stringify(kwargs));
         if (!html) throw new Error(`${id} needs more data than this chart provides`);

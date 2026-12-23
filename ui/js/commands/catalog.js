@@ -14,6 +14,7 @@ import { windows } from "./windows.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
+import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { runs } from "./runs.js";
 import { streams } from "./streams.js";
@@ -40,6 +41,15 @@ const NOTEBOOK_COMMANDS = [
     ["notebook.charts", () => actions.figures.open()],
     ["notebook.history", () => actions.history.open()],
     ["notebook.memory", () => actions.memory.open()],
+    [
+        "notebook.flow",
+        () =>
+            actions.flow.open(notebook(notebooks.cells), {
+                key: `notebook:${store.notebook?.path ?? ""}`,
+                name: store.notebook?.name,
+                folder: folder(store.notebook?.path),
+            }),
+    ],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
 ];
@@ -179,6 +189,8 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && Boolean(store.chart.family),
         ),
         new Command("chart.from-code", () => coder.blank()),
+        new Command("view.data", () => store.set({ mode: "table" }), hasData),
+        new Command("view.chart", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.library", () => actions.library.open(), solo),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command(

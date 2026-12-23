@@ -55,7 +55,7 @@ export class Studio {
                 "aria-modal": "true",
                 "aria-label": title,
                 onsubmit: (e) => (e.preventDefault(), this.apply()),
-                onkeydown: (e) => e.key === "Escape" && this.close(),
+                onkeydown: (e) => e.key === "Escape" && (menu.root.hidden ? this.dismiss() : menu.close()),
             },
             h("h2.dialog-title", {}, title),
             this.shelfBar,
@@ -70,7 +70,7 @@ export class Studio {
             ),
         );
         this.root.append(this.dialog);
-        this.root.addEventListener("mousedown", (e) => e.target === this.root && this.close());
+        this.root.addEventListener("mousedown", (e) => e.target === this.root && this.dismiss());
     }
 
     blank() {
@@ -104,6 +104,7 @@ export class Studio {
         this.draft = draft;
         this.root.hidden = false;
         this.name.value = name;
+        this.opened = this.signature();
         this.render();
         this.preview();
         this.refresh();
@@ -229,6 +230,14 @@ export class Studio {
         await this.refresh();
     }
 
+    signature() {
+        return JSON.stringify(this.current());
+    }
+
+    dismiss() {
+        this.signature() === this.opened ? this.close() : this.apply();
+    }
+
     close() {
         this.root.hidden = true;
     }
@@ -323,11 +332,15 @@ export class Studio {
                 return h(
                     "span.studio-logo",
                     {},
-                    h("span.studio-thumb", {}, value ? h("img", { src: value, alt: property.title }) : icon("image")),
+                    h(
+                        "span.studio-thumb",
+                        {},
+                        value ? h("img", { src: this.source(value), alt: property.title }) : icon("image"),
+                    ),
                     file,
                     h(
                         "button.tool",
-                        { type: "button", onclick: (e) => (e.preventDefault(), file.click()) },
+                        { type: "button", onclick: (e) => (e.preventDefault(), this.choose(property, file)) },
                         value ? "Replace…" : "Choose…",
                     ),
                     value &&
@@ -340,20 +353,42 @@ export class Studio {
             },
             range: () => {
                 const shown = (v) => `${v}${property.unit ?? ""}`;
-                const readout = h("output.studio-readout", {}, shown(value ?? property.range.min));
+                const start = value ?? property.initial ?? property.range.min;
+                const readout = h("output.studio-readout", {}, shown(start));
                 return h(
                     "span.studio-range",
                     {},
                     h("input", {
                         type: "range",
                         ...property.range,
-                        value: value ?? property.range.min,
+                        value: start,
                         oninput: (e) => {
                             readout.value = shown(e.target.value);
                             this.set(property, Number(e.target.value));
                         },
                     }),
                     readout,
+                );
+            },
+            text: () => {
+                const list = property.suggestions && `suggest-${property.id}`;
+                return h(
+                    "span.studio-text",
+                    {},
+                    h("input", {
+                        type: "text",
+                        value: value ?? "",
+                        placeholder: "Default",
+                        list,
+                        spellcheck: false,
+                        oninput: (e) => this.set(property, e.target.value.trim()),
+                    }),
+                    list &&
+                        h(
+                            "datalist",
+                            { id: list },
+                            property.suggestions.map((name) => h("option", { value: name })),
+                        ),
                 );
             },
             number: () =>
@@ -374,6 +409,14 @@ export class Studio {
                 ),
         };
         return (kinds[property.input] ?? kinds.number)();
+    }
+
+    source(value) {
+        return value;
+    }
+
+    choose(property, file) {
+        file.click();
     }
 
     picture(property, file) {

@@ -148,6 +148,20 @@
     cursor: pointer;
 }
 
+.input-palette {
+    flex-wrap: wrap;
+}
+
+.input-palette input[type="text"] {
+    flex-basis: 100%;
+}
+
+.input-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
 .input-color input[type="color"]::-webkit-color-swatch-wrapper {
     padding: 0;
 }

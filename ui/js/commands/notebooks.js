@@ -28,6 +28,7 @@ const BLANKS = new Map([
 ]);
 
 class NotebookActions {
+    pins = null;
     #timer = 0;
     #queue = Promise.resolve();
     #dirty = new Set();
@@ -279,9 +280,11 @@ class NotebookActions {
             const cells = [...store.notebook.notebook.cells];
             const { elapsed, memory, reads, writes, ok } = reply;
             cells[index] = { ...cells[index], outputs: reply.outputs, execution_count: reply.count };
-            cells[index].metadata = { ...cells[index].metadata, sera: { elapsed, memory, reads, writes, ok } };
+            const sera = { ...cells[index].metadata?.sera, elapsed, memory, reads, writes, ok };
+            cells[index].metadata = { ...cells[index].metadata, sera };
             this.kernel(kernel);
             this.publish(cells);
+            this.pins?.ran(index);
             await this.remember(index);
             this.inspect().catch((error) => toasts.error(error));
             const next = follow && ok && this.rerun ? dependents(cells, index, writes) : [];

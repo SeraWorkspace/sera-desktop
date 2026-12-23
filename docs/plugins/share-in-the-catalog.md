@@ -2,7 +2,7 @@
 
 [Feature guide](../FEATURES.md) › [Plugins](../features/plugins.md) › Share a plugin in the catalog
 
-The community catalog is an `index.json` in a public SeraWorkspace repository, with the plugin archives stored next to it. Sera Desktop reads it in the *Browse* tab of the plugin manager. Adding your plugin is one pull request.
+The community catalog is [`docs/plugins/catalog/index.json`](catalog/index.json) in the sera-desktop repository, with the plugin archives stored next to it. Sera Desktop reads it in the *Browse* tab of the plugin manager. Adding your plugin is one pull request.
 
 ## 1. Pack it
 
@@ -23,7 +23,7 @@ catalog entry: "id": "unit-tools", "version": "1.0.0", "download": "archives/uni
 
 ## 2. Add your entry
 
-Fork the catalog repository, copy the archive into `archives/` and add an entry to the `plugins` list of `index.json`:
+Fork sera-desktop, copy the archive into `docs/plugins/catalog/archives/` and add an entry to the `plugins` list of `docs/plugins/catalog/index.json`:
 
 ```json
 {
@@ -60,7 +60,7 @@ The file starts with `"format": 1`. Each id appears once: to publish a new versi
 ## 3. Check it and open the pull request
 
 ```sh
-sera-desktop plugin index index.json
+sera-desktop plugin index docs/plugins/catalog/index.json
 ```
 
 ```
@@ -69,10 +69,10 @@ sera-desktop plugin index index.json
 2 plugins listed, 0 failed
 ```
 
-`plugin index` validates every entry, then for each archive stored next to the index checks its sha256, unpacks it, checks that its `plugin.json` agrees with the entry and runs its tests. The catalog repository runs the same command on every pull request ([validate.yml](catalog/validate.yml)), so a pull request that passes it locally passes there.
+`plugin index` validates every entry, then for each archive stored next to the index checks its sha256, unpacks it, checks that its `plugin.json` agrees with the entry and runs its tests. CI runs the same command on every pull request that changes the catalog, so a pull request that passes it locally passes there.
 
 You can try your entry in the app before opening the pull request: in the *Browse* tab, set the catalog address at the bottom to your local `index.json` and press *Use*.
 
-## The starting catalog
+## What the catalog holds
 
-[catalog](catalog) holds the first `index.json`, with [Pipe tables](pipe-tables) and the four [examples](examples), and the workflow that validates it. It is the content the community catalog repository starts from.
+[catalog](catalog) lists [Pipe tables](pipe-tables) and the four [examples](examples), with their archives and icons.

@@ -1,0 +1,27 @@
+name: Plugins catalog
+
+on:
+  pull_request:
+    paths:
+      - "docs/plugins/**"
+      - "crates/core/src/plugin/**"
+      - "crates/app/**"
+  push:
+    branches: [main]
+    paths:
+      - "docs/plugins/**"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run --locked -q -p sera-desktop -- plugin index docs/plugins/catalog/index.json

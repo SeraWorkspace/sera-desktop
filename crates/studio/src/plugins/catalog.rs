@@ -17,7 +17,7 @@ use super::{guard, other, Plugins};
 use crate::{download, Settings};
 
 pub const ADDRESS: &str =
-    "https://raw.githubusercontent.com/SeraWorkspace/sera-desktop-plugins/main/index.json";
+    "https://raw.githubusercontent.com/SeraWorkspace/sera-desktop/main/docs/plugins/catalog/index.json";
 pub const KIND: &str = "catalog";
 const KEY: &str = "pluginsCatalog";
 const FRESH: Duration = Duration::from_secs(600);

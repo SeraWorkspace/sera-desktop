@@ -57,7 +57,7 @@ The *Browse* tab lists the plugins people share. Search by name, author or keywo
 
 *Install* downloads the archive and refuses it unless its sha256 is the one the catalog lists, its `plugin.json` has the listed id and version, and it asks for no permission the catalog does not show. Only then is it checked and placed like any other plugin, with its permissions asked one by one. A plugin installed from the catalog updates from the catalog: *Update* in the *Installed* tab takes the version listed there.
 
-The catalog is an `index.json` read from the SeraWorkspace plugin repository and kept for ten minutes; *Refresh* reads it again. The address at the bottom of the tab can point to another catalog, on the web or in a folder, for a team mirror or an offline copy: archives and pictures are read next to its `index.json`. *Default* goes back to the community catalog.
+The catalog is an `index.json` read from the sera-desktop repository and kept for ten minutes; *Refresh* reads it again. The address at the bottom of the tab can point to another catalog, on the web or in a folder, for a team mirror or an offline copy: archives and pictures are read next to its `index.json`. *Default* goes back to the community catalog.
 
 To list your own plugin, see [Share a plugin in the catalog](../plugins/share-in-the-catalog.md).
 

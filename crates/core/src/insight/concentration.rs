@@ -96,7 +96,8 @@ fn detect(frame: &Frame) -> Vec<Insight> {
             let topic = lane.map_or("rows", |l| l.name);
             let chart = match lane {
                 Some(l) => Chart::new("bar", "basic", &[("labels", name), ("values", l.name)]),
-                None => Chart::new("bar", "basic", &[("labels", name)]).aggregate("count"),
+                None => Chart::new("bar", "basic", &[("labels", name), ("values", name)])
+                    .aggregate("count"),
             };
             let rows: Vec<u32> = (0..frame.rows)
                 .filter(|&r| labels.at(r) == Some(totals.order[0].0))

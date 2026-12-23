@@ -36,7 +36,7 @@ Every chart type, and every variant of the chosen type, is a card: a small pictu
 
 Pictures are drawn only when their card scrolls into view, a few at a time in the background, and kept in the app's settings folder for that SeraPlot version and theme: the next time the gallery opens, and every time you scroll back, they are there at once. A new SeraPlot version draws them again and drops the old ones.
 
-Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
+Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows. On a table longer than that, those families come after the ones that shape every row, so a large file opens on a chart of all its data rather than a sample.
 
 ## How to
 

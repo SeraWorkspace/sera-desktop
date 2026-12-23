@@ -172,6 +172,13 @@
       <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/combining-data.md"><img src="docs/screenshots/features/56-combine.png" alt="Daily sales joined with a regions table, with matched, unmatched and repeated keys counted before applying"></a><br>
+      <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
+      <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

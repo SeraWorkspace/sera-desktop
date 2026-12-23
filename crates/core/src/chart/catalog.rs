@@ -426,7 +426,8 @@ impl Catalog {
             }
         }
         (!bindings.is_empty()).then(|| {
-            let score = Fit::of(table, family, params, &bindings).score();
+            let shaper = self.plan(variant, &bindings, table).shaper;
+            let score = Fit::of(table, family, params, &bindings, shaper).score();
             ChartSpec {
                 family,
                 variant,
@@ -610,6 +611,32 @@ mod tests {
             .collect();
         assert_eq!(ranked.first().map(String::as_str), Some("bar"));
         assert!(ranked.contains(&"heatmap".to_owned()));
+    }
+
+    #[test]
+    fn large_tables_open_on_a_chart_that_shapes_every_row() {
+        let engine = Catalog::engine();
+        let regions = ["north", "south", "east", "west"];
+        let months = ["jan", "feb", "mar"];
+        let cells: Vec<[String; 4]> = (0..crate::shape::ROWS * 2)
+            .map(|i| {
+                [
+                    regions[i % 4].to_owned(),
+                    months[i % 3].to_owned(),
+                    (i % 97).to_string(),
+                    (i % 13).to_string(),
+                ]
+            })
+            .collect();
+        let rows: Vec<Vec<&str>> = cells
+            .iter()
+            .map(|row| row.iter().map(String::as_str).collect())
+            .collect();
+        let slices: Vec<&[&str]> = rows.iter().map(Vec::as_slice).collect();
+        let orders = table(&["region", "month", "revenue", "units"], &slices);
+        let first = engine.suggest(&orders).into_iter().next().unwrap();
+        let shaper = engine.plan(first.variant, &first.bindings, &orders).shaper;
+        assert_ne!(shaper, crate::chart::plan::COLUMNS, "{}", first.family.id);
     }
 
     #[test]

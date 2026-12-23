@@ -183,6 +183,7 @@ export class Family {
             aggregate: chart.aggregate ?? "sum",
             ...(chart.weight ? { weight: chart.weight } : {}),
             ...(chart.grain ? { grain: chart.grain, fiscal: chart.fiscal ?? 1, empty: chart.empty ?? "gap" } : {}),
+            ...(chart.calculation ? { calculation: chart.calculation, span: chart.span ?? 3 } : {}),
             reduce: chart.reduce ?? "lttb",
             window: chart.window ?? [0, 1],
             ...(chart.where?.length ? { where: chart.where } : {}),

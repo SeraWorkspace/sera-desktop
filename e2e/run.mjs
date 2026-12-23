@@ -491,12 +491,27 @@ const steps = [
                 store.set({ mode: "board" });
                 link.pick(store.board[0], "north");
             });
-            const slices = page.frameLocator(".tile-frame >> nth=1").locator("svg path[data-idx]");
-            await until(async () => (await slices.count()) === 1, "the filtered pie", 60000);
-            const disc = await slices.first().evaluate((path) => {
-                const box = path.getBBox();
-                return { d: path.getAttribute("d"), width: box.width, height: box.height };
-            });
+            const pie = page.frameLocator(".tile-frame >> nth=1").locator("svg").first();
+            let disc = null;
+            await until(
+                async () => {
+                    disc = await pie
+                        .evaluate(
+                            (svg) => {
+                                const slices = svg.querySelectorAll("path[data-idx]");
+                                const box = slices[0]?.getBBox() ?? { width: 0, height: 0 };
+                                const d = slices[0]?.getAttribute("d");
+                                return { count: slices.length, d, width: box.width, height: box.height };
+                            },
+                            null,
+                            { timeout: 5000 },
+                        )
+                        .catch(() => null);
+                    return disc?.count === 1;
+                },
+                "the filtered pie",
+                60000,
+            );
             if ((disc.d.match(/A/g) ?? []).length !== 2 || disc.width < 50 || Math.abs(disc.width - disc.height) > 2)
                 throw new Error(`the single slice is not a disc: ${JSON.stringify(disc)}`);
             await page.evaluate(async () => {

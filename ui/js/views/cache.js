@@ -2,6 +2,7 @@ import { h } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { store } from "../core/store.js";
 import { commands } from "../commands/registry.js";
+import { Meter } from "./spark.js";
 import { View } from "./view.js";
 
 function row(label, value) {
@@ -13,12 +14,21 @@ export class CachePanel extends View {
         super(root, ["usage", "info"]);
     }
 
+    meter(shares) {
+        const labels = shares.map(([label]) => label);
+        const used = shares.map(([, value]) => value);
+        this.gauge ??= new Meter(labels, used, "Cache usage in percent of its budget");
+        return this.gauge.update({ labels, used });
+    }
+
     render() {
         const usage = store.usage;
         if (!usage) return;
-        const ratio = Math.min(1, usage.used / usage.budget);
+        const percent = (used, budget) => Math.round(Math.min(1, used / budget) * 1000) / 10;
+        const disk = usage.disk ? [["Disk", percent(usage.disk.bytes, usage.disk.budget)]] : [];
+        const shares = [["Memory", percent(usage.used, usage.budget)], ...disk];
         this.fill(
-            h("div.meter", {}, h("div.meter-fill", { style: { width: `${(ratio * 100).toFixed(1)}%` } })),
+            this.meter(shares),
             row("In memory", `${bytes(usage.used)} of ${bytes(usage.budget)}`),
             row("Tables", String(usage.entries)),
             row("Hits / misses", `${usage.hits} / ${usage.misses}`),

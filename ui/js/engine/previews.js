@@ -2,6 +2,7 @@ import { Bus } from "../core/bus.js";
 import { call, desktop } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { Capture } from "./capture.js";
+import { catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { words } from "./methods.js";
 
@@ -10,6 +11,7 @@ const SIZE = 480;
 const SETTLE = 160;
 const FLUSH = 900;
 const LANES = 3;
+const LAZY = /\sloading="lazy"/g;
 const ROOT = document.documentElement;
 const TOKENS = ["--chart-ink", "--bg", "--font"];
 const CLEAR = { background: "transparent" };
@@ -30,6 +32,11 @@ const LOOK = {
 
 const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
 
+function drawing(html) {
+    if (!html) throw new Error("SeraPlot drew nothing");
+    return html;
+}
+
 function attempt(run, fallback) {
     try {
         return run() || fallback;
@@ -49,12 +56,18 @@ export class Preview {
         return words(this.variant.key);
     }
 
-    kwargs(samples) {
+    get plain() {
+        return this.variant.key === this.family.variant().key;
+    }
+
+    kwargs(samples, named = true) {
         const example = this.variant.example;
         const data = Object.keys(example).length ? example : (samples[this.id] ?? {});
+        const options = this.family.options({ [this.family.selector]: this.variant.key });
+        named || delete options[this.family.selector];
         return {
             ...data,
-            ...this.family.options({ [this.family.selector]: this.variant.key }),
+            ...options,
             ...CLEAR,
             title: "",
             width: SIZE,
@@ -156,8 +169,16 @@ class Previews extends Bus {
     }
 
     async paint(preview) {
-        const drawn = await engine.render(preview.family.id, preview.kwargs(this.#samples));
-        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), drawn);
+        const id = preview.family.id;
+        const kwargs = (named) => preview.kwargs(this.#samples, named);
+        const drawn = await engine
+            .render(id, kwargs(true))
+            .catch((error) => (desktop() ? catalog.draw(id, kwargs(true), []).then(drawing) : Promise.reject(error)))
+            .catch((error) => (preview.plain ? engine.render(id, kwargs(false)) : Promise.reject(error)));
+        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), drawn).replace(
+            LAZY,
+            "",
+        );
         const look = { ...LOOK, ink: token("--chart-ink"), ground: token("--bg") };
         return new Capture(bare, {
             width: SIZE,

@@ -4,6 +4,16 @@ import { preferences } from "./preferences.js";
 const KEY = "layout";
 export const MIN = 200;
 export const MAX = 560;
+const WEIGHTS = {
+    datasets: 0.6,
+    processes: 1,
+    scripts: 1,
+    cache: 0.7,
+    inspector: 1.8,
+    explorer: 1.2,
+    activity: 1,
+    live: 0.8,
+};
 
 export const DEFAULT = {
     docks: {
@@ -78,6 +88,22 @@ export class Layout extends Bus {
         this.commit("sizes");
     }
 
+    weight(panel) {
+        return this.state.weights?.[panel] ?? WEIGHTS[panel] ?? 1;
+    }
+
+    weigh(changes) {
+        this.state.weights = { ...this.state.weights, ...changes };
+        this.commit("weights");
+    }
+
+    unweigh(...ids) {
+        this.state.weights = Object.fromEntries(
+            Object.entries(this.state.weights ?? {}).filter(([id]) => !ids.includes(id)),
+        );
+        this.commit("weights");
+    }
+
     fold(panel) {
         const folded = new Set(this.state.folded);
         folded.has(panel) ? folded.delete(panel) : folded.add(panel);
@@ -98,6 +124,7 @@ export class Layout extends Bus {
         this.commit("docks");
         this.emit("toolbar", this.state);
         this.emit("sizes", this.state);
+        this.emit("weights", this.state);
     }
 }
 

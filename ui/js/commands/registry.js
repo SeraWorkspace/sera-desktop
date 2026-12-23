@@ -40,6 +40,10 @@ export class Command {
         this.rank = rank;
     }
 
+    get group() {
+        return this.id.split(".")[0];
+    }
+
     matches(event) {
         return Boolean(this.shortcut) && combo(event) === this.shortcut;
     }
@@ -58,15 +62,12 @@ class Commands extends Registry {
         return this.all().filter((c) => c.enabled());
     }
 
-    search(query) {
-        const needle = query.trim().toLowerCase();
-        return this.available().filter(
-            (c) =>
-                !needle ||
-                c.title.toLowerCase().includes(needle) ||
-                translator.text(c.title).toLowerCase().includes(needle) ||
-                c.id.includes(needle),
-        );
+    search(query, pool = this.available()) {
+        const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        return pool.filter((c) => {
+            const haystack = `${c.group} ${c.title} ${translator.text(c.title)} ${c.id}`.toLowerCase();
+            return words.every((word) => haystack.includes(word));
+        });
     }
 
     keys(id) {
@@ -74,7 +75,11 @@ class Commands extends Registry {
     }
 
     shown(shortcut) {
-        return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").replaceAll("+", MAC ? "" : "+") : "";
+        return this.caps(shortcut).join(MAC ? "" : "+");
+    }
+
+    caps(shortcut) {
+        return shortcut ? shortcut.replace("Mod", MAC ? "⌘" : "Ctrl").split(/\+(?=.)/) : [];
     }
 
     hint(id) {

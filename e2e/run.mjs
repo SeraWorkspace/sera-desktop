@@ -443,6 +443,52 @@ const steps = [
         },
     ],
     [
+        "a chart grouped by a column draws one mark per group and keeps its callout",
+        async (page) => {
+            const path = resolve(out, "channels.csv");
+            const rows = ["north", "south", "west"].flatMap((region, i) => [
+                `${region},online,${100 + i * 10}`,
+                `${region},store,${60 + i * 5}`,
+            ]);
+            writeFileSync(path, ["region,channel,revenue", ...rows].join("\n"));
+            const drawn = await page.evaluate(async (path) => {
+                const { call } = await import("./js/core/ipc.js");
+                const { draw } = await import("./js/engine/families.js");
+                const opened = await call("datasets.open", { path });
+                const callout = { name: "callout", args: { index: 1, text: "Online leads" }, enabled: true };
+                const chart = (family, variant, bindings, methods = []) => ({
+                    family,
+                    variant,
+                    bindings,
+                    methods,
+                    aggregate: "sum",
+                    title: "",
+                });
+                const bars = (html) =>
+                    new DOMParser().parseFromString(html, "text/html").querySelectorAll("svg rect[data-idx]").length;
+                const grouped = { labels: "region", values: "revenue", group: "channel" };
+                const result = {};
+                for (const [name, spec] of [
+                    ["basic", chart("bar", "basic", grouped)],
+                    ["callout", chart("bar", "basic", grouped, [callout])],
+                    ["stacked", chart("bar", "stacked", grouped)],
+                    ["line", chart("line", "basic", { x_labels: "region", values: "revenue", group: "channel" })],
+                    ["area", chart("area", "basic", { x_labels: "region", values: "revenue", group: "channel" })],
+                ])
+                    result[name] = await draw(600, 400, spec, opened.id).then(
+                        (html) => ({ bars: bars(html), named: html.includes("Online leads") }),
+                        (error) => ({ error: String(error.message ?? error) }),
+                    );
+                await call("datasets.close", { id: opened.id });
+                return result;
+            }, path);
+            const failed = Object.entries(drawn).filter(([, outcome]) => outcome.error);
+            if (failed.length) throw new Error(JSON.stringify(failed));
+            if (drawn.basic.bars !== 6 || drawn.stacked.bars !== 6) throw new Error(JSON.stringify(drawn));
+            if (drawn.callout.bars !== 6 || !drawn.callout.named) throw new Error(JSON.stringify(drawn.callout));
+        },
+    ],
+    [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
             const served = await page.evaluate(async () => {

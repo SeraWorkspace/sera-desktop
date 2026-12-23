@@ -2,10 +2,20 @@ import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { PICK, tools } from "../commands/tools.js";
 import { BRIDGE, camera, moves } from "../engine/camera.js";
+import { crafter } from "../engine/craft.js";
 import { draw, families } from "../engine/families.js";
+import { CraftPanel } from "./craft.js";
 import { View } from "./view.js";
 
 const DEBOUNCE = 160;
+
+const CRAFT = new Map([
+    ["craft", (pick) => crafter.select(pick)],
+    ["craft-lost", () => crafter.select(null)],
+    ["craft-drag", ({ dx, dy }) => crafter.dragging({ dx, dy })],
+    ["craft-drop", ({ dx, dy }) => crafter.nudge(dx, dy)],
+    ["craft-key", (key) => crafter.key(key)],
+]);
 const FRAME_STYLE =
     "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}</style>";
 
@@ -24,15 +34,25 @@ export class ChartView extends View {
         this.note = h("form.chart-note", { hidden: true });
         this.stage = h("div.chart-stage", {}, this.frame, this.overlay, this.pad, this.toolbar, this.note);
         this.size = "";
+        this.craft = new CraftPanel(this.stage, this.frame);
         new ResizeObserver(() => this.resized()).observe(this.frame);
         store.on("tool", () => this.tools());
+        store.on("tool", () => this.crafting());
         store.on("chart", () => this.tools());
+        crafter.on("select", () => crafter.send(this.frame));
         addEventListener("message", ({ source, data }) => {
-            if (data?.sera !== "pick" || source !== this.frame.contentWindow) return;
+            if (source !== this.frame.contentWindow) return;
+            CRAFT.get(data?.sera)?.(data);
+            if (data?.sera !== "pick") return;
             const tool = tools.get(store.tool);
             tool?.asks ? this.ask(tool, data) : tool?.pick(data);
         });
         this.tools();
+    }
+
+    crafting() {
+        crafter.active || crafter.select(null);
+        crafter.load().then(() => crafter.send(this.frame));
     }
 
     tools() {
@@ -142,7 +162,7 @@ export class ChartView extends View {
         store.set({ rendered: html });
         this.pad.hidden = !spatial;
         const styled = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${FRAME_STYLE}</head>`) : FRAME_STYLE + html;
-        const page = (spatial ? styled + BRIDGE : styled) + PICK;
+        const page = (spatial ? styled + BRIDGE : styled) + PICK + crafter.script();
         const previous = this.#url;
         this.#url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
         this.frame.src = this.#url;

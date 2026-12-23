@@ -11,6 +11,7 @@ const SIZE = 480;
 const SETTLE = 160;
 const FLUSH = 900;
 const LANES = 3;
+const PICTURE = /<(svg|canvas)\b/i;
 const ROOT = document.documentElement;
 const TOKENS = ["--chart-ink", "--bg", "--font"];
 const CLEAR = { background: "transparent" };
@@ -36,6 +37,14 @@ function drawing(html) {
     return html;
 }
 
+const area = (frame) => parseFloat(frame.style.width) * parseFloat(frame.style.height) || 0;
+
+function panel(html) {
+    if (PICTURE.test(html)) return html;
+    const frames = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("iframe[srcdoc]")];
+    return frames.sort((a, b) => area(b) - area(a))[0]?.srcdoc ?? html;
+}
+
 function attempt(run, fallback) {
     try {
         return run() || fallback;
@@ -53,10 +62,6 @@ export class Preview {
 
     get title() {
         return words(this.variant.key);
-    }
-
-    get plain() {
-        return this.variant.key === this.family.variant().key;
     }
 
     kwargs(samples, named = true) {
@@ -186,8 +191,8 @@ class Previews extends Bus {
         const drawn = await engine
             .render(id, kwargs(true))
             .catch((error) => (desktop() ? catalog.draw(id, kwargs(true), []).then(drawing) : Promise.reject(error)))
-            .catch((error) => (preview.plain ? engine.render(id, kwargs(false)) : Promise.reject(error)));
-        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), drawn);
+            .catch(() => engine.render(id, kwargs(false)));
+        const bare = CHROME.reduce((html, name) => attempt(() => engine.apply(html, name, {}), html), panel(drawn));
         const look = { ...LOOK, ink: token("--chart-ink"), ground: token("--bg") };
         return new Capture(bare, {
             width: SIZE,

@@ -743,6 +743,23 @@ def notebook_follow(studio, page):
     studio.shot("74-notebook-follow", 4500)
 
 
+def notebook_step(studio, page):
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(1))")
+    studio.run("notebook.step")
+    page.fill("#step .step-name-input", "top_sales")
+    page.click("#step button:text-is('Make the step')")
+    page.click(".notebook-step[data-step='top_sales'] button:has-text('Run')")
+    page.wait_for_selector(".toast:has-text('top_sales:')", timeout=60000)
+    page.evaluate("() => { for (let node = document.querySelector('.notebook-cell'); node; node = node.parentElement) node.scrollTop = 0; }")
+    studio.shot("75-notebook-step", 800)
+    page.click(".notebook-step[data-step='top_sales'] button:has-text('Visualize')")
+    page.wait_for_selector("#flow:not([hidden])")
+    page.click("#flow .dialog-actions button.primary")
+    page.wait_for_function("() => { const t = document.querySelector('#flow .python-status').textContent; return t && !t.startsWith('Running'); }", timeout=120000)
+    studio.shot("76-notebook-step-flow", 2500)
+    page.click("#flow button:text-is('Close')")
+
+
 def notebook_tools(studio, page):
     page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
     page.click(".output-table th:has-text('revenue') button")
@@ -864,6 +881,7 @@ def extras(studio, page, browser, folder):
     notebook(studio, page, folder)
     notebook_bridge(studio, page, folder)
     notebook_follow(studio, page)
+    notebook_step(studio, page)
     run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)

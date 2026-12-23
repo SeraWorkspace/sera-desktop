@@ -14,12 +14,13 @@ use super::{
     family::{title, words, Axis, Family, Param, Variant},
     fit::{self, Fit},
     literal,
-    plan::{Bound, Plan, SEPARATOR},
+    plan::{base, Bound, Plan, SEPARATOR},
     ChartSpec, Dump, Form, Method, Purpose,
 };
 
 pub const SUPPLIED: [&str; 3] = ["title", "width", "height"];
 pub const SELECTOR: &str = "variant";
+pub const GROUP: &str = "group";
 const HINTS: usize = 12;
 pub(super) const PLACES: [(&str, &[&str]); 2] = [
     ("lat", &["lat", "lats", "latitude"]),
@@ -468,6 +469,65 @@ impl Catalog {
         ranked
     }
 
+    fn receives(&self, variant: &Variant) -> Option<(&Param, &Param)> {
+        let params = self.params(variant);
+        let find = |purpose| params.iter().find(|p| p.purpose == purpose);
+        Some((find(Purpose::Series)?, find(Purpose::Names)?))
+    }
+
+    fn purpose(&self, variant: &Variant, name: &str) -> Option<Purpose> {
+        self.params(variant)
+            .iter()
+            .chain(&self.vocabulary)
+            .find(|p| p.name == name)
+            .map(|p| p.purpose)
+    }
+
+    pub fn regroup<'a>(
+        &'a self,
+        family: &'a Family,
+        variant: &'a Variant,
+        bindings: Vec<(String, String)>,
+    ) -> (&'a Variant, Vec<(String, String)>) {
+        let own = |name: &str| self.params(variant).iter().any(|p| p.name == name);
+        let grouped = bindings.iter().any(|(key, _)| base(key) == GROUP);
+        let target = match grouped && !own(GROUP) {
+            true => std::iter::once(variant)
+                .chain(&family.variants)
+                .find_map(|v| self.receives(v).map(|pair| (v, pair))),
+            false => None,
+        };
+        let Some((target, (series, names))) = target else {
+            return (variant, bindings);
+        };
+        let kept = |name: &str| self.params(target).iter().any(|p| p.name == name);
+        let filled = bindings.iter().any(|(key, _)| base(key) == series.name);
+        let moved = bindings
+            .into_iter()
+            .filter_map(|(key, column)| match base(&key) {
+                GROUP => Some((names.name.clone(), column)),
+                name if kept(name) => Some((key, column)),
+                name if !filled && self.purpose(variant, name) == Some(Purpose::Measure) => {
+                    let key = match series.multiple {
+                        true => format!("{}{SEPARATOR}0", series.name),
+                        false => series.name.clone(),
+                    };
+                    Some((key, column))
+                }
+                _ => None,
+            })
+            .fold(
+                Vec::new(),
+                |mut all: Vec<(String, String)>, (key, column)| {
+                    if !all.iter().any(|(k, _)| *k == key) {
+                        all.push((key, column));
+                    }
+                    all
+                },
+            );
+        (target, moved)
+    }
+
     pub fn plan(&self, variant: &Variant, bindings: &[(String, String)], table: &Table) -> Plan {
         let params = self.params(variant);
         let bound: Vec<Bound<'_>> = bindings
@@ -626,6 +686,54 @@ mod tests {
             &sales,
         );
         assert_eq!(plan.shaper, "category");
+    }
+
+    #[test]
+    fn a_group_column_moves_the_chart_to_a_variant_that_draws_series() {
+        let engine = Catalog::engine();
+        let pairs = |list: &[(&str, &str)]| -> Vec<(String, String)> {
+            list.iter()
+                .map(|(k, c)| ((*k).to_owned(), (*c).to_owned()))
+                .collect()
+        };
+        let grouped = pairs(&[
+            ("labels", "region"),
+            ("values", "revenue"),
+            ("group", "channel"),
+        ]);
+        let bar = engine.find("bar").unwrap();
+        let (variant, bindings) =
+            engine.regroup(bar, bar.variant("basic").unwrap(), grouped.clone());
+        assert_eq!(variant.key, "grouped");
+        assert_eq!(
+            bindings,
+            pairs(&[
+                ("labels", "region"),
+                ("series#0", "revenue"),
+                ("series_names", "channel")
+            ])
+        );
+        let (stacked, _) = engine.regroup(bar, bar.variant("stacked").unwrap(), grouped.clone());
+        assert_eq!(stacked.key, "stacked");
+        let line = engine.find("line").unwrap();
+        let (multi, lines) = engine.regroup(
+            line,
+            line.variant("basic").unwrap(),
+            pairs(&[
+                ("x_labels", "month"),
+                ("values", "revenue"),
+                ("group", "channel"),
+            ]),
+        );
+        assert_eq!(multi.key, "multi");
+        assert!(lines.contains(&("series_names".into(), "channel".into())));
+        let area = engine.find("area").unwrap();
+        let (basic, areas) = engine.regroup(area, area.variant("basic").unwrap(), grouped);
+        assert_eq!(basic.key, "basic");
+        assert!(areas.iter().any(|(key, _)| key.starts_with("series")));
+        let plain = pairs(&[("labels", "region"), ("values", "revenue")]);
+        let (same, kept) = engine.regroup(bar, bar.variant("basic").unwrap(), plain.clone());
+        assert_eq!((same.key.as_str(), kept), ("basic", plain));
     }
 
     #[test]

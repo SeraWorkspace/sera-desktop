@@ -10,6 +10,7 @@ import { Theme } from "./themes.js";
 import { looks } from "../commands/looks.js";
 
 const SEPARATOR = "#";
+const GROUP = "group";
 
 export class Axis {
     constructor(name, { keys = [], default: fallback = keys[0] } = {}) {
@@ -131,7 +132,7 @@ export class Family {
     }
 
     explain(chart, kwargs) {
-        const missing = (this.variant(chart)?.required ?? [])
+        const missing = (this.variant({ ...chart, ...kwargs })?.required ?? [])
             .map((setting) => setting.name)
             .filter((name) => !String(kwargs[name] ?? "").length);
         return missing.length
@@ -172,8 +173,9 @@ export class Family {
         const variant = this.variant(chart);
         const params = this.settings(chart);
         const known = new Set([...variant.settings.map((setting) => setting.name), ...Object.keys(params)]);
+        const grouped = Boolean(chart.bindings?.[GROUP]);
         const bindings = Object.fromEntries(
-            Object.entries(chart.bindings ?? {}).filter(([key, column]) => column && known.has(base(key))),
+            Object.entries(chart.bindings ?? {}).filter(([key, column]) => column && (grouped || known.has(base(key)))),
         );
         const shaped = await call("charts.shape", {
             id: dataset,
@@ -188,11 +190,12 @@ export class Family {
             ...(chart.where?.length ? { where: chart.where } : {}),
         });
         const data = relabel(shaped.kwargs, bindings);
+        const drawn = shaped.variant ? { ...chart, [this.selector]: shaped.variant } : chart;
         const free = ([name]) => !(name in data);
         const example =
             chart.example && !Object.keys(data).length
                 ? Object.fromEntries(
-                      Object.entries(variant.example).filter(([name]) => !(name in data || name in params)),
+                      Object.entries(this.variant(drawn).example).filter(([name]) => !(name in data || name in params)),
                   )
                 : {};
         return {
@@ -201,7 +204,7 @@ export class Family {
                 ...data,
                 ...example,
                 ...Object.fromEntries(Object.entries(params).filter(free)),
-                ...this.options(chart),
+                ...this.options(drawn),
             },
             shaping: { shaper: shaped.shaper, aggregated: shaped.aggregated, zoomable: shaped.zoomable },
         };

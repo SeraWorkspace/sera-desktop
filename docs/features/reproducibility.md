@@ -4,6 +4,8 @@
 
 A **run** records what it takes to get the table you see again: a fingerprint of the data, the scripts and processes applied to it, the versions of the engine, the system and the plugins, and a fingerprint of the result. **Replay** runs the recorded steps again on the data as it is now and tells you whether the result is the same, and if not, what moved.
 
+![Replaying a recorded run: the verdict says it reproduced, and the environment lists the engine, plugins and fingerprints](../gifs/reproducibility.gif)
+
 ![The Runs panel with a recorded run of the repriced retail sample, replayed and reproduced, and its environment](../screenshots/features/46-runs.png)
 
 ## What you can do

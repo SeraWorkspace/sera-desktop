@@ -4,6 +4,8 @@
 
 The **Dashboard** is the third mode next to Data and Chart: pin charts to it, arrange them on a grid, and link them so that a click in one chart highlights or filters the others.
 
+![Linked selection on a dashboard: Highlight lights East up on the bar chart and the treemap, then Filter narrows the treemap and the line chart to East](../gifs/dashboards.gif)
+
 ![A dashboard with a bar, a pie and a line chart arranged on the grid](../screenshots/features/32-dashboard.png)
 
 ## What you can do

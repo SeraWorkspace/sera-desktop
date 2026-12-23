@@ -188,6 +188,7 @@ function agent() {
         const image = out.toDataURL(type, quality);
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${out.width} ${out.height}"><image href="${image}" width="${out.width}" height="${out.height}"/></svg>`;
     };
+    const NAMED = /^[A-Za-z_][\w.:-]*$/;
     const preview = async (svg, canvas, scale, { look }) => {
         if (drawn(svg, canvas)) return thumbnail(canvas, canvas.width, canvas.height, look);
         const copy = svg.cloneNode(true);
@@ -195,6 +196,11 @@ function agent() {
         copy.querySelectorAll(look.dropped).forEach((node) => node.remove());
         const mute = Boolean(copy.querySelector(look.marks));
         mute && copy.querySelectorAll(look.words).forEach((node) => node.remove());
+        [copy, ...copy.querySelectorAll("*")].forEach((node) =>
+            [...node.attributes]
+                .filter((attribute) => !NAMED.test(attribute.name))
+                .forEach((attribute) => node.removeAttribute(attribute.name)),
+        );
         const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
         style.textContent = used(svg) + look.css;
         copy.prepend(style);

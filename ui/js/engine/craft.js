@@ -43,7 +43,13 @@ function hand(config) {
         const part = state.parts.find((p) => p.id === id);
         if (!part) return null;
         const nodes = [...document.querySelectorAll(part.selector)];
-        const node = part.indexed ? nodes.find((n) => indexOf(n) === index) : nodes[0];
+        const area = (n) => {
+            const box = n.getBoundingClientRect();
+            return box.width * box.height;
+        };
+        const node = part.indexed
+            ? nodes.filter((n) => indexOf(n) === index).sort((a, b) => area(b) - area(a))[0]
+            : nodes[0];
         return node ? { part, node } : null;
     };
     const describe = ({ part, node }) => {

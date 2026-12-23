@@ -327,28 +327,25 @@ const steps = [
     [
         "the bar chart aggregates with a percentile and a weighted mean",
         async (page) => {
-            const field = (name) => page.locator(`[data-panel=inspector] label.field:has(> span:text-is('${name}'))`);
             const chart = () => page.evaluate(() => import("./js/core/store.js").then((m) => m.store.chart));
+            const pick = (name, value) =>
+                page.evaluate(
+                    ([name, value]) => {
+                        const label = [...document.querySelectorAll("[data-panel=inspector] label.field")].find(
+                            (node) => node.querySelector(":scope > span")?.textContent === name,
+                        );
+                        const control = label?.querySelector("select, input");
+                        if (!control) return false;
+                        control.value = value;
+                        control.dispatchEvent(new Event("change", { bubbles: true }));
+                        return true;
+                    },
+                    [name, value],
+                );
             const settle = async (name, value, check, what) =>
-                until(async () => {
-                    await field(name)
-                        .locator("select")
-                        .selectOption(value, { timeout: 2000 })
-                        .catch(() => {});
-                    return check(await chart());
-                }, what);
+                until(async () => (await pick(name, value)) && check(await chart()), what);
             await settle("Aggregate", "percentile", (c) => c.aggregate === "p95", "the percentile aggregate");
-            await until(async () => {
-                await field("Percentile")
-                    .locator("input")
-                    .fill("80", { timeout: 2000 })
-                    .catch(() => {});
-                await field("Percentile")
-                    .locator("input")
-                    .dispatchEvent("change", {}, { timeout: 2000 })
-                    .catch(() => {});
-                return (await chart()).aggregate === "p80";
-            }, "the 80th percentile");
+            await settle("Percentile", "80", (c) => c.aggregate === "p80", "the 80th percentile");
             await settle("Aggregate", "wmean", (c) => c.aggregate === "wmean", "the weighted mean");
             await settle("Weight", "revenue", (c) => c.weight === "revenue", "the revenue weight");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });

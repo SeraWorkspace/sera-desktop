@@ -447,6 +447,27 @@ const steps = [
         },
     ],
     [
+        "dragging a zoomed chart selects no text",
+        async (page) => {
+            await page.click(".chart-tool.zoom");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const frame = await (await page.$(".chart-frame")).contentFrame();
+            await frame.waitForSelector("svg");
+            const box = await page.locator(".chart-frame").boundingBox();
+            await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+            await page.mouse.down();
+            await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9, { steps: 12 });
+            await page.mouse.up();
+            const selected = [
+                await page.evaluate(() => String(getSelection())),
+                await frame.evaluate(() => String(getSelection())),
+            ].join("");
+            if (selected) throw new Error(`a zoom drag selected "${selected.slice(0, 40)}"`);
+            await page.click(".chart-tool.zoom");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
         "charts the bundled engine lacks are drawn by the SeraPlot library in use",
         async (page) => {
             const origin = await page.evaluate(async () => {

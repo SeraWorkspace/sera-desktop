@@ -1583,7 +1583,13 @@ const steps = [
             if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
             const index = await page.$eval(cell, (node) => Number(node.dataset.index));
             await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
-            await page.waitForSelector(`${cell} .output-frame`, { timeout: 60000 });
+            await page
+                .waitForSelector(`${cell} .output-frame, ${cell} .output-text.error`, { timeout: 60000 })
+                .catch(async () => {
+                    throw new Error(`the chart cell did not draw: ${await page.textContent(cell)}`);
+                });
+            const failure = await page.locator(`${cell} .output-text.error`).allTextContents();
+            if (failure.length) throw new Error(`${failure.join("")}\n${await page.inputValue(`${cell} textarea`)}`);
             await until(
                 () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
                 "the chart origin in the notebook file",

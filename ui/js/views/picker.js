@@ -1,7 +1,6 @@
 import { h, icon } from "../core/dom.js";
-import { store } from "../core/store.js";
+import { commands } from "../commands/registry.js";
 import { catalog } from "../engine/catalog.js";
-import { families } from "../engine/families.js";
 import { words } from "../engine/methods.js";
 
 const state = { query: "", kind: "" };
@@ -10,18 +9,8 @@ const label = (kind) => words(kind).replace(/^(\d)d$/, "$1D");
 
 const tokens = () => state.query.toLowerCase().replace(/_/g, " ").split(/\s+/).filter(Boolean);
 
-function terms(family) {
-    return catalog.get(family.id)?.terms ?? `${family.id} ${family.title}`.replace(/_/g, " ").toLowerCase();
-}
-
-function matching(family) {
-    const query = tokens();
-    const entry = catalog.get(family.id);
-    return query.length && entry
-        ? entry.variants.find((variant) =>
-              [variant.key, ...variant.aliases].some((name) => name.split("_").every((word) => query.includes(word))),
-          )
-        : null;
+export function wanted(family) {
+    return family.matching(tokens());
 }
 
 function filter(grid, cards, count) {
@@ -38,18 +27,11 @@ function filter(grid, cards, count) {
 }
 
 function described(family, node) {
-    const engine = families.get(family.id);
-    const entry = catalog.get(family.id);
-    node.dataset.terms = terms(family);
+    node.dataset.terms = family.terms;
     node.dataset.name = `${family.id} ${family.title}`.replace(/_/g, " ").toLowerCase();
-    node.dataset.kind = engine?.kind ?? "2d";
-    entry &&
-        !node.disabled &&
-        (node.title = `${family.title} · ${entry.variants.length} ${words(entry.selector).toLowerCase()}s`);
-    node.addEventListener("click", () => {
-        const variant = matching(family);
-        variant && engine && store.setChart({ [engine.selector]: variant.key });
-    });
+    node.dataset.kind = family.kind;
+    node.disabled ||
+        (node.title = `${family.title} · ${family.variants.length} ${words(family.selector).toLowerCase()}s`);
     return node;
 }
 
@@ -58,7 +40,6 @@ export function picker(list, card) {
     const grid = h("div.families", {}, cards);
     const count = h("small.catalog-count");
     const kinds = [...new Set(cards.map((node) => node.dataset.kind))];
-    const variants = catalog.all().reduce((sum, entry) => sum + entry.variants.length, 0);
     const tabs = h(
         "div.catalog-kinds",
         { role: "tablist", "aria-label": "Chart kinds" },
@@ -85,7 +66,9 @@ export function picker(list, card) {
     const search = h("input", {
         type: "search",
         value: state.query,
-        placeholder: variants ? `Search ${list.length} charts, ${variants} variants` : `Search ${list.length} charts`,
+        placeholder: catalog.count
+            ? `Search ${list.length} charts, ${catalog.count} variants`
+            : `Search ${list.length} charts`,
         "aria-label": "Search charts and variants",
         oninput: (event) => {
             state.query = event.target.value;
@@ -93,5 +76,15 @@ export function picker(list, card) {
         },
     });
     filter(grid, cards, count);
-    return [h("label.catalog-search", {}, icon("search"), search, count), kinds.length > 1 && tabs, grid];
+    const source = h(
+        "button.catalog-source",
+        { type: "button", title: "Choose the SeraPlot library", onclick: () => commands.run("chart.library") },
+        catalog.title,
+    );
+    return [
+        h("label.catalog-search", {}, icon("search"), search, count),
+        catalog.title && source,
+        kinds.length > 1 && tabs,
+        grid,
+    ];
 }

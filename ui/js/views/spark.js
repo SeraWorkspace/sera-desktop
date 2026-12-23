@@ -241,7 +241,7 @@ export function ranked(rows, label, { color = "--chart-mark", pick = null } = {}
         {},
         chart,
         rows.flatMap(([name, , shown]) => [
-            h("span.label", { title: name, onclick: pick && (() => pick(name)) }, name),
+            h("span.label", { title: name, translate: "no", onclick: pick && (() => pick(name)) }, name),
             h("span.n", {}, shown),
         ]),
     );

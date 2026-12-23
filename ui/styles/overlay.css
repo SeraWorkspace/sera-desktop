@@ -15,6 +15,16 @@
     color: var(--fg-3);
 }
 
+button.engine {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+}
+
+button.engine:hover {
+    color: var(--fg);
+}
+
 .engine::before {
     content: "";
     display: inline-block;

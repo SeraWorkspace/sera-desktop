@@ -1,3 +1,4 @@
+pub mod activity;
 pub mod cache;
 pub mod chart;
 pub mod code;
@@ -9,6 +10,7 @@ pub mod plugin;
 pub mod pool;
 pub mod process;
 pub mod profile;
+pub mod repro;
 pub mod script;
 pub mod search;
 pub mod session;
@@ -18,7 +20,7 @@ pub mod source;
 pub mod store;
 
 pub use cache::{Cache, Fingerprint, Weigh};
-pub use chart::{ChartSpec, Family};
+pub use chart::{Catalog, ChartSpec, Family};
 pub use command::Command;
 pub use process::Process;
 pub use profile::{profile, Profile};

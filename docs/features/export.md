@@ -4,6 +4,8 @@
 
 A chart leaves Sera Desktop as an image, a vector file, an interactive page, an animation, or the code that draws it again in five languages. The data leaves it from the [Data Explorer](data-explorer.md#export-the-data).
 
+![Opening the SeraPlot Python code of a chart, then the export dialog](../gifs/export.gif)
+
 ![The export dialog set to a PNG image at 870 by 728 pixels and twice the scale](../screenshots/features/07-export.png)
 
 ## What you can do

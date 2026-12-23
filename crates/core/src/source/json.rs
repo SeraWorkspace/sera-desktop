@@ -102,7 +102,7 @@ fn rows(value: &Value) -> Option<&[Value]> {
     }
 }
 
-fn document(value: &Value) -> Table {
+pub(super) fn document(value: &Value) -> Table {
     let mut columns = Columns::default();
     match rows(value) {
         Some(items) => items.iter().for_each(|item| columns.push(item)),

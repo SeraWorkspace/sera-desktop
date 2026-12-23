@@ -3,10 +3,11 @@ use std::collections::BTreeMap;
 use serde_json::{json, Map, Value};
 
 use sera_desktop_core::{
-    chart::{self, Role},
+    chart::{Catalog, ChartSpec, Family, Variant},
     process,
     shape::{self, Detail, Request, Series},
-    ChartSpec, Family, Fingerprint,
+    store::Table,
+    Dataset, Fingerprint,
 };
 
 use super::processes;
@@ -17,43 +18,59 @@ use crate::{
     Studio,
 };
 
-fn role(role: &Role) -> Value {
-    json!({
-        "name": role.name(),
-        "kinds": role.kinds().iter().map(|k| k.label()).collect::<Vec<_>>(),
-        "required": role.required(),
-        "manual": role.manual(),
-    })
-}
-
-fn family(family: &Family) -> Value {
-    json!({
-        "id": family.id(),
-        "title": family.title(),
-        "shaper": family.shaper(),
-        "roles": family.roles().iter().map(role).collect::<Vec<_>>(),
-    })
-}
-
 fn spec(spec: &ChartSpec) -> Value {
     let bindings: Map<String, Value> = spec
         .bindings
         .iter()
-        .map(|(role, column)| ((*role).to_owned(), json!(column)))
+        .map(|(param, column)| (param.clone(), json!(column)))
         .collect();
-    json!({ "family": spec.family.id(), "bindings": bindings })
-}
-
-fn families(_: &Studio, _: &Value) -> Result<Value, Fault> {
-    let mut families: Vec<_> = chart::all().collect();
-    families.sort_by_key(|f| f.id());
-    Ok(families.into_iter().map(family).collect())
+    json!({
+        "family": spec.family.id(),
+        "variant": spec.variant.key,
+        "bindings": bindings,
+        "score": spec.score,
+    })
 }
 
 fn suggest(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let active = studio.library.current();
     let session = studio.session();
     let dataset = dataset(&session, arg(args, "id")?)?;
-    Ok(chart::suggest(&dataset.table).iter().map(spec).collect())
+    Ok(active
+        .catalog
+        .suggest(&dataset.table)
+        .iter()
+        .map(spec)
+        .collect())
+}
+
+fn chosen<'a>(catalog: &'a Catalog, args: &Value) -> Result<(&'a Family, &'a Variant), Fault> {
+    let id: String = arg(args, "family")?;
+    let family = catalog.find(&id).ok_or_else(|| {
+        Fault::new(format!(
+            "SeraPlot {} has no chart named {id}",
+            catalog.version
+        ))
+    })?;
+    let key = arg::<Option<String>>(args, "variant")?.unwrap_or_default();
+    let variant = family
+        .variant(&key)
+        .ok_or_else(|| Fault::new(format!("{} has no variants", family.title)))?;
+    Ok((family, variant))
+}
+
+fn bind(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let active = studio.library.current();
+    let (family, variant) = chosen(&active.catalog, args)?;
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    Ok(active
+        .catalog
+        .bind(family, variant, &dataset.table, true)
+        .map_or_else(
+            || json!({ "family": family.id(), "variant": variant.key, "bindings": {} }),
+            |s| spec(&s),
+        ))
 }
 
 fn reducers(_: &Studio, _: &Value) -> Result<Value, Fault> {
@@ -70,41 +87,127 @@ fn series(series: &Series) -> Value {
     }
 }
 
-fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let session = studio.session();
-    let dataset = dataset(&session, arg(args, "id")?)?;
-    let shaper: String = arg(args, "shaper")?;
-    let bindings: BTreeMap<String, String> = arg(args, "bindings")?;
-    let aggregate = arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into());
-    let budget = arg::<Option<usize>>(args, "budget")?.unwrap_or_default();
-    let narrowed = match args.get("where") {
-        Some(steps) if !steps.is_null() => processes::decode(steps.clone())?,
-        _ => Vec::new(),
-    };
-    let reduce = arg::<Option<String>>(args, "reduce")?.unwrap_or_default();
-    let window = arg::<Option<(f64, f64)>>(args, "window")?.unwrap_or((0.0, 1.0));
-    let detail = Detail::new(&reduce, window.0, window.1);
-    let key = Fingerprint::of(&(
-        (dataset.state.0, &shaper, &bindings, &aggregate, budget),
-        (detail.0, detail.1.to_bits(), detail.2.to_bits()),
-        &narrowed,
-    ));
-    let shape = studio.shapes.get_or_insert_with(key, || {
-        let filtered = match narrowed.is_empty() {
+struct Window {
+    narrowed: Vec<process::Process>,
+    aggregate: String,
+    budget: usize,
+    detail: Detail,
+}
+
+impl Window {
+    fn read(args: &Value) -> Result<Self, Fault> {
+        let narrowed = match args.get("where") {
+            Some(steps) if !steps.is_null() => processes::decode(steps.clone())?,
+            _ => Vec::new(),
+        };
+        let reduce = arg::<Option<String>>(args, "reduce")?.unwrap_or_default();
+        let window = arg::<Option<(f64, f64)>>(args, "window")?.unwrap_or((0.0, 1.0));
+        Ok(Self {
+            narrowed,
+            aggregate: arg::<Option<String>>(args, "aggregate")?.unwrap_or_else(|| "sum".into()),
+            budget: arg::<Option<usize>>(args, "budget")?.unwrap_or_default(),
+            detail: Detail::new(&reduce, window.0, window.1),
+        })
+    }
+
+    fn key(&self, dataset: &Dataset, extra: impl std::hash::Hash) -> Fingerprint {
+        Fingerprint::of(&(
+            (dataset.state.0, &self.aggregate, self.budget),
+            (
+                self.detail.0,
+                self.detail.1.to_bits(),
+                self.detail.2.to_bits(),
+            ),
+            &self.narrowed,
+            extra,
+        ))
+    }
+
+    fn shape(
+        &self,
+        dataset: &Dataset,
+        shaper: &str,
+        bindings: Vec<(&str, &str)>,
+    ) -> Result<Vec<(String, Series)>, Fault> {
+        let filtered: Option<Table> = match self.narrowed.is_empty() {
             true => None,
-            false => process::apply(&dataset.table, &narrowed).table,
+            false => process::apply(&dataset.table, &self.narrowed).table,
         };
         let request = Request {
             table: filtered.as_ref().unwrap_or(&dataset.table),
-            bindings: bindings
-                .iter()
-                .map(|(r, c)| (r.as_str(), c.as_str()))
-                .collect(),
-            aggregate: &aggregate,
-            budget,
-            detail,
+            bindings,
+            aggregate: &self.aggregate,
+            budget: self.budget,
+            detail: self.detail,
         };
-        shape::shape(&shaper, &request).map(|out| {
+        shape::shape(shaper, &request).map_err(|error| Fault::new(error.to_string()))
+    }
+}
+
+fn planned(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let active = studio.library.current();
+    let (family, variant) = chosen(&active.catalog, args)?;
+    let bindings: Vec<(String, String)> =
+        arg::<Option<BTreeMap<String, String>>>(args, "bindings")?
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, column)| !column.is_empty())
+            .collect();
+    let window = Window::read(args)?;
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    let plan = active.catalog.plan(variant, &bindings, &dataset.table);
+    let key = window.key(
+        dataset,
+        (
+            &active.catalog.version,
+            family.id(),
+            &variant.key,
+            &plan.bindings,
+            plan.shaper,
+        ),
+    );
+    let shape = studio.shapes.get_or_insert_with(key, || {
+        let kwargs = match plan.bindings.is_empty() {
+            true => Map::new(),
+            false => {
+                let bound = plan
+                    .bindings
+                    .iter()
+                    .map(|(r, c)| (r.as_str(), c.as_str()))
+                    .collect();
+                plan.assemble(
+                    window.shape(dataset, plan.shaper, bound)?,
+                    active.catalog.params(variant),
+                )
+            }
+        };
+        Ok::<_, Fault>(json!({
+            "shaper": plan.shaper,
+            "aggregated": plan.aggregated(),
+            "zoomable": plan.zoomable(),
+            "kwargs": kwargs,
+        }))
+    })?;
+    Ok(shape.0.clone())
+}
+
+fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    if args.get("family").is_some_and(|f| !f.is_null()) {
+        return planned(studio, args);
+    }
+    let shaper: String = arg(args, "shaper")?;
+    let bindings: BTreeMap<String, String> = arg(args, "bindings")?;
+    let window = Window::read(args)?;
+    let session = studio.session();
+    let dataset = dataset(&session, arg(args, "id")?)?;
+    let key = window.key(dataset, (&shaper, &bindings));
+    let shape = studio.shapes.get_or_insert_with(key, || {
+        let bound = bindings
+            .iter()
+            .map(|(r, c)| (r.as_str(), c.as_str()))
+            .collect();
+        window.shape(dataset, &shaper, bound).map(|out| {
             out.iter()
                 .map(|(role, data)| (role.clone(), series(data)))
                 .collect::<Map<_, _>>()
@@ -114,10 +217,11 @@ fn shaped(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(shape.0.clone())
 }
 
-inventory::submit! { Endpoint("charts.families", families) }
+inventory::submit! { Endpoint("charts.bind", bind) }
 inventory::submit! { Endpoint("charts.shape", shaped) }
 inventory::submit! { Endpoint("charts.suggest", suggest) }
 inventory::submit! { Endpoint("charts.reducers", reducers) }
+inventory::submit! { Grant("charts.bind", live::Role::Viewer) }
 inventory::submit! { Grant("charts.reducers", live::Role::Viewer) }
 inventory::submit! { Grant("charts.shape", live::Role::Viewer) }
 inventory::submit! { Grant("charts.suggest", live::Role::Viewer) }
@@ -128,20 +232,34 @@ mod tests {
     use crate::ipc::dispatch;
 
     #[test]
-    fn lists_families_with_their_roles() {
-        let families = dispatch(&Studio::default(), "charts.families", &Value::Null).unwrap();
-        let bar = families
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|f| f["id"] == "bar")
-            .unwrap();
-        assert_eq!(
-            bar["roles"][0],
-            json!({ "name": "labels", "kinds": ["categorical", "date"], "required": true, "manual": false })
-        );
-        assert_eq!(bar["roles"][2]["name"], "group");
-        assert_eq!(bar["roles"][2]["manual"], true);
+    fn suggests_binds_and_shapes_through_the_catalog() {
+        let studio = Studio::default();
+        let opened = dispatch(&studio, "samples.open", &json!({ "id": "retail_sales" })).unwrap();
+        let suggestions =
+            dispatch(&studio, "charts.suggest", &json!({ "id": opened["id"] })).unwrap();
+        let first = &suggestions[0];
+        assert!(first["family"].is_string() && first["bindings"].is_object());
+        let bar = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "family": "bar", "variant": "basic", "bindings": { "labels": "region", "values": "revenue" }, "aggregate": "mean" }),
+        )
+        .unwrap();
+        assert_eq!(bar["shaper"], "category");
+        assert_eq!(bar["kwargs"]["labels"].as_array().map(Vec::len), Some(5));
+        let bound = dispatch(
+            &studio,
+            "charts.bind",
+            &json!({ "id": opened["id"], "family": "sankey" }),
+        )
+        .unwrap();
+        assert_eq!(bound["family"], "sankey");
+        assert!(dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "family": "nope" })
+        )
+        .is_err());
     }
 
     #[test]

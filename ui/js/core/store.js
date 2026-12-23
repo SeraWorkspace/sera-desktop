@@ -10,6 +10,7 @@ export class Store extends Bus {
     chart = { family: null, bindings: {}, aggregate: "sum", theme: "deluxe", title: "" };
     families = [];
     suggestions = [];
+    shaping = null;
     samples = [];
     rendered = "";
     info = null;
@@ -23,6 +24,8 @@ export class Store extends Bus {
     scriptFaults = [];
     scriptLogs = [];
     versions = [];
+    runs = [];
+    replay = null;
     scriptHits = [];
     scriptOutputs = [];
     scriptFolder = "";

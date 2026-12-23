@@ -210,14 +210,18 @@ fn version(path: &Path) -> Option<String> {
     (out.status.success() && text.starts_with("Python")).then_some(text)
 }
 
-pub fn discover(folder: &Path) -> Vec<Interpreter> {
-    let candidates: Vec<_> = SOURCES.iter().flat_map(|source| source(folder)).collect();
+pub fn candidates(folder: &Path) -> Vec<(PathBuf, &'static str, String)> {
     let mut seen = HashSet::new();
-    let unique: Vec<_> = candidates
-        .into_iter()
+    SOURCES
+        .iter()
+        .flat_map(|source| source(folder))
         .filter(|(path, _, _)| path.is_file() || path.components().count() == 1)
         .filter(|(path, _, _)| seen.insert(fs::canonicalize(path).unwrap_or_else(|_| path.clone())))
-        .collect();
+        .collect()
+}
+
+pub fn discover(folder: &Path) -> Vec<Interpreter> {
+    let unique = candidates(folder);
     thread::scope(|scope| {
         let probes: Vec<_> = unique
             .iter()

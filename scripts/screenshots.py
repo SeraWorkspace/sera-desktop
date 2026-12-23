@@ -732,6 +732,17 @@ def notebook_bridge(studio, page, folder):
     reel.save()
 
 
+def notebook_follow(studio, page):
+    page.click("[data-panel=datasets] li:not(.live) .entry:has-text('sales.csv')")
+    page.wait_for_selector("[data-panel=datasets] li.on:has-text('sales.csv')", state="attached")
+    page.evaluate("(steps) => import('./js/commands/processes.js').then(m => m.processes.apply(steps))", [{**REGION, "value": "West"}])
+    studio.store({"mode": "notebook"})
+    page.wait_for_selector(".cell-link-drift")
+    page.evaluate("() => import('./js/commands/notebooks.js').then(m => m.notebooks.select(1))")
+    page.evaluate("() => { for (let node = document.querySelector('.notebook-cell'); node; node = node.parentElement) node.scrollTop = 0; }")
+    studio.shot("74-notebook-follow", 4500)
+
+
 def notebook_tools(studio, page):
     page.evaluate("() => document.querySelector('.output-table').scrollIntoView({ block: 'center' })")
     page.click(".output-table th:has-text('revenue') button")
@@ -852,6 +863,7 @@ def extras(studio, page, browser, folder):
     brand(studio, page, folder)
     notebook(studio, page, folder)
     notebook_bridge(studio, page, folder)
+    notebook_follow(studio, page)
     run_logs(studio, page)
     memory(studio, page, folder)
     hero(studio, page)

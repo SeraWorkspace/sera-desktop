@@ -1287,5 +1287,6 @@
     "Rows in the window": "Lignes dans la fenêtre",
     "Order by": "Trier par",
     "Row order": "Ordre des lignes",
-    "Per": "Par"
+    "Per": "Par",
+    "{n} columns, {added} calculated": "{n} colonnes, dont {added} calculée(s)"
 }

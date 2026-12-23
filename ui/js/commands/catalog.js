@@ -18,6 +18,7 @@ import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { runs } from "./runs.js";
 import { streams } from "./streams.js";
+import { generator } from "../notebook/generated.js";
 
 const hasData = () => store.active !== null;
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
@@ -52,6 +53,15 @@ const NOTEBOOK_COMMANDS = [
     ],
     ["notebook.report", () => actions.report.open()],
     ["notebook.share", () => notebooks.share()],
+    [
+        "notebook.generate",
+        () =>
+            generator.open(
+                document.querySelector("#notebook .notebook-generate") ?? document.querySelector("#notebook"),
+            ),
+    ],
+    ["notebook.data", () => actions.sender.open()],
+    ["notebook.step", () => actions.stepper.open()],
 ];
 
 const hosting = () => store.live.mode === "host";
@@ -120,6 +130,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
+        new Command("data.notebook", () => actions.sender.open(), hasData),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

@@ -6,12 +6,13 @@ import { aggregates } from "../engine/aggregate.js";
 import { families } from "../engine/families.js";
 import { words } from "../engine/methods.js";
 import { commands } from "../commands/registry.js";
+import { Preview } from "../engine/previews.js";
 import { reducers } from "../engine/reducers.js";
+import { art, gallery } from "./gallery.js";
 import { methodPanel } from "./methods.js";
 import { paramPanel } from "./params.js";
 import { picker, wanted } from "./picker.js";
 import { Shelf } from "./shelf.js";
-import { Glyph } from "./spark.js";
 
 const GLYPH = new Map([
     ["category", "bars"],
@@ -23,6 +24,8 @@ const GLYPH = new Map([
 const DEPTH = new Map([["3d", "cube"]]);
 
 const TYPES = new Shelf("types", "Type");
+
+const VARIANTS = new Shelf("variants", "Variants", { height: 240 });
 
 const COLUMN = "column";
 
@@ -96,6 +99,8 @@ function measure() {
     ];
 }
 
+const current = (family) => family.variant(store.chart.family === family.id ? store.chart : {});
+
 function familyCard(family) {
     const suggested = store.suggestions.some((s) => s.family === family.id);
     const enabled = family.usable(store.schema);
@@ -107,10 +112,36 @@ function familyCard(family) {
             title: enabled ? family.title : "This dataset has no columns of the kind this chart needs",
             onclick: () => choose(family.id, wanted(family)?.key),
         },
-        h("span.family-mark", {}, icon(glyph(family)), new Glyph(family.id, family.title).element),
+        family.variants.length ? art(new Preview(family, current(family)), glyph(family)) : icon(glyph(family)),
         h("span", {}, family.title),
         suggested && h("small", {}, "fits"),
     );
+}
+
+function variantCard(family, variant) {
+    const chosen = family.variant(store.chart).key === variant.key;
+    const suggested = store.suggestions.some((s) => s.family === family.id && s.variant === variant.key);
+    const preview = new Preview(family, variant);
+    return h(
+        "button.variant",
+        {
+            className: `variant${chosen ? " on" : ""}${suggested ? " suggested" : ""}`,
+            title: `${family.title} · ${preview.title}`,
+            "aria-pressed": String(chosen),
+            dataset: {
+                variant: variant.key,
+                terms: [family.id, family.title, ...variant.names].join(" ").replace(/_/g, " ").toLowerCase(),
+            },
+            onclick: () => store.setChart({ [family.selector]: variant.key }),
+        },
+        art(preview, glyph(family)),
+        h("span", {}, preview.title),
+        suggested && h("small", {}, "fits"),
+    );
+}
+
+function variants(family, cards) {
+    return cards.length > 1 && VARIANTS.render(gallery("variants", cards, `${family.title} variants`));
 }
 
 export function choose(id, key) {
@@ -164,7 +195,7 @@ function detail() {
 
 function axes(family) {
     return family.axes
-        .filter((axis) => axis.keys.length > 1)
+        .filter((axis) => axis.keys.length > 1 && axis.name !== family.selector)
         .map((axis) =>
             select(
                 named(axis.name),
@@ -178,8 +209,10 @@ function axes(family) {
 export function builder() {
     const family = families.get(store.chart.family);
     const shaping = store.shaping ?? {};
+    const shown = family ? family.variants.map((variant) => variantCard(family, variant)) : [];
     return [
-        TYPES.render(...picker(store.families, familyCard)),
+        TYPES.render(...picker(store.families, familyCard, shown)),
+        family && variants(family, shown),
         family && h("div.section-title", {}, "Data"),
         family && h("div.column-chips", { role: "list", "aria-label": "Columns" }, store.schema.map(chip)),
         family &&

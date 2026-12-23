@@ -3,6 +3,7 @@ mod captures;
 mod catalog;
 mod charts;
 mod code;
+mod code_cells;
 mod column;
 mod connections;
 mod crashes;
@@ -13,10 +14,12 @@ mod explore;
 mod export;
 mod files;
 mod flow;
+mod gallery;
 mod journal;
 mod live;
 mod logs;
 mod menu;
+mod notebook_bridge;
 mod notebook_history;
 mod notebook_live;
 mod notebook_memory;
@@ -57,6 +60,13 @@ pub fn summary(dataset: &Dataset) -> Value {
         "scripts": dataset.scripts.iter().filter(|s| s.enabled).count(),
         "processes": dataset.processes.iter().filter(|p| p.enabled).count(),
         "bytes": dataset.table.bytes(),
+        "state": dataset.state.to_string(),
+        "fingerprint": dataset.fingerprint.to_string(),
+        "producer": dataset.producer.as_ref().map(|producer| json!({
+            "name": producer.name(),
+            "path": producer.owner(),
+            "notebook": producer.owner().file_name().map(|n| n.to_string_lossy()),
+        })),
     })
 }
 

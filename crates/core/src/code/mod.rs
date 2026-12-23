@@ -1,12 +1,14 @@
 mod pandas;
 mod pipeline;
 mod polars;
+mod script;
 
 use std::path::Path;
 
 use crate::{profile::Spread, source, store::Kind};
 
 pub use pipeline::{Cast, Test};
+pub use script::{rename, statements, Phrase};
 
 pub struct Reader(pub &'static str, pub &'static str, pub &'static str);
 
@@ -35,6 +37,8 @@ pub struct Grammar {
     pub ascending: bool,
     pub casts: &'static [Cast],
     pub select: &'static str,
+    pub field: &'static str,
+    pub phrases: &'static [Phrase],
 }
 
 pub struct Dialect(pub &'static str, pub &'static str, pub &'static Grammar);

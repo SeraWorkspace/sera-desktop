@@ -2,12 +2,14 @@ mod action;
 mod condition;
 mod operator;
 mod order;
+mod period;
 mod selection;
 
 use crate::store::Table;
 
 pub use action::{all as actions, find as action, Action, Form};
 pub use operator::{all as operators, find as operator, Needle, Operator};
+pub use period::{today, Period, Window};
 pub use selection::Selection;
 
 pub(crate) use condition::evaluate;

@@ -172,6 +172,13 @@
       <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats"><img src="docs/screenshots/features/62-conditional-formatting.png" alt="The grid with data bars on revenue, a colour scale on orders and the Partner channel highlighted"></a><br>
+      <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
+      <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

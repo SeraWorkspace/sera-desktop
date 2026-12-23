@@ -14,7 +14,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 
 | | Page | What it covers |
 | --- | --- | --- |
-| <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, with undo |
+| <img src="screenshots/features/03-processes.png" width="160" alt=""> | [Processes](features/processes.md) | Filter rows and columns without touching the file, relative date periods such as the last 7 days or year to date, with undo |
 | <img src="screenshots/features/16-scripts.png" width="160" alt=""> | [Scripts and pipelines](features/scripts.md) | Sandboxed scripts to rename, group, pivot, join and save, rerun when the file changes with unchanged steps cached, kept as `.rhai` files |
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Browse the community catalog, install, update and remove plugins without restarting, and write your own in Rhai or Python with the developer kit; file formats, script verbs, output formats, commands, column actions, notebook snippets, chart presets and themes, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |

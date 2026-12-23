@@ -21,6 +21,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Work on it with others in a [live session](live-sessions.md#notebooks-together), keeping private notebooks to yourself.
 - Choose the Python that runs the notebook, install packages into it, and inspect every variable.
 - Open the SeraPlot chart of a cell in the studio, edit it visually and [write it back into the cell](export.md#chart-to-code-and-back).
+- Turn what you did in the app, reading a file, its scripts, filters and processes, into pandas or Polars cells that you can regenerate when the app changes.
 
 ## How to
 
@@ -83,6 +84,24 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 ![The variable inspector open under the notebook header, listing each variable with its type, shape, size in memory and a preview of its value](../screenshots/features/24-notebook-variables.png)
 
 **Variables** in the header opens the variable inspector: every variable the kernel holds, with its type, shape (rows × columns for data frames and arrays, length for lists and dicts), size in memory and a preview. It refreshes after each run; modules, functions and classes are left out.
+
+### Turn the app's steps into cells
+
+![A notebook with three generated cells: each one has a dashed header naming where it comes from, such as From sales.csv · filters and processes, the library and the variable, with a Regenerate button](../screenshots/features/72-notebook-from-the-app.png)
+
+**From the app** in the header (or *Notebook › Add the app's steps as cells…*) lists what the open dataset went through, and writes the one you pick as a code cell under the selected one:
+
+![The From the app menu open under the header: Read sales.csv, Script Tidy · 3 steps, Filters and processes · 1 step, Everything in one cell, and The chart as SeraPlot code](../screenshots/features/73-notebook-from-the-app-menu.png)
+
+- **Read the file**: the import and the line that reads the file into a variable named after it, `sales` for `sales.csv`.
+- **Each script**: the Rhai steps translated to pandas or Polars, verb by verb: `rename`, `drop`, `keep`, `filter` with its closure, `keep_where` and `drop_where`, `map`, `add`, `set`, `fill`, `trim`, `lower`, `upper`, `replace`, `cast`, `sort`, `dedupe`, `drop_empty` and `head`. A statement the translation does not cover stays in the cell as a comment, and the menu says how many.
+- **Filters and processes**: the filters, sorts, conversions and hidden columns of the *Processes* panel, as in the *Code* panel, applied to the variable.
+- **Everything in one cell**: all of the above, from reading the file to the last process.
+- **The chart**: opens the chart's SeraPlot code, which goes into a cell with *Add to notebook* and can be [sent back to that cell](export.md#chart-to-code-and-back) after you edit the chart.
+
+The library is the one picked in the *Code* panel. The cells work on the same variable, so they can be run one after the other. When the selected cell is empty, the new cell takes its place.
+
+Each generated cell keeps where it came from in the notebook's metadata, which Jupyter ignores. Its header names the dataset, the step, the library and the variable, and says *edited* once you change the code. **Regenerate** writes the cell again from what the app holds now: change a filter in the app, regenerate, and run the cell. Regenerating needs the dataset to be open, and replaces your edits to that cell.
 
 ### Go back to an earlier run
 

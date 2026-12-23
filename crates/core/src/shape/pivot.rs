@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use crate::store::{Column, Dictionary, Kind, Validity};
 
-use super::aggregate::{Bucket, Measure, Need};
+use super::aggregate::{Bucket, Measure, Need, Tally};
 use super::{Series, ShapeError, Shaped};
 
 pub const GROUPS: usize = 8;
@@ -61,6 +61,7 @@ pub struct Grid {
     measure: Measure,
     need: Need,
     cells: Vec<Bucket>,
+    tallies: Vec<Tally>,
 }
 
 impl Grid {
@@ -69,36 +70,59 @@ impl Grid {
             width,
             measure,
             need: measure.need(),
-            cells: vec![Bucket::default(); rows * width],
+            cells: match measure.need().plain() {
+                true => Vec::new(),
+                false => vec![Bucket::default(); rows * width],
+            },
+            tallies: match measure.need().plain() {
+                true => vec![Tally::default(); rows * width],
+                false => Vec::new(),
+            },
         }
     }
 
     #[inline]
     pub fn tally(&mut self, row: usize, column: usize, value: Option<f64>) {
-        self.cells[row * self.width + column].tally(value);
+        let at = row * self.width + column;
+        match self.need.plain() {
+            true => self.tallies[at].add(value),
+            false => self.cells[at].tally(value),
+        }
     }
 
     pub fn add(&mut self, row: usize, column: usize, value: Option<f64>, weight: f64) {
-        let cell = &mut self.cells[row * self.width + column];
         match self.need.plain() {
-            true => cell.tally(value),
-            false => cell.record(value, weight, self.need),
+            true => self.tally(row, column, value),
+            false => self.cells[row * self.width + column].record(value, weight, self.need),
         }
     }
 
     pub fn series(mut self, fill: impl Fn(&[Option<f64>]) -> Vec<f64>) -> Vec<Vec<f64>> {
-        let rows = self.cells.len() / self.width.max(1);
-        let total = Measure::total(&self.cells);
-        let measure = self.measure;
         let width = self.width;
-        let mut folded: Vec<Option<f64>> = self
-            .cells
-            .iter_mut()
-            .map(|cell| match cell.rows() {
-                0 => None,
-                _ => measure.fold(cell, total),
-            })
-            .collect();
+        let measure = self.measure;
+        let mut folded: Vec<Option<f64>> = match self.need.plain() {
+            true => {
+                let total = self.tallies.iter().map(|t| t.2).sum();
+                self.tallies
+                    .iter()
+                    .map(|tally| match tally.0 {
+                        0 => None,
+                        _ => measure.fold(&mut Bucket::from(*tally), total),
+                    })
+                    .collect()
+            }
+            false => {
+                let total = Measure::total(&self.cells);
+                self.cells
+                    .iter_mut()
+                    .map(|cell| match cell.rows() {
+                        0 => None,
+                        _ => measure.fold(cell, total),
+                    })
+                    .collect()
+            }
+        };
+        let rows = folded.len() / width.max(1);
         (0..width)
             .map(|column| {
                 let values: Vec<Option<f64>> = (0..rows)

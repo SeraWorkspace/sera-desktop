@@ -60,18 +60,18 @@ pub fn quiet(command: &mut Command) -> &mut Command {
     command
 }
 
-fn written(folder: &Path) -> io::Result<PathBuf> {
+pub fn written(folder: &Path, file: &str, source: &str) -> io::Result<PathBuf> {
     fs::create_dir_all(folder)?;
-    let script = folder.join(FILE);
+    let script = folder.join(file);
     let current = fs::read_to_string(&script).unwrap_or_default();
-    (current != SCRIPT)
-        .then(|| fs::write(&script, SCRIPT))
+    (current != source)
+        .then(|| fs::write(&script, source))
         .transpose()?;
     Ok(script)
 }
 
 pub fn run(interpreter: &Path, folder: &Path, extra: Option<&Path>) -> io::Result<Probed> {
-    let script = written(folder)?;
+    let script = written(folder, FILE, SCRIPT)?;
     let (output, errors) = (folder.join(OUTPUT), folder.join(ERRORS));
     let mut command = Command::new(interpreter);
     command

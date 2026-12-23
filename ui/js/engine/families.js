@@ -5,7 +5,7 @@ import { wardrobe } from "./appearance.js";
 import { SUPPLIED, Variant, catalog } from "./catalog.js";
 import { engine } from "./engine.js";
 import { legibility } from "./legible.js";
-import { decorate } from "./methods.js";
+import { decorate, methods as known } from "./methods.js";
 import { Theme } from "./themes.js";
 
 const SEPARATOR = "#";
@@ -249,8 +249,10 @@ export async function draw(width, height, chart = store.chart, dataset = store.a
     const drawn = families.get(family);
     const blocked = drawn.explain(chart, kwargs);
     if (blocked) throw blocked;
+    const calls = methods.filter((call) => known.has(call.name));
+    if (catalog.beyond.applies(calls)) return legibility.apply(await catalog.draw(family, kwargs, calls));
     const html = await engine.render(family, kwargs).catch((error) => {
         throw drawn.explain(chart, kwargs) ?? error;
     });
-    return legibility.apply(decorate(html, methods));
+    return legibility.apply(decorate(html, calls));
 }

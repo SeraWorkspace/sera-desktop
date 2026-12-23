@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::{Finding, Probe, Shape, Step, Trail};
+use super::{Column, Finding, Node, Probe, Shape, Trail};
 
 const SLOWER: f64 = 1.5;
 const NOTICED: f64 = 0.02;
@@ -17,76 +17,81 @@ fn share(part: u64, whole: u64) -> f64 {
     }
 }
 
-fn found(probe: &'static str, step: &Step, frame: &str, text: String, weight: f64) -> Finding {
+fn found(probe: &'static str, node: &Node, text: String, weight: f64) -> Finding {
     Finding {
         probe,
-        step: step.index,
-        frame: frame.to_owned(),
+        node: node.id.clone(),
         text,
         weight,
     }
 }
 
-fn rows(trail: &Trail) -> Vec<Finding> {
+fn checked<'a>(
+    trail: &'a Trail,
+    probe: &'static str,
+) -> impl Iterator<Item = (&'a Node, &'a Shape, Option<&'a Shape>)> + 'a {
     trail
         .versions()
         .into_iter()
-        .filter_map(|(step, shape, before)| {
-            let (origin, from) = match before {
-                Some(before) => (before.name.as_str(), before.rows),
-                None => trail
-                    .source(step)
-                    .map(|source| (source.name.as_str(), source.rows))?,
-            };
+        .filter(move |(node, _, _)| node.via.is_none() && !node.kind.expects(probe))
+}
+
+fn rows(trail: &Trail) -> Vec<Finding> {
+    checked(trail, "rows")
+        .filter_map(|(node, shape, before)| {
+            let from = before?.rows;
             let gone = from.checked_sub(shape.rows).filter(|gone| *gone > 0)?;
-            let text = match origin == shape.name {
-                true => format!(
-                    "{} lost {gone} of {from} rows ({:.1} %), {} left",
-                    shape.name,
-                    share(gone, from),
-                    shape.rows
-                ),
-                false => format!(
-                    "{} keeps {} of the {from} rows of {origin} ({:.1} % dropped)",
-                    shape.name,
-                    shape.rows,
-                    share(gone, from)
-                ),
-            };
-            Some(found("rows", step, &shape.name, text, share(gone, from)))
+            let text = format!(
+                "lost {gone} of {from} rows ({:.1} %), {} left",
+                share(gone, from),
+                shape.rows
+            );
+            Some(found("rows", node, text, share(gone, from)))
         })
         .collect()
+}
+
+fn had(
+    trail: &Trail,
+    node: &Node,
+    before: Option<&Shape>,
+    name: &str,
+    count: fn(&Column) -> u64,
+) -> u64 {
+    before
+        .and_then(|b| b.column(name))
+        .map(count)
+        .unwrap_or_else(|| {
+            trail
+                .tables(node)
+                .filter_map(|table| match table.columns.as_slice() {
+                    [only] => Some(count(only)),
+                    _ => table.column(name).map(count),
+                })
+                .max()
+                .unwrap_or_default()
+        })
 }
 
 fn rise(
     probe: &'static str,
     noun: &'static str,
     trail: &Trail,
-    count: fn(&super::Column) -> u64,
+    count: fn(&Column) -> u64,
 ) -> Vec<Finding> {
-    trail
-        .versions()
-        .into_iter()
-        .flat_map(|(step, shape, before)| {
-            let before = before.or_else(|| trail.source(step));
+    checked(trail, probe)
+        .flat_map(|(node, shape, before)| {
             shape.columns.iter().filter_map(move |column| {
-                let had = before.and_then(|b| b.column(&column.name)).map_or(0, count);
+                let had = had(trail, node, before, &column.name, count);
                 let now = count(column);
                 (now > had).then(|| {
-                    let text = match had {
-                        0 => format!("{}.{} gets its first {now} {noun}", shape.name, column.name),
-                        _ => format!(
-                            "{}.{} goes from {had} to {now} {noun}",
-                            shape.name, column.name
-                        ),
+                    let name = &column.name;
+                    let text = match (had, node.inputs.is_empty()) {
+                        (0, true) => format!("{name} arrives with {now} {noun}"),
+                        (0, false) => format!("{name} gets its first {now} {noun}"),
+                        _ => format!("{name} goes from {had} to {now} {noun}"),
                     };
-                    found(
-                        probe,
-                        step,
-                        &shape.name,
-                        text,
-                        share(now - had, shape.rows.max(1)),
-                    )
+                    found(probe, node, text, share(now - had, shape.rows.max(1)))
                 })
             })
         })
@@ -99,6 +104,32 @@ fn nulls(trail: &Trail) -> Vec<Finding> {
 
 fn infinite(trail: &Trail) -> Vec<Finding> {
     rise("infinite", "infinite values", trail, |c| c.infinite)
+}
+
+fn duplicates(trail: &Trail) -> Vec<Finding> {
+    checked(trail, "duplicates")
+        .filter(|(_, shape, before)| {
+            shape.columns.len() > 1
+                && before.map_or(true, |b| shape.columns.len() >= b.columns.len())
+        })
+        .filter_map(|(node, shape, before)| {
+            let now = shape.duplicates?;
+            let had = before.and_then(|b| b.duplicates).unwrap_or_default();
+            (now > had).then(|| {
+                let text = match (had, before.is_none()) {
+                    (0, true) => format!("arrives with {now} duplicate rows"),
+                    (0, false) => format!("{now} duplicate rows appear"),
+                    _ => format!("duplicate rows go from {had} to {now}"),
+                };
+                found(
+                    "duplicates",
+                    node,
+                    text,
+                    share(now - had, shape.rows.max(1)),
+                )
+            })
+        })
+        .collect()
 }
 
 fn size(bytes: u64) -> String {
@@ -120,21 +151,21 @@ fn size(bytes: u64) -> String {
 }
 
 fn memory(trail: &Trail) -> Vec<Finding> {
-    let total: u64 = trail.steps.iter().map(|s| s.peak).sum();
-    let mut heavy: Vec<&Step> = trail.steps.iter().filter(|s| s.peak > 0).collect();
-    heavy.sort_by_key(|step| std::cmp::Reverse(step.peak));
+    let total: u64 = trail.nodes.iter().map(|n| n.peak).sum();
+    let mut heavy: Vec<&Node> = trail.nodes.iter().filter(|n| n.peak > 0).collect();
+    heavy.sort_by_key(|node| std::cmp::Reverse(node.peak));
     heavy
         .into_iter()
         .take(HEAVIEST)
         .enumerate()
-        .map(|(rank, step)| {
+        .map(|(rank, node)| {
             let text = format!(
-                "#{} by memory: {} at its peak, {:.0} % of all steps",
+                "#{} by memory: {} at its peak, {:.0} % of all operations",
                 rank + 1,
-                size(step.peak),
-                share(step.peak, total)
+                size(node.peak),
+                share(node.peak, total)
             );
-            found("memory", step, "", text, share(step.peak, total))
+            found("memory", node, text, share(node.peak, total))
         })
         .collect()
 }
@@ -143,21 +174,21 @@ fn slowdown(trail: &Trail) -> Vec<Finding> {
     let before: HashMap<&str, f64> = trail
         .previous
         .iter()
-        .map(|s| (s.title.as_str(), s.elapsed))
+        .map(|n| (n.id.as_str(), n.elapsed))
         .collect();
     trail
-        .steps
+        .nodes
         .iter()
-        .filter_map(|step| {
-            let was = *before.get(step.title.as_str())?;
-            (step.elapsed > was * SLOWER && step.elapsed - was > NOTICED).then(|| {
+        .filter_map(|node| {
+            let was = *before.get(node.id.as_str())?;
+            (node.elapsed > was * SLOWER && node.elapsed - was > NOTICED).then(|| {
                 let text = format!(
                     "took {:.3} s instead of {:.3} s last run ({:.1}× slower)",
-                    step.elapsed,
+                    node.elapsed,
                     was,
-                    step.elapsed / was.max(f64::EPSILON)
+                    node.elapsed / was.max(f64::EPSILON)
                 );
-                found("slowdown", step, "", text, step.elapsed - was)
+                found("slowdown", node, text, node.elapsed - was)
             })
         })
         .collect()
@@ -168,15 +199,29 @@ fn names(shape: &Shape) -> Vec<&str> {
 }
 
 fn columns(trail: &Trail) -> Vec<Finding> {
-    trail
-        .versions()
-        .into_iter()
-        .filter_map(|(step, shape, before)| {
-            let before = before?;
-            let (old, new) = (names(before), names(shape));
+    checked(trail, "columns")
+        .filter_map(|(node, shape, before)| {
+            let (old, new) = (names(before?), names(shape));
             let added: Vec<_> = new.iter().filter(|n| !old.contains(n)).copied().collect();
             let removed: Vec<_> = old.iter().filter(|n| !new.contains(n)).copied().collect();
-            let retyped: Vec<_> = shape
+            let parts: Vec<String> = [("added", added.join(", ")), ("removed", removed.join(", "))]
+                .into_iter()
+                .filter(|(_, list)| !list.is_empty())
+                .map(|(verb, list)| format!("{verb} {list}"))
+                .collect();
+            (!parts.is_empty()).then(|| {
+                let weight = (added.len() + removed.len()) as f64;
+                found("columns", node, parts.join("; "), weight)
+            })
+        })
+        .collect()
+}
+
+fn types(trail: &Trail) -> Vec<Finding> {
+    checked(trail, "types")
+        .filter_map(|(node, shape, before)| {
+            let before = before?;
+            let retyped: Vec<String> = shape
                 .columns
                 .iter()
                 .filter_map(|c| {
@@ -185,22 +230,12 @@ fn columns(trail: &Trail) -> Vec<Finding> {
                         .then(|| format!("{} {} → {}", c.name, was.dtype, c.dtype))
                 })
                 .collect();
-            let parts: Vec<String> = [
-                ("added", added.join(", ")),
-                ("removed", removed.join(", ")),
-                ("retyped", retyped.join(", ")),
-            ]
-            .into_iter()
-            .filter(|(_, list)| !list.is_empty())
-            .map(|(verb, list)| format!("{verb} {list}"))
-            .collect();
-            (!parts.is_empty()).then(|| {
-                let weight = (added.len() + removed.len() + retyped.len()) as f64;
+            (!retyped.is_empty()).then(|| {
+                let weight = retyped.len() as f64;
                 found(
-                    "columns",
-                    step,
-                    &shape.name,
-                    format!("{}: {}", shape.name, parts.join("; ")),
+                    "types",
+                    node,
+                    format!("retyped {}", retyped.join(", ")),
                     weight,
                 )
             })
@@ -208,9 +243,20 @@ fn columns(trail: &Trail) -> Vec<Finding> {
         .collect()
 }
 
+fn errors(trail: &Trail) -> Vec<Finding> {
+    trail
+        .nodes
+        .iter()
+        .filter_map(|node| Some(found("errors", node, node.error.clone()?, 100.0)))
+        .collect()
+}
+
+inventory::submit! { Probe("errors", "Failed operations", 0, errors) }
 inventory::submit! { Probe("rows", "Rows dropped", 1, rows) }
 inventory::submit! { Probe("nulls", "Missing values introduced", 2, nulls) }
 inventory::submit! { Probe("infinite", "Infinite values introduced", 3, infinite) }
-inventory::submit! { Probe("columns", "Columns changed", 4, columns) }
-inventory::submit! { Probe("memory", "Heaviest blocks", 5, memory) }
-inventory::submit! { Probe("slowdown", "Slower than the last run", 6, slowdown) }
+inventory::submit! { Probe("duplicates", "Duplicate rows introduced", 4, duplicates) }
+inventory::submit! { Probe("columns", "Columns added or removed", 5, columns) }
+inventory::submit! { Probe("types", "Columns retyped", 6, types) }
+inventory::submit! { Probe("memory", "Heaviest operations", 7, memory) }
+inventory::submit! { Probe("slowdown", "Slower than the last run", 8, slowdown) }

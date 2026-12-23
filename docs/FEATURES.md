@@ -37,7 +37,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | --- | --- | --- |
 | <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks with smart re-runs, a variable inspector, interactive tables, chart export, run history, a memory profiler and HTML or PDF reports |
 | <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
-| <img src="screenshots/features/37-pipeline-flow.png" width="160" alt=""> | [Pipeline visualizer and data debugger](features/pipelines.md) | A Python treatment as an animated block graph, with the data, time and memory of every step and a debugger that finds lost rows and bad values |
+| <img src="screenshots/features/37-pipeline-flow.png" width="160" alt=""> | [Pipeline visualizer and data debugger](features/pipelines.md) | Every pandas, Polars or NumPy operation of a script or notebook as a live block graph, with the data, time and memory of each, pauses, partial runs and a debugger that finds lost rows and bad values |
 
 ## Organize and collaborate
 

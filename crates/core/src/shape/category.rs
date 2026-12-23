@@ -99,13 +99,25 @@ fn grouped(
     let row_at = pivot::index(&kept_rows, row_names.len());
     let column_at = pivot::index(&kept_columns, column_names.len());
     let mut grid = Grid::new(kept_rows.len(), kept_columns.len(), measure);
-    (0..labels.len()).for_each(|row| {
-        let at = rows.code(row).and_then(|c| row_at[c]);
-        let of = columns.code(row).and_then(|c| column_at[c]);
-        if let (Some(at), Some(of)) = (at, of) {
-            grid.add(at, of, source.value(row), source.weight(row));
-        }
-    });
+    let place = |row: usize| {
+        let at = rows.code(row).and_then(|c| row_at[c])?;
+        columns
+            .code(row)
+            .and_then(|c| column_at[c])
+            .map(|of| (at, of))
+    };
+    match (measure.need().plain(), source.numbers()) {
+        (true, Some((numbers, valid))) => (0..labels.len()).for_each(|row| {
+            if let Some((at, of)) = place(row) {
+                grid.tally(at, of, valid.get(row).then(|| numbers[row]));
+            }
+        }),
+        _ => (0..labels.len()).for_each(|row| {
+            if let Some((at, of)) = place(row) {
+                grid.add(at, of, source.value(row), source.weight(row));
+            }
+        }),
+    }
     pivot::shaped(
         kept_rows.iter().map(|r| row_names[*r].clone()).collect(),
         kept_columns

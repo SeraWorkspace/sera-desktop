@@ -1563,6 +1563,40 @@ const steps = [
         },
     ],
     [
+        "the live result becomes a chart whose SeraPlot code is a regenerable notebook cell",
+        async (page) => {
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await page.click(`${live} .entry`);
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+            await page.fill(".catalog-search input", "");
+            await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await page.click("#toolbar button:text-is('Notebook')");
+            const count = await page.locator("#notebook .notebook-cell").count();
+            await page.click("#notebook .notebook-generate");
+            await page.click(".context-menu button:has-text('The chart as SeraPlot code')");
+            const cell = "#notebook .notebook-cell:has(.cell-origin):has-text('sp.bar(')";
+            await page.waitForSelector(cell);
+            if ((await page.locator("#notebook .notebook-cell").count()) !== count + 1)
+                throw new Error("no chart cell");
+            const origin = await page.textContent(`${cell} .cell-origin`);
+            if (!/From best · chart.*SeraPlot on best/.test(origin)) throw new Error(origin);
+            const index = await page.$eval(cell, (node) => Number(node.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.run(i)), index);
+            await page.waitForSelector(`${cell} .output-frame`, { timeout: 60000 });
+            await until(
+                () => readFileSync(notebook, "utf8").includes('"part": "chart"'),
+                "the chart origin in the notebook file",
+            );
+            const saved = JSON.parse(readFileSync(notebook, "utf8"));
+            const generated = saved.cells.find((c) => c.metadata?.sera?.generated?.part === "chart");
+            if (generated.metadata.sera.generated.variable !== "best" || !generated.source.join("").includes("north"))
+                throw new Error(`unexpected chart cell ${generated.source.join("")}`);
+            await page.click(`${cell} .cell-origin button:has-text('Regenerate')`);
+            await page.waitForSelector(".toast:has-text('Already up to date with the app')");
+        },
+    ],
+    [
         "a linked cell sees the app change and follows it with its dependents",
         async (page) => {
             await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");

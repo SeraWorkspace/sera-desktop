@@ -14,7 +14,9 @@ const FILTERS = [
 const time = (at) => {
     const date = new Date(at);
     const today = new Date().toDateString() === date.toDateString();
-    return today ? date.toLocaleTimeString() : date.toLocaleString();
+    return today
+        ? date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 };
 
 const named = (detail) => String(detail).split(/[\\/]/).pop();
@@ -41,11 +43,20 @@ export class ActivityPanel extends View {
         this.actor = h("select", { "aria-label": "Person", onchange: () => this.load() });
         this.list = h("ol.activity-list");
         this.count = h("p.activity-count");
-        this.save = h("button.link", { type: "button", onclick: () => this.export() }, "Export journal…");
+        this.save = h(
+            "button.link",
+            { type: "button", title: "Export the journal as CSV or JSON", onclick: () => this.export() },
+            "Export…",
+        );
     }
 
     async mount() {
-        this.fill(this.text, h("div.activity-filters", {}, this.kind, this.actor), this.count, this.list, this.save);
+        this.fill(
+            this.text,
+            h("div.activity-filters", {}, this.kind, this.actor),
+            h("div.activity-meta", {}, this.count, this.save),
+            this.list,
+        );
         listen("journal", () => this.schedule()).catch(() => {});
         const kinds = await journal.kinds().catch(() => []);
         kinds.forEach((k) => this.#titles.set(k.id, k.title));
@@ -68,13 +79,17 @@ export class ActivityPanel extends View {
         this.render();
     }
 
-    entry(e) {
+    entry(e, previous) {
+        const same = previous?.actor === e.actor;
         return h(
             "li",
-            { title: `${new Date(e.at).toLocaleString()} · ${e.actor} (${e.role})` },
-            h("span.activity-time", {}, time(e.at)),
-            h("strong.activity-actor", { className: `activity-actor ${e.role}` }, e.actor),
+            {
+                className: same ? "same" : "",
+                title: `${new Date(e.at).toLocaleString()} · ${e.actor} (${e.role})`,
+            },
+            h("span.activity-time", { title: new Date(e.at).toLocaleString() }, time(e.at)),
             h("span.activity-kind", {}, this.#titles.get(e.kind) ?? e.kind),
+            !same && h("span.activity-actor", { className: `activity-actor ${e.role}` }, e.actor),
             e.detail && h("span.activity-detail", { title: e.detail }, named(e.detail)),
         );
     }
@@ -91,7 +106,9 @@ export class ActivityPanel extends View {
         const { entries, total } = this.#found;
         this.count.textContent = `${entries.length} shown · ${total} recorded`;
         this.list.replaceChildren(
-            ...(entries.length ? entries.map((e) => this.entry(e)) : [h("li.empty", {}, "Nothing recorded yet.")]),
+            ...(entries.length
+                ? entries.map((e, i) => this.entry(e, entries[i - 1]))
+                : [h("li.empty", {}, "Nothing recorded yet.")]),
         );
     }
 

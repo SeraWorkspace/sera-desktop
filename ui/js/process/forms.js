@@ -51,7 +51,7 @@ export class ConditionForm extends Form {
 
     summary(process) {
         const operator = this.operator(process.operator);
-        return [process.column, operator?.label ?? process.operator, operator?.value ? `“${process.value}”` : ""]
+        return [process.column, operator?.label ?? process.operator, operator?.value ? `“${process.value ?? ""}”` : ""]
             .filter(Boolean)
             .join(" ");
     }

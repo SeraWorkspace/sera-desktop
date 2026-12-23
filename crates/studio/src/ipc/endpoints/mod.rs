@@ -23,6 +23,7 @@ mod notebook_live;
 mod notebook_memory;
 mod notebook_report;
 mod notebooks;
+mod pictures;
 mod plugins;
 pub mod processes;
 pub mod project;

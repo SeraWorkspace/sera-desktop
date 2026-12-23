@@ -2,29 +2,26 @@ import { h } from "../core/dom.js";
 import { bytes, count, KINDS, number } from "../core/format.js";
 import { store } from "../core/store.js";
 import { columns } from "../commands/columns.js";
-import { Bars, histogram } from "./spark.js";
+import { histogram, ranked } from "./spark.js";
 
 function stat(label, value) {
     return h("div.stat", {}, h("span", {}, label), h("strong", {}, value));
 }
 
+function bins(column) {
+    const n = column.histogram.length;
+    const s = column.stats;
+    if (!s || column.dates) return column.histogram.map((_, i) => `#${i + 1}`);
+    const step = (s.max - s.min) / n;
+    return column.histogram.map((_, i) => `${number(s.min + i * step)} – ${number(s.min + (i + 1) * step)}`);
+}
+
 function categories(column) {
-    const frequencies = new Bars(
-        column.top.map(([label]) => label),
-        column.top.map(([, n]) => n),
+    return ranked(
+        column.top.map(([label, n]) => [label, n, count(n)]),
         `Most frequent values of ${column.name}`,
         { color: store.column === column.name ? "--chart-focus" : "--chart-mark" },
     );
-    return [
-        frequencies.element,
-        h(
-            "ol.top",
-            {},
-            column.top.map(([label, n]) =>
-                h("li", {}, h("span.label", { translate: "no" }, label), h("span.n", {}, count(n))),
-            ),
-        ),
-    ];
 }
 
 export function card(column) {
@@ -45,7 +42,7 @@ export function card(column) {
             h("strong", { translate: "no" }, column.name),
             h("span.kind", {}, KINDS[column.kind]?.label ?? column.kind),
         ),
-        column.histogram && histogram(column.histogram, { focus: selected }),
+        column.histogram && histogram(column.histogram, { focus: selected, labels: bins(column) }),
         column.top.length > 0 && categories(column),
         h(
             "div.stats",

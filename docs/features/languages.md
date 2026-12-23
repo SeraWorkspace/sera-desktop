@@ -6,7 +6,7 @@ Sera Desktop speaks English and French. The whole app switches at once, menus in
 
 ![Switching the app to French from the command palette, then back to English](../gifs/languages.gif)
 
-![The chart view in French: Données, Graphique and Tableau de bord in the toolbar, the Traitements and Scripts panels, and the chart types listed as Aire and Barres](../screenshots/features/48-languages.png)
+![The chart view in French: Données, Graphique and Tableau de bord in the toolbar, the Traitements and Scripts panels, and the chart types listed as Aire and Barres](../screenshots/features/52-languages.png)
 
 ## What you can do
 

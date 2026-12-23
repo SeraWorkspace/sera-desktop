@@ -11,6 +11,7 @@ mod request;
 mod series;
 
 pub use aggregate::{Aggregate, Bucket, Measure, Need, Source};
+pub use columns::BUDGET as ROWS;
 pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
 pub use reduce::{minmax, reducer, reducers, Detail, Reducer};

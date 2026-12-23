@@ -60,6 +60,8 @@ class Project {
         const dataset = await call("datasets.open", { path: picked, section: entry.section });
         entry.pipeline?.steps?.length && (await call("scripts.set", { id: dataset.id, pipeline: entry.pipeline }));
         entry.processes?.length && (await call("processes.set", { id: dataset.id, processes: entry.processes }));
+        for (const [column, format] of Object.entries(entry.formats ?? {}))
+            await call("formats.set", { id: dataset.id, column, format });
         return true;
     }
 

@@ -56,11 +56,12 @@ export class Grid extends View {
     page(index) {
         if (!this.#pages.has(index)) {
             const id = store.active;
-            this.#pages.set(
+            const pages = this.#pages;
+            pages.set(
                 index,
                 call("table.rows", { id, start: index * PAGE, count: PAGE }).then((page) => {
-                    this.#pages.set(index, page);
-                    if (id === store.active) this.schedule();
+                    pages.set(index, page);
+                    if (pages === this.#pages) this.schedule();
                     return page;
                 }),
             );
@@ -70,7 +71,8 @@ export class Grid extends View {
 
     row(index) {
         const page = this.page(Math.floor(index / PAGE));
-        return page instanceof Promise ? null : { values: page.rows[index % PAGE], origin: page.origin[index % PAGE] };
+        const values = page instanceof Promise ? undefined : page.rows[index % PAGE];
+        return values ? { values, origin: page.origin[index % PAGE] } : null;
     }
 
     schedule() {
@@ -176,7 +178,7 @@ export class Grid extends View {
         if (this.#dataset !== version) {
             this.#dataset?.split(":")[0] === String(store.active) || (this.scroller.scrollTop = 0);
             this.#dataset = version;
-            this.#pages.clear();
+            this.#pages = new Map();
         }
         this.sizer.style.height = `${(this.total + 1) * ROW}px`;
         this.sizer.style.width = `${INDEX + store.schema.reduce((w, c) => w + (KINDS[c.kind]?.width ?? 140), 0)}px`;

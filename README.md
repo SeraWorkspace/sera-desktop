@@ -171,6 +171,11 @@
       <b><a href="docs/features/geojson.md">Map your GeoJSON</a></b><br>
       <sub>Points at their own coordinates and polygons with their own outlines, coloured or sized by a value, on maps drawn by SeraPlot in the app's colors.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/insights.md"><img src="docs/screenshots/features/80-insights.png" alt="The Insights view with ranked findings, each with a SeraPlot chart"></a><br>
+      <b><a href="docs/features/insights.md">Find what stands out</a></b><br>
+      <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
+    </td>
   </tr>
 </table>
 

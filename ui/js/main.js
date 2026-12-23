@@ -41,6 +41,7 @@ import { UpdatesDialog } from "./views/updates.js";
 import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
 import { NotebookView } from "./views/notebook.js";
+import { SendDialog } from "./notebook/send.js";
 import { crashes } from "./commands/crashes.js";
 import { ScriptEditor } from "./views/editor.js";
 import { CodeDialog } from "./views/code.js";
@@ -96,6 +97,7 @@ class Shell {
         actions.logs = new LogsDialog($("logs"));
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
+        actions.sender = new SendDialog($("send"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
         this.screens = {

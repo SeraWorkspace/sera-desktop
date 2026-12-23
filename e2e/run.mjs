@@ -162,18 +162,21 @@ const steps = [
             await page.click(".grid-head .header:has-text('revenue')", { button: "right" });
             await page.click(".context-menu button:has-text('Scale by the factor')");
             const scaled = () =>
-                page.evaluate(() =>
-                    import("./js/core/store.js").then((m) =>
-                        (m.store.pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
-                    ),
-                );
-            await until(scaled, "the column action step");
+                page.evaluate(async () => {
+                    const { store } = await import("./js/core/store.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const saved = await call("scripts.get", { id: store.active });
+                    return [store.pipeline, saved.pipeline].map((pipeline) =>
+                        (pipeline.steps ?? []).some((step) => step.code.includes('table.scale("revenue")')),
+                    );
+                });
+            await until(async () => (await scaled()).every(Boolean), "the column action step");
             await page.evaluate(() =>
                 Promise.all([import("./js/commands/scripts.js"), import("./js/core/store.js")]).then(([m, s]) =>
                     m.scripts.list(s.store.pipeline.steps.filter((step) => !step.code.includes("table.scale"))),
                 ),
             );
-            await until(async () => !(await scaled()), "the column action step to leave");
+            await until(async () => !(await scaled()).some(Boolean), "the column action step to leave");
             const snippet = await page.evaluate(() =>
                 import("./js/commands/registry.js").then((m) => m.commands.has("plugin.tuned.snippets-0")),
             );
@@ -512,6 +515,27 @@ const steps = [
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
             await page.fill(".catalog-search input", "");
             await page.click("button.family:has(span:text-is('Bar'))");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+        },
+    ],
+    [
+        "dragging a zoomed chart selects no text",
+        async (page) => {
+            await page.click(".chart-tool.zoom");
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const frame = await (await page.$(".chart-frame")).contentFrame();
+            await frame.waitForSelector("svg");
+            const box = await page.locator(".chart-frame").boundingBox();
+            await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+            await page.mouse.down();
+            await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9, { steps: 12 });
+            await page.mouse.up();
+            const selected = [
+                await page.evaluate(() => String(getSelection())),
+                await frame.evaluate(() => String(getSelection())),
+            ].join("");
+            if (selected) throw new Error(`a zoom drag selected "${selected.slice(0, 40)}"`);
+            await page.click(".chart-tool.zoom");
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
         },
     ],

@@ -136,7 +136,7 @@ function variantCard(family, variant) {
         "button.variant",
         {
             className: `variant${chosen ? " on" : ""}${suggested ? " suggested" : ""}`,
-            title: `${family.title} · ${preview.title}`,
+            title: `${family.title} Â· ${preview.title}`,
             "aria-pressed": String(chosen),
             dataset: {
                 variant: variant.key,

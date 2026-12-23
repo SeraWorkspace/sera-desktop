@@ -999,6 +999,45 @@ const steps = [
             await until(() => readFileSync(notebook, "utf8").includes('"follow": true'), "follow saved in the notebook");
         },
     ],
+    [
+        "cells become a pipeline step that runs on an app dataset and opens in the visualizer",
+        async (page) => {
+            await page.click("#notebook label:has-text('Follow the app') input");
+            const index = await page.$eval("#notebook .notebook-cell:has-text('best = sales')", (n) => Number(n.dataset.index));
+            await page.evaluate((i) => import("./js/commands/notebooks.js").then((m) => m.notebooks.select(i)), index);
+            await page.evaluate(() => import("./js/commands/registry.js").then((m) => m.commands.run("notebook.step")));
+            await page.waitForSelector("#step:not([hidden])");
+            if ((await page.inputValue("#step .step-input")) !== "sales") throw new Error("the step does not read sales");
+            if ((await page.inputValue("#step .step-output")) !== "best") throw new Error("the step does not give best");
+            await page.fill("#step .step-name-input", "top_sales");
+            await page.click("#step button:text-is('Make the step')");
+            const strip = "#notebook .notebook-step[data-step='top_sales']";
+            await page.waitForSelector(`${strip}:has-text('cell ${index + 1}')`);
+            await page.click("[data-panel=datasets] .datasets li:not(.live) .entry:has-text('sales.csv')");
+            await page.evaluate((step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])), {
+                action: "keep_where",
+                enabled: true,
+                column: "region",
+                operator: "ne",
+                value: "west",
+                targets: [],
+                rows: [],
+            });
+            await page.click("#toolbar button:text-is('Notebook')");
+            await page.click(`${strip} button:has-text('Run')`);
+            await page.waitForSelector(".toast:has-text('top_sales: 4 rows in, 2 rows out as best')", { timeout: 30000 });
+            const live = "[data-panel=datasets] .datasets li.live:has-text('best')";
+            await until(async () => (await page.textContent(live)).includes("2 × 3"), "best from the step");
+            if (!(await page.textContent(strip)).includes(`cell ${index + 1}`)) throw new Error("running the step lost its cell");
+            await until(() => readFileSync(notebook, "utf8").includes('"top_sales"'), "the step in the notebook file");
+            await page.click(`${strip} button:has-text('Visualize')`);
+            await page.waitForSelector("#flow:not([hidden])");
+            const code = await page.inputValue("#flow .flow-code");
+            if (!code.startsWith("# sales comes from the app\nsales = df") || !code.trimEnd().endsWith("df = best"))
+                throw new Error(`unexpected step script ${code}`);
+            await page.click("#flow button:text-is('Close')");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

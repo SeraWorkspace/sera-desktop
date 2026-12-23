@@ -33,12 +33,26 @@ export class Range {
 }
 
 class Selection {
+    #asked = 0;
+
     get range() {
         return store.selection ?? null;
     }
 
     pick(range) {
         store.set({ selection: range });
+        this.tally(range);
+    }
+
+    async tally(range) {
+        const asked = ++this.#asked;
+        if (!range || range.size < 2 || store.active === null) return store.set({ tally: null });
+        await new Promise((done) => setTimeout(done, 60));
+        if (asked !== this.#asked) return;
+        const tally = await call("table.summary", { id: store.active, rows: range.rows, columns: range.columns }).catch(
+            () => null,
+        );
+        asked === this.#asked && store.set({ tally });
     }
 
     all() {

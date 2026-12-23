@@ -1,5 +1,6 @@
 pub mod activity;
 pub mod cache;
+pub mod canvas;
 pub mod chart;
 pub mod code;
 pub mod combine;

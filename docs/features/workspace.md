@@ -4,6 +4,8 @@
 
 Arrange the panels the way you work, switch between light and dark, and reach any command from the keyboard. The layout is restored on the next launch.
 
+![The Appearance dialog: naming a theme, adding a background image, raising its opacity and setting the headings font and size, with the app changing behind it](../gifs/workspace.gif)
+
 ![The data grid in the dark theme](../screenshots/features/15-dark-theme.png)
 
 ## What you can do

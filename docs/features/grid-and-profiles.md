@@ -4,6 +4,8 @@
 
 **Data** mode shows every row of the active dataset, and the **Inspector** profiles every column next to it. Both stay fast whatever the size of the file.
 
+![Picking columns in the grid to see their profiles in the inspector and scrolling through the rows](../gifs/grid-and-profiles.gif)
+
 ![The data grid of the retail sample with the inspector showing a profile for every column](../screenshots/features/02-grid-profiles.png)
 
 ## What you can do

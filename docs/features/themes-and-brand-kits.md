@@ -4,6 +4,8 @@
 
 The theme studio is a visual editor for the look of a chart, with a live preview. Themes can be saved for yourself, stored in a project or shared as a file, and a brand kit puts your palette, font and logo on every chart.
 
+![Building a chart theme: three palette colors, Georgia as the font and gridlines, with the preview redrawing](../gifs/themes-and-brand-kits.gif)
+
 ![The theme studio with a three-color palette, the Georgia font and gridlines, and a live preview of the bar chart](../screenshots/features/31-theme-studio.png)
 
 ## What you can do

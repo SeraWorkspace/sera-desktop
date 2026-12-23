@@ -1120,5 +1120,7 @@
     "Run the linked cells again when their data changes in the app": "Relancer les cellules liées quand leurs données changent dans l'app",
     "Linked cells run again when their data changes in the app": "Les cellules liées se relancent quand leurs données changent dans l'app",
     "Linked cells wait for Refresh when the app changes": "Les cellules liées attendent Actualiser quand l'app change",
-    "The app changed: now {shape}": "L'app a changé : maintenant {shape}"
+    "The app changed: now {shape}": "L'app a changé : maintenant {shape}",
+    "Resize {name}": "Redimensionner {name}",
+    "Drag to resize {name}": "Glisser pour redimensionner {name}"
 }

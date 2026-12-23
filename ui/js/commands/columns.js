@@ -1,6 +1,7 @@
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { menu, MenuEntry } from "../views/menu.js";
+import { paints } from "./paints.js";
 
 const measured = (column) => column.kind === "numeric" || column.kind === "date";
 const numbers = () => store.schema.filter((c) => c.kind === "numeric");
@@ -66,4 +67,5 @@ actions.register(
         (column) => column.kind === "numeric" || numbers().length > 0,
     ),
 );
+actions.register(new ColumnAction("paint", "Conditional formatting…", (column) => paints.edit(column)));
 actions.register(new ColumnAction("code", "Python code…", columns.show("code")));

@@ -9,7 +9,7 @@ const MERGE = 700;
 const DEPTH = 100;
 
 function hand(config) {
-    const state = { ...config, drag: null };
+    const state = { ...config, drag: null, timers: [] };
     const style = document.createElement("style");
     style.textContent =
         "html.sp-craft,html.sp-craft *{user-select:none!important;-webkit-user-select:none!important}html.sp-craft svg *{cursor:pointer}html.sp-craft .sp-craft-movable{cursor:grab}";
@@ -52,7 +52,7 @@ function hand(config) {
             : nodes[0];
         return node ? { part, node } : null;
     };
-    const describe = ({ part, node }) => {
+    const describe = ({ part, node }, follow) => {
         const box = node.getBoundingClientRect();
         const text = node.closest("text") ?? node.querySelector?.("text") ?? node;
         const k = scale();
@@ -72,6 +72,7 @@ function hand(config) {
                 box: [box.left, box.top, box.width, box.height],
                 at: [box.left / k, box.width / k],
                 within: plot().map((v) => v / k),
+                follow,
             },
             "*",
         );
@@ -85,10 +86,11 @@ function hand(config) {
                 .forEach((p) =>
                     document.querySelectorAll(p.selector).forEach((n) => n.classList.add("sp-craft-movable")),
                 );
+        state.timers.forEach(clearTimeout);
         const picked = state.on && state.selected && locate(state.selected);
-        picked
-            ? [0, 450, 1100].forEach((wait) => setTimeout(() => describe(picked), wait))
-            : state.on && state.selected && parent.postMessage({ sera: "craft-lost" }, "*");
+        const follow = state.selected && { part: state.selected.part, index: state.selected.index };
+        state.timers = picked ? [0, 450, 1100].map((wait) => setTimeout(() => describe(picked, follow), wait)) : [];
+        picked || (state.on && follow && parent.postMessage({ sera: "craft-lost", follow }, "*"));
     };
     addEventListener(
         "click",
@@ -235,6 +237,10 @@ class Crafter extends Bus {
 
     same(pick) {
         return Boolean(pick && this.selected) && pick.part === this.selected.part && pick.index === this.selected.index;
+    }
+
+    report({ follow }, pick) {
+        (follow === undefined || this.same(follow)) && this.select(pick);
     }
 
     select(pick) {

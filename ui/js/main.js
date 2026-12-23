@@ -17,6 +17,10 @@ import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
+import { InsightsView } from "./views/insights.js";
+import { insights } from "./commands/insights.js";
+import { contracts } from "./commands/contracts.js";
+import { ContractDialog } from "./views/contract.js";
 import { board } from "./commands/board.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
@@ -105,6 +109,7 @@ class Shell {
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         actions.sender = new SendDialog($("send"));
+        actions.contract = new ContractDialog($("contract"));
         actions.stepper = new StepDialog($("step"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
@@ -113,6 +118,7 @@ class Shell {
             table: new Grid($("table")),
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
+            insights: new InsightsView($("insights")),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -203,6 +209,8 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         board.start();
+        insights.start();
+        contracts.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

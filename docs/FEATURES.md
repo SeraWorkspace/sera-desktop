@@ -9,6 +9,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/01-welcome.png" width="160" alt=""> | [Opening data](features/opening-data.md) | CSV, JSON, GeoJSON, Parquet, Arrow, Excel, SQLite, database servers, URLs, the clipboard and live streams, with everything detected for you |
 | <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, cells copied for Excel, column types and a profile per column |
 | <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows, also to Excel |
+| <img src="screenshots/features/80-insights.png" width="160" alt=""> | [Insights](features/insights.md) | Notable facts ranked as soon as a dataset opens: outliers, trends, breaks, seasons, correlations, concentration, driving segments, missing patterns and duplicates, each with its test and a SeraPlot chart to open, pin or send to a notebook |
 
 ## Clean and reshape
 

@@ -181,6 +181,49 @@ impl Grammar {
         (!kept.iter().all(|k| *k)).then(|| fill(self.select, &[("names", &list(picked))]))
     }
 
+    fn calculation(&self, process: &Process) -> Option<String> {
+        let template = self
+            .calculations
+            .iter()
+            .find(|t| t.0 == process.operator)?
+            .1;
+        let order = process::calculation_order(process);
+        let partition = process::calculation_partition(process);
+        let frame = match order {
+            "" => self.unordered.to_owned(),
+            name => fill(self.ordered, &[("order", &literal(name))]),
+        };
+        let by = match partition.is_empty() {
+            true => self.everyone.to_owned(),
+            false => list(partition.iter().map(|name| literal(name))),
+        };
+        let cols: String = partition
+            .iter()
+            .map(|name| format!("{}, ", literal(name)))
+            .collect();
+        let keys = list(
+            partition
+                .iter()
+                .map(String::as_str)
+                .chain([order])
+                .map(literal),
+        );
+        let span = process::calculated_span(process).unwrap_or(1).to_string();
+        Some(fill(
+            template,
+            &[
+                ("frame", &frame),
+                ("by", &by),
+                ("cols", &cols),
+                ("keys", &keys),
+                ("order", &literal(order)),
+                ("col", &literal(&process.column)),
+                ("n", &span),
+                ("name", &literal(&process::calculated(process))),
+            ],
+        ))
+    }
+
     pub fn processes(&self, table: &Table, processes: &[Process]) -> Vec<String> {
         let enabled: Vec<&Process> = processes.iter().filter(|p| p.enabled).collect();
         let rows: Vec<String> = enabled.iter().filter_map(|p| self.row(table, p)).collect();
@@ -195,6 +238,12 @@ impl Grammar {
         filtered
             .into_iter()
             .flatten()
+            .chain(
+                enabled
+                    .iter()
+                    .filter(|p| p.action == "calculate")
+                    .filter_map(|p| self.calculation(p)),
+            )
             .chain(self.order(table, &enabled))
             .chain(self.casts(&enabled))
             .chain(self.columns(table, &enabled))
@@ -275,6 +324,34 @@ mod tests {
         let pandas = lines("pandas", std::slice::from_ref(&recent));
         assert!(pandas[1].starts_with(r#"keep &= (df["sales"] >= pd.Timestamp("#));
         assert!(lines("polars", &[recent])[1].contains("closed=\"left\""));
+    }
+
+    #[test]
+    fn translates_calculated_columns() {
+        let mut rolling = step("calculate", "sales", "rolling_mean", "7");
+        rolling.targets = vec!["day".into(), "region".into()];
+        let pandas = lines("pandas", std::slice::from_ref(&rolling));
+        assert_eq!(
+            pandas,
+            [
+                r#"df["sales_rolling_mean_7"] = df.sort_values("day", kind="stable").groupby(["region"])["sales"].transform(lambda s: s.rolling(7).mean())"#
+            ]
+        );
+        let polars = lines("polars", &[rolling]);
+        assert_eq!(
+            polars,
+            [
+                r#"df = df.with_columns(pl.col("sales").rolling_mean(7).over(["region"], order_by=pl.col("day")).alias("sales_rolling_mean_7"))"#
+            ]
+        );
+        let total = step("calculate", "sales", "running_total", "");
+        assert!(lines("pandas", std::slice::from_ref(&total))[0]
+            .contains("df.groupby(lambda _: 0)[\"sales\"]"));
+        let mut yoy = step("calculate", "sales", "yoy", "");
+        yoy.targets = vec!["day".into()];
+        let polars = lines("polars", &[yoy]);
+        assert!(polars[0].contains(r#"on=["day"], how="left")"#));
+        assert!(polars[0].contains(r#"df.select(pl.col("day").dt.offset_by("1y")"#));
     }
 
     #[test]

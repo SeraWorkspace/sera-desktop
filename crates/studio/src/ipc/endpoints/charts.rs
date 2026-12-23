@@ -455,6 +455,37 @@ mod tests {
     }
 
     #[test]
+    fn a_figure_totals_the_filtered_rows_and_compares_periods() {
+        let studio = Studio::default();
+        let opened = dispatch(&studio, "samples.open", &json!({ "id": "retail_sales" })).unwrap();
+        let bars = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "shaper": "category", "bindings": { "labels": "region", "values": "revenue" } }),
+        )
+        .unwrap();
+        let labels = bars["labels"].as_array().unwrap();
+        let picked: Vec<&str> = labels.iter().take(2).filter_map(Value::as_str).collect();
+        let expected: f64 = (0..2).map(|i| bars["values"][i].as_f64().unwrap()).sum();
+        let keep = json!({ "action": "keep_where", "enabled": true, "column": "region", "operator": "in", "value": picked.join(","), "targets": [], "rows": [] });
+        let figure = dispatch(
+            &studio,
+            "charts.shape",
+            &json!({ "id": opened["id"], "shaper": "figure", "bindings": { "values": "revenue", "x": "month" }, "grain": "month", "where": [keep] }),
+        )
+        .unwrap();
+        assert!(
+            (figure["value"][0].as_f64().unwrap() - expected).abs()
+                < 1e-6 * expected.abs().max(1.0)
+        );
+        let months = figure["values"].as_array().unwrap();
+        let last = months.len() - 1;
+        assert_eq!(figure["current"][0], months[last]);
+        assert_eq!(figure["current"][1], months[last - 1]);
+        assert_eq!(figure["periods"][0], figure["labels"][last]);
+    }
+
+    #[test]
     fn lists_the_aggregates_and_weights_a_mean() {
         let studio = Studio::default();
         let listed = dispatch(&studio, "charts.aggregates", &Value::Null).unwrap();

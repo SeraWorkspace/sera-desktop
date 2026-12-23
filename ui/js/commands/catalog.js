@@ -60,6 +60,8 @@ const NOTEBOOK_COMMANDS = [
                 document.querySelector("#notebook .notebook-generate") ?? document.querySelector("#notebook"),
             ),
     ],
+    ["notebook.data", () => actions.sender.open()],
+    ["notebook.step", () => actions.stepper.open()],
 ];
 
 const hosting = () => store.live.mode === "host";
@@ -128,6 +130,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.explore", () => actions.reveal("explorer"), hasData),
         new Command("data.code", () => actions.reveal("code"), hasData),
+        new Command("data.notebook", () => actions.sender.open(), hasData),
         new Command(
             "data.version",
             () => versions.save().then(() => actions.reveal("versions")),

@@ -1,4 +1,3 @@
-import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { bytes } from "../core/format.js";
 import { markdown } from "../core/markdown.js";
@@ -9,6 +8,10 @@ import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
 import { chart } from "../notebook/charts.js";
 import { generator } from "../notebook/generated.js";
+import { banner } from "../notebook/links.js";
+import { bridge, reveal } from "../notebook/bridge.js";
+import { follower } from "../notebook/live.js";
+import { steps } from "../notebook/steps.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -94,7 +97,7 @@ const VARIABLE_COLUMNS = [
                 "button.tool.variable-open",
                 {
                     type: "button",
-                    title: `Open ${row.name} in the data grid`,
+                    title: `Show ${row.name} in the data grid, it stays linked to the notebook`,
                     onclick: () => openFrame(row.name).catch((error) => toasts.error(error)),
                 },
                 icon("table"),
@@ -103,10 +106,7 @@ const VARIABLE_COLUMNS = [
     ],
 ];
 
-async function openFrame(name) {
-    const { file } = await call("notebooks.dataset", { path: store.notebook.path, name });
-    await actions.openPath(file);
-}
+const openFrame = (name) => reveal(name);
 
 const signed = (value) => `${value < 0 ? "−" : "+"}${bytes(Math.abs(value))}`;
 
@@ -140,6 +140,7 @@ export class NotebookView extends View {
             "inspecting",
             "presence",
             "sharing",
+            "drifted",
         ]);
     }
 
@@ -151,7 +152,7 @@ export class NotebookView extends View {
         const caret = active instanceof HTMLTextAreaElement && [active.selectionStart, active.selectionEnd];
         const outdated = stale(notebook.notebook.cells);
         this.fill(
-            h("div.notebook-top", {}, this.header(notebook), store.inspecting && this.variables()),
+            h("div.notebook-top", {}, this.header(notebook), steps.strip(), store.inspecting && this.variables()),
             this.page(notebook, outdated),
         );
         const target = store.focus ?? (focused === undefined ? null : Number(focused));
@@ -291,6 +292,17 @@ export class NotebookView extends View {
                         }),
                         "Re-run dependents",
                     ),
+                    bridge.links.length > 0 &&
+                        h(
+                            "label.notebook-rerun.notebook-follow",
+                            { title: "Run the linked cells again when their data changes in the app" },
+                            h("input", {
+                                type: "checkbox",
+                                checked: follower.following,
+                                onchange: () => follower.toggle(),
+                            }),
+                            "Follow the app",
+                        ),
                     h(
                         "button.tool",
                         {
@@ -315,6 +327,16 @@ export class NotebookView extends View {
                         },
                         icon("code"),
                         "From the app",
+                    ),
+                    h(
+                        "button.tool",
+                        {
+                            type: "button",
+                            title: "Send an open dataset to this notebook as a variable",
+                            onclick: () => commands.run("notebook.data"),
+                        },
+                        icon("table"),
+                        "Add data",
                     ),
                     h(
                         "button.tool",
@@ -438,6 +460,7 @@ export class NotebookView extends View {
                 {},
                 this.people(index),
                 generator.banner(cell, index),
+                banner(cell, index),
                 editing ? this.editor(cell, index) : this.preview(cell, index),
                 code && this.outputs(cell, index),
                 code && this.facts(cell, outdated),

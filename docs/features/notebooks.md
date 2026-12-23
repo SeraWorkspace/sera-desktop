@@ -13,6 +13,7 @@ Sera Desktop opens, edits and runs Jupyter notebooks with your own Python. The f
 - Open a `.ipynb` like any file, or create one with *File › New notebook…*.
 - Edit code and Markdown cells, run one, some or all of them, and see rich outputs: text, tables, SeraPlot charts, images and matplotlib figures.
 - See data frames as sortable, filterable tables, open them in the data grid, and save any chart as PNG, SVG, PDF or HTML.
+- Send any open dataset to the notebook as a pandas or Polars variable, filtered as in the app or raw, and get every data frame the kernel holds back in the Datasets panel as a live dataset.
 - Re-run the cells that depend on the one you changed, and see which outputs are stale.
 - Interrupt a running cell without losing your variables.
 - Go back in time: every run is kept with its cells and variables, so you can compare two runs and return to an earlier one.
@@ -47,12 +48,50 @@ Outputs show under each cell: printed text, warnings on an amber edge, the value
 ![A pandas data frame shown under its cell as an interactive table grouped by region and month, sorted by revenue with a filter box and paging](../screenshots/features/26-notebook-table.png)
 
 - **Data frames are detected**: when a cell shows a pandas or polars data frame or series, it appears as an **interactive table** instead of static text. Click a column heading to sort it ascending, descending, then back to the original order; type in *Filter rows* to keep the rows that contain the text; page through 20 rows at a time. The first 500 rows are kept with the output and the heading gives the full size. The `.ipynb` still holds the usual HTML and text versions, so Jupyter shows it as before.
-- **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It loads the data frame as a dataset, with the grid, the inspector, processes and charts, without changing the notebook.
+- **Open a data frame in the data grid**: in the variable inspector, data frames have an *Open* button. It shows the data frame's live dataset, with the grid, the inspector, processes and charts, without changing the notebook.
 
 ![The Notebook charts panel listing the notebook's charts on the left and showing the selected SeraPlot chart large, with a Save as button](../screenshots/features/27-notebook-charts.png)
 
 - **Charts panel** (*Charts* in the header, *Notebook › Show charts…*, or the *Open* button that appears when you point at a chart output) lists every chart the notebook shows: SeraPlot charts, SVG drawings and images such as matplotlib figures. Select one to see it large.
 - **Export a chart** with *Save as…* in the panel, without editing the notebook: SeraPlot charts save as PNG, SVG, PDF or interactive HTML, through the same exporters as the chart builder; drawings save as `.svg` and images as `.png` or `.jpg`.
+
+### Send app data to the notebook
+
+![The Send to a notebook dialog over the data grid: the sales dataset, the variable name sales, pandas chosen, and As shown in the app selected with its row count and one app step applied](../screenshots/features/70-notebook-send.png)
+
+The notebook and the rest of the app share their data both ways.
+
+![The round trip, animated: sales.csv filtered in the app, sent to a new notebook as sales, a cell keeps the best months, best appears in the Datasets panel, opens in the grid, becomes a SeraPlot bar chart, and the chart's code goes back into the notebook and runs](../screenshots/features/notebook-round-trip.gif)
+
+- **Send a dataset**: point at a dataset in the *Datasets* panel and click its arrow, or use *Data › Send to a notebook…*, or **Add data** in the notebook header. Pick the variable name (`df` by default, or a name taken from the file), **pandas** or **Polars**, and whether the notebook gets the data **as shown in the app**, with its filters, hidden columns, processes and scripts applied, or the **raw file**. With no notebook open, you are asked where to save a new one.
+- **Fast on large files**: the table goes to the kernel as an Apache Arrow file in the app's cache, never as JSON, and the same state is written once and reused. When the kernel's Python has neither `pyarrow` nor Polars, a CSV file is used instead.
+- **A linked cell**: the data arrives through a cell placed with the other data cells at the top of the notebook. Its banner says which dataset it holds, its size, how many app steps were applied and the library; **Refresh** sends the data again, **Change…** picks another dataset, name or library, **Unlink** turns it back into a plain cell. Running the cell, on its own or in *Run all*, sends the current data again, then re-runs the cells that read the variable. If the dataset is not open, the app opens its file first.
+- **Still a Jupyter notebook**: the cell holds the pandas or Polars code that rebuilds the variable from the file, with the app's filters and processes translated, so the notebook runs anywhere. The link itself is stored in the cell's metadata (`metadata.sera.bind`), which Jupyter ignores. Scripts written in the app's script language are applied in the app but not translated into the cell.
+
+![A notebook with a linked cell at the top showing sales from sales.csv with its row count, one app step and pandas, a cell that keeps the best months, and best listed as a live dataset in the Datasets panel](../screenshots/features/71-notebook-round-trip.png)
+
+- **Kernel data frames are datasets**: every pandas or Polars data frame or series that a cell creates or changes appears in the *Datasets* panel with the notebook's name beside it, and follows each run. Use it like any dataset, in the grid, the chart builder, the explorer, the data diff or a script, without opening anything. A frame deleted from the kernel leaves the panel, and restarting the kernel removes them all. *Open* in the variable inspector shows a frame in the grid.
+
+#### Keep linked cells in step with the app
+
+![A linked cell whose banner says The app changed: now 4 × 3 after a filter was changed in the app, with Follow the app in the notebook header](../screenshots/features/74-notebook-follow.png)
+
+- **The app changed**: when the data of a linked cell changes in the app, because a filter or process changed, a script ran, the file was reloaded or a stream added rows, the cell's banner says so with the new size. **Refresh** sends the new data.
+- **Follow the app** in the notebook header (shown once the notebook has a linked cell) does it for you: a linked cell whose data changed runs again on its own, then the cells that read its variable, so a data frame they build and its live dataset follow the app's filters. The choice is saved in the notebook's metadata.
+
+#### Use cells as a pipeline step
+
+![A pipeline step listed under the notebook header: top_sales, cell 2, sales from sales.csv to best, with Run, Visualize and Remove](../screenshots/features/75-notebook-step.png)
+
+Select one or more code cells and use *Notebook › Make a pipeline step from the selected cells…*. Name the step and say what it **takes**, a variable filled from a dataset of the app, and what it **gives**, a data frame. Both are guessed from what the cells read and write. The step is listed under the notebook header:
+
+- **Run** sends the dataset as it is shown in the app, runs the step's cells in order and publishes the data frame it gives as a live dataset, with the rows in and out and the time it took.
+- **Visualize** opens the step in the [pipeline visualizer](pipelines.md) on its dataset, with a block per cell, so you can follow the rows and catch bad values cell by cell.
+- **Remove** turns the cells back into plain cells.
+
+![The pipeline visualizer opened from the step: the sales.csv input, a block that takes sales from the app, a block per cell, and a last block that gives best back, with the rows each block dropped in the debugger](../screenshots/features/76-notebook-step-flow.png)
+
+The step and its cells are stored in the notebook's metadata (`metadata.sera.steps`, and `metadata.sera.step` on each cell), which Jupyter ignores.
 
 ### Smart execution
 

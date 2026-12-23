@@ -4,6 +4,7 @@ import { engine } from "./engine/engine.js";
 import { catalog } from "./engine/catalog.js";
 import { adopt, discover } from "./engine/families.js";
 import { aggregates } from "./engine/aggregate.js";
+import { calculations } from "./engine/calculations.js";
 import { grains } from "./engine/grains.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
@@ -188,6 +189,7 @@ class Shell {
             call("processes.catalog"),
             plugins.start(),
             grains.load(),
+            calculations.load(),
             preferences.load(),
             aggregates.load(),
         ]);

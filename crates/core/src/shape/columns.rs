@@ -58,6 +58,7 @@ mod tests {
             budget,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         }
     }
 

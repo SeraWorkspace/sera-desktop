@@ -18,6 +18,7 @@
 - Add any of SeraPlot's chart methods, grouped like its documentation, see which ones change the chart in front of you, reorder them and reset them.
 - Color points by a column, group bars and lines by another, then zoom, select and annotate on the preview.
 - Group a date axis by calendar period: hour, day, ISO week, month, quarter, year, fiscal year, day of week or month of year.
+- Compare each period with the previous one or the same period last year, roll a mean or a sum over N periods, run a total, rank the bars, or show each one as a percent of the total or a cumulative Pareto share.
 - Plot millions of points on a line or area chart and zoom into any range.
 
 ## Chart types
@@ -36,7 +37,7 @@ Every chart type, and every variant of the chosen type, is a card: a small pictu
 
 Pictures are drawn only when their card scrolls into view, a few at a time in the background, and kept in the app's settings folder for that SeraPlot version and theme: the next time the gallery opens, and every time you scroll back, they are there at once. A new SeraPlot version draws them again and drops the old ones.
 
-Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
+Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows. On a table longer than that, those families come after the ones that shape every row, so a large file opens on a chart of all its data rather than a sample.
 
 ## How to
 
@@ -84,6 +85,30 @@ The chosen aggregate folds each period, so daily rows with **Grain** *Month* and
 
 Dates are kept as the instant they describe: a time with an offset (`2025-03-31T23:30+02:00`) is converted to UTC when the file is read, and a time without one is taken as written. Periods are cut on UTC calendar boundaries.
 
+### Compare periods, running totals and ranks
+
+![Monthly sales over two years switching from the plain sum to the change from last year, then to a three-month rolling mean, while the line redraws](../gifs/period-calculations.gif)
+
+![A line of monthly sales as the percent change from the same month last year, with Calculation set to % change from last year in the inspector](../screenshots/features/54-chart-calculations.png)
+
+**Calculation** in the Inspector turns the aggregated values into a quick calculation. It runs in Rust on the values the chart shows, after the **Grain**, so it works on months, weeks or quarters as well as on bars:
+
+| Calculation | What each point or bar shows | pandas equivalent |
+| --- | --- | --- |
+| Running total | The sum of every value up to this one | `cumsum()` |
+| Difference from previous | This value minus the previous period's | `diff()` |
+| % change from previous | This value over the previous period's, minus 1: month over month at the month grain | `pct_change()` |
+| Same period last year | The value of the same period one year earlier | `shift(freq=DateOffset(years=1))` |
+| % change from last year | This value over the same period last year, minus 1 (YoY) | |
+| Rolling mean, Rolling sum | The mean or the sum of the last N periods, this one included; **Periods in the window** sets N | `rolling(N).mean()`, `rolling(N).sum()` |
+| Rank | 1 for the largest value, ties share the smallest rank | `rank(ascending=False, method="min")` |
+| Percent of total | The value divided by the sum of every value, as a fraction | `x / x.sum()` |
+| Cumulative share (Pareto) | The share of the total reached by this value and every larger one | sorted `cumsum() / sum()` |
+
+Previous periods and last year are calendar periods. With a grain, the values are laid on the full calendar span first, so a month without rows is a gap: the month after it has no change from the previous month, and a rolling window that covers it has no value, as in pandas. With **Empty periods** set to *Show as zero*, the missing month counts as zero instead. Points without a value, such as the first twelve months of a change from last year, are left out of a line; grouped lines keep every period where at least one group has a value. A change from a period worth zero has no value rather than an infinite one.
+
+Same period last year needs a date axis: at the week grain it is the ISO week holding the same date a year earlier, at the day grain the same calendar date. The calculation is part of the chart, saved with it in tabs, dashboards and projects. The same calculations add a column to the table as a [process](processes.md#add-a-calculated-column).
+
 ### Find a chart and set its parameters
 
 ![The chart gallery searched for bivariate on the Map tab, with the choropleth pictures and its bivariate variant, and the bivariate choropleth drawn](../screenshots/features/36-chart-catalog.png)
@@ -116,7 +141,7 @@ The line under the chart search, and the engine entry of the status bar, name th
 
 ### Add chart methods
 
-![A bar chart with a subtitle and a dashed target line, and the chart methods applied to it in the inspector](../screenshots/features/30-chart-methods.png)
+![A bar chart with a subtitle, value labels and a dashed target line, and the chart methods applied to it in the inspector](../screenshots/features/30-chart-methods.png)
 
 Below the style, **Chart methods** lists every method of the SeraPlot in use, grouped like its documentation (*Chart*, *Compose*, *Export*), with each method's first line of help beside it and its full help and aliases as a tooltip.
 

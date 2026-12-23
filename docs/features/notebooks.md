@@ -137,7 +137,7 @@ Pick one, or type or browse to any other `python` executable. The choice is reme
 - **Each script**: the Rhai steps translated to pandas or Polars, verb by verb: `rename`, `drop`, `keep`, `filter` with its closure, `keep_where` and `drop_where`, `map`, `add`, `set`, `fill`, `trim`, `lower`, `upper`, `replace`, `cast`, `sort`, `dedupe`, `drop_empty` and `head`. A statement the translation does not cover stays in the cell as a comment, and the menu says how many.
 - **Filters and processes**: the filters, sorts, conversions and hidden columns of the *Processes* panel, as in the *Code* panel, applied to the variable.
 - **Everything in one cell**: all of the above, from reading the file to the last process.
-- **The chart**: opens the chart's SeraPlot code, which goes into a cell with *Add to notebook* and can be [sent back to that cell](export.md#chart-to-code-and-back) after you edit the chart.
+- **The chart**: the SeraPlot code of the chart shown for the dataset, with its data, variant and chart methods, as a cell that draws the same chart when it runs. *Regenerate* writes it again from the chart as it is now; it needs the dataset's chart to be the one on screen. The chart's code dialog still has *Add to notebook*, and the chart can be [sent back to that cell](export.md#chart-to-code-and-back) after you edit it.
 
 The library is the one picked in the *Code* panel. The cells work on the same variable, so they can be run one after the other. When the selected cell is empty, the new cell takes its place.
 

@@ -90,6 +90,7 @@ mod tests {
             budget: 1_000,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         let Series::Numbers(x) = &shaped[0].1 else {
@@ -114,6 +115,7 @@ mod tests {
                 budget: 0,
                 detail: Default::default(),
                 calendar: Default::default(),
+                quick: Default::default(),
             };
             shape(&request).unwrap()
         };

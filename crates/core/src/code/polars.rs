@@ -77,6 +77,21 @@ static POLARS: Grammar = Grammar {
         Phrase("drop_empty_on", "df = df.drop_nulls(subset=[{name}])"),
         Phrase("head", "df = df.head({n})"),
     ],
+    calculations: &[
+        Test("running_total", r#"df = df.with_columns(pl.col({col}).cum_sum().over({by}, order_by={frame}).alias({name}))"#),
+        Test("difference", r#"df = df.with_columns(pl.col({col}).diff().over({by}, order_by={frame}).alias({name}))"#),
+        Test("change", r#"df = df.with_columns(pl.col({col}).pct_change().over({by}, order_by={frame}).alias({name}))"#),
+        Test("last_year", r#"df = df.join(df.select({cols}pl.col({order}).dt.offset_by("1y"), pl.col({col}).alias({name})), on={keys}, how="left")"#),
+        Test("yoy", "df = df.join(df.select({cols}pl.col({order}).dt.offset_by(\"1y\"), pl.col({col}).alias({name})), on={keys}, how=\"left\")\ndf = df.with_columns((pl.col({col}) / pl.col({name}) - 1).alias({name}))"),
+        Test("rolling_mean", r#"df = df.with_columns(pl.col({col}).rolling_mean({n}).over({by}, order_by={frame}).alias({name}))"#),
+        Test("rolling_sum", r#"df = df.with_columns(pl.col({col}).rolling_sum({n}).over({by}, order_by={frame}).alias({name}))"#),
+        Test("rank", r#"df = df.with_columns(pl.col({col}).rank("min", descending=True).over({by}, order_by={frame}).alias({name}))"#),
+        Test("share", r#"df = df.with_columns((pl.col({col}) / pl.col({col}).sum()).over({by}, order_by={frame}).alias({name}))"#),
+        Test("pareto", r#"df = df.with_columns((pl.col({col}).sort(descending=True).cum_sum() / pl.col({col}).sum()).gather(pl.col({col}).arg_sort(descending=True).arg_sort()).over({by}, order_by={frame}).alias({name}))"#),
+    ],
+    ordered: "pl.col({order})",
+    unordered: "pl.int_range(pl.len())",
+    everyone: "pl.lit(True)",
 };
 
 inventory::submit! { Dialect("polars", "Polars", &POLARS) }

@@ -24,7 +24,12 @@ export class ProcessPanel extends View {
                 ? `${count(dataset.rows)} rows`
                 : `${count(dataset.rows)} of ${count(dataset.sourceRows)} rows`;
         const total = store.sourceColumns.length;
-        const columns = dataset.columns === total ? `${total} columns` : `${dataset.columns} of ${total} columns`;
+        const columns =
+            dataset.columns === total
+                ? `${total} columns`
+                : dataset.columns > total
+                  ? `${dataset.columns} columns, ${dataset.columns - total} calculated`
+                  : `${dataset.columns} of ${total} columns`;
         return h("p.process-counter", {}, `${rows} · ${columns}`);
     }
 

@@ -2,7 +2,9 @@ use crate::store::{date, Column};
 
 use super::aggregate::{Bucket, Measure, Source};
 use super::pivot::{self, Codes, Grid};
-use super::{stride, Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper};
+use super::{
+    absent, present, stride, Aggregate, Periods, Request, Series, ShapeError, Shaped, Shaper,
+};
 
 pub const BUDGET: usize = 1_500;
 
@@ -91,16 +93,30 @@ fn grouped(
             .iter()
             .for_each(|(x, g, r)| grid.add(at(x), *g, source.value(*r), source.weight(*r))),
     }
+    let zero = periods.is_some_and(|p| p.2);
+    let mut series = match zero {
+        true => grid.series(pivot::zeros),
+        false => grid.series(absent),
+    };
+    let mut shown = starts;
+    if let Some(calculation) = request.calculation() {
+        let dated = x.precision().is_some();
+        let (at, computed) =
+            calculation.grid(&shown, series, periods, request.quick.span, dated)?;
+        shown = at.iter().map(|i| shown[*i]).collect();
+        series = computed;
+    }
+    let fill: fn(&[Option<f64>]) -> Vec<f64> = match zero {
+        true => pivot::zeros,
+        false => pivot::carried,
+    };
     pivot::shaped(
-        starts
+        shown
             .iter()
             .map(|start| named(*start, x, periods))
             .collect(),
         kept.iter().map(|c| names[*c].clone()).collect(),
-        match periods.is_some_and(|p| p.2) {
-            true => grid.series(pivot::zeros),
-            false => grid.series(pivot::carried),
-        },
+        series.iter().map(|values| fill(&present(values))).collect(),
     )
 }
 
@@ -127,6 +143,10 @@ fn shape(request: &Request<'_>) -> Result<Shaped, ShapeError> {
     };
     if let Some(periods) = periods {
         points = periods.fill(points);
+    }
+    if let Some(calculation) = request.calculation() {
+        let dated = x.precision().is_some();
+        points = calculation.points(points, periods, request.quick.span, dated)?;
     }
     let reduced = request.detail.reduce(&points, budget(request));
     Ok(vec![
@@ -166,6 +186,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(
@@ -199,6 +220,7 @@ mod tests {
                 budget: 0,
                 detail: Default::default(),
                 calendar: Default::default(),
+                quick: Default::default(),
             })
             .unwrap()
         };
@@ -224,6 +246,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(
@@ -248,6 +271,16 @@ mod tests {
     }
 
     fn by_month(table: &crate::store::Table, grain: &str, zero: bool, group: bool) -> Shaped {
+        calculated(table, grain, zero, group, Default::default())
+    }
+
+    fn calculated(
+        table: &crate::store::Table,
+        grain: &str,
+        zero: bool,
+        group: bool,
+        quick: crate::shape::Quick<'_>,
+    ) -> Shaped {
         let mut bindings = vec![("x", "day"), ("y", "sales")];
         if group {
             bindings.push(("group", "shop"));
@@ -263,6 +296,7 @@ mod tests {
                 fiscal: 1,
                 zero,
             },
+            quick,
         })
         .unwrap()
     }
@@ -311,6 +345,65 @@ mod tests {
     }
 
     #[test]
+    fn monthly_sales_compare_with_last_year_and_roll() {
+        let table = daily(731);
+        let months = by_month(&table, "month", false, false);
+        let Series::Numbers(sums) = &months[1].1 else {
+            panic!()
+        };
+        let quick = |id, span| crate::shape::Quick { id, span };
+        let yoy = calculated(&table, "month", false, false, quick("yoy", 1));
+        assert_eq!(
+            yoy[0].1,
+            Series::Labels((1..=12).map(|m| format!("2024-{m:02}")).collect())
+        );
+        let Series::Numbers(changes) = &yoy[1].1 else {
+            panic!()
+        };
+        let expected: Vec<f64> = (0..12).map(|m| sums[m + 12] / sums[m] - 1.0).collect();
+        assert_eq!(*changes, expected);
+        let rolled = calculated(&table, "month", false, false, quick("rolling_mean", 3));
+        let Series::Numbers(means) = &rolled[1].1 else {
+            panic!()
+        };
+        assert_eq!(means.len(), 22);
+        assert_eq!(means[0], (sums[0] + sums[1] + sums[2]) / 3.0);
+        let running = calculated(&table, "quarter", false, true, quick("running_total", 1));
+        let Series::Matrix(lines) = &running[1].1 else {
+            panic!()
+        };
+        assert_eq!(lines.len(), 2);
+        let total: f64 = (0..731i64).map(|i| ((i * 37) % 101) as f64).sum();
+        assert_eq!(lines[0][7] + lines[1][7], total);
+    }
+
+    #[test]
+    fn month_over_month_leaves_a_gap_after_a_missing_month() {
+        let mut builder = TableBuilder::new(["day", "sales"]);
+        [
+            ["2025-01-10", "10"],
+            ["2025-02-03", "20"],
+            ["2025-04-02", "40"],
+            ["2025-05-09", "10"],
+        ]
+        .iter()
+        .for_each(|r| builder.push_row(r.iter().copied()));
+        let table = builder.finish();
+        let quick = crate::shape::Quick {
+            id: "change",
+            span: 1,
+        };
+        let gaps = calculated(&table, "month", false, false, quick);
+        assert_eq!(
+            gaps[0].1,
+            Series::Labels(vec!["2025-02".into(), "2025-05".into()])
+        );
+        assert_eq!(gaps[1].1, Series::Numbers(vec![1.0, -0.75]));
+        let zeros = calculated(&table, "month", true, false, quick);
+        assert_eq!(zeros[1].1, Series::Numbers(vec![1.0, -1.0, -0.75]));
+    }
+
+    #[test]
     fn missing_periods_show_as_zero_when_asked() {
         let mut builder = TableBuilder::new(["day", "sales"]);
         [["2025-01-10", "3"], ["2025-04-02", "5"]]
@@ -346,6 +439,7 @@ mod tests {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let shaped = shape(&request).unwrap();
         assert_eq!(

@@ -234,6 +234,112 @@ export class SortForm extends Form {
     }
 }
 
+export class CalculateForm extends Form {
+    calculation(id) {
+        return store.processCatalog.calculations?.find((c) => c.id === id);
+    }
+
+    kinds() {
+        return new Map(store.schema.map((column) => [column.name, column.kind]));
+    }
+
+    numeric() {
+        const kinds = this.kinds();
+        return store.sourceColumns.filter((name) => (kinds.get(name) ?? "numeric") === "numeric");
+    }
+
+    dates() {
+        const kinds = this.kinds();
+        return store.sourceColumns.filter((name) => ["date", "numeric"].includes(kinds.get(name)));
+    }
+
+    blank() {
+        const numeric = this.numeric();
+        const dated = this.dates().find((name) => this.kinds().get(name) === "date") ?? "";
+        const column = numeric.includes(store.column) ? store.column : (numeric[0] ?? "");
+        return { column, operator: "running_total", value: "", targets: [dated] };
+    }
+
+    summary(process) {
+        const calculation = this.calculation(process.operator);
+        const [order = "", ...partition] = process.targets ?? [];
+        return [
+            calculation?.title ?? process.operator,
+            calculation?.reach === "window" ? `${process.value || 1}` : "",
+            "of",
+            process.column,
+            order && `by ${order}`,
+            partition.length ? `per ${partition.join(", ")}` : "",
+        ]
+            .filter(Boolean)
+            .join(" ");
+    }
+
+    editor(process, change) {
+        const calculation = this.calculation(process.operator);
+        const [order = "", ...partition] = process.targets ?? [];
+        const targets = (next, by) => change({ targets: [next, ...by] });
+        const toggle = (name) =>
+            targets(
+                order,
+                partition.includes(name)
+                    ? partition.filter((p) => p !== name)
+                    : store.sourceColumns.filter((c) => c === name || partition.includes(c)),
+            );
+        return [
+            choice(
+                "Calculation",
+                process.operator,
+                (store.processCatalog.calculations ?? []).map((c) => [c.id, c.title]),
+                (operator) => change({ operator, value: this.calculation(operator)?.reach === "window" ? "7" : "" }),
+            ),
+            choice(
+                "Column",
+                process.column,
+                this.numeric().map((c) => [c, c]),
+                (column) => change({ column }),
+            ),
+            calculation?.reach === "window" &&
+                h(
+                    "label.field",
+                    {},
+                    h("span", {}, "Rows in the window"),
+                    h("input", {
+                        type: "number",
+                        min: 1,
+                        value: process.value || 1,
+                        onchange: (e) => change(commit(e, { value: String(Math.max(1, Number(e.target.value) || 1)) })),
+                    }),
+                ),
+            choice("Order by", order, [["", "Row order"], ...this.dates().map((c) => [c, c])], (next) =>
+                targets(next, partition),
+            ),
+            h(
+                "div.field",
+                {},
+                h("span", {}, "Per"),
+                h(
+                    "div.chips",
+                    { role: "group", "aria-label": "Per" },
+                    store.sourceColumns
+                        .filter((name) => name !== process.column && name !== order)
+                        .map((name) =>
+                            h(
+                                "button.chip",
+                                {
+                                    className: `chip${partition.includes(name) ? " on" : ""}`,
+                                    "aria-pressed": String(partition.includes(name)),
+                                    onclick: () => toggle(name),
+                                },
+                                name,
+                            ),
+                        ),
+                ),
+            ),
+        ];
+    }
+}
+
 export const forms = new Registry();
 
 forms.register(new ConditionForm("condition"));
@@ -241,3 +347,4 @@ forms.register(new ColumnsForm("columns"));
 forms.register(new RowsForm("rows"));
 forms.register(new KindForm("kind"));
 forms.register(new SortForm("sort"));
+forms.register(new CalculateForm("calculate"));

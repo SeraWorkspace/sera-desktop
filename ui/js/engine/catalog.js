@@ -1,6 +1,7 @@
 import { call, desktop, listen } from "../core/ipc.js";
 import { Bus } from "../core/bus.js";
 import { effects } from "./effects.js";
+import { engine } from "./engine.js";
 import { Method, methods, param, words } from "./methods.js";
 
 export const SUPPLIED = ["title", "width", "height"];
@@ -72,6 +73,23 @@ export class Variant {
     }
 }
 
+export class Beyond {
+    constructor({ families = [], variants = [], methods = [] } = {}, selectors = new Map()) {
+        this.families = new Set(families);
+        this.variants = new Set(variants);
+        this.methods = new Set(methods);
+        this.selectors = selectors;
+    }
+
+    draws(family, kwargs = {}) {
+        return this.families.has(family) || this.variants.has(`${family}:${kwargs[this.selectors.get(family)]}`);
+    }
+
+    applies(calls = []) {
+        return calls.some((call) => this.methods.has(call.name));
+    }
+}
+
 class Catalog extends Bus {
     version = "";
     title = "";
@@ -82,6 +100,7 @@ class Catalog extends Bus {
     vocabulary = new Map();
     choices = new Map();
     hints = new Map();
+    beyond = new Beyond();
     #words = null;
     #listening = null;
 
@@ -94,6 +113,8 @@ class Catalog extends Bus {
         this.examples = wire.examples;
         this.choices = new Map(Object.entries(wire.choices ?? {}));
         this.hints = new Map(Object.entries(wire.hints ?? {}));
+        this.beyond = new Beyond(wire.beyond, new Map(wire.families.map((family) => [family.id, family.selector])));
+        engine.delegate((family, kwargs) => (this.beyond.draws(family, kwargs) ? this.draw(family, kwargs, []) : null));
         this.vocabulary = new Map(wire.vocabulary.map((spec) => [spec.name, spec]));
         this.#words = null;
         methods.replace(wire.methods.map((spec) => new Method(spec)));
@@ -127,6 +148,11 @@ class Catalog extends Bus {
 
     status() {
         return call("catalog.status");
+    }
+
+    async draw(family, kwargs, calls) {
+        const drawn = await call("catalog.draw", { family, kwargs, methods: calls });
+        return drawn.html;
     }
 
     async choose(interpreter) {

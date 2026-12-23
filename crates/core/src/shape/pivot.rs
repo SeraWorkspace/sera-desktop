@@ -2,7 +2,8 @@ use std::borrow::Cow;
 
 use crate::store::{Column, Dictionary, Kind, Validity};
 
-use super::{Aggregate, Series, ShapeError, Shaped};
+use super::aggregate::{Bucket, Measure};
+use super::{Series, ShapeError, Shaped};
 
 pub const GROUPS: usize = 8;
 
@@ -57,34 +58,40 @@ pub fn top(counts: &[usize], limit: usize) -> Vec<usize> {
 
 pub struct Grid {
     width: usize,
-    cells: Vec<(f64, usize)>,
+    measure: Measure,
+    cells: Vec<Bucket>,
 }
 
 impl Grid {
-    pub fn new(rows: usize, width: usize) -> Self {
+    pub fn new(rows: usize, width: usize, measure: Measure) -> Self {
         Self {
             width,
-            cells: vec![(0.0, 0); rows * width],
+            measure,
+            cells: vec![Bucket::default(); rows * width],
         }
     }
 
-    pub fn add(&mut self, row: usize, column: usize, value: f64) {
-        let cell = &mut self.cells[row * self.width + column];
-        cell.0 += value;
-        cell.1 += 1;
+    pub fn add(&mut self, row: usize, column: usize, value: Option<f64>, weight: f64) {
+        self.cells[row * self.width + column].record(value, weight, self.measure.need());
     }
 
-    pub fn series(
-        &self,
-        aggregate: &Aggregate,
-        fill: impl Fn(&[Option<f64>]) -> Vec<f64>,
-    ) -> Vec<Vec<f64>> {
+    pub fn series(mut self, fill: impl Fn(&[Option<f64>]) -> Vec<f64>) -> Vec<Vec<f64>> {
         let rows = self.cells.len() / self.width.max(1);
-        (0..self.width)
+        let total = Measure::total(&self.cells);
+        let measure = self.measure;
+        let width = self.width;
+        let mut folded: Vec<Option<f64>> = self
+            .cells
+            .iter_mut()
+            .map(|cell| match cell.rows() {
+                0 => None,
+                _ => measure.fold(cell, total),
+            })
+            .collect();
+        (0..width)
             .map(|column| {
                 let values: Vec<Option<f64>> = (0..rows)
-                    .map(|row| self.cells[row * self.width + column])
-                    .map(|(sum, count)| (count > 0).then(|| aggregate.fold(sum, count)))
+                    .map(|row| folded[row * width + column].take())
                     .collect();
                 fill(&values)
             })

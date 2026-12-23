@@ -173,6 +173,7 @@ export class Family {
             variant: variant.key,
             bindings,
             aggregate: chart.aggregate ?? "sum",
+            ...(chart.weight ? { weight: chart.weight } : {}),
             reduce: chart.reduce ?? "lttb",
             window: chart.window ?? [0, 1],
             ...(chart.where?.length ? { where: chart.where } : {}),

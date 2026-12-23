@@ -55,7 +55,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/15-dark-theme.png" width="160" alt=""> | [Workspace](features/workspace.md) | Movable panels, light and dark themes, background images, fonts and app themes, English or French, the command palette and the menus |
-| <img src="screenshots/features/48-languages.png" width="160" alt=""> | [Languages](features/languages.md) | The whole app in English or French, switched at once without a restart, with your data left as it is |
+| <img src="screenshots/features/52-languages.png" width="160" alt=""> | [Languages](features/languages.md) | The whole app in English or French, switched at once without a restart, with your data left as it is |
 | <img src="screenshots/features/12-shortcuts.png" width="160" alt=""> | [Keyboard shortcuts](features/shortcuts.md) | Every default shortcut, how to rebind them, and using the whole app from the keyboard or a screen reader |
 
 ## Writing a feature page

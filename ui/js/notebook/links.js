@@ -3,6 +3,7 @@ import { store } from "../core/store.js";
 import { actions } from "../commands/actions.js";
 import { toasts } from "../views/toast.js";
 import { bound, bridge, describe } from "./bridge.js";
+import { changed, drift } from "./live.js";
 
 const act = (title, glyph, run) =>
     h(
@@ -23,13 +24,15 @@ export function banner(cell, index) {
     const bind = bound(cell);
     if (!bind) return null;
     const open = store.datasets.find((d) => d.path === bind.source && (d.section ?? null) === (bind.section ?? null));
+    const found = drift(bind);
     return h(
-        "div.cell-link",
+        found ? "div.cell-link.drifted" : "div.cell-link",
         { title: "In Sera Desktop the data comes straight from the app; Jupyter runs the code below instead" },
         h("span.cell-link-glyph", {}, icon("link")),
         h("code.cell-link-name", {}, bind.variable),
         h("span.cell-link-arrow", { "aria-hidden": "true" }, "←"),
         h("span.cell-link-source", {}, describe(bind)),
+        found && h("span.cell-link-drift", {}, changed(found)),
         h(
             "span.cell-link-actions",
             {},

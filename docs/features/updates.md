@@ -4,6 +4,8 @@
 
 Sera Desktop keeps itself up to date from its GitHub releases: it checks when it starts, downloads the new version in the background while you work, checks the file against the published checksum and installs it when you restart.
 
+![Checking for updates, downloading the 0.2.0 installer and seeing it checked and ready to run on restart](../gifs/updates.gif)
+
 ![The Updates dialog: Sera Desktop 0.2.0 is available as a pre-release, with its installer name and size, the release notes, the boxes to check at startup and to include pre-releases, and the Release page and Download buttons](../screenshots/features/42-updates.png)
 
 ## What you can do

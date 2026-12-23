@@ -15,6 +15,19 @@
     color: var(--fg-3);
 }
 
+.status .tally {
+    display: flex;
+    gap: var(--space-5);
+    font-variant-numeric: tabular-nums;
+    color: var(--fg);
+}
+
+.status .tally small {
+    margin-right: var(--space-2);
+    font-size: inherit;
+    color: var(--fg-3);
+}
+
 button.engine {
     padding: 0;
     font: inherit;

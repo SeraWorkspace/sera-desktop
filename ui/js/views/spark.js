@@ -1,22 +1,18 @@
 import { h } from "../core/dom.js";
 import { catalog } from "../engine/catalog.js";
 import { engine } from "../engine/engine.js";
+import { glyph } from "./glyph.js";
 
 const STILL = "svg *{animation:none!important;transition:none!important}";
 const BLEED =
     "html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden;background:transparent!important}" +
     "[id^=spp]{display:block!important;width:100%!important;height:100%!important;box-shadow:none!important;" +
     "border-radius:0!important;background:transparent!important}body>div,svg{width:100%!important;height:100%!important}svg>rect:first-of-type:not([data-idx]){fill:transparent}";
-const PLOT =
-    /<svg([^>]*?)\swidth="[\d.]+"\sheight="[\d.]+"\sviewBox="[^"]*"\sdata-sp="([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)"/;
 const INKED = ".sp-xt,.sp-yt,.sp-cb text,svg>text:not([class])";
 const SCRIPT = /<script\b[\s\S]*?<\/script>/gi;
-const HEADROOM = 0.18;
 const FIT = /<svg([^>]*?)\swidth="[\d.]+"\sheight="[\d.]+"/;
-const SKETCH = { width: 312, height: 132, tall: 300, matrix: 360, glyph: 360 };
+const SKETCH = { glyph: 360 };
 const ROOT = document.documentElement;
-const TRIMMED = ":not(defs,style,title,desc,script,rect:first-of-type:not([data-idx]))";
-const TRIM = 4;
 const DEPTH = /_?3d$/;
 const FLAT = new Map([["globe", "choropleth"]]);
 const TONES = ["--chart-focus", "--chart-mark", "--chart-pos", "--chart-neg"];
@@ -25,7 +21,6 @@ const SIZING = /\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/g;
 const MARKS = "svg :is(path,circle,ellipse,polygon,polyline,line,image,rect[data-idx])";
 const BARE = ":host{display:block;overflow:hidden}foreignObject{display:none!important}";
 const WORDS = /<(text|title|desc|h1)\b[\s\S]*?<\/\1>/g;
-const UNLINED = "rect[data-idx]{stroke:none!important}";
 
 export const token = (name) => getComputedStyle(ROOT).getPropertyValue(name).trim();
 const rgb = (name) => parseInt(token(name).replace("#", ""), 16);
@@ -141,138 +136,6 @@ export class MiniChart {
     }
 }
 
-export class Spark extends MiniChart {
-    constructor(chart, label, { color = "--chart-mark", colors = [color] } = {}) {
-        super(chart, label);
-        this.colors = colors;
-        this.frame.classList.add("spark");
-    }
-
-    methods() {
-        return [...super.methods(), ["no_axes", {}], ["no_hover", {}], ["palette", { colors: this.colors.map(rgb) }]];
-    }
-
-    fit(html) {
-        return html.replace(PLOT, (_, attributes, ...box) => {
-            const [x, y, w, h] = box.slice(0, 4).map(Number);
-            const top = h * HEADROOM;
-            return `<svg${attributes} width="100%" height="100%" preserveAspectRatio="none" viewBox="${x} ${y - top} ${w} ${h + top}"`;
-        });
-    }
-}
-
-export class Bars extends Spark {
-    constructor(labels, values, label, options) {
-        super("bar", label, options);
-        this.labels = labels.map(String);
-        this.values = values;
-    }
-
-    kwargs() {
-        return { labels: this.labels, values: this.values, width: SKETCH.width, height: SKETCH.height };
-    }
-}
-
-export class Matrix extends MiniChart {
-    constructor(names, matrix, label) {
-        super("heatmap", label, { sandbox: "allow-same-origin" });
-        this.names = names;
-        this.matrix = matrix;
-        this.frame.addEventListener("load", () => this.trim());
-    }
-
-    css() {
-        return `${super.css()}.sp-xt{text-anchor:start}`;
-    }
-
-    trim() {
-        const svg = this.frame.contentDocument?.querySelector("svg");
-        const matrix = svg?.getScreenCTM()?.inverse();
-        if (!matrix) return;
-        const ink = [...svg.children].filter((child) => child.matches(TRIMMED));
-        const corners = ink.flatMap((child) => {
-            const box = child.getBoundingClientRect();
-            return box.width && box.height
-                ? [new DOMPoint(box.left, box.top), new DOMPoint(box.right, box.bottom)].map((point) =>
-                      point.matrixTransform(matrix),
-                  )
-                : [];
-        });
-        if (!corners.length) return;
-        const xs = corners.map((point) => point.x);
-        const ys = corners.map((point) => point.y);
-        const [x, y] = [Math.min(...xs) - TRIM, Math.min(...ys) - TRIM];
-        const [w, h] = [Math.max(...xs) + TRIM - x, Math.max(...ys) + TRIM - y];
-        svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
-        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-        this.frame.style.aspectRatio = `${w} / ${h}`;
-    }
-
-    kwargs() {
-        return {
-            labels: this.names,
-            col_labels: this.names,
-            values: this.matrix.flat().map((r) => (r === null ? 0 : Math.round(r * 100) / 100)),
-            variant: "correlation",
-            width: SKETCH.matrix,
-            height: SKETCH.matrix,
-        };
-    }
-}
-
-class Lying extends Spark {
-    fit(html) {
-        return html.replace(PLOT, (_, attributes, ...box) => {
-            const [x, y, w, h] = box.slice(0, 4).map(Number);
-            return `<svg${attributes} width="100%" height="100%" preserveAspectRatio="none" viewBox="${x} ${y} ${w} ${h}"`;
-        });
-    }
-}
-
-export class Ranking extends Lying {
-    constructor(labels, values, label, options) {
-        super("bar", label, options);
-        this.frame.classList.add("ranking");
-        this.labels = labels.map(String);
-        this.values = values;
-    }
-
-    kwargs() {
-        return {
-            labels: this.labels,
-            values: this.values,
-            orientation: "h",
-            width: SKETCH.width,
-            height: SKETCH.tall,
-        };
-    }
-}
-
-export class Meter extends Lying {
-    constructor(labels, used, label) {
-        super("bar", label, { colors: ["--chart-focus", "--chart-mark-soft"] });
-        this.frame.classList.add("meter");
-        this.labels = labels;
-        this.used = used;
-    }
-
-    kwargs() {
-        return {
-            labels: this.labels,
-            series: [this.used, this.used.map((share) => 100 - share)],
-            series_names: ["Used", "Free"],
-            variant: "stacked",
-            orientation: "h",
-            width: SKETCH.width,
-            height: SKETCH.tall,
-        };
-    }
-
-    css() {
-        return `${super.css()}${UNLINED}`;
-    }
-}
-
 export class Glyph extends MiniChart {
     static #drawn = new Map();
 
@@ -324,18 +187,59 @@ export class Glyph extends MiniChart {
     }
 }
 
+export class Matrix {
+    constructor(names, matrix, label) {
+        this.element = glyph(
+            "matrix",
+            {
+                rows: names,
+                cols: names,
+                values: matrix.flat().map((r) => (r === null ? null : Math.round(r * 100) / 100)),
+                strength: true,
+                format: (r) => (Math.abs(r) < 0.005 ? 0 : r).toFixed(2),
+            },
+            { label, className: "mini-chart heatmap" },
+        );
+        this.element.style.maxWidth = `${names.length * 40}px`;
+    }
+}
+
+export class Meter {
+    constructor(labels, used, label) {
+        this.label = label;
+        this.update({ labels, used });
+    }
+
+    update({ labels, used }) {
+        this.element = glyph(
+            "meter",
+            {
+                labels,
+                values: used,
+                limits: used.map(() => 100),
+                shown: used.map((share) => `${share} %`),
+            },
+            { label: this.label, className: "spark meter" },
+        );
+        return this.element;
+    }
+}
+
 export function ranked(rows, label, { color = "--chart-mark", pick = null } = {}) {
-    const chart = new Ranking(
-        rows.map(([name]) => name),
-        rows.map(([, value]) => value),
-        label,
-        { color },
+    const chart = glyph(
+        "ranking",
+        {
+            labels: rows.map(([name]) => String(name)),
+            values: rows.map(([, value]) => value),
+            shown: rows.map(([, , shown]) => shown),
+        },
+        { label, tone: color, className: "spark ranking" },
     );
-    chart.element.style.gridRow = `1 / span ${rows.length}`;
+    chart.style.gridRow = `1 / span ${rows.length}`;
     return h(
         pick ? "div.ranked.pickable" : "div.ranked",
         {},
-        chart.element,
+        chart,
         rows.flatMap(([name, , shown]) => [
             h("span.label", { title: name, onclick: pick && (() => pick(name)) }, name),
             h("span.n", {}, shown),
@@ -343,7 +247,10 @@ export function ranked(rows, label, { color = "--chart-mark", pick = null } = {}
     );
 }
 
-export function histogram(counts, { focus = false } = {}) {
-    const labels = counts.map((_, i) => i + 1);
-    return new Bars(labels, counts, "Distribution", { color: focus ? "--chart-focus" : "--chart-mark" }).element;
+export function histogram(counts, { focus = false, labels = counts.map((_, i) => `#${i + 1}`) } = {}) {
+    return glyph(
+        "histogram",
+        { labels, values: counts, shown: counts },
+        { label: "Distribution", tone: focus ? "--chart-focus" : "--chart-mark", className: "spark" },
+    );
 }

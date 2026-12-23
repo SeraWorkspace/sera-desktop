@@ -62,14 +62,15 @@ fn grouped(
         .copied()
         .collect();
     let mut grid = Grid::new(starts.len(), kept.len(), measure);
-    rows.iter().for_each(|(x, g, r)| {
-        grid.add(
-            starts.partition_point(|s| s <= x) - 1,
-            *g,
-            source.value(*r),
-            source.weight(*r),
-        )
-    });
+    let at = |x: &f64| starts.partition_point(|s| s <= x) - 1;
+    match (measure.need().plain(), y.numbers()) {
+        (true, Some(ys)) => rows
+            .iter()
+            .for_each(|(x, g, r)| grid.tally(at(x), *g, Some(ys[*r]))),
+        _ => rows
+            .iter()
+            .for_each(|(x, g, r)| grid.add(at(x), *g, source.value(*r), source.weight(*r))),
+    }
     pivot::shaped(
         starts.iter().map(|start| label(*start, x)).collect(),
         kept.iter().map(|c| names[*c].clone()).collect(),

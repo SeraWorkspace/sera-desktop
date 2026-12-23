@@ -164,8 +164,18 @@
 
 .cell-link-actions {
     display: flex;
+    flex: none;
     gap: var(--space-1);
-    margin-left: auto;
+}
+
+.cell-link-drift {
+    flex: none;
+    color: var(--warn);
+    font-variant-numeric: tabular-nums;
+}
+
+.cell-link.drifted .cell-link-glyph {
+    color: var(--warn);
 }
 
 .link-action {

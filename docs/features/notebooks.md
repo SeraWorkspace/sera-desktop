@@ -71,6 +71,13 @@ The notebook and the rest of the app share their data both ways.
 
 - **Kernel data frames are datasets**: every pandas or Polars data frame or series that a cell creates or changes appears in the *Datasets* panel with the notebook's name beside it, and follows each run. Use it like any dataset, in the grid, the chart builder, the explorer, the data diff or a script, without opening anything. A frame deleted from the kernel leaves the panel, and restarting the kernel removes them all. *Open* in the variable inspector shows a frame in the grid.
 
+#### Keep linked cells in step with the app
+
+![A linked cell whose banner says The app changed: now 4 × 3 after a filter was changed in the app, with Follow the app in the notebook header](../screenshots/features/74-notebook-follow.png)
+
+- **The app changed**: when the data of a linked cell changes in the app, because a filter or process changed, a script ran, the file was reloaded or a stream added rows, the cell's banner says so with the new size. **Refresh** sends the new data.
+- **Follow the app** in the notebook header (shown once the notebook has a linked cell) does it for you: a linked cell whose data changed runs again on its own, then the cells that read its variable, so a data frame they build and its live dataset follow the app's filters. The choice is saved in the notebook's metadata.
+
 ### Smart execution
 
 ![A notebook after a cell was changed with re-running turned off: the cell below it, which reads the changed variable, has an amber stale border, and every cell shows Done, its run time and its memory change](../screenshots/features/22-notebook-execution.png)

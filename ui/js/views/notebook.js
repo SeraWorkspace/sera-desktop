@@ -6,9 +6,10 @@ import { actions } from "../commands/actions.js";
 import { notebooks } from "../commands/notebooks.js";
 import { commands } from "../commands/registry.js";
 import { painted } from "../engine/syntax.js";
-import { reveal } from "../notebook/bridge.js";
 import { chart } from "../notebook/charts.js";
 import { banner } from "../notebook/links.js";
+import { bridge, reveal } from "../notebook/bridge.js";
+import { follower } from "../notebook/live.js";
 import { stale } from "../notebook/graph.js";
 import { render } from "../notebook/outputs.js";
 import { toasts } from "./toast.js";
@@ -137,6 +138,7 @@ export class NotebookView extends View {
             "inspecting",
             "presence",
             "sharing",
+            "drifted",
         ]);
     }
 
@@ -288,6 +290,17 @@ export class NotebookView extends View {
                         }),
                         "Re-run dependents",
                     ),
+                    bridge.links.length > 0 &&
+                        h(
+                            "label.notebook-rerun.notebook-follow",
+                            { title: "Run the linked cells again when their data changes in the app" },
+                            h("input", {
+                                type: "checkbox",
+                                checked: follower.following,
+                                onchange: () => follower.toggle(),
+                            }),
+                            "Follow the app",
+                        ),
                     h(
                         "button.tool",
                         {

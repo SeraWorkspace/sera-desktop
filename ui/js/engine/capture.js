@@ -6,20 +6,7 @@ function agent() {
         const box = node.getBoundingClientRect();
         return box.width * box.height;
     };
-    const nested = (root) => [
-        root,
-        ...[...root.querySelectorAll("iframe")].flatMap((frame) => {
-            try {
-                return frame.contentDocument ? nested(frame.contentDocument) : [];
-            } catch {
-                return [];
-            }
-        }),
-    ];
-    const largest = (selector, deep = false) =>
-        (deep ? nested(document) : [document])
-            .flatMap((root) => [...root.querySelectorAll(selector)])
-            .sort((a, b) => area(b) - area(a))[0];
+    const largest = (selector) => [...document.querySelectorAll(selector)].sort((a, b) => area(b) - area(a))[0];
     const styles = () =>
         [...document.styleSheets]
             .flatMap((sheet) => {
@@ -135,7 +122,7 @@ function agent() {
         return out;
     };
     const used = (svg) =>
-        [...svg.ownerDocument.styleSheets]
+        [...document.styleSheets]
             .flatMap((sheet) => {
                 try {
                     return [...sheet.cssRules];
@@ -228,9 +215,8 @@ function agent() {
         if (data?.sera !== "capture") return;
         fallback = data.background;
         try {
-            const deep = data.format === "preview";
-            const svg = largest("svg", deep);
-            const canvas = largest("canvas", deep);
+            const svg = largest("svg");
+            const canvas = largest("canvas");
             if (data.format === "svg" && !svg) throw new Error("this chart is drawn on a canvas, export it as PNG");
             const result = await formats[data.format](svg, canvas, data.scale, data);
             parent.postMessage({ sera: "captured", data: result }, "*");

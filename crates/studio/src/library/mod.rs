@@ -516,6 +516,8 @@ mod tests {
         assert_eq!(active.source.version, "9.9.9");
         assert_eq!(active.catalog.families.len(), 2);
         assert!(active.source.title().ends_with("· latest release"));
-        fs::remove_dir_all(root).unwrap();
+        let _ = library.0.worker.warm(&active.source, &library.folder());
+        library.0.worker.stop();
+        let _ = fs::remove_dir_all(root);
     }
 }

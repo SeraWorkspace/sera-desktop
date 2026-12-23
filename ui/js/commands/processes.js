@@ -14,7 +14,12 @@ class ProcessActions {
     }
 
     adopt(state) {
-        store.set({ processes: state.processes, faults: state.faults, sourceColumns: state.columns });
+        store.set({
+            processes: state.processes,
+            windows: state.windows ?? [],
+            faults: state.faults,
+            sourceColumns: state.columns,
+        });
     }
 
     async load(id) {

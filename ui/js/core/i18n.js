@@ -8,6 +8,9 @@ const LONGEST = 400;
 const TAIL = /^(.+?)(\s*\([^()]*\)|…|:)$/s;
 const SLOT = /\{(\w+)\}/g;
 const SLOTTED = /\{\w+\}/;
+const AMOUNTS = new Set(["n", "at", "shown", "total", "received", "used", "budget", "percent", "line", "count"]);
+const AMOUNT = /^[^\p{L}]*\d[^\p{L}]*(\p{L}{1,3})?$/u;
+const CONNECTOR = 4;
 
 const escape = (text) => text.replace(/[.*+?^$|()[\]\\]/g, "\\$&");
 
@@ -65,14 +68,16 @@ export class Locale {
     find(text) {
         const word = this.words.get(text);
         if (word !== undefined) return word;
-        for (const { regex, names, target } of this.patterns) {
+        for (const { regex, names, target, weight } of this.patterns) {
             const found = regex.exec(text);
-            if (found) {
-                const values = Object.fromEntries(names.map((name, i) => [name, found[i + 1]]));
-                return target.replace(SLOT, (_, name) =>
-                    name === "label" ? (this.find(values[name]) ?? values[name]) : values[name],
-                );
-            }
+            if (!found) continue;
+            const values = Object.fromEntries(names.map((name, i) => [name, found[i + 1]]));
+            const label = "label" in values ? this.find(values.label) : undefined;
+            const loose =
+                names.some((name) => AMOUNTS.has(name) && !AMOUNT.test(values[name])) ||
+                (weight <= CONNECTOR && "label" in values && (label ?? values.label) === values.label);
+            if (loose) continue;
+            return target.replace(SLOT, (_, name) => (name === "label" ? (label ?? values[name]) : values[name]));
         }
         const tail = TAIL.exec(text);
         if (tail) {

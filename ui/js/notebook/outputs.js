@@ -15,7 +15,7 @@ const PALETTE = [
     ["mono", "--mono"],
 ];
 
-function theme() {
+export function theme() {
     const style = getComputedStyle(document.documentElement);
     const c = Object.fromEntries(PALETTE.map(([key, name]) => [key, style.getPropertyValue(name).trim()]));
     return [

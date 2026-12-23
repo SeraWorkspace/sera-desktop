@@ -132,6 +132,17 @@ class Previews extends Bus {
         this.emit("open");
     }
 
+    async valid(svg) {
+        const image = new Image();
+        image.src = this.url(svg);
+        try {
+            await image.decode();
+            return svg;
+        } finally {
+            URL.revokeObjectURL(image.src);
+        }
+    }
+
     url(svg) {
         return URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     }
@@ -159,7 +170,9 @@ class Previews extends Bus {
             this.#queued.delete(preview.id);
             if (this.#urls.has(preview.id)) continue;
             const shelf = this.#shelf;
-            const svg = await this.paint(preview).catch(() => null);
+            const svg = await this.paint(preview)
+                .then((drawn) => this.valid(drawn))
+                .catch(() => null);
             if (shelf !== this.#shelf) continue;
             svg ? this.adopt(preview.id, svg) : this.#failed.add(preview.id);
             this.emit("painted", preview.id);

@@ -57,6 +57,7 @@ mod tests {
             aggregate: "sum",
             budget,
             detail: Default::default(),
+            calendar: Default::default(),
         }
     }
 

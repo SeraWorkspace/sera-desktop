@@ -11,7 +11,7 @@
 ## What you can do
 
 - Get a chart suggested from the shape of the data.
-- Browse every chart of the SeraPlot installed with your Python, 2D, 3D and maps, and search them by name, variant or alias.
+- Browse every chart of the SeraPlot installed with your Python, 2D, 3D and maps, as a gallery where each chart and each variant is pictured by SeraPlot itself, and search them by name, variant or alias.
 - Pick a chart type and bind columns to its roles by dragging them.
 - Set each variant's own parameters with typed inputs (numbers, on/off flags, colors, choices, lists and text), starting from SeraPlot's example values, with the required ones flagged.
 - Aggregate (sum, mean, count…), choose a variant (horizontal, stacked, donut, stepped…) and the 3D options.
@@ -27,6 +27,12 @@ The catalog is cached in the app's settings folder, so the next start is instant
 
 Everything listed draws. The engine bundled with the app draws instantly in the window; a chart family, variant or chart method that your SeraPlot has and the bundled engine does not (a newer SeraPlot than the app) is drawn by your own SeraPlot, in a Python process the app keeps warm in the background, so it opens just as fast after the first chart.
 
+### The gallery
+
+Every chart type, and every variant of the chosen type, is a card: a small picture drawn by SeraPlot from its own demo data for that variant, with the name under it. The pictures are bare (no title, axes, legend, grid or background), so the marks are what you compare, and they follow the app's light or dark theme. A variant without a demo of its own is drawn from sample data built from its parameters.
+
+Pictures are drawn only when their card scrolls into view, a few at a time in the background, and kept in the app's settings folder for that SeraPlot version and theme: the next time the gallery opens, and every time you scroll back, they are there at once. A new SeraPlot version draws them again and drops the old ones.
+
 Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, treemap and waterfall, and their 3D twins, are shaped in Rust: they aggregate, zoom and are suggested from the data. Every other family plots the columns bound to its parameters row by row, up to 4 000 rows.
 
 ## How to
@@ -34,15 +40,15 @@ Area, bar, density, funnel, hexbin, histogram, line, lollipop, pie, scatter, tre
 ### Build a chart
 
 1. Switch to **Chart** mode. *Chart › Suggest a chart for this data* picks a good start; *Chart › New chart* (<kbd>Ctrl</kbd> <kbd>N</kbd>) starts over.
-2. In the **Inspector**, pick a type: the ones that fit the data are marked. Click the **Type** header to fold or unfold the list, and drag the line under it (or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd>) to make it taller or shorter; double-click the line to restore its height. The app remembers both.
+2. In the **Inspector**, pick a type in the **Type** gallery: the ones that fit the data carry a dot. The **Variants** gallery under it pictures every variant of that type (horizontal, stacked, donut, stepped…); click one to switch to it. Arrow keys move between cards. Click a **Type** or **Variants** header to fold or unfold it, and drag the line under it (or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd>) to make it taller or shorter; double-click the line to restore its height. The app remembers both.
 3. Drag columns from the chip list onto the role wells, or pick them in the selects. A well that accepts the column highlights; one that does not turns red with the kinds it needs (*x needs a date or number column*).
-4. Choose the title, the aggregation and, when the type has them, its variant and 3D options.
+4. Choose the title, the aggregation and, when the type has them, its 3D options.
 
 ### Find a chart and set its parameters
 
 ![The chart picker searched for bivariate on the Map tab, a bivariate choropleth and the parameters of its variant](../screenshots/features/36-chart-catalog.png)
 
-1. Type in the search box above the chart types: it matches chart names, variants and their aliases, so *bivariate* or *donut* finds the chart that offers it and picking it selects that variant. **All**, **2D**, **3D** and **Map** narrow the list.
+1. Type in the search box above the chart types: it matches chart names, variants and their aliases, so *bivariate* or *donut* finds the chart that offers it, picking it selects that variant, and the **Variants** gallery narrows to the matching variants. **All**, **2D**, **3D** and **Map** narrow the list.
 2. **Parameters** lists what the chosen variant takes, with the type SeraPlot gives it in its demo: numbers, text, on/off flags, lists, tables of lists and, for maps, the region set.
 3. Charts that are not shaped in Rust start from **Library example values**, so they draw at once. Bind a column to any list parameter from its select or by dragging a column chip onto it, or press **Bind my columns** to fill them from the dataset; untick the example to plot only your own data.
 4. A parameter marked *required* turns red while it has no column and no value, and the chart says which ones it still needs instead of drawing an empty frame.

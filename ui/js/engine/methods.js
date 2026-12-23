@@ -2,6 +2,15 @@ import { Registry } from "../core/registry.js";
 import { engine } from "./engine.js";
 import { locales } from "../core/i18n.js";
 
+const STILL = "<style data-still>*{animation:none!important;transition:none!important}</style>";
+const RELEASE = '<script>document.querySelectorAll("style[data-still]").forEach((still) => still.remove())</script>';
+const BODY = "</body>";
+
+const closing = (html, tail) => {
+    const at = html.lastIndexOf(BODY);
+    return at < 0 ? html + tail : html.slice(0, at) + tail + html.slice(at);
+};
+
 export const words = (key) => key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 export class Param {
@@ -249,13 +258,19 @@ export class Method {
         );
     }
 
+    get defaults() {
+        return Object.fromEntries(
+            this.params.filter((param) => param.fallback !== null).map((param) => [param.name, param.fallback]),
+        );
+    }
+
     matches(words) {
         return words.every((word) => this.terms.includes(word));
     }
 
     apply(html, args) {
         try {
-            return engine.apply(html, this.id, args);
+            return engine.apply(html, this.id, { ...this.defaults, ...args });
         } catch (error) {
             throw new Error(`${this.title}: ${error?.message ?? error}`);
         }
@@ -265,7 +280,11 @@ export class Method {
 export const methods = new Registry();
 
 export function decorate(html, calls = []) {
-    return calls
-        .filter((call) => call.enabled !== false && methods.has(call.name))
-        .reduce((page, call) => methods.get(call.name).apply(page, call.args ?? {}), html);
+    const applied = calls.filter((call) => call.enabled !== false && methods.has(call.name));
+    if (!applied.length) return html;
+    const page = applied.reduce(
+        (drawn, call) => methods.get(call.name).apply(drawn, call.args ?? {}),
+        closing(html, STILL),
+    );
+    return closing(page, RELEASE);
 }

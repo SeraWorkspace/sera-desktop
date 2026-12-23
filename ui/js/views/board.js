@@ -1,8 +1,10 @@
 import { h, icon } from "../core/dom.js";
+import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { board, COLUMNS } from "../commands/board.js";
 import { link, linkings } from "../commands/link.js";
-import { draw, families } from "../engine/families.js";
+import { families } from "../engine/families.js";
+import { kindOf, tiles } from "../engine/tiles.js";
 import { movable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
@@ -20,15 +22,18 @@ const FRAME_STYLE = "<style>html,body{margin:0;padding:0!important;height:100%;o
 
 export class BoardView extends View {
     #cells = new Map();
+    #columns = new Map();
+    #values = new Map();
 
     constructor(root) {
-        super(root, ["board", "brand", "engine", "link"]);
+        super(root, ["board", "brand", "engine", "link", "boardFilter", "boardRound"]);
         this.canvas = h("div.board-canvas");
+        this.filters = h("div.board-filters", { role: "group", "aria-label": "Dashboard filters" });
         this.guides = h("div.board-guides");
         this.hint = h(
             "p.empty.board-hint",
             {},
-            "Pin charts with Chart › Pin chart to the dashboard, then drag a title bar to move a chart and its corner to resize it.",
+            "Pin charts with Chart › Pin chart to the dashboard, or add a KPI, a text or a table tile, then drag a title bar to move a tile and its corner to resize it.",
         );
         this.bar = h("div.board-bar");
         this.canvas.append(this.guides);
@@ -52,14 +57,17 @@ export class BoardView extends View {
 
     title(tile) {
         if (tile.pin) return tile.pin.title;
+        if (tile.chart?.tile) return kindOf(tile.chart).label(tile.chart);
         const family = families.get(tile.chart.family)?.title ?? tile.chart.family;
         const dataset = store.datasets.find((d) => d.id === tile.dataset)?.name ?? "";
         return tile.chart.title || `${family} · ${dataset}`;
     }
 
     render() {
-        this.root.contains(this.canvas) || this.fill(this.bar, this.hint, this.canvas);
+        this.root.contains(this.canvas) || this.fill(this.bar, this.filters, this.hint, this.canvas);
         this.toolbar();
+        this.learn();
+        this.filterBar();
         const keys = new Set(store.board.map((tile) => tile.key));
         [...this.#cells.entries()]
             .filter(([key]) => !keys.has(key))
@@ -85,6 +93,27 @@ export class BoardView extends View {
     toolbar() {
         const pick = store.link.pick;
         this.bar.replaceChildren(
+            h(
+                "div.board-add",
+                { role: "group", "aria-label": "Add to the dashboard" },
+                tiles
+                    .all()
+                    .filter((kind) => kind.editable)
+                    .map((kind) =>
+                        h(
+                            "button.tool",
+                            { type: "button", onclick: () => board.create(kind.id), title: `Add a ${kind.title} tile` },
+                            icon("plus"),
+                            kind.title,
+                        ),
+                    ),
+                h(
+                    "button.tool",
+                    { type: "button", onclick: () => this.refresh(), title: "Read every source again and redraw" },
+                    icon("reset"),
+                    "Refresh all",
+                ),
+            ),
             h("span", {}, "Linked selection"),
             h(
                 "div.segmented",
@@ -113,7 +142,115 @@ export class BoardView extends View {
                     )
                   : h("small", {}, "Click a bar, a slice or a point to link the charts of the same dataset."),
         );
-        this.bar.hidden = store.board.length === 0;
+        this.bar.hidden = store.board.length === 0 && store.datasets.length === 0;
+    }
+
+    async refresh() {
+        const changed = await board.refresh();
+        this.status = changed.length
+            ? `${changed.length} source${changed.length === 1 ? "" : "s"} changed on disk`
+            : "Every tile is up to date";
+        this.filterBar();
+    }
+
+    learn() {
+        const used = new Set(store.board.filter((tile) => !tile.pin).map((tile) => tile.dataset));
+        [...used]
+            .filter((id) => !this.#columns.has(id))
+            .forEach((id) => {
+                this.#columns.set(id, null);
+                call("table.schema", { id })
+                    .then((schema) => {
+                        this.#columns.set(id, schema);
+                        this.render();
+                    })
+                    .catch(() => this.#columns.delete(id));
+            });
+    }
+
+    names(dataset) {
+        return new Set((this.#columns.get(dataset) ?? []).map((c) => c.name));
+    }
+
+    choices() {
+        const seen = new Map();
+        [...this.#columns.entries()]
+            .filter(([, schema]) => schema)
+            .forEach(([id, schema]) =>
+                schema.filter((c) => c.kind === "categorical").forEach((c) => seen.has(c.name) || seen.set(c.name, id)),
+            );
+        return seen;
+    }
+
+    async values(column, dataset) {
+        const key = `${dataset}:${column}`;
+        if (!this.#values.has(key)) {
+            const found = await call("charts.shape", {
+                id: dataset,
+                shaper: "category",
+                bindings: { labels: column },
+                aggregate: "count",
+            }).catch(() => ({ labels: [] }));
+            this.#values.set(
+                key,
+                found.labels.filter((label) => label !== "Other"),
+            );
+        }
+        return this.#values.get(key);
+    }
+
+    filterBar() {
+        const choices = this.choices();
+        const active = new Map(store.boardFilter.map((f) => [f.column, f.values]));
+        const adder = h(
+            "select",
+            {
+                "aria-label": "Filter every tile by",
+                onchange: async (e) => {
+                    const column = e.target.value;
+                    if (!column) return;
+                    const values = await this.values(column, choices.get(column));
+                    board.filter(column, values.slice(0, 1));
+                },
+            },
+            h("option", { value: "" }, "Filter every tile by…"),
+            [...choices.keys()].filter((name) => !active.has(name)).map((name) => h("option", { value: name }, name)),
+        );
+        const groups = store.boardFilter.map(({ column, values }) => {
+            const picker = h("select", {
+                multiple: true,
+                "aria-label": `Values of ${column}`,
+                onchange: (e) =>
+                    board.filter(
+                        column,
+                        [...e.target.selectedOptions].map((o) => o.value),
+                    ),
+            });
+            this.values(column, choices.get(column) ?? store.active).then((all) =>
+                picker.replaceChildren(
+                    ...all.map((value) => h("option", { value, selected: values.includes(value) }, value)),
+                ),
+            );
+            return h(
+                "div.board-filter",
+                {},
+                h("span.board-filter-name", {}, column),
+                picker,
+                h(
+                    "button.icon-button",
+                    { type: "button", title: `Stop filtering by ${column}`, onclick: () => board.filter(column, []) },
+                    icon("x"),
+                ),
+            );
+        });
+        this.filters.replaceChildren(
+            ...groups,
+            ...[
+                choices.size > active.size && adder,
+                this.status && h("small.board-status", { role: "status" }, this.status),
+            ].filter(Boolean),
+        );
+        this.filters.hidden = store.board.length === 0;
     }
 
     position(node, tile) {
@@ -122,11 +259,14 @@ export class BoardView extends View {
 
     cell(tile) {
         const label = h("span.tile-title");
+        const editable = kindOf(tile.chart).editable && !tile.pin;
         const frame = h("iframe.tile-frame", { title: "Chart", sandbox: "allow-scripts" });
         const head = h(
             "div.tile-head",
             { onpointerdown: (e) => e.target.closest("button") || this.drag(tile.key, "move", e) },
             label,
+            editable &&
+                h("button.close", { title: "Edit this tile", onclick: () => board.change(tile.key) }, icon("more")),
             h("button.close", { title: "Remove from the dashboard", onclick: () => board.remove(tile.key) }, icon("x")),
         );
         const grip = h("span.tile-grip", {
@@ -164,14 +304,24 @@ export class BoardView extends View {
         if (width <= 0) return;
         const size = [Math.round(width), Math.round(height - HEAD)];
         if (tile.pin) return this.show(cell, JSON.stringify([tile.pin.html, size]), tile.pin.html);
-        const chart = link.chart(tile);
-        const bridge = link.bridge;
-        const signature = JSON.stringify([tile.dataset, chart, size, store.brand, store.engine, bridge]);
+        const kind = kindOf(tile.chart);
+        const chart = board.narrow(link.chart(tile), this.names(tile.dataset));
+        const bridge = tile.chart.tile ? "" : link.bridge;
+        const signature = JSON.stringify([
+            tile.dataset,
+            chart,
+            size,
+            store.brand,
+            store.engine,
+            bridge,
+            store.boardRound,
+        ]);
         if (signature === cell.signature || store.engine !== "ready") return;
         cell.signature = signature;
         try {
-            const html = await draw(size[0], size[1], chart, tile.dataset);
+            const html = await kind.html(size[0], size[1], chart, tile.dataset);
             if (cell.signature !== signature) return;
+            cell.label.textContent = this.title(tile);
             this.load(cell, html + bridge);
         } catch (error) {
             cell.label.textContent = `${this.title(tile)} · ${error?.message ?? error}`;

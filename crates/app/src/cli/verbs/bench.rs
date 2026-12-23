@@ -137,6 +137,7 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
             budget: 0,
             detail: Default::default(),
             calendar: Default::default(),
+            quick: Default::default(),
         };
         let (took, shaped) = best(|| shape::shape(shaper, &request)).map_err(|e| e.to_string())?;
         rows.push([

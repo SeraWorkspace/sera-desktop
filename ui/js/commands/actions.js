@@ -19,6 +19,7 @@ import { streams } from "./streams.js";
 import { EXTENSION, project } from "./project.js";
 import { EXTENSION as NOTEBOOK, notebooks } from "./notebooks.js";
 import { toasts } from "../views/toast.js";
+import { paints } from "./paints.js";
 
 const cell = (value) => {
     const text = value === null || value === undefined ? "" : String(value);
@@ -51,6 +52,7 @@ class Actions {
             call("charts.suggest", { id }),
             processes.load(id),
             looks.load(id),
+            paints.load(id),
             scripts.load(id),
         ]);
         store.set({ schema, suggestions, revision: store.revision + 1, rendered: "" });
@@ -170,6 +172,7 @@ class Actions {
             call("charts.suggest", { id }),
             processes.load(id),
             looks.load(id),
+            paints.load(id),
             scripts.load(id),
         ]);
         store.set({ active: id, schema, suggestions, column: schema[0]?.name ?? null, rendered: "" });

@@ -139,6 +139,10 @@ fn catalog(_: &Studio, _: &Value) -> Result<Value, Fault> {
             .into_iter()
             .map(|p| json!({ "id": p.id(), "title": p.title(), "counted": p.counted() }))
             .collect::<Vec<_>>(),
+        "calculations": sera_desktop_core::shape::Calculation::all()
+            .into_iter()
+            .map(|c| json!({ "id": c.id(), "title": c.title(), "reach": c.reach().label() }))
+            .collect::<Vec<_>>(),
     }))
 }
 
@@ -226,7 +230,8 @@ mod tests {
     #[test]
     fn the_catalog_lists_every_action_and_operator() {
         let catalog = dispatch(&Studio::default(), "processes.catalog", &Value::Null).unwrap();
-        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(9));
+        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(10));
+        assert_eq!(catalog["calculations"].as_array().map(Vec::len), Some(10));
         assert!(catalog["operators"]
             .as_array()
             .unwrap()

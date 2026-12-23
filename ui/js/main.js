@@ -4,6 +4,7 @@ import { engine } from "./engine/engine.js";
 import { catalog } from "./engine/catalog.js";
 import { adopt, discover } from "./engine/families.js";
 import { aggregates } from "./engine/aggregate.js";
+import { calculations } from "./engine/calculations.js";
 import { grains } from "./engine/grains.js";
 import { actions } from "./commands/actions.js";
 import { registerCommands } from "./commands/catalog.js";
@@ -18,6 +19,9 @@ import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { board } from "./commands/board.js";
+import { TileDialog } from "./views/tile.js";
+import { paints } from "./commands/paints.js";
+import { PaintDialog } from "./views/paint.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -63,6 +67,8 @@ import { AppearanceStudio } from "./views/appearance.js";
 import { wardrobe } from "./engine/appearance.js";
 import { UrlDialog } from "./views/url.js";
 import { ConnectDialog } from "./views/connect.js";
+import { CombineDialog } from "./views/combine.js";
+import { combine } from "./commands/combine.js";
 import { StreamDialog } from "./views/stream.js";
 import { streams } from "./commands/streams.js";
 import { Palette } from "./views/palette.js";
@@ -86,7 +92,10 @@ class Shell {
         actions.sections = new SectionsDialog($("sections"));
         actions.urls = new UrlDialog($("url"));
         actions.connections = new ConnectDialog($("connect"));
+        combine.attach(new CombineDialog($("combine")));
         streams.dialog = new StreamDialog($("stream"));
+        board.attach(new TileDialog($("tile")));
+        paints.attach(new PaintDialog($("paint")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
@@ -185,6 +194,7 @@ class Shell {
             call("processes.catalog"),
             plugins.start(),
             grains.load(),
+            calculations.load(),
             preferences.load(),
             aggregates.load(),
         ]);

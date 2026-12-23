@@ -226,15 +226,16 @@ export class ChartsLook extends SettingLook {
             ".chart-stage",
             "",
             [
-                ["", "Follow the app"],
+                ["", "Follow the app on screen"],
+                ["exports", "Follow the app on screen and in exports"],
                 ["engine", "Keep SeraPlot's own colors"],
             ],
             { section: "color" },
         );
     }
 
-    follows(value) {
-        return value !== "engine";
+    follows(value, exporting) {
+        return exporting ? value === "exports" : value !== "engine";
     }
 }
 
@@ -723,10 +724,10 @@ class Wardrobe extends Bus {
         return this.#worn;
     }
 
-    ambience(style = {}) {
+    ambience(style = {}, exporting = false) {
         const stage = document.querySelector(".chart-stage") ?? document.querySelector(".main");
         const charts = looks.get("charts");
-        if (!stage || style.background || !charts.follows(this.#worn.values.charts)) return [];
+        if (!stage || style.background || !charts.follows(this.#worn.values.charts, exporting)) return [];
         const ground = audit.ground(stage);
         const ink = audit.token(stage, "--fg").over(ground);
         return [

@@ -1297,5 +1297,11 @@
     "Right: every row of the other dataset": "Droite : chaque ligne de l'autre jeu de données",
     "Full: every row of both": "Complète : chaque ligne des deux",
     "Anti: rows without a match": "Anti : lignes sans correspondance",
-    "Semi: rows with a match, once": "Semi : lignes avec correspondance, une fois"
+    "Semi: rows with a match, once": "Semi : lignes avec correspondance, une fois",
+    "of {total} rows here have a match": "des {total} lignes d'ici ont une correspondance",
+    "rows of {name} without a match": "lignes de {name} sans correspondance",
+    "repeated keys in {name}, adding {rows}": "clés répétées dans {name}, qui ajoutent {rows}",
+    "Share of rows with a match (%)": "Part des lignes avec correspondance (%)",
+    "{n} files appended · {rows} rows": "{n} fichiers ajoutés · {rows} lignes",
+    "{name} · {rows} rows without a match": "{name} · {rows} lignes sans correspondance"
 }

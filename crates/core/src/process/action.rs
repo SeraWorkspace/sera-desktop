@@ -1,7 +1,7 @@
 use crate::store::{Kind, Table};
 
 use super::{
-    calculate, condition,
+    calculate, condition, formula,
     operator::{self, Needle},
     selection::Selection,
     Process,
@@ -15,6 +15,7 @@ pub enum Form {
     Kind,
     Sort,
     Calculate,
+    Formula,
 }
 
 impl Form {
@@ -26,6 +27,7 @@ impl Form {
             Form::Kind => "kind",
             Form::Sort => "sort",
             Form::Calculate => "calculate",
+            Form::Formula => "formula",
         }
     }
 }
@@ -214,3 +216,4 @@ inventory::submit! { Action("show_rows", "Always show rows", Form::Rows, show_ro
 inventory::submit! { Action("set_kind", "Set column type", Form::Kind, set_kind) }
 inventory::submit! { Action("sort_rows", "Sort rows", Form::Sort, sort_rows) }
 inventory::submit! { Action("calculate", "Add a calculated column", Form::Calculate, calculate::check) }
+inventory::submit! { Action(formula::ACTION, "Add a formula column", Form::Formula, formula::check) }

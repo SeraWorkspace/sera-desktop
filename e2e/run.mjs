@@ -54,7 +54,13 @@ writeFileSync(
     resolve(addon, "main.rhai"),
     [
         'fn scale(name) { this.map(name, |v| v * setting("factor")); }',
-        'fn units(table) { if !table.columns.contains("units") { return []; } [#{ statement: "`units` is watched by a plugin", score: 0.99, columns: ["units"], rows: [0, 1] }] }',
+        "fn units(table) {",
+        '    if !table.columns.contains("units") { return []; }',
+        '    let found = #{ statement: "`units` is watched by a plugin", score: 0.99 };',
+        '    found.columns = ["units"];',
+        "    found.rows = [0, 1];",
+        "    [found]",
+        "}",
     ].join("\n"),
 );
 const shared = resolve(out, "shared-plugin");

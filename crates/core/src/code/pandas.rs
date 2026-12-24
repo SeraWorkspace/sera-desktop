@@ -1,4 +1,4 @@
-use crate::formula::Language;
+use crate::formula::{Language, PARSE_NUMBER};
 
 use super::{Cast, Dialect, Grammar, Need, Phrase, Reader, Test};
 
@@ -95,7 +95,10 @@ static PANDAS: Grammar = Grammar {
     unordered: "df",
     everyone: "lambda _: 0",
     language: Language::Pandas,
-    requires: &[Need("np.", "import numpy as np")],
+    requires: &[
+        Need("np.", "import numpy as np"),
+        Need("parse_number(", PARSE_NUMBER),
+    ],
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

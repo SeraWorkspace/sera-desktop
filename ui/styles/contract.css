@@ -86,7 +86,7 @@
 }
 
 .contract-chart {
-    height: 120px;
+    height: 140px;
 }
 
 .contract-monitor {
@@ -129,7 +129,7 @@
 .contract-clause {
     display: grid;
     grid-template-columns: 150px 150px minmax(0, 1fr) auto;
-    align-items: center;
+    align-items: end;
     gap: var(--space-3);
 }
 
@@ -138,9 +138,31 @@
     gap: var(--space-3);
 }
 
-.contract-params input {
+.contract-field {
+    display: grid;
     flex: 1;
+    gap: 2px;
     min-width: 0;
+}
+
+.contract-field small {
+    color: var(--fg-3);
+    font-size: var(--text-xs);
+}
+
+.contract-field input,
+.contract-field select {
+    min-width: 0;
+}
+
+.contract-passing summary {
+    color: var(--fg-3);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.contract-passing[open] summary {
+    margin-bottom: var(--space-2);
 }
 
 .contract-table {

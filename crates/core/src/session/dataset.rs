@@ -44,6 +44,8 @@ pub struct Dataset {
     pub origin: Option<Arc<[u32]>>,
     pub processes: Vec<Process>,
     pub faults: Vec<(usize, String)>,
+    pub effects: Vec<process::Effect>,
+    pub columns: Option<Vec<String>>,
     pub scripts: Vec<Script>,
     pub failures: Vec<script::Fault>,
     pub logs: Vec<script::Log>,
@@ -89,6 +91,8 @@ impl Dataset {
             origin: None,
             processes: Vec::new(),
             faults: Vec::new(),
+            effects: Vec::new(),
+            columns: None,
             scripts: Vec::new(),
             failures: Vec::new(),
             logs: Vec::new(),
@@ -140,6 +144,8 @@ impl Dataset {
             .map_or_else(|| self.scripted.clone(), Arc::new);
         self.origin = outcome.origin.map(Arc::from);
         self.faults = outcome.faults;
+        self.effects = outcome.effects;
+        self.columns = outcome.columns;
         let scripts: Vec<_> = self.scripts.iter().filter(|s| s.enabled).collect();
         let active: Vec<_> = processes.iter().filter(|p| p.enabled).collect();
         self.state = match scripts.is_empty() && active.is_empty() {

@@ -71,11 +71,23 @@ pub fn steps(dataset: &Dataset) -> Value {
     json!(dataset.processes.iter().map(Step::from).collect::<Vec<_>>())
 }
 
+fn effect(effect: &process::Effect) -> Value {
+    let examples: Vec<[&String; 2]> = effect.examples.iter().map(|(b, a)| [b, a]).collect();
+
+    json!({
+        "index": effect.index,
+        "cells": effect.cells,
+        "rows": [effect.rows.0, effect.rows.1],
+        "examples": examples,
+    })
+}
+
 fn state(dataset: &Dataset) -> Value {
     json!({
         "dataset": summary(dataset),
         "processes": steps(dataset),
-        "columns": process::columns(&dataset.scripted, &dataset.processes),
+        "columns": dataset.columns.clone().unwrap_or_else(|| dataset.scripted.names().to_vec()),
+        "effects": dataset.effects.iter().map(effect).collect::<Vec<_>>(),
         "windows": dataset.processes.iter().map(|p| match p.operator.as_str() {
             "period" => process::Window::describe(&p.value, process::today()).map_or(Value::Null, Value::from),
             _ => Value::Null,
@@ -230,7 +242,7 @@ mod tests {
     #[test]
     fn the_catalog_lists_every_action_and_operator() {
         let catalog = dispatch(&Studio::default(), "processes.catalog", &Value::Null).unwrap();
-        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(11));
+        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(12));
         assert_eq!(catalog["calculations"].as_array().map(Vec::len), Some(10));
         assert!(catalog["operators"]
             .as_array()

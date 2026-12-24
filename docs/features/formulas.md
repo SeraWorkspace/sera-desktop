@@ -58,8 +58,8 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 | `exp(number)` | e raised to the number. | `exp(score)` |
 | `floor(number)` | The largest whole number not above it. | `floor(age / 10) * 10` |
 | `ln(number)` | The natural logarithm. | `ln(revenue)` |
-| `max(value, …)` | The largest of the values on the row, empty ones left out. | `max(0, revenue - cost)` |
-| `min(value, …)` | The smallest of the values on the row, empty ones left out. | `min(price, list_price)` |
+| `max(value, â€¦)` | The largest of the values on the row, empty ones left out. | `max(0, revenue - cost)` |
+| `min(value, â€¦)` | The smallest of the values on the row, empty ones left out. | `min(price, list_price)` |
 | `power(number, exponent)` | The number raised to the exponent, like number ^ exponent. | `power(1 + rate, years)` |
 | `round(number, digits)` | The number rounded to the given number of decimals, none by default. | `round(revenue / orders, 2)` |
 | `sqrt(number)` | The square root. | `sqrt(variance)` |
@@ -68,14 +68,14 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 
 | Function | What it gives | Example |
 | --- | --- | --- |
-| `concat(value, …)` | The values joined into one text, empty ones left out. a & b does the same. | `concat(first_name, " ", last_name)` |
+| `concat(value, â€¦)` | The values joined into one text, empty ones left out. a & b does the same. | `concat(first_name, " ", last_name)` |
 | `contains(text, part)` | True where the text contains the part, case included. | `contains(product, "Pro")` |
 | `ends_with(text, part)` | True where the text ends with the part. | `ends_with(email, ".fr")` |
 | `left(text, count)` | The first characters of the text. | `left(postcode, 2)` |
 | `len(text)` | The number of characters. | `len(product_code)` |
 | `lower(text)` | The text in lower case. | `lower(email)` |
 | `mid(text, start, count)` | Characters from a position, counted from 1. | `mid(sku, 3, 4)` |
-| `normalize(text)` | The text without accents, in lower case, with single spaces, to compare spellings. | `normalize("  Évry  Courcouronnes ")` |
+| `normalize(text)` | The text without accents, in lower case, with single spaces, to compare spellings. | `normalize("  Ã‰vry  Courcouronnes ")` |
 | `number(text)` | The text read as a number, empty when it is not one. | `number(left(code, 3))` |
 | `regex_extract(text, pattern, group)` | The first match of the pattern, or of its first bracketed group. | `regex_extract(label, "[A-Z]{2}-\d+")` |
 | `regex_match(text, pattern)` | True where the pattern matches somewhere in the text. | `regex_match(email, "@example\.com$")` |
@@ -111,11 +111,11 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 | Function | What it gives | Example |
 | --- | --- | --- |
 | `between(value, low, high)` | True where the value lies between the two bounds, both included. | `between(order_date, date(2025, 1, 1), date(2025, 3, 31))` |
-| `case(condition, value, …, otherwise)` | The value of the first condition that holds, the last value when none does. | `case(revenue > 5000, "large", revenue > 1000, "medium", "small")` |
-| `coalesce(value, …)` | The first value that is not empty. | `coalesce(discount, 0)` |
+| `case(condition, value, â€¦, otherwise)` | The value of the first condition that holds, the last value when none does. | `case(revenue > 5000, "large", revenue > 1000, "medium", "small")` |
+| `coalesce(value, â€¦)` | The first value that is not empty. | `coalesce(discount, 0)` |
 | `if(condition, then, otherwise)` | The second value where the condition holds, the third one elsewhere. | `if(margin > 0, "profit", "loss")` |
 | `is_empty(value)` | True where the cell is empty or only spaces. | `is_empty(email)` |
-| `one_of(value, choice, …)` | True where the value equals one of the choices. | `one_of(region, "North", "East")` |
+| `one_of(value, choice, â€¦)` | True where the value equals one of the choices. | `one_of(region, "North", "East")` |
 
 ## Good to know
 

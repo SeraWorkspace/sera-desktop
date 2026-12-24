@@ -79,6 +79,7 @@ fn run(studio: &Studio, args: &Value) -> Result<Value, Fault> {
             false => PAUSED,
         },
         cancel: ticket.as_deref().map(|ticket| studio.flows.begin(ticket)),
+        keep: None,
     };
     flow::prune();
     let cache = flow::cache(seed);

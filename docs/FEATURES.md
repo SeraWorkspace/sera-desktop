@@ -28,6 +28,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/04-chart-builder.png" width="160" alt=""> | [Charts](features/charts.md) | Every chart, variant, parameter and chart method of the SeraPlot installed with your Python, in a gallery pictured by SeraPlot, suggested charts, drag-and-drop roles, aggregates from sum to median and percentiles, dates grouped by calendar period, change from last period or last year, rolling means, running totals, ranks and Pareto shares, color and group by, zoom, select and annotate, and millions of points |
 | <img src="screenshots/features/48-catalog-2d.png" width="160" alt=""> | [Chart catalog](features/chart-catalog.md) | Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself, searchable and cached
 | <img src="screenshots/features/53-geojson.png" width="160" alt=""> | [GeoJSON and maps](features/geojson.md) | Points at their own coordinates, polygons with their own outlines coloured by a value, SeraPlot's regions matched by name or code, on land drawn in the app's colors |
+| <img src="screenshots/features/79-chart-craft.png" width="160" alt=""> | [Chart craft](features/chart-craft.md) | Select a title, an axis, the legend, a mark or a note on the chart and change its text, color, size or position in place, each change a SeraPlot chart method that reaches the code, with undo and reset |
 | <img src="screenshots/features/05-chart-3d.png" width="160" alt=""> | [3D charts](features/3d-charts.md) | A real 3D twin of every type, with camera controls |
 | <img src="screenshots/features/31-theme-studio.png" width="160" alt=""> | [Themes and brand kits](features/themes-and-brand-kits.md) | A theme studio with live preview, saved and shared themes, and brand kits with a logo |
 | <img src="screenshots/features/32-dashboard.png" width="160" alt=""> | [Dashboards](features/dashboards.md) | Pin charts and add KPI, text and table tiles to a snapping grid, filter every tile at once, refresh all sources and link the charts with highlight and filter |
@@ -39,7 +40,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | | Page | What it covers |
 | --- | --- | --- |
 | <img src="screenshots/features/21-notebook.png" width="160" alt=""> | [Notebooks](features/notebooks.md) | Jupyter notebooks that share data with the app both ways, with smart re-runs, a variable inspector, interactive tables, chart export, run history, a memory profiler and HTML or PDF reports |
-| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table and see its SeraPlot charts |
+| <img src="screenshots/features/19-python.png" width="160" alt=""> | [Python](features/python.md) | Run your own Python or a `.py` file on the open table, see its SeraPlot charts, and bring a `result` DataFrame back as a dataset |
 | <img src="screenshots/features/37-pipeline-flow.png" width="160" alt=""> | [Pipeline visualizer and data debugger](features/pipelines.md) | Every pandas, Polars or NumPy operation of a script or notebook as a live block graph, with the data, time and memory of each, pauses, partial runs and a debugger that finds lost rows and bad values |
 
 ## Organize and collaborate

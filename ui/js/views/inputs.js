@@ -63,23 +63,25 @@ const INPUTS = new Map([
     [
         "color",
         (param, value, options) => {
-            const field = text(param, value, options);
             const shown = HEX.test(value ?? "") ? value : options.placeholder;
-            return h(
-                "span.input-color",
-                {},
-                h("input", {
-                    type: "color",
-                    value: swatch(shown),
-                    title: "Pick a color",
-                    "aria-label": `${options.label} swatch`,
-                    oninput: (e) => {
-                        [field].flat()[0].value = e.target.value;
-                        options.onchange(e.target.value);
-                    },
-                }),
-                field,
-            );
+            const picker = h("input", {
+                type: "color",
+                value: swatch(shown),
+                title: "Pick a color",
+                "aria-label": `${options.label} swatch`,
+                oninput: (e) => {
+                    [field].flat()[0].value = e.target.value;
+                    options.onchange(e.target.value);
+                },
+            });
+            const field = text(param, value, {
+                ...options,
+                onchange: (raw) => {
+                    HEX.test(raw) && (picker.value = swatch(raw));
+                    options.onchange(raw);
+                },
+            });
+            return h("span.input-color", {}, picker, field);
         },
     ],
     [

@@ -94,7 +94,7 @@
     <td valign="top">
       <a href="docs/features/python.md"><img src="docs/screenshots/features/19-python.png" alt="A Python script and the SeraPlot chart it made"></a><br>
       <b><a href="docs/features/python.md">Bring your Python</a></b><br>
-      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, and see its SeraPlot charts beside it.</sub>
+      <sub>Run your own Python, typed in or opened from a <code>.py</code> file, on the open table as rows or a DataFrame, see its SeraPlot charts beside it, and get a <code>result</code> DataFrame back as a dataset.</sub>
     </td>
     <td valign="top">
       <a href="docs/features/live-sessions.md"><img src="docs/screenshots/features/13-live-host.png" alt="Starting to host a live session"></a><br>
@@ -192,6 +192,11 @@
       <a href="docs/features/combining-data.md"><img src="docs/screenshots/features/56-combine.png" alt="Daily sales joined with a regions table, with matched, unmatched and repeated keys counted before applying"></a><br>
       <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
       <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/chart-craft.md"><img src="docs/screenshots/features/79-chart-craft.png" alt="The craft panel open on the title of a bar chart"></a><br>
+      <b><a href="docs/features/chart-craft.md">Craft the chart</a></b><br>
+      <sub>Click a title, an axis, the legend or a bar and change its text, color, size or place right on the chart. Every change is a SeraPlot chart method that reaches the code, with undo and reset.</sub>
     </td>
   </tr>
   <tr>

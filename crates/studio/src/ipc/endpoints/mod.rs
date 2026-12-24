@@ -8,6 +8,7 @@ mod column;
 mod combine;
 mod connections;
 mod contracts;
+mod craft;
 mod crashes;
 mod datasets;
 mod diff;

@@ -114,6 +114,31 @@
     min-height: 0;
 }
 
+.python-result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.python-result:empty {
+    display: none;
+}
+
+.python-result-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-strong);
+}
+
+.python-result-note {
+    color: var(--fg-2);
+    flex: 1 1 auto;
+}
+
 .python-charts {
     flex: 1 1 auto;
     min-height: 0;

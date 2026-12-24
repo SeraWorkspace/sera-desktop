@@ -12,6 +12,7 @@ pub mod formula;
 pub mod kernel;
 pub mod look;
 pub mod paint;
+pub mod pivot;
 pub mod plugin;
 pub mod pool;
 pub mod process;

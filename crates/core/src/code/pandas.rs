@@ -1,4 +1,6 @@
-use super::{Cast, Dialect, Grammar, Phrase, Reader, Test};
+use crate::formula::Language;
+
+use super::{Cast, Dialect, Grammar, Need, Phrase, Reader, Test};
 
 static PANDAS: Grammar = Grammar {
     import: "import pandas as pd",
@@ -92,6 +94,8 @@ static PANDAS: Grammar = Grammar {
     ordered: r#"df.sort_values({order}, kind="stable")"#,
     unordered: "df",
     everyone: "lambda _: 0",
+    language: Language::Pandas,
+    requires: &[Need("np.", "import numpy as np")],
 };
 
 inventory::submit! { Dialect("pandas", "pandas", &PANDAS) }

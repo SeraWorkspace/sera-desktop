@@ -6,19 +6,19 @@ A **data contract** says what a dataset must look like: the type of each column,
 
 ![Suggesting a contract from the data, saving it, then breaking a range rule and jumping to the rows that fail](../gifs/data-contracts.gif)
 
-![The Inspector with a contract on a payments file: one rule failing with its rows, the others passing, and the history of checks drawn by SeraPlot](../screenshots/features/82-contract.png)
+![The Inspector with a contract on a payments file: the history of checks drawn by SeraPlot, one rule failing with its rows, and the passing rules folded under their count](../screenshots/features/82-contract.png)
 
 ## What you can do
 
 - Declare expectations per column and per table, or let the app suggest a contract the data meets today.
 - See at a glance which open datasets pass: a green or red dot beside each name in the dataset list.
 - Jump from a failing rule to the rows that break it in the grid.
-- Follow how a dataset behaves over time in the monitor chart: passed and failed rules for each check.
+- Follow how a dataset behaves over time in the monitor chart: how many rules failed at each check.
 - Keep the contract with the project, as a readable `name.contract.json` file next to the data, and share it with export and import.
 
 ## How to
 
-Open a dataset and stay in Data mode. The **Contract** section sits under the column profiles in the Inspector. Without a contract it says so, with an **Add…** button; with one, it shows *Passing* or how many rules fail, then one line per rule.
+Open a dataset and stay in Data mode. The **Contract** section sits under the column profiles in the Inspector. Without a contract it says so, with an **Add…** button. With one, it shows *Passing* or how many rules fail, the monitor chart, each failing rule with what it found, and the passing rules folded under their count.
 
 Click **Add…** or **Edit…** to open the editor:
 
@@ -46,7 +46,7 @@ Expressions run in the same sandbox as [scripts](scripts.md), with a time limit 
 
 ### When the data is checked
 
-The contract is checked when the dataset opens, when its file changes on disk and reloads, and whenever its scripts or processes change the table. Each check adds a point to the monitor chart, with how many rules passed and how many failed. When at least one rule fails, the [activity journal](activity-journal.md) records *A data contract failed* with the dataset and the rules that failed.
+The contract is checked when the dataset opens, when its file changes on disk and reloads, and whenever its scripts or processes change the table. Each check that sees a new state of the data or of the contract adds a point to the monitor chart, a SeraPlot line of how many rules failed; opening the same unchanged file again does not add a point. When at least one rule fails, the [activity journal](activity-journal.md) records *A data contract failed* with the dataset and the rules that failed.
 
 Click the rows button of a failing rule to show those rows in the grid; the find bar steps through them. The first 1,000 offending rows are kept for each rule, and the count shows them all.
 

@@ -2,6 +2,7 @@ import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { menu, MenuEntry } from "../views/menu.js";
 import { paints } from "./paints.js";
+import { formulas } from "./formulas.js";
 
 const measured = (column) => column.kind === "numeric" || column.kind === "date";
 const numbers = () => store.schema.filter((c) => c.kind === "numeric");
@@ -68,4 +69,9 @@ actions.register(
     ),
 );
 actions.register(new ColumnAction("paint", "Conditional formatting…", (column) => paints.edit(column)));
+actions.register(
+    new ColumnAction("formula", "Add a formula column…", (column) =>
+        formulas.add(/^[A-Za-z_][A-Za-z0-9_]*$/.test(column.name) ? column.name : `[${column.name}]`),
+    ),
+);
 actions.register(new ColumnAction("code", "Python code…", columns.show("code")));

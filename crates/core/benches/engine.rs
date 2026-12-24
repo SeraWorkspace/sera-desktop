@@ -221,6 +221,31 @@ fn calculating(c: &mut Criterion) {
     group.finish();
 }
 
+const FORMULAS: &[(&str, &str)] = &[
+    ("arithmetic", "amount * units - margin"),
+    ("branch", "if(amount > 1000, \"large\", region)"),
+    ("dates", "year(day) * 100 + month(day)"),
+    ("text", "upper(left(region, 3)) & \"-\" & channel"),
+];
+
+fn formulating(c: &mut Criterion) {
+    let data = table();
+    let mut group = c.benchmark_group("formula");
+    for (id, text) in FORMULAS {
+        let step = Process {
+            action: "formula".into(),
+            enabled: true,
+            column: "derived".into(),
+            value: (*text).into(),
+            ..Default::default()
+        };
+        group.bench_function(*id, |b| {
+            b.iter(|| process::apply(black_box(&data), std::slice::from_ref(&step)))
+        });
+    }
+    group.finish();
+}
+
 fn settings() -> Criterion {
     Criterion::default()
         .sample_size(20)
@@ -233,6 +258,6 @@ fn settings() -> Criterion {
 criterion_group! {
     name = engine;
     config = settings();
-    targets = parsing, kernels, binding, aggregation, processing, calculating
+    targets = parsing, kernels, binding, aggregation, processing, calculating, formulating
 }
 criterion_main!(engine);

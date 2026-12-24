@@ -8,43 +8,74 @@ import { toasts } from "./toast.js";
 
 const KINDS = ["numeric", "categorical", "date"];
 const SHOWN = 30;
-const HEIGHT = 120;
+const HEIGHT = 140;
 const FRAME_STYLE =
     "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}</style>";
 const QUIET = [{ name: "no_title", args: {} }];
 
-const when = (at) => new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const CLOCK = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+const SECONDS = { ...CLOCK, second: "2-digit" };
+const DAYS = { month: "2-digit", day: "2-digit", ...CLOCK };
+const HOUR = 3_600_000;
+const TICKS = 4;
+const when = (runs) => {
+    const span = runs.at(-1).at - runs[0].at;
+    const days = new Set(runs.map((run) => new Date(run.at).toDateString())).size;
+    const format = days > 1 ? DAYS : span < HOUR ? SECONDS : CLOCK;
+    const last = runs.length - 1;
+    const step = Math.max(1, Math.ceil(last / (TICKS - 1)));
+    return runs.map((run, at) =>
+        at === last || (at % step === 0 && last - at >= step) ? new Date(run.at).toLocaleString(undefined, format) : "",
+    );
+};
 
 class Monitor {
     #painted = "";
+    #html = "";
+    #sized = new ResizeObserver(() => this.paint());
 
-    constructor() {
-        this.frame = h("iframe.contract-monitor", { title: "Contract checks over time", sandbox: "allow-scripts" });
-        new ResizeObserver(() => this.paint()).observe(this.frame);
+    frame(html) {
+        const frame = h("iframe.contract-monitor", { title: "Failing rules at each check", sandbox: "allow-scripts" });
+        if (html) {
+            frame.srcdoc = html;
+            frame.dataset.drawn = "";
+        }
+        return frame;
+    }
+
+    hold(frame) {
+        this.#sized.disconnect();
+        this.current = frame;
+        this.#sized.observe(frame);
+        return frame;
+    }
+
+    element() {
+        return this.hold(this.frame(this.#html));
     }
 
     async paint() {
+        const shown = this.current;
         const runs = contracts.history.slice(-SHOWN);
-        const width = Math.round(this.frame.clientWidth);
-        if (!width || !runs.length || store.engine !== "ready") return;
+        const width = Math.round(shown?.clientWidth ?? 0);
+        if (!width || runs.length < 2 || store.engine !== "ready") return;
         const kwargs = {
-            labels: runs.map((run) => when(run.at)),
-            series: [runs.map((run) => run.passed), runs.map((run) => run.failed)],
-            series_names: ["Passed", "Failed"],
-            variant: "stacked",
+            x_labels: when(runs),
+            values: runs.map((run) => run.failed),
             width,
             height: HEIGHT,
         };
         const signature = JSON.stringify([kwargs, store.brand]);
-        if (signature === this.#painted) return;
+        if (signature === this.#painted && shown.srcdoc) return;
         this.#painted = signature;
-        const page = await engine.render("bar", kwargs);
+        const page = await engine.render("line", kwargs).catch(() => null);
+        if (!page || shown !== this.current) return;
         const html = [...wardrobe.ambience(store.brand?.values ?? {}, false, "2d"), ...QUIET].reduce(
             (drawn, call) => engine.apply(drawn, call.name, call.args),
             page,
         );
-        this.frame.srcdoc = FRAME_STYLE + html;
-        this.frame.dataset.drawn = "";
+        this.#html = FRAME_STYLE + html;
+        shown.replaceWith(this.hold(this.frame(this.#html)));
     }
 }
 
@@ -64,7 +95,7 @@ function outcome(found) {
             {},
             h("strong", {}, found.title, found.clause.column && h("code", { translate: "no" }, found.clause.column)),
             h("small", {}, contracts.describe(found.clause)),
-            h("small.contract-message", {}, found.message),
+            found.passed || h("small.contract-message", {}, found.message),
         ),
         found.rows.length > 0 &&
             h(
@@ -83,10 +114,22 @@ export function contractSection() {
         : failing
           ? h("span.contract-status.bad", {}, `${failing} failing`)
           : h("span.contract-status.ok", {}, "Passing");
+    const outcomes = report?.outcomes ?? [];
+    const passing = outcomes.filter((o) => o.passed);
     const body = contracts.exists
         ? [
-              h("ul.contract-outcomes", {}, (report?.outcomes ?? []).map(outcome)),
-              contracts.history.length > 0 && h("div.contract-chart", {}, monitor.frame),
+              contracts.history.length > 1 && h("div.contract-chart", {}, monitor.element()),
+              failing > 0 && h("ul.contract-outcomes", {}, outcomes.filter((o) => !o.passed).map(outcome)),
+              passing.length > 0 &&
+                  h(
+                      "details.contract-passing",
+                      {
+                          open: contracts.unfolded,
+                          ontoggle: (event) => (contracts.unfolded = event.target.open),
+                      },
+                      h("summary", {}, `${passing.length} rules pass`),
+                      h("ul.contract-outcomes", {}, passing.map(outcome)),
+                  ),
           ]
         : [h("p.explore-note", {}, "Declare what this data must look like, and every open and refresh checks it.")];
     requestAnimationFrame(() => monitor.paint());
@@ -198,20 +241,22 @@ export class ContractDialog {
             clause.params = { ...(clause.params ?? {}) };
             read === undefined ? delete clause.params[field.name] : (clause.params[field.name] = read);
         };
-        if (field.kind === "kind")
-            return h(
-                "select",
-                { "aria-label": field.label, onchange: (e) => change(e.target.value) },
-                KINDS.map((kind) => h("option", { value: kind, selected: kind === value }, kind)),
-            );
-        return h("input", {
-            type: field.kind === "number" ? "number" : "text",
-            step: "any",
-            placeholder: field.label,
-            "aria-label": field.label,
-            value: field.show(value),
-            oninput: (e) => change(e.target.value),
-        });
+        const control =
+            field.kind === "kind"
+                ? h(
+                      "select",
+                      { "aria-label": field.label, onchange: (e) => change(e.target.value) },
+                      KINDS.map((kind) => h("option", { value: kind, selected: kind === value }, kind)),
+                  )
+                : h("input", {
+                      type: field.kind === "number" ? "number" : "text",
+                      step: "any",
+                      placeholder: field.hint,
+                      "aria-label": field.label,
+                      value: field.show(value),
+                      oninput: (e) => change(e.target.value),
+                  });
+        return h("label.contract-field", {}, h("small", {}, field.label), control);
     }
 
     row(clause, index) {

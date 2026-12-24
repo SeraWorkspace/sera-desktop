@@ -193,19 +193,22 @@
       <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
       <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles"><img src="docs/screenshots/features/59-dashboard-tiles.png" alt="A sales dashboard with KPI tiles comparing the last month with the one before, a note, a table tile and charts"></a><br>
       <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats"><img src="docs/screenshots/features/62-conditional-formatting.png" alt="The grid with data bars on revenue, a colour scale on orders and the Partner channel highlighted"></a><br>
       <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/formulas.md"><img src="docs/screenshots/features/80-formula-editor.png" alt="The formula editor previewing revenue - cost on the first rows with the function reference beside it"></a><br>
+      <b><a href="docs/features/formulas.md">Formula columns</a></b><br>
+      <sub>Spreadsheet-style formulas with completion, a live preview and 48 documented functions for numbers, text, dates and logic, exported as pandas, Polars and SQL.</sub>
     </td>
   </tr>
 </table>

@@ -37,6 +37,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/81-canvas.png" width="160" alt=""> | [Canvas](features/canvas.md) | Datasets, script steps, processes, SeraPlot charts, notebook cells and notes as cards on an infinite canvas, linked by their real lineage, live, saved with the project and fluid with hundreds of cards |
 | <img src="screenshots/features/37-presentation.png" width="160" alt=""> | [Presentation](features/presentation.md) | Present every chart and the dashboard full screen, slide by slide |
 | <img src="screenshots/features/07-export.png" width="160" alt=""> | [Export and copy](features/export.md) | PNG, SVG, PDF, HTML, GIF, MP4, code in five languages, and Python code opened back as a chart |
+| <img src="screenshots/features/92-publish.png" width="160" alt=""> | [Publish and embed](features/publishing.md) | Charts, chart tabs or dashboard charts as one offline HTML file or a site folder, SeraPlot-interactive, with a size budget, refresh from a URL and HTML, Markdown and notebook embed snippets |
 
 ## Code with Python
 

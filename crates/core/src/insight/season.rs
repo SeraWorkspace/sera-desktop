@@ -12,12 +12,15 @@ pub fn autocorrelation(values: &[f64], lag: usize) -> Option<f64> {
     if lag == 0 || values.len() < lag * CYCLES + 1 {
         return None;
     }
+
     let (slope, start, _) = line(values);
+
     let rest: Vec<f64> = values
         .iter()
         .enumerate()
         .map(|(i, v)| v - (start + slope * i as f64))
         .collect();
+
     let spread: f64 = rest.iter().map(|v| v * v).sum();
     let paired: f64 = rest.iter().zip(&rest[lag..]).map(|(a, b)| a * b).sum();
     let n = rest.len() as f64;
@@ -28,11 +31,13 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     let Some(time) = frame.timeline() else {
         return Vec::new();
     };
+
     frame
         .series()
         .iter()
         .filter_map(|s| {
             let found = autocorrelation(&s.values, time.lag)?;
+
             (found >= STRONG).then(|| {
                 let peak = (0..time.lag)
                     .max_by(|a, b| {
@@ -44,11 +49,14 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                                 .step_by(time.lag)
                                 .copied()
                                 .collect();
+
                             taken.iter().sum::<f64>() / taken.len() as f64
                         };
+
                         mean(*a).total_cmp(&mean(*b)).then(b.cmp(a))
                     })
                     .unwrap_or(0);
+
                 Insight::new(ID, "", &[&time.column, s.name], found * 0.95)
                     .says(format!(
                         "{} repeats every {} {}s, peaking around {} (autocorrelation {})",
@@ -85,9 +93,11 @@ mod tests {
         let wave = |i: usize| {
             100.0 + 30.0 * ((i % 12) as f64 / 12.0 * std::f64::consts::TAU).sin() + i as f64
         };
+
         let values: Vec<f64> = (0..48).map(wave).collect();
         assert!(autocorrelation(&values, 12).unwrap() > 0.8);
         assert!(autocorrelation(&values, 0).is_none());
+
         let data = table(
             &["month", "sales", "plain"],
             (0..48).map(|i| {
@@ -98,8 +108,10 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
+
         assert!(
             found[0]
                 .statement

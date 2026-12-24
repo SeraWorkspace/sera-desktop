@@ -35,6 +35,7 @@ const MODES = [
     ["chart", "Chart", always, data, "view.chart"],
     ["board", "Dashboard", always, data, "view.board"],
     ["insights", "Insights", always, data, "view.insights"],
+    ["canvas", "Canvas", always, data, "view.canvas"],
     ["notebook", "Notebook", notebook, notebook, ""],
 ];
 

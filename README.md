@@ -198,6 +198,11 @@
       <b><a href="docs/features/chart-craft.md">Craft the chart</a></b><br>
       <sub>Click a title, an axis, the legend or a bar and change its text, color, size or place right on the chart. Every change is a SeraPlot chart method that reaches the code, with undo and reset.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/canvas.md"><img src="docs/screenshots/features/81-canvas.png" alt="A dataset linked to its script step, its process and two SeraPlot charts on the canvas, with a note"></a><br>
+      <b><a href="docs/features/canvas.md">Think on a canvas</a></b><br>
+      <sub>Datasets, steps, processes, charts, notebook cells and notes as cards on an infinite canvas, linked by where their data comes from and updated live.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">

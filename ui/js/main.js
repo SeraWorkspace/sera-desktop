@@ -20,6 +20,8 @@ import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { InsightsView } from "./views/insights.js";
 import { insights } from "./commands/insights.js";
+import { CanvasView } from "./views/canvas.js";
+import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
 import { paints } from "./commands/paints.js";
@@ -125,6 +127,7 @@ class Shell {
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
             insights: new InsightsView($("insights")),
+            canvas: new CanvasView($("canvas"), actions),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -217,6 +220,7 @@ class Shell {
         tabs.start(actions);
         board.start();
         insights.start();
+        space.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

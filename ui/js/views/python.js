@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { h, icon } from "../core/dom.js";
 import { store } from "../core/store.js";
+import { count } from "../core/format.js";
 import { scripts } from "../commands/scripts.js";
 import { painted } from "../engine/syntax.js";
 import { preferences } from "../layout/preferences.js";
@@ -47,6 +48,7 @@ export class PythonDialog {
         this.status = h("span.python-status");
         this.log = h("pre.python-log");
         this.charts = h("div.python-charts");
+        this.made = h("div.python-result");
         this.button = h(
             "button.tool.primary.python-run",
             { type: "button", onclick: () => this.run() },
@@ -110,7 +112,9 @@ export class PythonDialog {
                 h("code", {}, "table_path"),
                 ". Pass SeraPlot charts to ",
                 h("code", {}, "show(chart, title)"),
-                ", or leave them in variables. It runs with your Python, in the file's folder.",
+                ", or leave them in variables. A DataFrame left in ",
+                h("code", {}, "result"),
+                " comes back as a dataset. It runs with your Python, in the file's folder.",
             ),
             h(
                 "div.python-body",
@@ -125,7 +129,7 @@ export class PythonDialog {
                     "section.python-pane",
                     { "aria-label": "Output" },
                     h("div.pane-head", {}, h("span", {}, "Output"), this.status),
-                    h("div.python-output", {}, this.charts, this.log),
+                    h("div.python-output", {}, this.made, this.charts, this.log),
                 ),
             ),
             h(
@@ -235,6 +239,7 @@ export class PythonDialog {
                 interpreter: this.interpreter.value,
             });
             this.show(result.run);
+            await this.produced(result.result, result.run.result);
         } catch (error) {
             this.state("failed", "Could not run");
             this.log.textContent = String(error?.message ?? error);
@@ -242,6 +247,35 @@ export class PythonDialog {
         } finally {
             this.button.disabled = false;
         }
+    }
+
+    async produced(dataset, returned) {
+        const skipped = returned?.skipped;
+        this.made.replaceChildren();
+        skipped && this.made.append(h("span.python-result-note", {}, `result is a ${skipped}, not a DataFrame`));
+        if (!dataset) return;
+        const { actions } = await import("../commands/actions.js");
+        await actions.refresh();
+        this.made.append(
+            h("span.python-result-name", {}, icon("table"), dataset.name),
+            h(
+                "span.python-result-note",
+                {},
+                `${count(dataset.rows)} rows × ${count(dataset.columns)} columns, from ${dataset.producer?.notebook ?? ""}`,
+            ),
+            h(
+                "button.tool.python-result-open",
+                {
+                    type: "button",
+                    onclick: async () => {
+                        this.close();
+                        await actions.activate(dataset.id);
+                        store.set({ mode: "table" });
+                    },
+                },
+                "Open",
+            ),
+        );
     }
 
     show(run) {

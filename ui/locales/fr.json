@@ -1373,6 +1373,8 @@
     "Empty": "Vide",
     "{column}: {n} rule": "{column} : {n} règle",
     "{column}: {n} rules": "{column} : {n} règles",
+    "result is a {kind}, not a DataFrame": "result est un {kind}, pas un DataFrame",
+    "{rows} rows × {columns} columns, from {file}": "{rows} lignes × {columns} colonnes, depuis {file}",
     "Insights": "Constats",
     "Rescan": "Relancer",
     "Run every detector again": "Relancer tous les détecteurs",

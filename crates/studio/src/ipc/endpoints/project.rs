@@ -67,13 +67,13 @@ fn remap(
     (kept.into_iter().map(|(_, t)| t).collect(), tab)
 }
 
-pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault> {
+pub fn compose(studio: &Studio, base: &Path, args: &Value) -> Result<Project, Fault> {
     let active: Option<usize> = arg(args, "active").ok();
     let session = studio.session();
     let datasets = session.datasets();
     let entries = datasets
         .iter()
-        .map(|dataset| entry(studio, folder(path), dataset))
+        .map(|dataset| entry(studio, base, dataset))
         .collect::<Result<Vec<_>, _>>()?;
     let index = |id: usize| datasets.iter().position(|d| d.id.0 == id);
     let active = active.and_then(index);
@@ -83,20 +83,24 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
         arg(args, "tab").ok().flatten(),
         index,
     );
-    let project = Project::new(entries, active, chart)
+    Ok(Project::new(entries, active, chart)
         .with_tabs(tabs, tab)
         .with_themes(arg(args, "themes").unwrap_or_default())
         .with_board(pin(arg(args, "board").unwrap_or_default(), index))
         .with_canvas(canvas::remap(
             arg(args, "canvas").unwrap_or_default(),
             index,
-        ));
-    path.parent().map(std::fs::create_dir_all).transpose()?;
-    std::fs::write(path, project.text())?;
-    Ok(json!({ "path": path, "datasets": datasets.len() }))
+        )))
 }
 
-fn locate(base: &Path, origin: &Origin) -> Result<PathBuf, Fault> {
+pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault> {
+    let project = compose(studio, folder(path), args)?;
+    path.parent().map(std::fs::create_dir_all).transpose()?;
+    std::fs::write(path, project.text())?;
+    Ok(json!({ "path": path, "datasets": project.datasets.len() }))
+}
+
+pub fn locate(base: &Path, origin: &Origin) -> Result<PathBuf, Fault> {
     match origin {
         Origin::File(stored) => Ok(resolve(base, stored)),
         Origin::Sample(id) => samples::find(id)

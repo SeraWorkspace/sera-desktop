@@ -217,6 +217,10 @@ impl Session {
     }
 }
 
+pub fn fingerprint(path: &Path, section: Option<&str>) -> Result<Fingerprint, SourceError> {
+    Ok(Fingerprint::of(&(stamp(path)?, section)))
+}
+
 fn stamp(path: &Path) -> Result<Fingerprint, SourceError> {
     source::for_path(path)?;
     let meta = std::fs::metadata(path).map_err(SourceError::io)?;

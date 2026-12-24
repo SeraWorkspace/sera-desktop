@@ -98,6 +98,9 @@ fn report(before: &Table, after: &Table, found: &Diff) -> Value {
 }
 
 fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
+    if side.get("moment").is_some() {
+        return super::timeline::side(studio, side);
+    }
     let id = side["dataset"]
         .as_u64()
         .ok_or_else(|| Fault::new("pick a dataset to compare"))? as usize;

@@ -92,65 +92,82 @@ fn whole(counts: &[usize]) -> Range<usize> {
     let floor = sorted[sorted.len() / 2] as f64 * PARTIAL;
     let full = |c: &usize| *c as f64 >= floor;
     let start = counts.iter().position(full).unwrap_or(0);
+
     let end = counts
         .iter()
         .rposition(full)
         .map_or(counts.len(), |at| at + 1);
+
     start..end.max(start)
 }
 
 impl Timeline {
     fn of(name: &str, values: &[f64], validity: &Validity) -> Option<Self> {
         let present = |r: usize| validity.get(r) && values[r].is_finite();
+
         let (low, high) = (0..values.len())
             .filter(|&r| present(r))
             .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), r| {
                 (lo.min(values[r]), hi.max(values[r]))
             });
+
         if low >= high {
             return None;
         }
+
         let probe: Vec<f64> = (0..values.len())
             .step_by(values.len().div_ceil(PROBE).max(1))
             .filter(|&r| present(r))
             .map(|r| values[r])
             .collect();
+
         let (grain, found, keys, lag) = SCALES
             .iter()
             .filter(|(_, size, _)| (high - low) / size <= PERIODS)
             .filter_map(|(id, _, lag)| Some((*id, Grain::find(id)?, *lag)))
             .map(|(id, grain, lag)| {
                 let first = grain.floor(low, 1);
+
                 let keys: Vec<f64> =
                     std::iter::successors(Some(first), |k| Some(grain.next(*k, 1)))
                         .take_while(|k| *k <= high)
                         .take(PERIODS as usize * 2)
                         .collect();
+
                 (id, grain, keys, lag)
             })
             .find(|(_, grain, keys, _)| dense(grain, keys, &probe))?;
+
         if keys.len() < FEWEST {
             return None;
         }
+
         let mut period = vec![NONE; values.len()];
+
         pool::chunks(&mut period, MINIMUM, |start, part| {
             part.iter_mut().enumerate().for_each(|(i, slot)| {
                 let row = start + i;
+
                 if present(row) {
                     let key = found.floor(values[row], 1);
                     *slot = keys.partition_point(|k| *k < key).min(keys.len() - 1) as u32;
                 }
             })
         });
+
         let mut counts = vec![0usize; keys.len()];
+
         period
             .iter()
             .filter(|p| **p != NONE)
             .for_each(|p| counts[*p as usize] += 1);
+
         let kept = whole(&counts);
+
         if kept.len() < FEWEST {
             return None;
         }
+
         Some(Self {
             column: name.to_string(),
             grain,
@@ -185,15 +202,18 @@ impl Timeline {
     pub fn series(&self, lane: &Lane, mean: bool) -> Vec<f64> {
         let periods = self.kept.end;
         let parts = pool::split(&self.period, MINIMUM);
+
         let (sums, counts) = pool::map(&parts, |(start, part)| {
             let mut sums = vec![0.0; periods];
             let mut counts = vec![0usize; periods];
+
             part.iter().enumerate().for_each(|(i, &p)| {
                 if let (true, Some(v)) = (p != NONE && (p as usize) < periods, lane.at(start + i)) {
                     sums[p as usize] += v;
                     counts[p as usize] += 1;
                 }
             });
+
             (sums, counts)
         })
         .into_iter()
@@ -205,7 +225,9 @@ impl Timeline {
                 (s, c)
             },
         );
+
         let mut last = 0.0;
+
         self.kept
             .clone()
             .map(|p| match (mean, counts[p]) {
@@ -223,6 +245,7 @@ impl Timeline {
         let periods = periods.start + self.kept.start..periods.end + self.kept.start;
         let inside = |p: u32| p != NONE && periods.contains(&(p as usize));
         let cited = self.period.iter().filter(|p| inside(**p)).count();
+
         let rows = self
             .period
             .iter()
@@ -231,6 +254,7 @@ impl Timeline {
             .map(|(r, _)| r as u32)
             .take(super::ROWS)
             .collect();
+
         (rows, cited)
     }
 }
@@ -254,9 +278,11 @@ pub struct Series<'a> {
 
 fn intensive(lane: &Lane) -> bool {
     let name = lane.name.to_lowercase();
+
     if INTENSIVE.iter().any(|word| name.contains(word)) {
         return true;
     }
+
     let (low, high, whole) = (0..lane.values.len())
         .step_by(lane.values.len().div_ceil(PROBE).max(1))
         .filter_map(|r| lane.at(r))
@@ -264,6 +290,7 @@ fn intensive(lane: &Lane) -> bool {
             (f64::INFINITY, f64::NEG_INFINITY, true),
             |(lo, hi, w), v| (lo.min(v), hi.max(v), w && v.fract() == 0.0),
         );
+
     low >= 0.0 && (high <= 1.0 || (whole && high <= 10.0))
 }
 
@@ -273,6 +300,7 @@ impl<'a> Frame<'a> {
         let mut numbers = Vec::new();
         let mut labels = Vec::new();
         let mut dates = Vec::new();
+
         table
             .columns()
             .filter(|(_, c)| c.validity().nulls() < c.len())
@@ -292,6 +320,7 @@ impl<'a> Frame<'a> {
                     dates.push((name, values.as_slice(), validity))
                 }
             });
+
         Self {
             table,
             rows,
@@ -319,8 +348,10 @@ impl<'a> Frame<'a> {
             None => Vec::new(),
             Some(time) => {
                 let lanes: Vec<&Lane<'a>> = self.numbers.iter().take(METRICS).collect();
+
                 pool::map(&lanes, |lane| {
                     let mean = intensive(lane);
+
                     Series {
                         name: lane.name,
                         aggregate: if mean { "mean" } else { "sum" },
@@ -354,6 +385,7 @@ mod tests {
                 ]
             }),
         );
+
         let frame = Frame::new(&data);
         assert_eq!(frame.numbers.len(), 1);
         assert_eq!(frame.labels[0].name, "city");
@@ -374,6 +406,7 @@ mod tests {
             &["day", "n"],
             (0..5).map(|i| vec![format!("2024-01-0{}", i + 1), i.to_string()]),
         );
+
         assert!(Frame::new(&data).timeline().is_none());
     }
 }

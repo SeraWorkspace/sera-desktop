@@ -775,6 +775,98 @@ const steps = [
         },
     ],
     [
+        "a formula column is written with autocomplete, previewed, filtered on and exported as code",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const path = resolve(out, "margins.csv");
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return ["North", "South"].map((region, r) => [
+                    day,
+                    region,
+                    100 + ((i * 13 + r * 7) % 90),
+                    40 + (i % 17),
+                ]);
+            }).flat();
+            writeFileSync(path, ["day,region,revenue,cost", ...rows.map((row) => row.join(","))].join("\n"));
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                return store.active;
+            }, path);
+            await page.evaluate(() => import("./js/commands/formulas.js").then(({ formulas }) => void formulas.add()));
+            await page.waitForSelector("#formula:not([hidden]) .formula-code");
+            await page.fill("#formula .formula-name", "margin");
+            await page.fill("#formula .formula-code", "revenue +");
+            await page.waitForSelector("#formula .formula-fault:not([hidden])");
+            const fault = await page.textContent("#formula .formula-fault p");
+            if (!fault.includes("ends too early")) throw new Error(fault);
+            if (!(await page.isDisabled("#formula button[type=submit]")))
+                throw new Error("a broken formula can be added");
+            await page.fill("#formula .formula-code", "");
+            await page.click("#formula .formula-code");
+            await page.keyboard.type("reve");
+            await page.waitForSelector("#formula .formula-suggest:not([hidden]) .formula-match.on:has-text('revenue')");
+            await page.keyboard.press("Tab");
+            await page.keyboard.type(" - cost");
+            if ((await page.inputValue("#formula .formula-code")) !== "revenue - cost")
+                throw new Error(await page.inputValue("#formula .formula-code"));
+            await page.waitForSelector("#formula .formula-type:text-is('number')");
+            const first = await page.textContent("#formula .formula-rows tbody tr:first-child .formula-out");
+            if (first !== String(rows[0][2] - rows[0][3])) throw new Error(`previewed ${first}`);
+            await page.click("#formula .formula-tab:has-text('SQL')");
+            const sql = await page.textContent("#formula .formula-translation");
+            if (sql !== '("revenue" - "cost")') throw new Error(sql);
+            await page.click("#formula button[type=submit]");
+            await page.waitForSelector("#formula", { state: "hidden" });
+            await page.waitForSelector(".grid-head .header:has-text('margin')");
+            const result = await page.evaluate(async (id) => {
+                const { processes } = await import("./js/commands/processes.js");
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const band = {
+                    action: "formula",
+                    enabled: true,
+                    column: "band",
+                    value: 'if(margin > 100, "high", "low")',
+                };
+                const keep = { action: "keep_where", enabled: true, column: "band", operator: "eq", value: "high" };
+                await processes.apply([...store.processes, band, keep]);
+                const code = await call("code.processes", { id, dialect: "pandas" });
+                return {
+                    steps: store.processes.map((p) => p.action),
+                    rows: store.dataset.rows,
+                    faults: store.faults,
+                    code: code.code,
+                    columns: store.sourceColumns,
+                };
+            }, id);
+            const high = rows.filter((row) => row[2] - row[3] > 100).length;
+            if (result.rows !== high) throw new Error(`${result.rows} rows kept, ${high} expected`);
+            if (result.faults.length) throw new Error(JSON.stringify(result.faults));
+            if (result.steps.join() !== "formula,formula,keep_where") throw new Error(result.steps.join());
+            if (!result.code.includes('df["margin"] = (df["revenue"] - df["cost"])')) throw new Error(result.code);
+            if (!result.code.includes('df["band"] = np.where((df["margin"] > 100), "high", "low")'))
+                throw new Error(result.code);
+            if (!result.columns.includes("band")) throw new Error(result.columns.join());
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");
@@ -2419,71 +2511,119 @@ const steps = [
         "insights rank planted facts as SeraPlot cards that open, pin and stay dismissed",
         async (page) => {
             const path = resolve(out, "orders.csv");
-            const rows = Array.from({ length: 720 }, (_, i) => {
-                const day = new Date(Date.UTC(2022, 0, 1) + Math.floor(i * 1.5) * 86400000).toISOString().slice(0, 10);
-                const region = ["north", "south", "east", "west"][i % 4];
+            const regions = ["north", "south", "east", "west"];
+            const start = Date.UTC(2022, 0, 1);
+
+            const order = (i) => {
+                const day = new Date(start + Math.floor(i * 1.5) * 86400000);
+                const region = regions[i % 4];
                 const revenue = 100 + i + (region === "west" ? 600 : 0) + (i % 7) * 3;
+                const cost = (revenue * 0.6 + (i % 5)).toFixed(1);
                 const units = i === 360 ? 90000 : 10 + (i % 9);
-                return `${day},${region},${revenue},${(revenue * 0.6 + (i % 5)).toFixed(1)},${units}`;
-            });
+
+                return [day.toISOString().slice(0, 10), region, revenue, cost, units].join(",");
+            };
+
+            const rows = Array.from({ length: 720 }, (_, i) => order(i));
+
             writeFileSync(path, ["day,region,revenue,cost,units", ...rows].join("\n"));
+
             await page.evaluate((path) => window.harness.answers.open.push(path), path);
             await page.click("#toolbar button:has-text('Open')");
             await page.waitForSelector("text=orders.csv");
             await page.click("#toolbar [role=tab]:has-text('Insights')");
-            const card = (detector) => page.locator(`#insights .insight[data-detector=${detector}]`).first();
-            for (const detector of ["correlation", "outlier", "segment", "trend", '"tuned.units"'])
+
+            const card = (detector) => {
+                const selector = `#insights .insight[data-detector=${detector}]`;
+
+                return page.locator(selector).first();
+            };
+
+            const drawn = () => {
+                const frames = () => {
+                    const svg = /<svg[\s\S]*(rect|path|circle)/;
+                    const selector = "#insights .insight[data-drawn] iframe";
+                    const shown = document.querySelectorAll(selector);
+
+                    return [...shown].some((frame) => svg.test(frame.srcdoc));
+                };
+
+                return page.evaluate(frames);
+            };
+
+            const fromStore = (read) => page.evaluate(read, "./js/core/store.js");
+
+            const boardSize = () => {
+                const read = async (module) => {
+                    const { store } = await import(module);
+
+                    return store.board.length;
+                };
+
+                return fromStore(read);
+            };
+
+            const opened = () => {
+                const read = async (module) => {
+                    const { store } = await import(module);
+
+                    return `${store.mode}:${store.chart.family}`;
+                };
+
+                return fromStore(read);
+            };
+
+            const dismissals = async () => {
+                const read = async () => {
+                    const { call } = await import("./js/core/ipc.js");
+
+                    return call("settings.get");
+                };
+
+                const settings = await page.evaluate(read);
+
+                return JSON.stringify(settings["insights.dismissed"] ?? {});
+            };
+
+            const detectors = ["correlation", "outlier", "segment", "trend", '"tuned.units"'];
+
+            for (const detector of detectors) {
                 await card(detector).waitFor({ timeout: 30000 });
+            }
+
             const plugged = await card('"tuned.units"').innerText();
+
             if (!/units watch[\s\S]*watched by a plugin/i.test(plugged)) throw new Error(plugged);
-            await until(
-                () =>
-                    page.evaluate(() =>
-                        [...document.querySelectorAll("#insights .insight[data-drawn] iframe")].some((frame) =>
-                            /<svg[\s\S]*(rect|path|circle)/.test(frame.srcdoc),
-                        ),
-                    ),
-                "a card drawn by SeraPlot",
-            );
+
+            await until(drawn, "a card drawn by SeraPlot");
+
             const statement = await card("correlation").locator(".insight-statement").innerText();
+
             if (!/revenue.*cost|cost.*revenue/.test(statement)) throw new Error(statement);
-            const before = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.board.length));
+
+            const before = await boardSize();
+
             await card("trend").locator(".insight-pin").click();
-            await until(
-                () =>
-                    page.evaluate(
-                        (before) => import("./js/core/store.js").then((m) => m.store.board.length === before + 1),
-                        before,
-                    ),
-                "the pinned trend",
-            );
+            await until(async () => (await boardSize()) === before + 1, "the pinned trend");
+
             const outlier = await card("outlier").getAttribute("data-key");
+
+            const gone = async () => {
+                const left = page.locator(`#insights .insight[data-key="${outlier}"]`);
+
+                return (await left.count()) === 0;
+            };
+
             await card("outlier").locator(".insight-dismiss").click();
-            await until(
-                async () => (await page.locator(`#insights .insight[data-key="${outlier}"]`).count()) === 0,
-                "the dismissed card to leave",
-            );
-            await until(
-                () =>
-                    page.evaluate(
-                        (key) =>
-                            import("./js/core/ipc.js")
-                                .then((m) => m.call("settings.get"))
-                                .then((s) => JSON.stringify(s["insights.dismissed"] ?? {}).includes(key)),
-                        outlier,
-                    ),
-                "the dismissal in the settings",
-            );
+            await until(gone, "the dismissed card to leave");
+            const remembered = async () => (await dismissals()).includes(outlier);
+
+            await until(remembered, "the dismissal in the settings");
+
             await card("correlation").locator(".insight-open").click();
-            await until(
-                () =>
-                    page.evaluate(() =>
-                        import("./js/core/store.js").then(
-                            ({ store }) => store.mode === "chart" && store.chart.family === "scatter",
-                        ),
-                    ),
-                "the correlation opened as a scatter",
-            );
+            const scatter = async () => (await opened()) === "chart:scatter";
+
+            await until(scatter, "the correlation opened as a scatter");
         },
     ],
 ];

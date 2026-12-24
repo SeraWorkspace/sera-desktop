@@ -13,6 +13,7 @@ fn drawn(column: &Column, outliers: &[u32]) -> Vec<f64> {
     let values = column.numbers().unwrap_or_default();
     let validity = column.validity();
     let step = (values.len() / DRAWN).max(1);
+
     (0..values.len())
         .step_by(step)
         .chain(outliers.iter().map(|&r| r as usize))
@@ -31,16 +32,26 @@ fn detect(frame: &Frame) -> Vec<Insight> {
             let [q1, median, q3] = s.quartiles;
             let range = q3 - q1;
             let share = s.outliers as f64 / s.count as f64;
+
             if s.outliers == 0 || range <= 0.0 || share > SHARE {
                 return None;
             }
+
             let reach = ((s.max - q3).max(q1 - s.min) / range).max(0.0);
             let score = ((1.0 + reach).log10() / 2.0).clamp(0.0, 1.0) * (1.0 - share * 4.0);
-            let extreme = if s.max - q3 >= q1 - s.min { s.max } else { s.min };
+            let extreme = if s.max - q3 >= q1 - s.min {
+                s.max
+            } else {
+                s.min
+            };
+
             Some(
                 Insight::new(ID, "", &[name], score)
                     .says(format!(
-                        "{} has {} ({}), the farthest at {} where most values sit between {} and {}",
+                        concat!(
+                            "{} has {} ({}), the farthest at {} ",
+                            "where most values sit between {} and {}",
+                        ),
                         quoted(name),
                         counted(s.outliers, "outlier"),
                         percent(share),
@@ -65,6 +76,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
             )
         })
         .collect();
+
     found.sort_by(|a, b| b.score.total_cmp(&a.score));
     found.truncate(COLUMNS);
     found
@@ -97,14 +109,17 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
         let spike = &found[0];
         assert_eq!(spike.columns, ["spike"]);
         assert_eq!((spike.rows.clone(), spike.cited), (vec![50], 1));
+
         assert!(spike
             .statement
             .starts_with("`spike` has 1 outlier (0.5 %), the farthest at 5,000"));
+
         assert!(spike.score > 0.5);
         assert_eq!(spike.chart.as_ref().unwrap().family, "histogram");
         let figure = spike.figure.as_ref().unwrap();

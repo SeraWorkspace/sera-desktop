@@ -113,6 +113,7 @@ impl Insight {
 
     pub fn tested(mut self, test: &str, numbers: &[(&str, f64)]) -> Self {
         self.test = test.into();
+
         self.numbers = numbers
             .iter()
             .map(|(name, value)| Number {
@@ -120,6 +121,7 @@ impl Insight {
                 value: *value,
             })
             .collect();
+
         self
     }
 
@@ -141,6 +143,7 @@ impl Insight {
             labels,
             values,
         });
+
         self
     }
 }
@@ -194,8 +197,10 @@ pub fn all() -> Vec<&'static dyn Detect> {
         .into_iter()
         .map(|d| d as &'static dyn Detect)
         .collect();
+
     all.sort_by(|a, b| a.id().cmp(b.id()));
     all.extend(plugged::plugged());
+
     all.extend(
         INSTALLED
             .read()
@@ -203,6 +208,7 @@ pub fn all() -> Vec<&'static dyn Detect> {
             .iter()
             .copied(),
     );
+
     all
 }
 
@@ -261,6 +267,7 @@ mod tests {
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect();
+
         assert_eq!(
             ids,
             [
@@ -277,6 +284,7 @@ mod tests {
                 "trend"
             ]
         );
+
         assert!(all().iter().all(|d| !d.title().is_empty()));
     }
 
@@ -312,6 +320,7 @@ mod tests {
                 let region = ["north", "south", "east", "west", "central"][i % 5];
                 let base = 100.0 + i as f64 * 0.5 + if region == "west" { 400.0 } else { 0.0 };
                 let revenue = base;
+
                 vec![
                     format!("{year}-{month:02}-{:02}", 1 + i % 28),
                     region.into(),
@@ -325,15 +334,20 @@ mod tests {
                 ]
             }),
         );
+
         let found = insights(&data);
         let detectors: Vec<_> = found.iter().map(|i| i.detector.as_str()).collect();
+
         ["outlier", "correlation", "segment"]
             .iter()
             .for_each(|d| assert!(detectors.contains(d), "{d} missing from {detectors:?}"));
+
         assert!(found.windows(2).all(|w| w[0].score >= w[1].score));
+
         assert!(found
             .iter()
             .all(|i| !i.statement.is_empty() && !i.test.is_empty()));
+
         assert_eq!(found, insights(&data));
     }
 }

@@ -11,6 +11,7 @@ pub fn line(values: &[f64]) -> (f64, f64, f64) {
     let n = values.len() as f64;
     let mx = (n - 1.0) / 2.0;
     let my = values.iter().sum::<f64>() / n;
+
     let (sxy, sxx, syy) =
         values
             .iter()
@@ -19,12 +20,15 @@ pub fn line(values: &[f64]) -> (f64, f64, f64) {
                 let (dx, dy) = (i as f64 - mx, y - my);
                 (xy + dx * dy, xx + dx * dx, yy + dy * dy)
             });
+
     let slope = if sxx > 0.0 { sxy / sxx } else { 0.0 };
+
     let fit = if syy > 0.0 {
         sxy * sxy / (sxx * syy)
     } else {
         0.0
     };
+
     (slope, my - slope * mx, fit)
 }
 
@@ -32,6 +36,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     let Some(time) = frame.timeline() else {
         return Vec::new();
     };
+
     frame
         .series()
         .iter()
@@ -40,12 +45,14 @@ fn detect(frame: &Frame) -> Vec<Insight> {
             let span = slope * (s.values.len() - 1) as f64;
             let level = s.values.iter().map(|v| v.abs()).sum::<f64>() / s.values.len() as f64;
             let moved = if level > 0.0 { span.abs() / level } else { 0.0 };
+
             (fit >= FIT && moved >= MOVE).then(|| {
                 let per = if start.abs() > f64::EPSILON {
                     slope / start.abs()
                 } else {
                     0.0
                 };
+
                 Insight::new(ID, "", &[&time.column, s.name], fit * moved.min(1.0).sqrt())
                     .says(format!(
                         "{} {} steadily over {}: {}{} per {} on average, {} in all (R² = {})",
@@ -85,6 +92,7 @@ mod tests {
     fn fits_a_line_and_reports_steady_moves_only() {
         let (slope, start, fit) = line(&[1.0, 3.0, 5.0, 7.0]);
         assert_eq!((slope, start, fit), (2.0, 1.0, 1.0));
+
         let data = table(
             &["month", "growing", "flat"],
             (0..48).map(|i| {
@@ -95,9 +103,11 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].columns, ["month", "growing"]);
+
         assert!(
             found[0]
                 .statement
@@ -105,7 +115,9 @@ mod tests {
             "{}",
             found[0].statement
         );
+
         let chart = found[0].chart.as_ref().unwrap();
+
         assert_eq!(
             (chart.family.as_str(), chart.grain.as_deref()),
             ("line", Some("month"))

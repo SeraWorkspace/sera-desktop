@@ -1,6 +1,7 @@
 mod action;
 mod calculate;
 mod condition;
+mod formula;
 mod operator;
 mod order;
 mod period;
@@ -13,6 +14,7 @@ pub use calculate::{
     name as calculated, order as calculation_order, partition as calculation_partition,
     span as calculated_span,
 };
+pub use formula::{derive as formulas, names as columns, ACTION as FORMULA};
 pub use operator::{all as operators, find as operator, Needle, Operator};
 pub use period::{today, Period, Window};
 pub use selection::Selection;
@@ -56,7 +58,19 @@ fn prepare(table: &Table, processes: &[Process], selection: &mut Selection) {
     selection.prepared.extend(masks.into_iter().flatten());
 }
 
-pub fn apply(table: &Table, processes: &[Process]) -> Outcome {
+pub fn apply(source: &Table, processes: &[Process]) -> Outcome {
+    let (derived, mut faults) = formula::derive(source, processes);
+    let mut outcome = select(derived.as_ref().unwrap_or(source), processes);
+    faults.append(&mut outcome.faults);
+    faults.sort_by_key(|(index, _)| *index);
+    outcome.faults = faults;
+    if outcome.table.is_none() {
+        outcome.table = derived;
+    }
+    outcome
+}
+
+fn select(table: &Table, processes: &[Process]) -> Outcome {
     let mut selection = Selection::all(table);
     prepare(table, processes, &mut selection);
     let faults = processes
@@ -301,6 +315,56 @@ mod tests {
     }
 
     #[test]
+    fn formula_columns_come_first_and_later_steps_use_them() {
+        let formula = |name: &str, value: &str| Process {
+            column: name.into(),
+            value: value.into(),
+            ..step("formula")
+        };
+        let sort = Process {
+            column: "area".into(),
+            value: "desc".into(),
+            ..step("sort_rows")
+        };
+        let outcome = apply(
+            &table(),
+            &[
+                condition("keep_where", "area", "gt", "15"),
+                formula("area", "length * width"),
+                formula("species", "upper(species)"),
+                sort,
+            ],
+        );
+        let view = outcome.table.unwrap();
+        assert_eq!(view.names(), ["species", "length", "width", "area"]);
+        assert_eq!(outcome.origin, Some(vec![3, 1]));
+        assert_eq!(
+            view.column("species").unwrap().cell(0),
+            crate::store::Cell::Text("CIRRUS")
+        );
+        let whole = apply(&table(), &[formula("ratio", "length / width")]);
+        assert!(whole.origin.is_none() && whole.faults.is_empty());
+        assert_eq!(whole.table.unwrap().shape(), (4, 4));
+        let broken = apply(
+            &table(),
+            &[
+                formula("x", "length +"),
+                formula("", "1"),
+                formula("y", "nothing * 2"),
+            ],
+        );
+        assert_eq!(
+            broken.faults.iter().map(|(i, _)| *i).collect::<Vec<_>>(),
+            [0, 1, 2]
+        );
+        assert!(broken.table.is_none());
+        assert_eq!(
+            crate::process::columns(&table(), &[formula("area", "1"), formula("length", "2")]),
+            ["species", "length", "width", "area"]
+        );
+    }
+
+    #[test]
     fn broken_steps_are_reported_and_skipped() {
         let outcome = apply(
             &table(),
@@ -321,7 +385,7 @@ mod tests {
     #[test]
     fn every_action_is_registered_once() {
         let ids: Vec<_> = actions().map(Action::id).collect();
-        assert_eq!(ids.len(), 10);
+        assert_eq!(ids.len(), 11);
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|x| *x == id).count() == 1));

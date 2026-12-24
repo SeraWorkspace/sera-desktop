@@ -14,6 +14,7 @@ Processes filter a dataset without touching its file: an ordered list of steps t
 - Keep the rows of a date column that fall in a period relative to today: the last 7 days, this month, the previous quarter, year to date.
 - Hide columns, keep only some columns, or force columns and rows back in.
 - Force a column's type to number or text.
+- Add a [formula column](formulas.md) such as `revenue - cost` or `if(margin > 100, "high", "low")`, then filter, sort and chart it like the others.
 - Add a calculated column: a running total, the change from the previous row or from last year, a rolling mean or sum, a rank or a share of the total, ordered by a date and computed per region or channel.
 - Switch any step off without losing it, reorder steps, or copy them from another open file.
 - Undo and redo every change.

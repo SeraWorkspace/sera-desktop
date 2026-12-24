@@ -10,14 +10,18 @@ const FEWEST: usize = 20;
 fn moments(frame: &Frame, lane: &Lane) -> Option<(f64, f64, f64, usize)> {
     let values: Vec<f64> = frame.sample.iter().filter_map(|&r| lane.at(r)).collect();
     let n = values.len();
+
     if n < FEWEST {
         return None;
     }
+
     let mean = values.iter().sum::<f64>() / n as f64;
+
     let (m2, m3) = values.iter().fold((0.0, 0.0), |(a, b), v| {
         let d = v - mean;
         (a + d * d, b + d * d * d)
     });
+
     let (m2, m3) = (m2 / n as f64, m3 / n as f64);
     let mut sorted = values;
     let at = n / 2;
@@ -29,15 +33,18 @@ fn constant(frame: &Frame) -> Vec<Insight> {
     let numbers = frame.numbers.iter().filter_map(|lane| {
         let mut present = (0..frame.rows).filter_map(|r| lane.at(r));
         let first = present.next()?;
+
         present
             .all(|v| v == first)
             .then(|| (lane.name, number(first)))
     });
+
     let labels = frame
         .labels
         .iter()
         .filter(|l| l.dictionary.len() == 1)
         .map(|l| (l.name, l.label(0).to_string()));
+
     numbers
         .chain(labels)
         .filter(|_| frame.rows > 1)
@@ -113,16 +120,21 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         let said: Vec<&str> = found.iter().map(|i| i.statement.as_str()).collect();
+
         assert!(
             said.contains(&"`fee` holds a single value, 5, in every filled row"),
             "{said:?}"
         );
+
         assert!(said.contains(&"`country` holds a single value, FR, in every filled row"));
+
         assert!(said
             .iter()
             .any(|s| s.starts_with("`income` is right-skewed")));
+
         assert_eq!(found.len(), 3);
     }
 }

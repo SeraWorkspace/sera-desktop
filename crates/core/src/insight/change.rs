@@ -25,17 +25,20 @@ fn moments(values: &[f64]) -> (f64, f64) {
 
 pub fn split(values: &[f64]) -> Option<Break> {
     let n = values.len();
+
     (EDGE..=n.checked_sub(EDGE)?)
         .map(|at| {
             let (before, left) = moments(&values[..at]);
             let (after, right) = moments(&values[at..]);
             let error = left + right;
             let pooled = (error / (n - 2) as f64).sqrt();
+
             let effect = if pooled > 0.0 {
                 (after - before).abs() / pooled
             } else {
                 f64::INFINITY
             };
+
             Break {
                 at,
                 before,
@@ -49,6 +52,7 @@ pub fn split(values: &[f64]) -> Option<Break> {
 
 fn residual(values: &[f64]) -> f64 {
     let (slope, start, _) = line(values);
+
     values
         .iter()
         .enumerate()
@@ -63,14 +67,17 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     let Some(time) = frame.timeline() else {
         return Vec::new();
     };
+
     frame
         .series()
         .iter()
         .filter_map(|s| {
             let found = split(&s.values)?;
+
             (found.effect >= EFFECT && found.error < residual(&s.values) * BETTER).then(|| {
                 let (rows, cited) = time.rows(found.at..s.values.len());
                 let effect = found.effect.min(99.0);
+
                 Insight::new(
                     ID,
                     "",
@@ -121,9 +128,11 @@ mod tests {
                 }
             })
             .collect();
+
         let found = split(&stepped).unwrap();
         assert_eq!(found.at, 12);
         assert!(found.effect > 10.0);
+
         let data = table(
             &["month", "stepped", "steady"],
             (0..20).map(|i| {
@@ -134,8 +143,10 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
+
         assert!(
             found[0].statement.starts_with(
                 "`stepped` changes level from 2023-01: 11 per month before, 40.5 after"
@@ -143,6 +154,7 @@ mod tests {
             "{}",
             found[0].statement
         );
+
         assert_eq!(found[0].cited, 8);
     }
 }

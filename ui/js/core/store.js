@@ -60,6 +60,9 @@ export class Store extends Bus {
     boardFilter = [];
     boardRound = 0;
     canvas = { cards: [], links: [], view: { x: 40, y: 40, k: 1 } };
+    timeline = null;
+    scrub = null;
+    travel = null;
     link = { mode: "off", pick: null };
     tool = null;
     brand = null;

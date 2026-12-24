@@ -19,6 +19,8 @@ export class Store extends Bus {
     engine = "loading";
     processes = [];
     faults = [];
+    effects = [];
+    cleaners = [];
     sourceColumns = [];
     processCatalog = { actions: [], operators: [], periods: [], calculations: [] };
     looks = {};

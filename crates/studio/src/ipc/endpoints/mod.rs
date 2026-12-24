@@ -3,6 +3,7 @@ mod canvas;
 mod captures;
 mod catalog;
 mod charts;
+mod cleaning;
 mod code;
 mod code_cells;
 mod column;

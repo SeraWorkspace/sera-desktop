@@ -384,6 +384,71 @@ export class FormulaForm extends Form {
     }
 }
 
+const DETAILS = {
+    parse_numbers: (o) => o.locale && o.locale !== "auto" && o.locale,
+    parse_dates: (o) => o.format && o.format !== "auto" && o.format,
+    split: (o) => (o.mode === "pattern" ? o.pattern : `“${o.separator}”`),
+    replace_pattern: (o) => o.pattern,
+    normalize_text: (o) => o.options,
+    map_values: (o) => `${o.pairs?.length ?? 0} values`,
+    cap_outliers: (o) => (o.method === "percentile" ? `${o.low}–${o.high}%` : "IQR"),
+    remove_outliers: (o) => (o.method === "percentile" ? `${o.low}–${o.high}%` : "IQR"),
+};
+
+const options = (process) => {
+    try {
+        return JSON.parse(process.value || "{}");
+    } catch {
+        return {};
+    }
+};
+
+export class CleanForm extends Form {
+    blank() {
+        const column = store.column ?? store.sourceColumns[0] ?? "";
+
+        return { column, operator: "fill_down", value: "{}" };
+    }
+
+    summary(process) {
+        const cleaner = store.cleaners?.find((c) => c.id === process.operator);
+        const title = cleaner?.title ?? process.operator;
+        const detail = DETAILS[process.operator]?.(options(process));
+        const wide = process.operator === "unpivot";
+        const subject = wide ? process.targets.join(", ") : process.column;
+
+        const parts = [title, subject && `· ${subject}`, detail && `(${detail})`];
+
+        return parts.filter(Boolean).join(" ");
+    }
+
+    examples(effect) {
+        if (!effect?.examples?.length) return null;
+
+        const row = ([before, after]) => {
+            const cells = [before || "∅", "→", after || "∅"].map((text) => h("td", {}, text));
+            return h("tr", {}, cells);
+        };
+
+        return h("table.process-examples", {}, h("tbody", {}, effect.examples.map(row)));
+    }
+
+    editor(process) {
+        const index = store.processes.indexOf(process);
+        const effect = store.effects?.find((e) => e.index === index);
+
+        const reopen = async () => {
+            const { cleaning } = await import("../commands/cleaning.js");
+            cleaning.open(process.column || store.column, index, process.operator);
+        };
+
+        const label = "Open the cleaning editor";
+        const button = h("button.link", { type: "button", onclick: reopen }, label);
+
+        return [this.examples(effect), button];
+    }
+}
+
 export const forms = new Registry();
 
 forms.register(new ConditionForm("condition"));
@@ -393,3 +458,4 @@ forms.register(new KindForm("kind"));
 forms.register(new SortForm("sort"));
 forms.register(new CalculateForm("calculate"));
 forms.register(new FormulaForm("formula"));
+forms.register(new CleanForm("clean"));

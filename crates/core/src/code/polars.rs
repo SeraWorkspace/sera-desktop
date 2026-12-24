@@ -1,4 +1,4 @@
-use crate::formula::Language;
+use crate::formula::{Language, PARSE_NUMBER};
 
 use super::{Cast, Dialect, Grammar, Need, Phrase, Reader, Test};
 
@@ -95,7 +95,10 @@ static POLARS: Grammar = Grammar {
     unordered: "pl.int_range(pl.len())",
     everyone: "pl.lit(True)",
     language: Language::Polars,
-    requires: &[Need("datetime.", "import datetime")],
+    requires: &[
+        Need("datetime.", "import datetime"),
+        Need("parse_number(", PARSE_NUMBER),
+    ],
 };
 
 inventory::submit! { Dialect("polars", "Polars", &POLARS) }

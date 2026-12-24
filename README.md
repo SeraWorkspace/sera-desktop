@@ -227,6 +227,8 @@
       <b><a href="docs/features/cleaning.md">Clean without code</a></b><br>
       <sub>Locale-aware numbers, any date format, splits, clusters of similar spellings, lookups, fill down, outliers and unpivot, each step showing what it changes and exported as pandas or Polars.</sub>
     </td>
+  </tr>
+  <tr>
     <td valign="top">
       <a href="docs/features/time-machine.md"><img src="docs/screenshots/features/90-time-machine.png" alt="The Time machine panel with a SeraPlot chart of the moments of a project and an exact restore"></a><br>
       <b><a href="docs/features/time-machine.md">Go back in time</a></b><br>

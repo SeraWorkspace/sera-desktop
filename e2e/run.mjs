@@ -1082,8 +1082,8 @@ const steps = [
                     const { actions } = await import("./js/commands/actions.js");
                     const { store } = await import("./js/core/store.js");
 
-                    await actions.close(drilledId);
                     await actions.close(id);
+                    await actions.close(drilledId);
                     before.active !== null && (await actions.activate(before.active));
                     store.set({ mode: before.mode });
                 },

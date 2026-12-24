@@ -1,12 +1,14 @@
 fn grouped(whole: u64) -> String {
     let digits = whole.to_string();
     let head = digits.len() % 3;
+
     digits
         .char_indices()
         .fold(String::new(), |mut out, (at, digit)| {
             if at > 0 && (at + 3 - head) % 3 == 0 {
                 out.push(',');
             }
+
             out.push(digit);
             out
         })
@@ -16,8 +18,10 @@ pub fn number(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
     }
+
     let sign = if value < 0.0 { "-" } else { "" };
     let size = value.abs();
+
     let body = match size {
         s if s >= 1_000.0 => grouped(s.round() as u64),
         s if s >= 100.0 => format!("{s:.0}"),
@@ -26,6 +30,7 @@ pub fn number(value: f64) -> String {
         0.0 => "0".into(),
         s => trimmed(format!("{s:.3}")),
     };
+
     match body.as_str() {
         "0" => body,
         _ => format!("{sign}{body}"),
@@ -41,6 +46,7 @@ fn trimmed(text: String) -> String {
 
 pub fn percent(share: f64) -> String {
     let points = share * 100.0;
+
     match points {
         p if p >= 10.0 || p == 0.0 => format!("{p:.0} %"),
         p => format!("{} %", trimmed(format!("{p:.1}"))),

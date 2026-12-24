@@ -3,7 +3,7 @@ use std::{hint::black_box, path::PathBuf, time::Duration};
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 
 use sera_desktop_core::{
-    kernel,
+    insight, kernel,
     process::{self, Form},
     profile,
     shape::{self, Aggregate, Calculation, Calendar, Quick, Request},
@@ -186,6 +186,24 @@ fn processing(c: &mut Criterion) {
     group.finish();
 }
 
+fn insights(c: &mut Criterion) {
+    let data = table();
+    let mut group = c.benchmark_group("insight");
+    for detector in insight::all() {
+        group.bench_function(detector.id(), |b| {
+            b.iter(|| {
+                detector
+                    .detect(black_box(&insight::Frame::new(&data)))
+                    .len()
+            })
+        });
+    }
+    group.bench_function("all", |b| {
+        b.iter(|| insight::insights(black_box(&data)).len())
+    });
+    group.finish();
+}
+
 fn calculating(c: &mut Criterion) {
     let data = table();
     let mut group = c.benchmark_group("calculate");
@@ -258,6 +276,6 @@ fn settings() -> Criterion {
 criterion_group! {
     name = engine;
     config = settings();
-    targets = parsing, kernels, binding, aggregation, processing, calculating, formulating
+    targets = parsing, kernels, binding, aggregation, processing, insights, calculating, formulating
 }
 criterion_main!(engine);

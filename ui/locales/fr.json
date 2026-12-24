@@ -1390,7 +1390,7 @@
     "Exported the contract": "Contrat exporté",
     "Imported the contract": "Contrat importé",
     "Show these rows in the table": "Afficher ces lignes dans la table",
-    "Contract checks over time": "Vérifications du contrat dans le temps",
+    "Failing rules at each check": "Règles en échec à chaque vérification",
     "The contract passes": "Le contrat est respecté",
     "The contract fails": "Le contrat n'est pas respecté",
     "Passed": "Réussi",
@@ -1402,10 +1402,12 @@
     "Row count": "Nombre de lignes",
     "Expression": "Expression",
     "Days": "Jours",
-    "Allowed missing share": "Part manquante autorisée",
-    "Expression over row, e.g. row.revenue >= row.cost": "Expression sur row, par ex. row.revenue >= row.cost",
+    "Missing share allowed": "Part manquante autorisée",
     "no missing cell": "aucune cellule vide",
     "no repeated value": "aucune valeur répétée",
     "any value": "toute valeur",
-    "any type": "tout type"
+    "any type": "tout type",
+    "0 to 1": "de 0 à 1",
+    "comma separated": "séparées par des virgules",
+    "{n} rules pass": "{n} règles respectées"
 }

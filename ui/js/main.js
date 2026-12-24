@@ -18,6 +18,8 @@ import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
+import { contracts } from "./commands/contracts.js";
+import { ContractDialog } from "./views/contract.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
 import { paints } from "./commands/paints.js";
@@ -114,6 +116,7 @@ class Shell {
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         actions.sender = new SendDialog($("send"));
+        actions.contract = new ContractDialog($("contract"));
         actions.stepper = new StepDialog($("step"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
@@ -213,6 +216,7 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         board.start();
+        contracts.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

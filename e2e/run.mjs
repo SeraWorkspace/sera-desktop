@@ -1501,7 +1501,8 @@ const steps = [
             const frame = page.frameLocator(".chart-frame");
             await page.click(".chart-tool.craft");
             await page.waitForSelector(".craft-panel:not([hidden]) .craft-hint");
-            await frame.locator(".sp-ttl").click();
+            await frame.locator("html.sp-craft .sp-ttl").first().waitFor();
+            await frame.locator(".sp-ttl").first().click();
             await page.waitForSelector(".craft-head strong:has-text('Title')");
             await page.fill(".craft-field[data-gesture=color] input[type=text]", "#c2410c");
             await holds('title_color:{"color":"#c2410c"}');

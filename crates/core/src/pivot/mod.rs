@@ -527,7 +527,10 @@ mod tests {
                 r#"    index=["region", "day (month)"],"#,
                 r#"    columns=["channel"],"#,
                 r#"    values=["sales", "channel"],"#,
-                r#"    aggfunc={"channel": ["nunique"], "sales": ["sum", lambda s: s.quantile(0.9)]},"#,
+                concat!(
+                    r#"    aggfunc={"channel": ["nunique"], "#,
+                    r#""sales": ["sum", lambda s: s.quantile(0.9)]},"#,
+                ),
                 "    margins=True,",
                 r#"    margins_name="Total","#,
                 ")",

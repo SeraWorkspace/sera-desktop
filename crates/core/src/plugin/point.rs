@@ -156,6 +156,14 @@ fn theme(doc: &Doc, at: &str) -> Result<Value, Problem> {
     }))
 }
 
+fn detector(doc: &Doc, at: &str) -> Result<Value, Problem> {
+    Ok(json!({
+        "title": required(doc, at, "title")?,
+        "function": required(doc, at, "function")?,
+        "description": doc.text(&format!("{at}/description")),
+    }))
+}
+
 fn free(_: &Manifest, _: &Value) -> Option<String> {
     None
 }
@@ -164,6 +172,7 @@ inventory::submit! { Point("columnActions", "Column actions", "Entries in the co
 inventory::submit! { Point("snippets", "Notebook snippets", "Cells the notebook can insert from the command palette", snippet, free, Some(Group::Notebook)) }
 inventory::submit! { Point("presets", "Chart presets", "A chart family and variant with its parameters and SeraPlot chart methods, applied from the command palette", preset, free, Some(Group::Chart)) }
 inventory::submit! { Point("themes", "Themes", "Chart themes and app themes listed with the saved ones", theme, free, None) }
+inventory::submit! { Point("detectors", "Insight detectors", "Functions that read the open table and return findings for the Insights view, ranked with the built-in ones", detector, free, None) }
 
 #[cfg(test)]
 mod tests {
@@ -172,7 +181,16 @@ mod tests {
     #[test]
     fn every_point_has_a_title_and_a_description() {
         let ids: Vec<_> = all().iter().map(|point| point.id()).collect();
-        assert_eq!(ids, ["columnActions", "presets", "snippets", "themes"]);
+        assert_eq!(
+            ids,
+            [
+                "columnActions",
+                "detectors",
+                "presets",
+                "snippets",
+                "themes"
+            ]
+        );
         assert!(all()
             .iter()
             .all(|point| !point.title().is_empty() && !point.description().is_empty()));

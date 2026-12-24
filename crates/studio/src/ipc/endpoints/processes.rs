@@ -71,17 +71,23 @@ pub fn steps(dataset: &Dataset) -> Value {
     json!(dataset.processes.iter().map(Step::from).collect::<Vec<_>>())
 }
 
+fn effect(effect: &process::Effect) -> Value {
+    let examples: Vec<[&String; 2]> = effect.examples.iter().map(|(b, a)| [b, a]).collect();
+
+    json!({
+        "index": effect.index,
+        "cells": effect.cells,
+        "rows": [effect.rows.0, effect.rows.1],
+        "examples": examples,
+    })
+}
+
 fn state(dataset: &Dataset) -> Value {
     json!({
         "dataset": summary(dataset),
         "processes": steps(dataset),
         "columns": dataset.columns.clone().unwrap_or_else(|| dataset.scripted.names().to_vec()),
-        "effects": dataset.effects.iter().map(|e| json!({
-            "index": e.index,
-            "cells": e.cells,
-            "rows": [e.rows.0, e.rows.1],
-            "examples": e.examples.iter().map(|(before, after)| [before, after]).collect::<Vec<_>>(),
-        })).collect::<Vec<_>>(),
+        "effects": dataset.effects.iter().map(effect).collect::<Vec<_>>(),
         "windows": dataset.processes.iter().map(|p| match p.operator.as_str() {
             "period" => process::Window::describe(&p.value, process::today()).map_or(Value::Null, Value::from),
             _ => Value::Null,

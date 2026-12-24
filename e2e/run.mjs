@@ -1336,6 +1336,67 @@ const steps = [
         },
     ],
     [
+        "craft mode edits the title, a mark and their position as chart methods, with undo and reset",
+        async (page) => {
+            const calls = () =>
+                page.evaluate(async () => {
+                    const { store } = await import("./js/core/store.js");
+                    return (store.chart.methods ?? []).map((call) => `${call.name}:${JSON.stringify(call.args)}`);
+                });
+            const holds = (text) => until(async () => (await calls()).some((call) => call.includes(text)), text);
+            const frame = page.frameLocator(".chart-frame");
+            await page.click(".chart-tool.craft");
+            await page.waitForSelector(".craft-panel:not([hidden]) .craft-hint");
+            await frame.locator(".sp-ttl").click();
+            await page.waitForSelector(".craft-head strong:has-text('Title')");
+            await page.fill(".craft-field[data-gesture=color] input[type=text]", "#c2410c");
+            await holds('title_color:{"color":"#c2410c"}');
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const handle = frame.locator("html.sp-craft .sp-ttl.sp-craft-movable").first();
+            const settled = async () => {
+                const before = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                await page.waitForTimeout(250);
+                const after = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                return Boolean(before && after && before.x === after.x && before.y === after.y);
+            };
+            await until(settled, "the title ready to drag");
+            const title = await handle.boundingBox();
+            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2, { steps: 4 });
+            await page.waitForTimeout(150);
+            await page.mouse.down();
+            await page.mouse.move(title.x + title.width / 2 - 120, title.y + title.height / 2, { steps: 10 });
+            await page.mouse.up();
+            await holds("title_offset");
+            const selected = [
+                await page.evaluate(() => String(getSelection())),
+                await frame.locator("body").evaluate(() => String(getSelection())),
+            ].join("");
+            if (selected) throw new Error(`a craft drag selected "${selected.slice(0, 40)}"`);
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await frame.locator("[data-idx='1']").first().click();
+            await page.waitForSelector(".craft-head strong:has-text('Mark')");
+            await page.fill(".craft-field[data-gesture=color] input[type=text]", "#0f766e");
+            await holds('highlight:{"index":1,"color":"#0f766e"}');
+            await page.click(".craft-tool[aria-label='Undo']");
+            await until(async () => !(await calls()).some((call) => call.startsWith("highlight")), "the undone mark");
+            await page.click(".craft-tool[aria-label='Redo']");
+            await holds("highlight");
+            await page.click(".craft-tool[aria-label='Reset this element']");
+            await until(async () => !(await calls()).some((call) => call.startsWith("highlight")), "the reset mark");
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => {
+                const code = document.querySelector("#code .code-source")?.value ?? "";
+                return code.includes(".title_color(") && code.includes(".title_offset(");
+            });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#code", { state: "hidden" });
+            await page.click(".craft-tool[aria-label='Leave craft mode']");
+            await page.waitForSelector(".craft-panel", { state: "hidden" });
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
         "the interface switches to French and back",
         async (page) => {
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
@@ -1557,6 +1618,41 @@ const steps = [
             await page.click("#python button:has-text('Save as')");
             await until(() => existsSync(copy) && readFileSync(copy, "utf8").includes("len(rows)"), "copy.py");
             await page.click("#python button:has-text('Close')");
+        },
+    ],
+    [
+        "a DataFrame left in result comes back from the Python dialog as a dataset",
+        async (page) => {
+            const before = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.active));
+            await page.evaluate(() => import("./js/commands/actions.js").then((m) => m.actions.python.open()));
+            await page.waitForSelector("#python:not([hidden])");
+            const first = 'result = df.head(3).copy()\nresult["twice"] = 2\nprint("made")\n';
+            await page.fill("#python .python-code", first);
+            await page.click("#python .python-run");
+            await page.waitForSelector("#python .python-result-name:has-text('result')", { timeout: 60000 });
+            const note = await page.textContent("#python .python-result .python-result-note");
+            if (!/^3 rows/.test(note)) throw new Error(`result described as ${note}`);
+            await page.fill("#python .python-code", "result = df.head(2)\n");
+            await page.click("#python .python-run");
+            await until(
+                async () => /^2 rows/.test(await page.textContent("#python .python-result .python-result-note")),
+                "the second result",
+            );
+            const made = await page.evaluate(() =>
+                import("./js/core/store.js").then((m) => m.store.datasets.filter((d) => d.name === "result").length),
+            );
+            if (made !== 1) throw new Error(`${made} result datasets after two runs`);
+            await page.click("#python .python-result-open");
+            await page.waitForSelector("[data-panel=datasets] .datasets li.on:has-text('result')");
+            const id = await page.evaluate(() => import("./js/core/store.js").then((m) => m.store.active));
+            await page.evaluate(
+                ([gone, back]) =>
+                    import("./js/commands/actions.js").then(async ({ actions }) => {
+                        await actions.close(gone);
+                        await actions.activate(back);
+                    }),
+                [id, before],
+            );
         },
     ],
     [

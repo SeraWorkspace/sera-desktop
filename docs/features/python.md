@@ -12,6 +12,7 @@ Run your own Python on the open table and see the SeraPlot charts it makes, righ
 
 - Read the current table, after its scripts and processes, as plain rows, a pandas DataFrame or a CSV file.
 - Build SeraPlot charts and see them beside the script.
+- Leave a DataFrame in `result` and get it back as a dataset, ready to chart, filter or export.
 - Read printed output and errors, with the line in your script.
 - Open a `.py` file from your computer, and save the script as one.
 - Use any interpreter, such as a virtual environment's `python`.
@@ -27,6 +28,8 @@ Run your own Python on the open table and see the SeraPlot charts it makes, righ
    | `df` | A pandas DataFrame, when pandas is installed and the script uses it |
    | `table_path` | The path of a CSV copy of the table |
 
+   Set `result` to a DataFrame to [bring it back as a dataset](#bring-a-result-back-as-a-dataset).
+
 3. Pass charts to `show(chart, "title")`, or leave them in variables:
 
    ```python
@@ -40,6 +43,27 @@ Run your own Python on the open table and see the SeraPlot charts it makes, righ
    ```
 
 4. Press <kbd>Ctrl</kbd> <kbd>Enter</kbd> or **Run**. The charts appear in the *Output* pane, and its status gives the outcome, the time taken and the number of charts. Printed text and errors show below them.
+
+## Bring a result back as a dataset
+
+![A pandas script summing revenue by month and channel: the Output pane names the result dataset, its rows and columns, with an Open button](../gifs/python-result.gif)
+
+A pandas or polars DataFrame (or Series) left in a variable named `result` comes back to the app when the run succeeds:
+
+```python
+result = (
+    df.assign(month=df["day"].str[:7])
+      .groupby(["month", "channel"], as_index=False)["revenue"].sum()
+)
+```
+
+The *Output* pane names the new dataset `result` with its rows and columns, and **Open** shows it in the grid. It is listed under *Datasets*, linked to the file it came from, and a new run replaces it rather than adding another. A named index becomes columns. When `result` holds something else, such as a list, the pane says so and nothing is added.
+
+![The Output pane after a run: the result dataset with 72 rows and 3 columns from daily-sales.csv, an Open button, and the SeraPlot line chart of revenue by month](../screenshots/features/64-python-result.png)
+
+![The result dataset open in the grid: revenue by month and channel, listed under Datasets beside the daily sales it came from](../screenshots/features/65-python-result-grid.png)
+
+The table goes through Arrow when pyarrow is installed, and CSV otherwise. To keep working on a DataFrame across many steps, use a [notebook](notebooks.md#send-app-data-to-the-notebook), whose frames come back the same way.
 
 **Save as…** writes the script to a `.py` file, and **Example** starts again from the example above. The **Interpreter** field takes any Python path; the last one used is remembered, and so is the script.
 

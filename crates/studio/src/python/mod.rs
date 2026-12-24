@@ -1,6 +1,6 @@
 use std::{
     fs, io,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -40,6 +40,15 @@ pub struct Run {
     pub charts: Vec<Chart>,
     pub elapsed: f64,
     pub stopped: bool,
+    pub result: Option<Returned>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub enum Returned {
+    #[serde(rename = "file")]
+    File(PathBuf),
+    #[serde(rename = "skipped")]
+    Skipped(String),
 }
 
 pub struct Runner(pub &'static str, pub &'static str);
@@ -59,6 +68,7 @@ pub struct Bridge {
     pub interpreter: String,
     pub timeout: Duration,
     pub cancel: Option<Arc<AtomicBool>>,
+    pub keep: Option<PathBuf>,
 }
 
 pub const SETTING: &str = "python";
@@ -87,6 +97,22 @@ pub(crate) fn clip(text: String) -> String {
     text[from..].to_owned()
 }
 
+fn returned(output: &Path, keep: Option<&Path>) -> Option<Returned> {
+    let found: Value =
+        serde_json::from_str(&fs::read_to_string(output.join("result.json")).ok()?).ok()?;
+    if let Some(kind) = found["skipped"].as_str() {
+        return Some(Returned::Skipped(kind.to_owned()));
+    }
+    let file = found["file"].as_str()?;
+    let keep = keep?;
+    fs::create_dir_all(keep).ok()?;
+    let stamp = RUNS.fetch_add(1, Ordering::SeqCst);
+    let extension = Path::new(file).extension()?.to_string_lossy().into_owned();
+    let target = keep.join(format!("result-{}-{stamp}.{extension}", std::process::id()));
+    fs::copy(output.join(file), &target).ok()?;
+    Some(Returned::File(target))
+}
+
 fn charts(output: &Path) -> Vec<Chart> {
     fs::read_to_string(output.join("charts.json"))
         .ok()
@@ -108,6 +134,7 @@ impl Default for Bridge {
             interpreter: interpreter().to_owned(),
             timeout: Duration::from_secs(120),
             cancel: None,
+            keep: None,
         }
     }
 }
@@ -190,6 +217,7 @@ impl Bridge {
             charts: charts(&output),
             elapsed: started.elapsed().as_secs_f64(),
             stopped: status.is_none(),
+            result: returned(&output, self.keep.as_deref()),
         })
     }
 }
@@ -224,6 +252,19 @@ mod tests {
         assert_eq!(run.stdout.trim(), "2 200.0");
         assert_eq!(run.charts[0].title, "First");
         assert_eq!(run.charts[0].html, "<p>one</p>");
+    }
+
+    #[test]
+    fn a_result_that_is_not_a_frame_is_named_and_none_is_kept_without_a_folder() {
+        if !available() {
+            return;
+        }
+        let listed = Bridge::default()
+            .run(&table(), "result = [r['sales'] for r in rows]\n", None)
+            .unwrap();
+        assert_eq!(listed.result, Some(Returned::Skipped("list".into())));
+        let plain = Bridge::default().run(&table(), "x = 1\n", None).unwrap();
+        assert_eq!(plain.result, None);
     }
 
     #[test]

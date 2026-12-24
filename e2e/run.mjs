@@ -860,6 +860,124 @@ const steps = [
         },
     ],
     [
+        "the pivot mode totals regions by year, shows shares, charts and drills into a cell",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const path = resolve(out, "pivot-sales.csv");
+            const regions = ["North", "South"];
+            const channels = ["Store", "Web"];
+            const rows = [];
+
+            for (let i = 0; i < 731; i += 1) {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+
+                regions.forEach((region, r) =>
+                    channels.forEach((channel, c) => {
+                        rows.push({ day, region, channel, sales: (i * 7 + r * 13 + c * 5) % 50 });
+                    }),
+                );
+            }
+
+            const lines = rows.map((row) => [row.day, row.region, row.channel, row.sales].join(","));
+            writeFileSync(path, ["day,region,channel,sales", ...lines].join("\n"));
+
+            const sum = (keep) => rows.filter(keep).reduce((total, row) => total + row.sales, 0);
+            const grand = sum(() => true);
+            const north2024 = sum((row) => row.region === "North" && row.day.startsWith("2024"));
+
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                return store.active;
+            }, path);
+
+            await page.click("#toolbar [role=tab]:has-text('Pivot')");
+            await page.waitForSelector("#pivot:not([hidden]) .pivot-field:has-text('channel')");
+
+            await page.click("#pivot .pivot-field:has-text('day')");
+            await page.click(".context-menu button:has-text('Add to Columns')");
+            await page.waitForSelector("#pivot .pivot-zone[data-zone=columns] .pivot-chip:has-text('day')");
+            await page.selectOption("#pivot select[aria-label='Group day by']", "year");
+
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/core/store.js").then(({ store }) => store.pivot.result?.columns?.length === 3),
+                    ),
+                "years as columns",
+            );
+
+            const shown = await page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.pivot));
+
+            if (shown.spec.rows[0]?.column !== "region") throw new Error(JSON.stringify(shown.spec));
+
+            const cells = shown.result.cells;
+            if (cells[0][0] !== north2024) throw new Error(`North 2024 is ${cells[0][0]}, not ${north2024}`);
+            if (cells[2][2] !== grand) throw new Error(`the grand total is ${cells[2][2]}, not ${grand}`);
+
+            const grandText = await page.textContent("#pivot tbody tr:last-child td:last-child");
+            if (grandText.replace(/[^0-9]/g, "") !== String(grand)) throw new Error(grandText);
+
+            await page.selectOption("#pivot select[aria-label='Show sales as']", "total");
+            await page.waitForSelector("#pivot tbody tr:last-child td:last-child:text-is('100%')");
+
+            await page.selectOption("#pivot select[aria-label='Show sales as']", "");
+            await page.click("#pivot button:has-text('Chart this pivot')");
+
+            const chart = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, chart: store.chart })),
+            );
+
+            if (chart.mode !== "chart" || chart.chart.bindings.labels !== "region")
+                throw new Error(JSON.stringify(chart));
+
+            const { code } = await page.evaluate(
+                (spec) => import("./js/core/ipc.js").then(({ call }) => call("pivot.code", { spec })),
+                shown.spec,
+            );
+
+            if (!code.includes('index=["region"]') || !code.includes('.dt.to_period("Y")')) throw new Error(code);
+
+            await page.click("#toolbar [role=tab]:has-text('Pivot')");
+            await page.waitForSelector("#pivot tbody tr:first-child td.pivot-cell");
+            await page.dblclick("#pivot tbody tr:first-child td.pivot-cell >> nth=0");
+
+            const drilled = await until(
+                () =>
+                    page.evaluate(
+                        (id) =>
+                            import("./js/core/store.js").then(({ store }) =>
+                                store.active !== id && store.mode === "table" ? store.dataset : null,
+                            ),
+                        id,
+                    ),
+                "the rows of North in 2024",
+            ).then(() => page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.dataset)));
+
+            const expected = rows.filter((row) => row.region === "North" && row.day.startsWith("2024")).length;
+            if (drilled.rows !== expected) throw new Error(`${drilled.rows} rows drilled, ${expected} expected`);
+
+            await page.evaluate(
+                async ({ id, drilledId, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+
+                    await actions.close(drilledId);
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, drilledId: drilled.id, before },
+            );
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

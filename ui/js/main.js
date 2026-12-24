@@ -43,6 +43,8 @@ import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
 import { versions } from "./commands/versions.js";
 import { runs } from "./commands/runs.js";
+import { publisher } from "./commands/publish.js";
+import { PublishDialog } from "./views/publish.js";
 import { FlowDialog } from "./views/flow.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
@@ -109,6 +111,7 @@ class Shell {
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
         actions.diff = new DiffDialog($("diff"));
+        publisher.attach(new PublishDialog($("publish")));
         versions.attach(actions.diff);
         runs.attach();
         actions.flow = new FlowDialog($("flow"));

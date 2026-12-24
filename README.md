@@ -228,6 +228,13 @@
       <sub>Locale-aware numbers, any date format, splits, clusters of similar spellings, lookups, fill down, outliers and unpivot, each step showing what it changes and exported as pandas or Polars.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
+      <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
+      <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

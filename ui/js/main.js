@@ -19,6 +19,8 @@ import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { CanvasView } from "./views/canvas.js";
+import { PivotView } from "./views/pivot.js";
+import { pivots } from "./commands/pivot.js";
 import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
@@ -128,6 +130,7 @@ class Shell {
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
             canvas: new CanvasView($("canvas"), actions),
+            pivot: new PivotView($("pivot")),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -220,6 +223,7 @@ class Shell {
         tabs.start(actions);
         board.start();
         space.start();
+        pivots.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

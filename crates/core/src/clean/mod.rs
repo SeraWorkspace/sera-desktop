@@ -7,12 +7,14 @@ mod reshape;
 use serde_json::{Map, Value};
 
 use crate::{
-    formula::Language,
+    formula::{Formula, Language},
     store::{Column, Table},
 };
 
 pub use cluster::{clusters, fingerprint, Cluster};
 pub use outliers::{bounds, quantile};
+
+const RESERVED: [&str; 6] = ["and", "or", "not", "true", "false", "null"];
 
 pub struct Step<'a> {
     pub column: &'a str,
@@ -25,7 +27,9 @@ pub enum Change {
     Table(Table),
 }
 
-pub type Express = fn(&Step) -> Result<Vec<(String, String)>, String>;
+pub type Written = Result<Vec<(String, String)>, String>;
+
+pub type Express = fn(&Step) -> Written;
 
 pub type Run = fn(&Table, &Step) -> Result<Change, String>;
 
@@ -59,6 +63,13 @@ impl Fit {
     }
 }
 
+fn evaluated(table: &Table, name: String, text: &str) -> Result<(String, Column), String> {
+    let formula = Formula::parse(text).map_err(|fault| fault.to_string())?;
+    let column = formula.column(table).map_err(|fault| fault.to_string())?;
+
+    Ok((name, column))
+}
+
 impl Cleaner {
     pub fn id(&self) -> &'static str {
         self.0
@@ -72,7 +83,7 @@ impl Cleaner {
         self.2
     }
 
-    pub fn expressions(&self, step: &Step) -> Option<Result<Vec<(String, String)>, String>> {
+    pub fn expressions(&self, step: &Step) -> Option<Written> {
         match &self.3 {
             Way::Formula(express) => Some(express(step)),
             Way::Custom(..) => None,
@@ -88,17 +99,16 @@ impl Cleaner {
 
     pub fn run(&self, table: &Table, step: &Step) -> Result<Change, String> {
         match &self.3 {
-            Way::Formula(express) => express(step)?
-                .into_iter()
-                .map(|(name, text)| {
-                    let formula =
-                        crate::formula::Formula::parse(&text).map_err(|f| f.to_string())?;
-                    let column = formula.column(table).map_err(|f| f.to_string())?;
-                    Ok((name, column))
-                })
-                .collect::<Result<Vec<_>, String>>()
-                .map(Change::Columns),
             Way::Custom(run, _) => run(table, step),
+
+            Way::Formula(express) => {
+                let columns = express(step)?
+                    .into_iter()
+                    .map(|(name, text)| evaluated(table, name, &text))
+                    .collect::<Result<Vec<_>, String>>()?;
+
+                Ok(Change::Columns(columns))
+            }
         }
     }
 }
@@ -111,13 +121,23 @@ pub fn find(id: &str) -> Option<&'static Cleaner> {
     all().find(|cleaner| cleaner.id() == id)
 }
 
+fn spelled(value: &Value) -> Option<String> {
+    match value {
+        Value::String(text) => Some(text.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
 impl<'a> Step<'a> {
     pub fn read(column: &'a str, options: &str, targets: &'a [String]) -> Result<Self, String> {
+        let fault = || "the options of this step cannot be read".to_owned();
+
         let options = match options.trim() {
             "" => Map::new(),
-            text => serde_json::from_str::<Map<String, Value>>(text)
-                .map_err(|_| "the options of this step cannot be read".to_owned())?,
+            text => serde_json::from_str::<Map<String, Value>>(text).map_err(|_| fault())?,
         };
+
         Ok(Step {
             column,
             options,
@@ -140,38 +160,26 @@ impl<'a> Step<'a> {
             .unwrap_or(fallback)
     }
 
-    pub fn list(&self, key: &str) -> Vec<String> {
+    fn array(&self, key: &str) -> &[Value] {
         self.options
             .get(key)
             .and_then(Value::as_array)
-            .map(|items| {
-                items
-                    .iter()
-                    .filter_map(|item| item.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default()
+            .map_or(&[], Vec::as_slice)
+    }
+
+    pub fn list(&self, key: &str) -> Vec<String> {
+        self.array(key)
+            .iter()
+            .filter_map(|item| item.as_str().map(str::to_owned))
+            .collect()
     }
 
     pub fn pairs(&self, key: &str) -> Vec<(String, String)> {
-        self.options
-            .get(key)
-            .and_then(Value::as_array)
-            .map(|pairs| {
-                pairs
-                    .iter()
-                    .filter_map(|pair| {
-                        let pair = pair.as_array()?;
-                        let text = |v: &Value| match v {
-                            Value::String(s) => Some(s.clone()),
-                            Value::Number(n) => Some(n.to_string()),
-                            _ => None,
-                        };
-                        Some((text(pair.first()?)?, text(pair.get(1)?)?))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.array(key)
+            .iter()
+            .filter_map(Value::as_array)
+            .filter_map(|pair| Some((spelled(pair.first()?)?, spelled(pair.get(1)?)?)))
+            .collect()
     }
 
     pub fn reference(&self) -> String {
@@ -186,21 +194,24 @@ impl<'a> Step<'a> {
 }
 
 pub fn reference(name: &str) -> String {
-    let safe = name
+    let starts = name
         .chars()
         .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !["and", "or", "not", "true", "false", "null"]
-            .contains(&name.to_ascii_lowercase().as_str());
-    match safe {
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_');
+
+    let plain = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let reserved = RESERVED.contains(&name.to_ascii_lowercase().as_str());
+
+    match starts && plain && !reserved {
         true => name.to_owned(),
         false => format!("[{name}]"),
     }
 }
 
 pub fn quoted(text: &str) -> String {
-    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+    let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
+
+    format!("\"{escaped}\"")
 }
 
 #[cfg(test)]

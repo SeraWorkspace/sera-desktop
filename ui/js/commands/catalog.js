@@ -1,6 +1,7 @@
 import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { camera } from "../engine/camera.js";
+import { crafter } from "../engine/craft.js";
 import { focus } from "../layout/focus.js";
 import { board } from "./board.js";
 import { space } from "./canvas.js";
@@ -10,6 +11,7 @@ import { processes } from "./processes.js";
 import { project } from "./project.js";
 import { scripts } from "./scripts.js";
 import { Command, commands } from "./registry.js";
+import { tools } from "./tools.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
@@ -94,14 +96,14 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.find", () => finder.open(), hasData),
         new Command(
             "edit.undo",
-            () => processes.undo(),
-            () => store.history.undo,
+            () => (crafter.active && crafter.history.undo ? crafter.undo() : processes.undo()),
+            () => store.history.undo || (crafter.active && crafter.history.undo),
             { fields: false },
         ),
         new Command(
             "edit.redo",
-            () => processes.redo(),
-            () => store.history.redo,
+            () => (crafter.active && crafter.history.redo ? crafter.redo() : processes.redo()),
+            () => store.history.redo || (crafter.active && crafter.history.redo),
             { fields: false },
         ),
         new Command(
@@ -221,6 +223,14 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && Boolean(store.chart.family),
         ),
         new Command("chart.from-code", () => coder.blank()),
+        new Command(
+            "chart.craft",
+            () => {
+                store.set({ mode: "chart" });
+                tools.get("craft").run();
+            },
+            () => hasData() && Boolean(store.chart.family),
+        ),
         new Command("view.data", () => store.set({ mode: "table" }), hasData),
         new Command("view.chart", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.library", () => actions.library.open(), solo),

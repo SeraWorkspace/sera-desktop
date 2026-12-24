@@ -90,6 +90,9 @@ inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…"
 inventory::submit! { Command("view.data", Group::View, 0, "Data view", Some("Mod+1")) }
 inventory::submit! { Command("view.chart", Group::View, 1, "Chart view", Some("Mod+2")) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", Some("Mod+3")) }
+inventory::submit! { Command("view.canvas", Group::View, 13, "Canvas", Some("Mod+5")) }
+inventory::submit! { Command("view.canvas-note", Group::View, 13, "Add a note to the canvas", None) }
+inventory::submit! { Command("view.canvas-arrange", Group::View, 13, "Arrange the canvas by lineage", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }

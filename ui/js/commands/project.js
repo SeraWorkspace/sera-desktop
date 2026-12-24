@@ -3,6 +3,7 @@ import { store } from "../core/store.js";
 import { toasts } from "../views/toast.js";
 import { history } from "./history.js";
 import { board } from "./board.js";
+import { space } from "./canvas.js";
 import { tabs } from "./tabs.js";
 
 export const EXTENSION = "sera";
@@ -39,6 +40,7 @@ class Project {
             chart: store.chart,
             themes: store.themes,
             board: board.saved(),
+            canvas: space.saved(),
             ...tabs.saved(),
         });
         this.adopt(saved.path);
@@ -91,6 +93,7 @@ class Project {
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
         store.set({ themes: opened.themes ?? [] });
         board.restore(opened.board);
+        await space.restore(opened.canvas);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });
         await tabs.restore(opened.tabs, opened.tab);

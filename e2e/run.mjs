@@ -1336,6 +1336,67 @@ const steps = [
         },
     ],
     [
+        "craft mode edits the title, a mark and their position as chart methods, with undo and reset",
+        async (page) => {
+            const calls = () =>
+                page.evaluate(async () => {
+                    const { store } = await import("./js/core/store.js");
+                    return (store.chart.methods ?? []).map((call) => `${call.name}:${JSON.stringify(call.args)}`);
+                });
+            const holds = (text) => until(async () => (await calls()).some((call) => call.includes(text)), text);
+            const frame = page.frameLocator(".chart-frame");
+            await page.click(".chart-tool.craft");
+            await page.waitForSelector(".craft-panel:not([hidden]) .craft-hint");
+            await frame.locator(".sp-ttl").click();
+            await page.waitForSelector(".craft-head strong:has-text('Title')");
+            await page.fill(".craft-field[data-gesture=color] input[type=text]", "#c2410c");
+            await holds('title_color:{"color":"#c2410c"}');
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            const handle = frame.locator("html.sp-craft .sp-ttl.sp-craft-movable").first();
+            const settled = async () => {
+                const before = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                await page.waitForTimeout(250);
+                const after = await handle.boundingBox({ timeout: 1000 }).catch(() => null);
+                return Boolean(before && after && before.x === after.x && before.y === after.y);
+            };
+            await until(settled, "the title ready to drag");
+            const title = await handle.boundingBox();
+            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2, { steps: 4 });
+            await page.waitForTimeout(150);
+            await page.mouse.down();
+            await page.mouse.move(title.x + title.width / 2 - 120, title.y + title.height / 2, { steps: 10 });
+            await page.mouse.up();
+            await holds("title_offset");
+            const selected = [
+                await page.evaluate(() => String(getSelection())),
+                await frame.locator("body").evaluate(() => String(getSelection())),
+            ].join("");
+            if (selected) throw new Error(`a craft drag selected "${selected.slice(0, 40)}"`);
+            await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });
+            await frame.locator("[data-idx='1']").first().click();
+            await page.waitForSelector(".craft-head strong:has-text('Mark')");
+            await page.fill(".craft-field[data-gesture=color] input[type=text]", "#0f766e");
+            await holds('highlight:{"index":1,"color":"#0f766e"}');
+            await page.click(".craft-tool[aria-label='Undo']");
+            await until(async () => !(await calls()).some((call) => call.startsWith("highlight")), "the undone mark");
+            await page.click(".craft-tool[aria-label='Redo']");
+            await holds("highlight");
+            await page.click(".craft-tool[aria-label='Reset this element']");
+            await until(async () => !(await calls()).some((call) => call.startsWith("highlight")), "the reset mark");
+            await page.click(".chart-tool.code");
+            await page.waitForFunction(() => {
+                const code = document.querySelector("#code .code-source")?.value ?? "";
+                return code.includes(".title_color(") && code.includes(".title_offset(");
+            });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#code", { state: "hidden" });
+            await page.click(".craft-tool[aria-label='Leave craft mode']");
+            await page.waitForSelector(".craft-panel", { state: "hidden" });
+            await page.click(".method-clear");
+            await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
         "the interface switches to French and back",
         async (page) => {
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));

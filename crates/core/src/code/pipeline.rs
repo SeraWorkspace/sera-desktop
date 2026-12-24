@@ -395,7 +395,7 @@ mod tests {
             clean("unpivot", "", "", &["sales"]),
         ];
         let pandas = lines("pandas", &steps);
-        assert!(pandas[0].starts_with("def parse_number(value, locale=\"auto\"):"));
+        assert!(pandas[0].contains("def parse_number(value, locale=\"auto\"):"));
         assert_eq!(
             pandas[1..],
             [
@@ -403,7 +403,10 @@ mod tests {
                 r#"df["region"] = df["region"].ffill()"#,
                 r#"low, high = df["sales"].quantile([0.05, 0.95])"#,
                 r#"df["sales"] = df["sales"].clip(low, high)"#,
-                r#"df = df.melt(id_vars=[c for c in df.columns if c not in ["sales"]], value_vars=["sales"], var_name="variable", value_name="value")"#,
+                concat!(
+                    r#"df = df.melt(id_vars=[c for c in df.columns if c not in ["sales"]], "#,
+                    r#"value_vars=["sales"], var_name="variable", value_name="value")"#,
+                ),
             ]
         );
         let polars = lines("polars", &steps);

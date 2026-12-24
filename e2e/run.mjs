@@ -860,6 +860,120 @@ const steps = [
         },
     ],
     [
+        "a messy export is cleaned without code and each step says what it changed",
+        async (page) => {
+            const path = resolve(out, "messy-export.csv");
+            const cities = ["Paris", "paris ", "PARIS", "Lyon", "Lyon", "Écully", "ecully", "Paris"];
+            const rows = cities.map((city, i) => [
+                i % 3 === 0 ? ["North", "South", "East"][i / 3] : "",
+                city,
+                [`${1000 + i} ${100 + i},5${i} €`, `${12 + i},5 %`, `(${i + 1} 200,00)`][i % 3],
+                `${10 + i} Jan 2025`,
+                10 + i,
+                20 + i,
+                30 + i,
+            ]);
+            writeFileSync(path, ["region;city;amount;day;jan;feb;mar", ...rows.map((row) => row.join(";"))].join("\n"));
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                return store.active;
+            }, path);
+            await page.evaluate(() =>
+                import("./js/commands/cleaning.js").then(({ cleaning }) => void cleaning.open("amount")),
+            );
+            await page.waitForSelector("#clean:not([hidden]) .clean-operation.on:has-text('Parse numbers')");
+            await page.waitForSelector("#clean .clean-effect:has-text('8 cells change')");
+            await page.selectOption("#clean select[aria-label='Number format']", "fr");
+            await page.waitForSelector("#clean .clean-table td.clean-after:text-is('1000100.5')");
+            await page.click("#clean button[type=submit]");
+            await page.waitForSelector("#clean", { state: "hidden" });
+            await page.waitForSelector("[data-panel=processes] .process-effect:has-text('8 cells changed')", {
+                state: "attached",
+            });
+            await page.evaluate(() =>
+                import("./js/commands/cleaning.js").then(({ cleaning }) => void cleaning.open("city")),
+            );
+            await page.click("#clean .clean-operation:has-text('Cluster similar values')");
+            await page.waitForSelector("#clean .clean-cluster input[aria-label='Spelling for paris']");
+            const members = await page.locator("#clean .clean-cluster:first-child .clean-member").count();
+            if (members !== 3) throw new Error(`${members} spellings of Paris`);
+            if ((await page.inputValue("#clean .clean-cluster input[aria-label='Spelling for paris']")) !== "Paris")
+                throw new Error("Paris is not the chosen spelling");
+            await page.waitForSelector("#clean .clean-effect:has-text('cells change')");
+            await page.click("#clean button[type=submit]");
+            await page.waitForSelector("#clean", { state: "hidden" });
+            const steps = () =>
+                page.evaluate(() => import("./js/core/store.js").then(({ store }) => store.processes.length));
+            await until(async () => (await steps()) === 2, "both cleaning steps");
+            const result = await page.evaluate(async (id) => {
+                const { processes } = await import("./js/commands/processes.js");
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const clean = (operator, column, options, targets = []) => ({
+                    action: "clean",
+                    enabled: true,
+                    column,
+                    operator,
+                    value: JSON.stringify(options),
+                    targets,
+                    rows: [],
+                });
+                await processes.apply([
+                    ...store.processes,
+                    clean("fill_down", "region", {}),
+                    clean("parse_dates", "day", { format: "%d %b %Y" }),
+                    clean("unpivot", "jan", { name: "month", value: "units" }, ["jan", "feb", "mar"]),
+                ]);
+                const schema = await call("table.schema", { id });
+                const page = await call("table.rows", { id, start: 0, count: 8 });
+                const code = await call("code.processes", { id, dialect: "pandas" });
+                const effects = store.effects;
+                await new Promise((done) => setTimeout(done, 400));
+                const panel = [...document.querySelectorAll("[data-panel=processes] .process-effect")].map(
+                    (p) => p.textContent,
+                );
+                await processes.undo();
+                return {
+                    kinds: Object.fromEntries(schema.map((c) => [c.name, c.kind])),
+                    rows: page.rows,
+                    total: store.dataset.rows,
+                    code: code.code,
+                    effects,
+                    panel,
+                    undone: store.processes.length,
+                };
+            }, id);
+            if (result.kinds.amount !== "numeric" || result.kinds.day !== "date")
+                throw new Error(JSON.stringify(result.kinds));
+            if (result.rows[1][0] !== "North") throw new Error(`filled ${result.rows[1][0]}`);
+            if (result.rows[1][1] !== "Paris" || result.rows[2][1] !== "Paris")
+                throw new Error(JSON.stringify(result.rows));
+            if (result.rows[2][2] !== -3200) throw new Error(`parsed ${result.rows[2][2]}`);
+            if (result.effects.length !== 5 || result.effects[4].rows.join() !== "8,24")
+                throw new Error(JSON.stringify(result.effects));
+            if (!result.panel.some((text) => text.includes("8 → 24 rows"))) throw new Error(result.panel.join(" | "));
+            for (const piece of ["def parse_number(", ".ffill()", ".replace({", "pd.to_datetime(", ".melt("])
+                if (!result.code.includes(piece)) throw new Error(`${piece} missing from ${result.code}`);
+            if (result.undone !== 4) throw new Error(`${result.undone} steps after undo`);
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

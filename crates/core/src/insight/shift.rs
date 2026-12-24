@@ -17,21 +17,26 @@ pub struct Jump {
 
 pub fn jump(values: &[f64]) -> Option<Jump> {
     let steps: Vec<f64> = values.windows(2).map(|w| w[1] - w[0]).collect();
+
     if steps.len() < 4 {
         return None;
     }
+
     let mut sizes: Vec<f64> = steps.iter().map(|s| s.abs()).collect();
     sizes.sort_by(f64::total_cmp);
     let typical = SCALE * sizes[sizes.len() / 2];
+
     let (at, step) = steps
         .iter()
         .enumerate()
         .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()).then(b.0.cmp(&a.0)))?;
+
     let ratio = if typical > 0.0 {
         step.abs() / typical
     } else {
         f64::INFINITY
     };
+
     Some(Jump {
         at: at + 1,
         step: *step,
@@ -43,6 +48,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     let Some(time) = frame.timeline() else {
         return Vec::new();
     };
+
     frame
         .series()
         .iter()
@@ -50,9 +56,11 @@ fn detect(frame: &Frame) -> Vec<Insight> {
             let found = jump(&s.values)?;
             let level = s.values.iter().map(|v| v.abs()).sum::<f64>() / s.values.len() as f64;
             let lasting = split(&s.values).is_some_and(|b| b.at == found.at && b.effect >= EFFECT);
+
             (found.ratio >= JUMP && found.step.abs() >= level * LEVEL && !lasting).then(|| {
                 let ratio = found.ratio.min(999.0);
                 let (rows, cited) = time.rows(found.at - 1..found.at + 1);
+
                 Insight::new(
                     ID,
                     &found.at.to_string(),
@@ -103,15 +111,19 @@ mod tests {
                 }
             })
             .collect();
+
         let found = jump(&values).unwrap();
         assert_eq!(found.at, 13);
         assert!(found.ratio > 20.0);
+
         let data = table(
             &["day", "visits"],
             (0..24).map(|i| vec![format!("2024-03-{:02}", i + 1), values[i].to_string()]),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
+
         assert!(
             found[0]
                 .statement
@@ -119,7 +131,9 @@ mod tests {
             "{}",
             found[0].statement
         );
+
         assert_eq!(found[0].cited, 2);
+
         assert_eq!(
             found[0].chart.as_ref().unwrap().grain.as_deref(),
             Some("day")

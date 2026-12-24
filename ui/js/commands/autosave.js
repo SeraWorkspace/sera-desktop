@@ -1,10 +1,11 @@
 import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { board } from "./board.js";
+import { space } from "./canvas.js";
 import { tabs } from "./tabs.js";
 
 const DELAY = 3000;
-const WATCHED = ["datasets", "active", "chart", "revision", "project", "tabs", "tab", "themes", "board"];
+const WATCHED = ["datasets", "active", "chart", "revision", "project", "tabs", "tab", "themes", "board", "canvas"];
 
 class Autosave {
     #timer = 0;
@@ -27,6 +28,7 @@ class Autosave {
             project: store.project?.path ?? null,
             themes: store.themes,
             board: board.saved(),
+            canvas: space.saved(),
             ...tabs.saved(),
         }).catch(() => {});
     }

@@ -1,5 +1,6 @@
 use super::{fill, literal, number, Grammar};
 use crate::{
+    formula::Formula,
     process::{self, Process, Window},
     store::{Cell, Kind, Table},
 };
@@ -9,6 +10,8 @@ pub struct Test(pub &'static str, pub &'static str);
 pub struct Cast(pub &'static str, pub &'static str);
 
 const SEARCHES: &[&str] = &["contains", "starts"];
+
+const SAMPLE: usize = 1000;
 
 fn amount(text: &str) -> Option<f64> {
     match Cell::parse(text.trim()) {
@@ -224,8 +227,49 @@ impl Grammar {
         ))
     }
 
+    fn formula(&self, process: &Process) -> Option<String> {
+        let name = process.column.trim();
+        let formula = Formula::parse(&process.value).ok()?;
+        let template = self.phrase("derive")?;
+        (!name.is_empty()).then(|| {
+            fill(
+                template,
+                &[
+                    ("name", &literal(name)),
+                    ("expr", &formula.code(self.language)),
+                ],
+            )
+        })
+    }
+
+    fn formulas(&self, processes: &[&Process]) -> Vec<String> {
+        let lines: Vec<String> = processes
+            .iter()
+            .filter(|p| p.action == process::FORMULA)
+            .filter_map(|p| self.formula(p))
+            .collect();
+        let imports: Vec<String> = self
+            .requires
+            .iter()
+            .filter(|need| lines.iter().any(|line| line.contains(need.0)))
+            .map(|need| need.1.to_owned())
+            .collect();
+        [imports, lines].concat()
+    }
+
     pub fn processes(&self, table: &Table, processes: &[Process]) -> Vec<String> {
         let enabled: Vec<&Process> = processes.iter().filter(|p| p.enabled).collect();
+        let typed = enabled
+            .iter()
+            .any(|p| p.action == process::FORMULA)
+            .then(|| {
+                let (rows, width) = table.shape();
+                let sample: Vec<u32> = (0..rows.min(SAMPLE) as u32).collect();
+                let every: Vec<usize> = (0..width).collect();
+                process::formulas(&table.select(Some(&sample), &every), processes).0
+            })
+            .flatten();
+        let table = typed.as_ref().unwrap_or(table);
         let rows: Vec<String> = enabled.iter().filter_map(|p| self.row(table, p)).collect();
         let filtered = (!rows.is_empty()).then(|| {
             [
@@ -235,9 +279,9 @@ impl Grammar {
             ]
             .concat()
         });
-        filtered
+        self.formulas(&enabled)
             .into_iter()
-            .flatten()
+            .chain(filtered.into_iter().flatten())
             .chain(
                 enabled
                     .iter()
@@ -279,6 +323,34 @@ mod tests {
             .unwrap()
             .grammar()
             .processes(&table(), processes)
+    }
+
+    #[test]
+    fn translates_formula_columns_before_the_filters() {
+        let steps = [
+            step("keep_where", "double", "gt", "4"),
+            step("formula", "double", "", "sales * 2"),
+            step("formula", "band", "", "if(sales > 2, \"high\", \"low\")"),
+            step("formula", "", "", "sales"),
+            step("formula", "broken", "", "sales +"),
+        ];
+        assert_eq!(
+            lines("pandas", &steps)[..5],
+            [
+                "import numpy as np",
+                r#"df["double"] = (df["sales"] * 2)"#,
+                r#"df["band"] = np.where((df["sales"] > 2), "high", "low")"#,
+                "keep = pd.Series(True, index=df.index)",
+                r#"keep &= (df["double"] > 4.0).fillna(False)"#,
+            ]
+        );
+        assert_eq!(
+            lines("polars", &steps)[..2],
+            [
+                r#"df = df.with_columns((pl.col("sales") * 2).alias("double"))"#,
+                r#"df = df.with_columns(pl.when((pl.col("sales") > 2)).then(pl.lit("high")).otherwise(pl.lit("low")).alias("band"))"#,
+            ]
+        );
     }
 
     #[test]

@@ -18,10 +18,14 @@ import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
+import { CanvasView } from "./views/canvas.js";
+import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
 import { paints } from "./commands/paints.js";
 import { PaintDialog } from "./views/paint.js";
+import { formulas } from "./commands/formulas.js";
+import { FormulaDialog } from "./views/formula.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -96,6 +100,7 @@ class Shell {
         streams.dialog = new StreamDialog($("stream"));
         board.attach(new TileDialog($("tile")));
         paints.attach(new PaintDialog($("paint")));
+        formulas.attach(new FormulaDialog($("formula")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
@@ -122,6 +127,7 @@ class Shell {
             table: new Grid($("table")),
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
+            canvas: new CanvasView($("canvas"), actions),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -213,6 +219,7 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         board.start();
+        space.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

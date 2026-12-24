@@ -27,6 +27,7 @@ inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", S
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
 inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
+inventory::submit! { Command("data.formula", Group::Data, 12, "Add a formula column…", None) }
 inventory::submit! { Command("data.combine-refresh", Group::Data, 12, "Refresh the appended folder", None) }
 inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproducible run", None) }
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }
@@ -88,6 +89,9 @@ inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…"
 inventory::submit! { Command("view.data", Group::View, 0, "Data view", Some("Mod+1")) }
 inventory::submit! { Command("view.chart", Group::View, 1, "Chart view", Some("Mod+2")) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", Some("Mod+3")) }
+inventory::submit! { Command("view.canvas", Group::View, 13, "Canvas", Some("Mod+5")) }
+inventory::submit! { Command("view.canvas-note", Group::View, 13, "Add a note to the canvas", None) }
+inventory::submit! { Command("view.canvas-arrange", Group::View, 13, "Arrange the canvas by lineage", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }
 inventory::submit! { Command("view.region-next", Group::View, 15, "Focus the next area", Some("F6")) }
 inventory::submit! { Command("view.region-previous", Group::View, 16, "Focus the previous area", Some("Shift+F6")) }

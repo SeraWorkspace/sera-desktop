@@ -198,6 +198,11 @@
       <b><a href="docs/features/chart-craft.md">Craft the chart</a></b><br>
       <sub>Click a title, an axis, the legend or a bar and change its text, color, size or place right on the chart. Every change is a SeraPlot chart method that reaches the code, with undo and reset.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/canvas.md"><img src="docs/screenshots/features/81-canvas.png" alt="A dataset linked to its script step, its process and two SeraPlot charts on the canvas, with a note"></a><br>
+      <b><a href="docs/features/canvas.md">Think on a canvas</a></b><br>
+      <sub>Datasets, steps, processes, charts, notebook cells and notes as cards on an infinite canvas, linked by where their data comes from and updated live.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">
@@ -211,6 +216,11 @@
       <a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats"><img src="docs/screenshots/features/62-conditional-formatting.png" alt="The grid with data bars on revenue, a colour scale on orders and the Partner channel highlighted"></a><br>
       <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
+    </td>
+    <td valign="top">
+      <a href="docs/features/formulas.md"><img src="docs/screenshots/features/80-formula-editor.png" alt="The formula editor previewing revenue - cost on the first rows with the function reference beside it"></a><br>
+      <b><a href="docs/features/formulas.md">Formula columns</a></b><br>
+      <sub>Spreadsheet-style formulas with completion, a live preview and 48 documented functions for numbers, text, dates and logic, exported as pandas, Polars and SQL.</sub>
     </td>
   </tr>
 </table>

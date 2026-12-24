@@ -6,7 +6,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use sera_desktop_core::{look::Look, paint::Rule};
+use sera_desktop_core::{canvas::Canvas, look::Look, paint::Rule};
 
 use crate::{
     ipc::endpoints::{processes::Step, scripts::Pipeline},
@@ -78,6 +78,8 @@ pub struct Project {
     pub themes: Vec<Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub board: Vec<Tile>,
+    #[serde(default, skip_serializing_if = "Canvas::is_empty")]
+    pub canvas: Canvas,
 }
 
 impl Project {
@@ -92,6 +94,7 @@ impl Project {
             tab: None,
             themes: Vec::new(),
             board: Vec::new(),
+            canvas: Canvas::default(),
         }
     }
 
@@ -105,6 +108,10 @@ impl Project {
 
     pub fn with_board(self, board: Vec<Tile>) -> Self {
         Self { board, ..self }
+    }
+
+    pub fn with_canvas(self, canvas: Canvas) -> Self {
+        Self { canvas, ..self }
     }
 
     pub fn parse(text: &str) -> Result<Self, Fault> {

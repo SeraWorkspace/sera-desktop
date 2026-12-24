@@ -1,5 +1,6 @@
 pub mod activity;
 pub mod cache;
+pub mod canvas;
 pub mod chart;
 pub mod code;
 pub mod combine;
@@ -7,6 +8,7 @@ pub mod command;
 pub mod craft;
 pub mod diff;
 pub mod flow;
+pub mod formula;
 pub mod insight;
 pub mod kernel;
 pub mod look;

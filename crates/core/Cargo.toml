@@ -20,11 +20,13 @@ inventory.workspace = true
 memchr.workspace = true
 memmap2.workspace = true
 rayon.workspace = true
+regex.workspace = true
 rhai.workspace = true
 semver.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2.workspace = true
+unicode-normalization.workspace = true
 zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]

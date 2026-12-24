@@ -46,10 +46,17 @@ writeFileSync(
         contributes: {
             columnActions: [{ title: "Scale by the factor", transform: "scale", kinds: ["numeric"] }],
             snippets: [{ title: "Peek at the frame", code: "frame.head()" }],
+            detectors: [{ title: "Units watch", function: "units" }],
         },
     }),
 );
-writeFileSync(resolve(addon, "main.rhai"), 'fn scale(name) { this.map(name, |v| v * setting("factor")); }\n');
+writeFileSync(
+    resolve(addon, "main.rhai"),
+    [
+        'fn scale(name) { this.map(name, |v| v * setting("factor")); }',
+        'fn units(table) { if !table.columns.contains("units") { return []; } [#{ statement: "`units` is watched by a plugin", score: 0.99, columns: ["units"], rows: [0, 1] }] }',
+    ].join("\n"),
+);
 const shared = resolve(out, "shared-plugin");
 mkdirSync(shared, { recursive: true });
 writeFileSync(
@@ -2425,8 +2432,10 @@ const steps = [
             await page.waitForSelector("text=orders.csv");
             await page.click("#toolbar [role=tab]:has-text('Insights')");
             const card = (detector) => page.locator(`#insights .insight[data-detector=${detector}]`).first();
-            for (const detector of ["correlation", "outlier", "segment", "trend"])
+            for (const detector of ["correlation", "outlier", "segment", "trend", '"tuned.units"'])
                 await card(detector).waitFor({ timeout: 30000 });
+            const plugged = await card('"tuned.units"').innerText();
+            if (!/units watch[\s\S]*watched by a plugin/i.test(plugged)) throw new Error(plugged);
             await until(
                 () =>
                     page.evaluate(() =>

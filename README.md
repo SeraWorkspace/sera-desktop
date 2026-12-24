@@ -222,6 +222,11 @@
       <b><a href="docs/features/formulas.md">Formula columns</a></b><br>
       <sub>Spreadsheet-style formulas with completion, a live preview and 48 documented functions for numbers, text, dates and logic, exported as pandas, Polars and SQL.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/pivot.md"><img src="docs/screenshots/features/84-pivot.png" alt="A pivot of daily sales by region and year against channels with subtotals and heat colouring"></a><br>
+      <b><a href="docs/features/pivot.md">Pivot your data</a></b><br>
+      <sub>Rows, columns, values and filters by drag and drop, exact subtotals, shares and changes, heat colouring and a double-click to the rows behind a cell.</sub>
+    </td>
   </tr>
 </table>
 

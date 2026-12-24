@@ -1,0 +1,221 @@
+.dialog.clean-dialog {
+    width: min(900px, 96vw);
+    max-height: 92vh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.clean-body {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: var(--space-6);
+    min-height: 0;
+}
+
+.clean-operations {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    overflow-y: auto;
+}
+
+.clean-operation {
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-2);
+    text-align: left;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.clean-operation:hover {
+    background: var(--hover);
+}
+
+.clean-operation.on {
+    background: var(--accent-soft);
+    color: var(--fg);
+    font-weight: var(--weight-medium);
+}
+
+.clean-main {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.clean-heading {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: var(--weight-strong);
+}
+
+.clean-note {
+    margin: calc(-1 * var(--space-3)) 0 0;
+    color: var(--fg-3);
+    font-size: var(--text-sm);
+}
+
+.clean-fields {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.clean-fields input:not([type="checkbox"]),
+.clean-fields select {
+    max-width: 420px;
+}
+
+.clean-names,
+.clean-range,
+.clean-lookup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.clean-names input {
+    width: 130px;
+    font-family: var(--mono);
+}
+
+.clean-checks {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.clean-pairs,
+.clean-clusters {
+    display: grid;
+    gap: 2px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.clean-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: 2px var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.clean-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+}
+
+.clean-count {
+    color: var(--fg-3);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs);
+}
+
+.clean-cluster {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto 180px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+}
+
+.clean-cluster:hover {
+    background: var(--hover);
+}
+
+.clean-members {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.clean-member {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    padding: 1px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--raised);
+    border: 1px solid var(--line);
+}
+
+.clean-member code {
+    font-family: var(--mono);
+    font-size: var(--text-xs);
+    white-space: pre;
+}
+
+.clean-member small {
+    color: var(--fg-3);
+}
+
+.clean-cluster .icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    color: var(--fg-3);
+}
+
+.clean-preview {
+    display: grid;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+}
+
+.clean-effect {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+}
+
+.clean-effect.bad {
+    color: var(--bad);
+    font-weight: var(--weight-regular);
+}
+
+.clean-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.clean-table th,
+.clean-table td {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.clean-table th {
+    color: var(--fg-3);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-xs);
+}
+
+.clean-table td {
+    font-family: var(--mono);
+    color: var(--fg-2);
+}
+
+.clean-table .clean-after {
+    background: var(--accent-soft);
+    color: var(--fg);
+}
+
+.clean-dialog .dialog-actions .spacer {
+    flex: 1;
+}

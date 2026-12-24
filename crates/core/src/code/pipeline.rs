@@ -1,5 +1,6 @@
 use super::{fill, literal, number, Grammar};
 use crate::{
+    clean,
     formula::Formula,
     process::{self, Process, Window},
     store::{Cell, Kind, Table},
@@ -227,9 +228,9 @@ impl Grammar {
         ))
     }
 
-    fn formula(&self, process: &Process) -> Option<String> {
-        let name = process.column.trim();
-        let formula = Formula::parse(&process.value).ok()?;
+    fn formula(&self, name: &str, text: &str) -> Option<String> {
+        let name = name.trim();
+        let formula = Formula::parse(text).ok()?;
         let template = self.phrase("derive")?;
         (!name.is_empty()).then(|| {
             fill(
@@ -242,11 +243,34 @@ impl Grammar {
         })
     }
 
+    fn derived(&self, process: &Process) -> Vec<String> {
+        if process.action == process::FORMULA {
+            return self
+                .formula(&process.column, &process.value)
+                .into_iter()
+                .collect();
+        }
+        let Some(cleaner) = clean::find(&process.operator) else {
+            return Vec::new();
+        };
+        let Ok(step) = clean::Step::read(&process.column, &process.value, &process.targets) else {
+            return Vec::new();
+        };
+        match cleaner.expressions(&step) {
+            Some(Ok(pairs)) => pairs
+                .iter()
+                .filter_map(|(name, text)| self.formula(name, text))
+                .collect(),
+            Some(Err(_)) => Vec::new(),
+            None => cleaner.lines(&step, self.language).unwrap_or_default(),
+        }
+    }
+
     fn formulas(&self, processes: &[&Process]) -> Vec<String> {
         let lines: Vec<String> = processes
             .iter()
-            .filter(|p| p.action == process::FORMULA)
-            .filter_map(|p| self.formula(p))
+            .filter(|p| process::derives(p))
+            .flat_map(|p| self.derived(p))
             .collect();
         let imports: Vec<String> = self
             .requires
@@ -261,12 +285,12 @@ impl Grammar {
         let enabled: Vec<&Process> = processes.iter().filter(|p| p.enabled).collect();
         let typed = enabled
             .iter()
-            .any(|p| p.action == process::FORMULA)
+            .any(|p| process::derives(p))
             .then(|| {
                 let (rows, width) = table.shape();
                 let sample: Vec<u32> = (0..rows.min(SAMPLE) as u32).collect();
                 let every: Vec<usize> = (0..width).collect();
-                process::formulas(&table.select(Some(&sample), &every), processes).0
+                process::derive(&table.select(Some(&sample), &every), processes).table
             })
             .flatten();
         let table = typed.as_ref().unwrap_or(table);
@@ -350,6 +374,45 @@ mod tests {
                 r#"df = df.with_columns((pl.col("sales") * 2).alias("double"))"#,
                 r#"df = df.with_columns(pl.when((pl.col("sales") > 2)).then(pl.lit("high")).otherwise(pl.lit("low")).alias("band"))"#,
             ]
+        );
+    }
+
+    #[test]
+    fn translates_cleaning_steps_in_their_order() {
+        let clean = |operator: &str, column: &str, options: &str, targets: &[&str]| Process {
+            targets: targets.iter().map(|t| t.to_string()).collect(),
+            ..step("clean", column, operator, options)
+        };
+        let steps = [
+            clean("parse_numbers", "sales", r#"{"locale":"fr"}"#, &[]),
+            clean("fill_down", "region", "", &[]),
+            clean(
+                "cap_outliers",
+                "sales",
+                r#"{"method":"percentile","low":5,"high":95}"#,
+                &[],
+            ),
+            clean("unpivot", "", "", &["sales"]),
+        ];
+        let pandas = lines("pandas", &steps);
+        assert!(pandas[0].contains("def parse_number(value, locale=\"auto\"):"));
+        assert_eq!(
+            pandas[1..],
+            [
+                r#"df["sales"] = df["sales"].map(lambda v: parse_number(v, "fr"))"#,
+                r#"df["region"] = df["region"].ffill()"#,
+                r#"low, high = df["sales"].quantile([0.05, 0.95])"#,
+                r#"df["sales"] = df["sales"].clip(low, high)"#,
+                concat!(
+                    r#"df = df.melt(id_vars=[c for c in df.columns if c not in ["sales"]], "#,
+                    r#"value_vars=["sales"], var_name="variable", value_name="value")"#,
+                ),
+            ]
+        );
+        let polars = lines("polars", &steps);
+        assert_eq!(
+            polars[2],
+            r#"df = df.with_columns(pl.col("region").fill_null(strategy="forward"))"#
         );
     }
 

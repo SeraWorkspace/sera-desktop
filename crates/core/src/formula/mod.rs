@@ -1,3 +1,4 @@
+mod clean;
 mod code;
 mod date;
 mod eval;
@@ -14,6 +15,7 @@ use std::fmt;
 
 use crate::store::Column;
 
+pub use clean::{amount, moment, pattern, tidy, LOCALES, PARSE_NUMBER, PATTERNS};
 pub use code::{Arg, Code, Language, Literal, Render};
 pub use eval::{Frame, Layers};
 pub use function::{all as functions, find as function, Check, Doc, Eval, Function, Returns};

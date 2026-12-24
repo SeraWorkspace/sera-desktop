@@ -64,7 +64,7 @@ fn preview(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let sample: Vec<u32> = (0..rows.min(SAMPLE) as u32).collect();
     let every: Vec<usize> = (0..width).collect();
     let head = dataset.scripted.select(Some(&sample), &every);
-    let derived = process::formulas(&head, before).0;
+    let derived = process::derive(&head, before).table;
     let table = derived.as_ref().unwrap_or(&head);
     let formula = match Formula::parse(&expression) {
         Ok(formula) => formula,

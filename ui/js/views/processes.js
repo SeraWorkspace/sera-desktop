@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { processes } from "../commands/processes.js";
 import { commands } from "../commands/registry.js";
 import { formulas } from "../commands/formulas.js";
+import { cleaning } from "../commands/cleaning.js";
 import { draggable, droppable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
@@ -11,7 +12,17 @@ export class ProcessPanel extends View {
     #open = null;
 
     constructor(root) {
-        super(root, ["active", "processes", "faults", "sourceColumns", "processCatalog", "datasets", "history"]);
+        super(root, [
+            "active",
+            "processes",
+            "faults",
+            "effects",
+            "sourceColumns",
+            "processCatalog",
+            "datasets",
+            "history",
+            "cleaners",
+        ]);
     }
 
     fault(index) {
@@ -74,6 +85,7 @@ export class ProcessPanel extends View {
                 ),
             ),
             fault && h("p.process-fault", {}, icon("alert"), fault),
+            this.effect(index),
             open &&
                 form &&
                 h(
@@ -84,6 +96,19 @@ export class ProcessPanel extends View {
         );
         draggable(node, "process", String(index), grip);
         return node;
+    }
+
+    effect(index) {
+        const effect = store.effects.find((e) => e.index === index);
+        if (!effect || this.fault(index)) return null;
+        const [before, after] = effect.rows;
+        const text =
+            before !== after
+                ? `${count(before)} → ${count(after)} rows`
+                : effect.cells === 1
+                  ? "1 cell changed"
+                  : `${count(effect.cells)} cells changed`;
+        return h("p.process-effect", {}, text);
     }
 
     edit(index) {
@@ -106,9 +131,10 @@ export class ProcessPanel extends View {
                 {
                     "aria-label": "Add a process",
                     onchange: (e) => {
-                        if (processes.action(e.target.value)?.form === "formula") {
+                        const form = processes.action(e.target.value)?.form;
+                        if (form === "formula" || form === "clean") {
                             e.target.value = "";
-                            return formulas.add();
+                            return form === "formula" ? formulas.add() : cleaning.open();
                         }
                         this.#open = store.processes.length;
                         processes.add(e.target.value);

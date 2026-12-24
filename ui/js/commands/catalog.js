@@ -22,6 +22,7 @@ import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { combine } from "./combine.js";
 import { formulas } from "./formulas.js";
+import { cleaning } from "./cleaning.js";
 import { runs } from "./runs.js";
 import { selection } from "./selection.js";
 import { streams } from "./streams.js";
@@ -152,6 +153,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         ),
         new Command("data.diff", () => versions.compare(), hasData),
         new Command("data.formula", () => formulas.add(), hasData),
+        new Command("data.clean", () => cleaning.open(), hasData),
         new Command(
             "data.combine",
             () => combine.join(),

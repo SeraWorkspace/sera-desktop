@@ -1,4 +1,5 @@
 mod app;
+mod canvas;
 mod captures;
 mod catalog;
 mod charts;

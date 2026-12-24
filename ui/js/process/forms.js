@@ -340,6 +340,50 @@ export class CalculateForm extends Form {
     }
 }
 
+export class FormulaForm extends Form {
+    blank() {
+        return { column: "", value: "" };
+    }
+
+    summary(process) {
+        return `${process.column || "…"} = ${process.value}`;
+    }
+
+    editor(process, change) {
+        const index = store.processes.indexOf(process);
+        return [
+            h(
+                "label.field",
+                {},
+                h("span", {}, "Name"),
+                h("input", {
+                    value: process.column,
+                    spellcheck: false,
+                    onchange: (e) => change(commit(e, { column: e.target.value.trim() })),
+                }),
+            ),
+            h(
+                "label.field",
+                {},
+                h("span", {}, "Formula"),
+                h("input.formula-inline", {
+                    value: process.value,
+                    spellcheck: false,
+                    onchange: (e) => change(commit(e, { value: e.target.value })),
+                }),
+            ),
+            h(
+                "button.link",
+                {
+                    type: "button",
+                    onclick: () => import("../commands/formulas.js").then(({ formulas }) => formulas.edit(index)),
+                },
+                "Open the formula editor",
+            ),
+        ];
+    }
+}
+
 export const forms = new Registry();
 
 forms.register(new ConditionForm("condition"));
@@ -348,3 +392,4 @@ forms.register(new RowsForm("rows"));
 forms.register(new KindForm("kind"));
 forms.register(new SortForm("sort"));
 forms.register(new CalculateForm("calculate"));
+forms.register(new FormulaForm("formula"));

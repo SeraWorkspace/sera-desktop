@@ -208,6 +208,13 @@
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
+      <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>
+      <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

@@ -6,6 +6,7 @@ pub mod combine;
 pub mod command;
 pub mod diff;
 pub mod flow;
+pub mod formula;
 pub mod kernel;
 pub mod look;
 pub mod paint;

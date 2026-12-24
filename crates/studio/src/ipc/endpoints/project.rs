@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use sera_desktop_core::{Dataset, DatasetId, Session};
+use sera_desktop_core::{canvas, Dataset, DatasetId, Session};
 
 use super::{
     processes::{decode, steps},
@@ -86,7 +86,11 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
     let project = Project::new(entries, active, chart)
         .with_tabs(tabs, tab)
         .with_themes(arg(args, "themes").unwrap_or_default())
-        .with_board(pin(arg(args, "board").unwrap_or_default(), index));
+        .with_board(pin(arg(args, "board").unwrap_or_default(), index))
+        .with_canvas(canvas::remap(
+            arg(args, "canvas").unwrap_or_default(),
+            index,
+        ));
     path.parent().map(std::fs::create_dir_all).transpose()?;
     std::fs::write(path, project.text())?;
     Ok(json!({ "path": path, "datasets": datasets.len() }))
@@ -185,6 +189,9 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
         "board": pin(project.board, |index| {
             opened.iter().find(|(i, _)| *i == index).map(|(_, id)| id.0)
         }),
+        "canvas": canvas::remap(project.canvas, |index| {
+            opened.iter().find(|(i, _)| *i == index).map(|(_, id)| id.0)
+        }),
         "datasets": session.datasets().iter().map(summary).collect::<Vec<_>>(),
         "missing": missing,
         "relinked": relinked,
@@ -227,10 +234,19 @@ mod tests {
             { "dataset": 999, "chart": chart, "x": 6, "y": 0, "w": 6, "h": 5 },
         ]);
         let themes = json!([{ "id": "house", "name": "House", "kind": "theme", "values": { "font": "Inter" } }]);
+        let sampled = format!("dataset:{}", sample["id"]);
+        let canvas = json!({
+            "cards": [
+                { "id": sampled, "kind": "dataset", "dataset": sample["id"], "x": 40.0, "y": 80.0 },
+                { "id": "dataset:999", "kind": "dataset", "dataset": 999, "x": 0.0, "y": 0.0 },
+                { "id": "note:1", "kind": "note", "x": 400.0, "y": 80.0, "text": "Check the north" }
+            ],
+            "view": { "x": -20.0, "y": 10.0, "k": 0.8 }
+        });
         let saved = dispatch(
             &studio,
             "project.save",
-            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1, "themes": themes, "board": board }),
+            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1, "themes": themes, "board": board, "canvas": canvas }),
         )
         .unwrap();
         let path = PathBuf::from(saved["path"].as_str().unwrap());
@@ -258,6 +274,17 @@ mod tests {
         assert_eq!(
             opened["board"],
             json!([{ "dataset": datasets[1]["id"], "chart": chart, "x": 0, "y": 0, "w": 6, "h": 5 }])
+        );
+        let reopened = format!("dataset:{}", datasets[1]["id"]);
+        assert_eq!(
+            opened["canvas"],
+            json!({
+                "cards": [
+                    { "id": reopened, "kind": "dataset", "dataset": datasets[1]["id"], "x": 40.0, "y": 80.0 },
+                    { "id": "note:1", "kind": "note", "x": 400.0, "y": 80.0, "text": "Check the north" }
+                ],
+                "view": { "x": -20.0, "y": 10.0, "k": 0.8 }
+            })
         );
         assert_eq!(
             opened["tabs"],

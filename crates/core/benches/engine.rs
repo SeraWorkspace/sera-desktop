@@ -318,6 +318,15 @@ fn settings() -> Criterion {
 criterion_group! {
     name = engine;
     config = settings();
-    targets = parsing, kernels, binding, aggregation, processing, insights, calculating, pivoting, formulating
+    targets =
+        parsing,
+        kernels,
+        binding,
+        aggregation,
+        processing,
+        insights,
+        calculating,
+        pivoting,
+        formulating
 }
 criterion_main!(engine);

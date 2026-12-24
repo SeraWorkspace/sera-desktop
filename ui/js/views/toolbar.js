@@ -33,6 +33,7 @@ const notebook = () => store.notebook !== null;
 const MODES = [
     ["table", "Data", always, data, "view.data"],
     ["chart", "Chart", always, data, "view.chart"],
+    ["pivot", "Pivot", always, data, "view.pivot"],
     ["board", "Dashboard", always, data, "view.board"],
     ["canvas", "Canvas", always, data, "view.canvas"],
     ["notebook", "Notebook", notebook, notebook, ""],

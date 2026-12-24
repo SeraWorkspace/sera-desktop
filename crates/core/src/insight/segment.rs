@@ -21,6 +21,7 @@ fn split(frame: &Frame, labels: &Labels, lane: &Lane) -> Option<Split> {
     let groups = labels.dictionary.len();
     let mut sums = vec![(0usize, 0.0f64); groups];
     let (mut n, mut total, mut squares) = (0usize, 0.0f64, 0.0f64);
+
     frame.sample.iter().for_each(|&row| {
         if let (Some(code), Some(v)) = (labels.at(row), lane.at(row)) {
             let slot = &mut sums[code as usize];
@@ -31,11 +32,14 @@ fn split(frame: &Frame, labels: &Labels, lane: &Lane) -> Option<Split> {
             squares += v * v;
         }
     });
+
     let mean = total / n as f64;
     let spread = squares - n as f64 * mean * mean;
+
     if n < 10 || spread <= f64::EPSILON * squares.max(1.0) {
         return None;
     }
+
     let between: f64 = sums
         .iter()
         .filter(|(c, _)| *c > 0)
@@ -44,6 +48,7 @@ fn split(frame: &Frame, labels: &Labels, lane: &Lane) -> Option<Split> {
             *c as f64 * (m - mean) * (m - mean)
         })
         .sum();
+
     let (code, (size, sum)) = sums
         .iter()
         .enumerate()
@@ -54,8 +59,10 @@ fn split(frame: &Frame, labels: &Labels, lane: &Lane) -> Option<Split> {
                 let rest = (total - s) / (n - c) as f64;
                 (m - rest).abs() * (*c as f64).sqrt()
             };
+
             gap(a.1).total_cmp(&gap(b.1)).then(b.0.cmp(&a.0))
         })?;
+
     Some(Split {
         eta: (between / spread).clamp(0.0, 1.0),
         code: code as u32,
@@ -72,6 +79,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
         .filter(|l| (2..=MOST).contains(&l.dictionary.len()))
         .flat_map(|l| frame.numbers.iter().map(move |n| (l, n)))
         .collect();
+
     let mut found: Vec<_> = pool::map(&pairs, |(labels, lane)| {
         split(frame, labels, lane)
             .filter(|s| s.eta >= EFFECT)
@@ -80,21 +88,26 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     .into_iter()
     .flatten()
     .collect();
+
     found.sort_by(|a, b| b.2.eta.total_cmp(&a.2.eta));
     found.truncate(COLUMNS);
+
     found
         .into_iter()
         .map(|(labels, lane, s)| {
             let segment = labels.label(s.code);
+
             let ratio = if s.rest.abs() > f64::EPSILON {
                 s.mean / s.rest
             } else {
                 f64::NAN
             };
+
             let compared = match ratio.is_finite() && ratio > 0.0 {
                 true => format!("{}× the rest", number(ratio)),
                 false => format!("against {} for the rest", number(s.rest)),
             };
+
             let rows: Vec<u32> = frame
                 .sample
                 .iter()
@@ -102,6 +115,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                 .take(super::ROWS)
                 .map(|&r| r as u32)
                 .collect();
+
             Insight::new(ID, segment, &[labels.name, lane.name], s.eta)
                 .says(format!(
                     "{} drives {}: {} = {} averages {}, {} (η² = {})",
@@ -149,11 +163,13 @@ mod tests {
             &["region", "shuffled", "revenue"],
             (0..400).map(|i| {
                 let region = ["north", "south", "east", "west"][i % 4];
+
                 let revenue = if region == "west" {
                     300 + i % 9
                 } else {
                     100 + i % 11
                 };
+
                 vec![
                     region.into(),
                     format!("s{}", (i / 4) % 3),
@@ -161,9 +177,11 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].columns, ["region", "revenue"]);
+
         assert!(
             found[0]
                 .statement
@@ -171,6 +189,7 @@ mod tests {
             "{}",
             found[0].statement
         );
+
         assert!(found[0].score > 0.9);
         assert_eq!(found[0].cited, 100);
         assert_eq!(found[0].chart.as_ref().unwrap().aggregate, "mean");

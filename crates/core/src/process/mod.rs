@@ -1,7 +1,7 @@
 mod action;
 mod calculate;
 mod condition;
-mod formula;
+mod derive;
 mod operator;
 mod order;
 mod period;
@@ -14,7 +14,7 @@ pub use calculate::{
     name as calculated, order as calculation_order, partition as calculation_partition,
     span as calculated_span,
 };
-pub use formula::{derive as formulas, names as columns, ACTION as FORMULA};
+pub use derive::{derive, derives, Derived, Effect, CLEAN, FORMULA};
 pub use operator::{all as operators, find as operator, Needle, Operator};
 pub use period::{today, Period, Window};
 pub use selection::Selection;
@@ -38,6 +38,8 @@ pub struct Outcome {
     pub table: Option<Table>,
     pub origin: Option<Vec<u32>>,
     pub faults: Vec<(usize, String)>,
+    pub effects: Vec<Effect>,
+    pub columns: Option<Vec<String>>,
 }
 
 fn prepare(table: &Table, processes: &[Process], selection: &mut Selection) {
@@ -59,11 +61,17 @@ fn prepare(table: &Table, processes: &[Process], selection: &mut Selection) {
 }
 
 pub fn apply(source: &Table, processes: &[Process]) -> Outcome {
-    let (derived, mut faults) = formula::derive(source, processes);
+    let Derived {
+        table: derived,
+        mut faults,
+        effects,
+    } = derive::derive(source, processes);
     let mut outcome = select(derived.as_ref().unwrap_or(source), processes);
     faults.append(&mut outcome.faults);
     faults.sort_by_key(|(index, _)| *index);
     outcome.faults = faults;
+    outcome.effects = effects;
+    outcome.columns = derived.as_ref().map(|table| table.names().to_vec());
     if outcome.table.is_none() {
         outcome.table = derived;
     }
@@ -116,6 +124,7 @@ fn select(table: &Table, processes: &[Process]) -> Outcome {
         table: Some(view),
         origin,
         faults,
+        ..Outcome::default()
     }
 }
 
@@ -358,8 +367,9 @@ mod tests {
             [0, 1, 2]
         );
         assert!(broken.table.is_none());
+        let named = apply(&table(), &[formula("area", "1"), formula("length", "2")]);
         assert_eq!(
-            crate::process::columns(&table(), &[formula("area", "1"), formula("length", "2")]),
+            named.columns.unwrap(),
             ["species", "length", "width", "area"]
         );
     }
@@ -385,7 +395,7 @@ mod tests {
     #[test]
     fn every_action_is_registered_once() {
         let ids: Vec<_> = actions().map(Action::id).collect();
-        assert_eq!(ids.len(), 11);
+        assert_eq!(ids.len(), 12);
         assert!(ids
             .iter()
             .all(|id| ids.iter().filter(|x| *x == id).count() == 1));

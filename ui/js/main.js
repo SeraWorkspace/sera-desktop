@@ -24,6 +24,8 @@ import { paints } from "./commands/paints.js";
 import { PaintDialog } from "./views/paint.js";
 import { formulas } from "./commands/formulas.js";
 import { FormulaDialog } from "./views/formula.js";
+import { cleaning } from "./commands/cleaning.js";
+import { CleanDialog } from "./views/clean.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -99,6 +101,7 @@ class Shell {
         board.attach(new TileDialog($("tile")));
         paints.attach(new PaintDialog($("paint")));
         formulas.attach(new FormulaDialog($("formula")));
+        cleaning.attach(new CleanDialog($("clean")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));

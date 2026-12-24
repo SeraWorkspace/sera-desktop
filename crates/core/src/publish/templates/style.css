@@ -1,0 +1,131 @@
+:root {
+    --ink: #1d1b18;
+    --muted: #6f6a62;
+    --paper: #faf8f4;
+    --card: #ffffff;
+    --line: #e7e2d9;
+    --accent: #8a5a12;
+    --radius: 12px;
+    --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 var(--font);
+}
+
+.head {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 48px 32px 24px;
+}
+
+.head h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.head p {
+    margin: 6px 0 0;
+    color: var(--muted);
+}
+
+.charts,
+.embeds {
+    display: grid;
+    gap: 24px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 32px 56px;
+}
+
+.chart {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow:
+        0 0 0 1px var(--line),
+        0 8px 24px -16px rgba(29, 27, 24, 0.25);
+}
+
+.chart iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+}
+
+.chart figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+}
+
+.chart a {
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.chart a:hover {
+    text-decoration: underline;
+}
+
+.single {
+    height: 100vh;
+    overflow: hidden;
+    background: var(--card);
+}
+
+.single .frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.embed {
+    padding: 20px 24px;
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--line);
+}
+
+.embed h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.embed h3 {
+    margin: 16px 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.embed pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow: auto;
+    border-radius: 8px;
+    background: var(--paper);
+    font: 13px/1.5 var(--mono);
+    white-space: pre-wrap;
+    word-break: break-all;
+}

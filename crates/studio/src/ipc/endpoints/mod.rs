@@ -7,6 +7,7 @@ mod code_cells;
 mod column;
 mod combine;
 mod connections;
+mod craft;
 mod crashes;
 mod datasets;
 mod diff;

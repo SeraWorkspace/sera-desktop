@@ -193,6 +193,11 @@
       <b><a href="docs/features/combining-data.md">Combine sources</a></b><br>
       <sub>Left, inner, right, full, anti and semi joins with every unmatched row and repeated key counted before you apply, and a folder of monthly exports appended into one table.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/chart-craft.md"><img src="docs/screenshots/features/79-chart-craft.png" alt="The craft panel open on the title of a bar chart"></a><br>
+      <b><a href="docs/features/chart-craft.md">Craft the chart</a></b><br>
+      <sub>Click a title, an axis, the legend or a bar and change its text, color, size or place right on the chart. Every change is a SeraPlot chart method that reaches the code, with undo and reset.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">

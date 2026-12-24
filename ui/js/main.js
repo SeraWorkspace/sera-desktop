@@ -43,6 +43,8 @@ import { PythonDialog } from "./views/python.js";
 import { DiffDialog } from "./views/diff.js";
 import { versions } from "./commands/versions.js";
 import { runs } from "./commands/runs.js";
+import { time } from "./commands/timeline.js";
+import { MomentsDialog } from "./views/moments.js";
 import { FlowDialog } from "./views/flow.js";
 import { ColumnDialog } from "./views/column.js";
 import { columns } from "./commands/columns.js";
@@ -111,6 +113,7 @@ class Shell {
         actions.diff = new DiffDialog($("diff"));
         versions.attach(actions.diff);
         runs.attach();
+        time.start(actions, new MomentsDialog($("moments")));
         actions.flow = new FlowDialog($("flow"));
         columns.attach(new ColumnDialog($("column"), actions.python));
         actions.crashes = new CrashDialog($("crashes"));

@@ -2290,7 +2290,7 @@ const steps = [
             await until(
                 () =>
                     page.evaluate(() =>
-                        /<svg[\s\S]*rect/.test(
+                        /<svg[\s\S]*(path|polyline)/.test(
                             document.querySelector("[data-panel=inspector] .contract-monitor")?.srcdoc ?? "",
                         ),
                     ),

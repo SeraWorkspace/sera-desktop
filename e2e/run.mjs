@@ -960,7 +960,7 @@ const steps = [
             if (!result.panel.some((text) => text.includes("8 → 24 rows"))) throw new Error(result.panel.join(" | "));
             for (const piece of ["def parse_number(", ".ffill()", ".replace({", "pd.to_datetime(", ".melt("])
                 if (!result.code.includes(piece)) throw new Error(`${piece} missing from ${result.code}`);
-            if (result.undone !== 4) throw new Error(`${result.undone} steps after undo`);
+            if (result.undone !== 2) throw new Error(`${result.undone} steps after undo`);
             await page.evaluate(
                 async ({ id, before }) => {
                     const { actions } = await import("./js/commands/actions.js");

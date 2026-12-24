@@ -3,6 +3,7 @@ import { count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { processes } from "../commands/processes.js";
 import { commands } from "../commands/registry.js";
+import { formulas } from "../commands/formulas.js";
 import { draggable, droppable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
@@ -105,6 +106,10 @@ export class ProcessPanel extends View {
                 {
                     "aria-label": "Add a process",
                     onchange: (e) => {
+                        if (processes.action(e.target.value)?.form === "formula") {
+                            e.target.value = "";
+                            return formulas.add();
+                        }
                         this.#open = store.processes.length;
                         processes.add(e.target.value);
                     },

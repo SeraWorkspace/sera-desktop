@@ -18,6 +18,7 @@ mod export;
 mod files;
 mod flow;
 pub mod formats;
+mod formulas;
 mod gallery;
 mod help;
 mod journal;

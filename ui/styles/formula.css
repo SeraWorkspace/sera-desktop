@@ -1,0 +1,301 @@
+.dialog.formula-dialog {
+    width: min(980px, 96vw);
+    max-height: 92vh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.formula-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-6);
+    min-height: 0;
+}
+
+.formula-main {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.formula-name {
+    max-width: 280px;
+    font-family: var(--mono);
+}
+
+.formula-editor {
+    position: relative;
+}
+
+.formula-code {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 76px;
+    resize: vertical;
+    padding: var(--space-3) var(--space-4);
+    font: var(--text-md) / var(--leading) var(--mono);
+    color: var(--fg);
+    background: var(--code-bg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+}
+
+.formula-code:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.formula-suggest {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    margin: 0;
+    padding: var(--space-2);
+    list-style: none;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+}
+
+.formula-match {
+    display: grid;
+    grid-template-columns: 18px auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: var(--text-sm);
+}
+
+.formula-match.on,
+.formula-match:hover {
+    background: var(--accent-soft);
+}
+
+.formula-match-kind {
+    display: inline-flex;
+    color: var(--fg-3);
+}
+
+.formula-match-kind .icon {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
+.formula-match-note {
+    overflow: hidden;
+    color: var(--fg-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.formula-fault {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bad) 9%, var(--surface));
+    color: var(--fg);
+    font-size: var(--text-sm);
+}
+
+.formula-fault p {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--bad);
+}
+
+.formula-mark {
+    font-family: var(--mono);
+    white-space: pre-wrap;
+    color: var(--fg-2);
+}
+
+.formula-bad {
+    color: var(--bad);
+    text-decoration: underline wavy var(--bad);
+    text-underline-offset: 3px;
+}
+
+.formula-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--fg-3);
+}
+
+.formula-type {
+    padding: 1px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: var(--text-xs);
+}
+
+.formula-type:empty {
+    display: none;
+}
+
+.formula-preview {
+    overflow: auto;
+    max-height: 250px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.formula-preview .empty {
+    margin: 0;
+    padding: var(--space-5);
+    color: var(--fg-3);
+    font-size: var(--text-sm);
+}
+
+.formula-rows {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.formula-rows th,
+.formula-rows td {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.formula-rows th {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    font-weight: var(--weight-medium);
+    color: var(--fg-2);
+}
+
+.formula-rows td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.formula-rows .formula-out {
+    background: var(--accent-soft);
+    color: var(--fg);
+    font-weight: var(--weight-medium);
+}
+
+.formula-blank {
+    color: var(--fg-3);
+    font-weight: var(--weight-regular);
+    font-style: italic;
+}
+
+.formula-tabs {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.formula-tab {
+    padding: var(--space-1) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--fg-3);
+    font-size: var(--text-xs);
+    cursor: pointer;
+}
+
+.formula-tab.on {
+    border-color: var(--line);
+    background: var(--raised);
+    color: var(--fg);
+}
+
+.formula-translation {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    min-height: 1.6em;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    font: var(--text-xs) / var(--leading) var(--mono);
+    color: var(--fg-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.formula-reference {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    min-height: 0;
+    max-height: 62vh;
+}
+
+.formula-functions {
+    overflow-y: auto;
+    padding-right: var(--space-2);
+}
+
+.formula-group {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--fg-3);
+}
+
+.formula-group:first-child {
+    margin-top: 0;
+}
+
+.formula-function {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: var(--space-3);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-2);
+    text-align: left;
+    font-size: var(--text-xs);
+    cursor: pointer;
+}
+
+.formula-function:hover,
+.formula-function:focus-visible {
+    background: var(--hover);
+}
+
+.formula-function code {
+    font-family: var(--mono);
+    color: var(--fg);
+}
+
+.formula-function .formula-example {
+    color: var(--fg-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.formula-inline {
+    font-family: var(--mono);
+}
+
+.formula-dialog .dialog-actions .spacer {
+    flex: 1;
+}

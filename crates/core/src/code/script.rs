@@ -378,7 +378,7 @@ impl Expression<'_> {
 }
 
 impl Grammar {
-    fn phrase(&self, key: &str) -> Option<&'static str> {
+    pub(super) fn phrase(&self, key: &str) -> Option<&'static str> {
         self.phrases.iter().find(|p| p.0 == key).map(|p| p.1)
     }
 

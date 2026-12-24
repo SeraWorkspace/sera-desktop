@@ -4,6 +4,7 @@ import { camera } from "../engine/camera.js";
 import { crafter } from "../engine/craft.js";
 import { focus } from "../layout/focus.js";
 import { board } from "./board.js";
+import { space } from "./canvas.js";
 import { actions } from "./actions.js";
 import { finder } from "./find.js";
 import { processes } from "./processes.js";
@@ -236,6 +237,23 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("view.chart", () => store.set({ mode: "chart" }), hasData),
         new Command("chart.library", () => actions.library.open(), solo),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
+        new Command("view.canvas", () => store.set({ mode: "canvas" }), hasData),
+        new Command(
+            "view.canvas-note",
+            () => {
+                store.set({ mode: "canvas" });
+                requestAnimationFrame(() => document.dispatchEvent(new CustomEvent("canvas-note")));
+            },
+            hasData,
+        ),
+        new Command(
+            "view.canvas-arrange",
+            () => {
+                store.set({ mode: "canvas" });
+                space.arrange();
+            },
+            hasData,
+        ),
         new Command(
             "view.present",
             () => (presenter.open ? presenter.close() : presenter.start()),

@@ -18,6 +18,8 @@ import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
+import { CanvasView } from "./views/canvas.js";
+import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
 import { paints } from "./commands/paints.js";
@@ -125,6 +127,7 @@ class Shell {
             table: new Grid($("table")),
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
+            canvas: new CanvasView($("canvas"), actions),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -216,6 +219,7 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         board.start();
+        space.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

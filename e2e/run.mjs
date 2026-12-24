@@ -1428,6 +1428,68 @@ const steps = [
         },
     ],
     [
+        "the canvas links a dataset to its process and chart, pans and zooms without selecting text and stays fluid with hundreds of cards",
+        async (page) => {
+            const drop = { action: "keep_where", enabled: true, column: "region", operator: "ne", value: "west" };
+            await page.evaluate(
+                (step) => import("./js/commands/processes.js").then((m) => m.processes.apply([step])),
+                drop,
+            );
+            await page.click("#toolbar [role='tab']:has-text('Canvas')");
+            await page.waitForSelector(".canvas-card[data-kind=dataset]");
+            await page.waitForSelector(".canvas-card[data-kind=process]");
+            await page.waitForSelector(".canvas-card[data-kind=chart]");
+            const linked = await page.evaluate(() => {
+                const wires = [...document.querySelectorAll(".canvas-wires path")];
+                const from = (kind) => wires.some((path) => path.dataset.from.startsWith(kind));
+                const into = (kind) => wires.some((path) => path.dataset.to.startsWith(kind));
+                return from("dataset") && into("process") && from("process") && into("chart");
+            });
+            if (!linked) throw new Error("the canvas does not link the dataset, its process and its chart");
+            await page
+                .frameLocator(".canvas-card[data-kind=chart] iframe")
+                .first()
+                .locator("svg")
+                .first()
+                .waitFor({ timeout: 60000 });
+            const view = () => page.evaluate(() => import("./js/core/store.js").then((m) => m.store.canvas.view));
+            const before = await view();
+            const box = await page.locator(".canvas-board").boundingBox();
+            await page.mouse.move(box.x + box.width - 40, box.y + box.height - 120);
+            await page.mouse.down();
+            await page.mouse.move(box.x + box.width - 240, box.y + box.height - 200, { steps: 10 });
+            await page.mouse.up();
+            const panned = await view();
+            if (panned.x >= before.x) throw new Error("dragging the background did not pan the canvas");
+            if (await page.evaluate(() => String(getSelection()))) throw new Error("panning the canvas selected text");
+            await page.mouse.wheel(0, -400);
+            await until(async () => (await view()).k > panned.k, "the canvas to zoom in");
+            const fluid = await page.evaluate(async () => {
+                const { space } = await import("./js/commands/canvas.js");
+                const { store } = await import("./js/core/store.js");
+                const notes = Array.from({ length: 300 }, (_, i) =>
+                    space.note((i % 20) * 280, 600 + Math.floor(i / 20) * 180, `n${i}`),
+                );
+                await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+                const board = document.querySelector(".canvas-board");
+                const started = performance.now();
+                for (let step = 0; step < 60; step += 1) {
+                    space.look({ ...store.canvas.view, x: store.canvas.view.x - 40 });
+                    await new Promise((done) => requestAnimationFrame(done));
+                }
+                const frame = (performance.now() - started) / 60;
+                const counts = [Number(board.dataset.cards), Number(board.dataset.mounted)];
+                notes.forEach((note) => space.remove(note.id));
+                return { frame, counts };
+            });
+            if (fluid.counts[0] < 300 || fluid.counts[1] >= fluid.counts[0])
+                throw new Error(`the canvas mounted ${fluid.counts[1]} of ${fluid.counts[0]} cards`);
+            if (fluid.frame > 50) throw new Error(`panning took ${Math.round(fluid.frame)} ms a frame`);
+            await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
+            await page.click("#toolbar [role='tab']:has-text('Chart')");
+        },
+    ],
+    [
         "craft mode edits the title, a mark and their position as chart methods, with undo and reset",
         async (page) => {
             const calls = () =>

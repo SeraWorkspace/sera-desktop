@@ -1,6 +1,6 @@
 import { store } from "../core/store.js";
 
-const MODES = ["table", "chart", "board"];
+const MODES = ["table", "chart", "board", "canvas"];
 
 let issued = 0;
 

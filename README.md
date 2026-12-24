@@ -199,6 +199,13 @@
       <sub>Click a title, an axis, the legend or a bar and change its text, color, size or place right on the chart. Every change is a SeraPlot chart method that reaches the code, with undo and reset.</sub>
     </td>
     <td valign="top">
+      <a href="docs/features/canvas.md"><img src="docs/screenshots/features/81-canvas.png" alt="A dataset linked to its script step, its process and two SeraPlot charts on the canvas, with a note"></a><br>
+      <b><a href="docs/features/canvas.md">Think on a canvas</a></b><br>
+      <sub>Datasets, steps, processes, charts, notebook cells and notes as cards on an infinite canvas, linked by where their data comes from and updated live.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles"><img src="docs/screenshots/features/59-dashboard-tiles.png" alt="A sales dashboard with KPI tiles comparing the last month with the one before, a note, a table tile and charts"></a><br>
       <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>

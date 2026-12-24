@@ -172,7 +172,16 @@ inventory::submit! { Point("columnActions", "Column actions", "Entries in the co
 inventory::submit! { Point("snippets", "Notebook snippets", "Cells the notebook can insert from the command palette", snippet, free, Some(Group::Notebook)) }
 inventory::submit! { Point("presets", "Chart presets", "A chart family and variant with its parameters and SeraPlot chart methods, applied from the command palette", preset, free, Some(Group::Chart)) }
 inventory::submit! { Point("themes", "Themes", "Chart themes and app themes listed with the saved ones", theme, free, None) }
-inventory::submit! { Point("detectors", "Insight detectors", "Functions that read the open table and return findings for the Insights view, ranked with the built-in ones", detector, free, None) }
+inventory::submit! {
+    Point(
+        "detectors",
+        "Insight detectors",
+        "Functions that read the open table and return findings for the Insights view",
+        detector,
+        free,
+        None,
+    )
+}
 
 #[cfg(test)]
 mod tests {

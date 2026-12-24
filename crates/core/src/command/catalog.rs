@@ -26,6 +26,11 @@ inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", Non
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("view.time-machine", Group::View, 17, "Time machine", Some("Mod+Alt+T")) }
+inventory::submit! { Command("edit.checkpoint", Group::Edit, 3, "Save a checkpoint", Some("Mod+Alt+S")) }
+inventory::submit! { Command("edit.compare-moments", Group::Edit, 4, "Compare two moments…", None) }
+inventory::submit! { Command("edit.previous-moment", Group::Edit, 5, "Previous moment", None) }
+inventory::submit! { Command("edit.next-moment", Group::Edit, 6, "Next moment", None) }
 inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
 inventory::submit! { Command("data.formula", Group::Data, 12, "Add a formula column…", None) }
 inventory::submit! { Command("data.clean", Group::Data, 12, "Clean a column…", None) }

@@ -46,6 +46,7 @@ pub mod shortcuts;
 mod streams;
 mod table;
 mod themes;
+mod timeline;
 mod updates;
 mod versions;
 mod windows;

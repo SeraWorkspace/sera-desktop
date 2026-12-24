@@ -22,6 +22,8 @@ import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
 import { paints } from "./commands/paints.js";
 import { PaintDialog } from "./views/paint.js";
+import { formulas } from "./commands/formulas.js";
+import { FormulaDialog } from "./views/formula.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -96,6 +98,7 @@ class Shell {
         streams.dialog = new StreamDialog($("stream"));
         board.attach(new TileDialog($("tile")));
         paints.attach(new PaintDialog($("paint")));
+        formulas.attach(new FormulaDialog($("formula")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));

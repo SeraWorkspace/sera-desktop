@@ -12,28 +12,35 @@ fn detect(frame: &Frame) -> Vec<Insight> {
     if frame.numbers.len() < 2 {
         return Vec::new();
     }
+
     let found = correlations(frame.table);
+
     let mut pairs: Vec<(usize, usize, f64)> = (0..found.names.len())
         .flat_map(|i| (i + 1..found.names.len()).map(move |j| (i, j)))
         .filter_map(|(i, j)| Some((i, j, found.matrix[i][j]?)))
         .filter(|(_, _, r)| r.abs() >= STRONG)
         .collect();
+
     pairs.sort_by(|a, b| {
         b.2.abs()
             .total_cmp(&a.2.abs())
             .then((a.0, a.1).cmp(&(b.0, b.1)))
     });
+
     pairs.truncate(PAIRS);
+
     pairs
         .into_iter()
         .map(|(i, j, r)| {
             let (a, b) = (found.names[i], found.names[j]);
+
             let how = match (r >= 0.0, r.abs() >= 0.9) {
                 (true, true) => "rise and fall together",
                 (true, false) => "tend to rise together",
                 (false, true) => "move in opposite directions",
                 (false, false) => "tend to move in opposite directions",
             };
+
             Insight::new(ID, "", &[a, b], r.abs())
                 .says(format!(
                     "{} and {} {how} (r = {})",
@@ -75,15 +82,19 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found[0].columns, ["x", "inverse"]);
+
         assert_eq!(
             found[0].statement,
             "`x` and `inverse` move in opposite directions (r = -1)"
         );
+
         assert!(found
             .iter()
             .all(|i| !i.columns.contains(&"noise".to_string())));
+
         assert_eq!(found[0].chart.as_ref().unwrap().bindings["y"], "inverse");
     }
 }

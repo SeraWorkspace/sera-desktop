@@ -768,6 +768,98 @@ const steps = [
         },
     ],
     [
+        "a formula column is written with autocomplete, previewed, filtered on and exported as code",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const path = resolve(out, "margins.csv");
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return ["North", "South"].map((region, r) => [
+                    day,
+                    region,
+                    100 + ((i * 13 + r * 7) % 90),
+                    40 + (i % 17),
+                ]);
+            }).flat();
+            writeFileSync(path, ["day,region,revenue,cost", ...rows.map((row) => row.join(","))].join("\n"));
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                return store.active;
+            }, path);
+            await page.evaluate(() => import("./js/commands/formulas.js").then(({ formulas }) => void formulas.add()));
+            await page.waitForSelector("#formula:not([hidden]) .formula-code");
+            await page.fill("#formula .formula-name", "margin");
+            await page.fill("#formula .formula-code", "revenue +");
+            await page.waitForSelector("#formula .formula-fault:not([hidden])");
+            const fault = await page.textContent("#formula .formula-fault p");
+            if (!fault.includes("ends too early")) throw new Error(fault);
+            if (!(await page.isDisabled("#formula button[type=submit]")))
+                throw new Error("a broken formula can be added");
+            await page.fill("#formula .formula-code", "");
+            await page.click("#formula .formula-code");
+            await page.keyboard.type("reve");
+            await page.waitForSelector("#formula .formula-suggest:not([hidden]) .formula-match.on:has-text('revenue')");
+            await page.keyboard.press("Tab");
+            await page.keyboard.type(" - cost");
+            if ((await page.inputValue("#formula .formula-code")) !== "revenue - cost")
+                throw new Error(await page.inputValue("#formula .formula-code"));
+            await page.waitForSelector("#formula .formula-type:text-is('number')");
+            const first = await page.textContent("#formula .formula-rows tbody tr:first-child .formula-out");
+            if (first !== String(rows[0][2] - rows[0][3])) throw new Error(`previewed ${first}`);
+            await page.click("#formula .formula-tab:has-text('SQL')");
+            const sql = await page.textContent("#formula .formula-translation");
+            if (sql !== '("revenue" - "cost")') throw new Error(sql);
+            await page.click("#formula button[type=submit]");
+            await page.waitForSelector("#formula", { state: "hidden" });
+            await page.waitForSelector(".grid-head .header:has-text('margin')");
+            const result = await page.evaluate(async (id) => {
+                const { processes } = await import("./js/commands/processes.js");
+                const { store } = await import("./js/core/store.js");
+                const { call } = await import("./js/core/ipc.js");
+                const band = {
+                    action: "formula",
+                    enabled: true,
+                    column: "band",
+                    value: 'if(margin > 100, "high", "low")',
+                };
+                const keep = { action: "keep_where", enabled: true, column: "band", operator: "eq", value: "high" };
+                await processes.apply([...store.processes, band, keep]);
+                const code = await call("code.processes", { id, dialect: "pandas" });
+                return {
+                    steps: store.processes.map((p) => p.action),
+                    rows: store.dataset.rows,
+                    faults: store.faults,
+                    code: code.code,
+                    columns: store.sourceColumns,
+                };
+            }, id);
+            const high = rows.filter((row) => row[2] - row[3] > 100).length;
+            if (result.rows !== high) throw new Error(`${result.rows} rows kept, ${high} expected`);
+            if (result.faults.length) throw new Error(JSON.stringify(result.faults));
+            if (result.steps.join() !== "formula,formula,keep_where") throw new Error(result.steps.join());
+            if (!result.code.includes('df["margin"] = (df["revenue"] - df["cost"])')) throw new Error(result.code);
+            if (!result.code.includes('df["band"] = np.where((df["margin"] > 100), "high", "low")'))
+                throw new Error(result.code);
+            if (!result.columns.includes("band")) throw new Error(result.columns.join());
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

@@ -217,6 +217,11 @@
       <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/formulas.md"><img src="docs/screenshots/features/80-formula-editor.png" alt="The formula editor previewing revenue - cost on the first rows with the function reference beside it"></a><br>
+      <b><a href="docs/features/formulas.md">Formula columns</a></b><br>
+      <sub>Spreadsheet-style formulas with completion, a live preview and 48 documented functions for numbers, text, dates and logic, exported as pandas, Polars and SQL.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">

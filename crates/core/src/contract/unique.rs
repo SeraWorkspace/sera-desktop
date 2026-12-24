@@ -14,6 +14,7 @@ fn check(table: &Table, clause: &Clause, _: &Context) -> Result<Finding, String>
     let column = clause.column(table)?;
     let mut seen = HashSet::with_capacity(column.len());
     let repeated = (0..column.len()).filter(|&r| key(column, r).is_some_and(|k| !seen.insert(k)));
+
     Ok(Finding::rows(repeated, |n| match n {
         0 => "every value is unique".into(),
         n => format!("{n} values repeat an earlier one"),
@@ -33,8 +34,10 @@ mod tests {
             &["id", "n"],
             &[&["a", "1"], &["b", "1"], &["a", ""], &["c", ""]],
         );
+
         let ids = run(&data, Clause::new("unique", Some("id"), json!({})));
         assert_eq!((ids.failing, ids.rows.clone()), (1, vec![2]));
+
         assert_eq!(
             run(&data, Clause::new("unique", Some("n"), json!({}))).rows,
             [1]

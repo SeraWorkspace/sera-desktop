@@ -5,12 +5,14 @@ mod script;
 
 use std::path::Path;
 
-use crate::{profile::Spread, source, store::Kind};
+use crate::{formula::Language, profile::Spread, source, store::Kind};
 
 pub use pipeline::{Cast, Test};
 pub use script::{rename, statements, Phrase};
 
 pub struct Reader(pub &'static str, pub &'static str, pub &'static str);
+
+pub struct Need(pub &'static str, pub &'static str);
 
 pub struct Grammar {
     pub import: &'static str,
@@ -43,6 +45,8 @@ pub struct Grammar {
     pub ordered: &'static str,
     pub unordered: &'static str,
     pub everyone: &'static str,
+    pub language: Language,
+    pub requires: &'static [Need],
 }
 
 pub struct Dialect(pub &'static str, pub &'static str, pub &'static Grammar);

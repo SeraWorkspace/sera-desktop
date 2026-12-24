@@ -67,6 +67,7 @@ pub struct Contract {
 impl Contract {
     pub fn read(text: &str) -> Result<Self, String> {
         let contract: Contract = serde_json::from_str(text).map_err(|e| e.to_string())?;
+
         match contract.clauses.iter().find(|c| find(&c.rule).is_none()) {
             Some(unknown) => Err(format!("no rule named {}", unknown.rule)),
             None => Ok(contract),
@@ -90,12 +91,14 @@ impl Finding {
     pub fn rows(rows: impl Iterator<Item = usize>, message: impl FnOnce(usize) -> String) -> Self {
         let mut failing = 0;
         let mut kept = Vec::new();
+
         rows.for_each(|row| {
             failing += 1;
             if kept.len() < ROWS {
                 kept.push(row as u32);
             }
         });
+
         Self {
             failing,
             message: message(failing),
@@ -174,9 +177,11 @@ pub fn find(id: &str) -> Option<&'static Rule> {
 pub fn check(table: &Table, contract: &Contract, context: &Context) -> Vec<Outcome> {
     pool::map(&contract.clauses, |clause| {
         let rule = find(&clause.rule);
+
         let found = rule
             .ok_or_else(|| format!("no rule named {}", clause.rule))
             .and_then(|rule| rule.check(table, clause, context));
+
         match found {
             Ok(finding) => Outcome {
                 clause: clause.clone(),
@@ -227,6 +232,7 @@ mod tests {
     #[test]
     fn every_rule_is_listed_with_a_title_and_a_scope() {
         let ids: Vec<_> = all().iter().map(|r| r.id()).collect();
+
         assert_eq!(
             ids,
             [
@@ -240,6 +246,7 @@ mod tests {
                 "unique"
             ]
         );
+
         assert!(all()
             .iter()
             .all(|r| !r.title().is_empty() && ["column", "table"].contains(&r.scope())));
@@ -250,9 +257,11 @@ mod tests {
         let contract = Contract {
             clauses: vec![Clause::new("range", Some("n"), json!({ "min": 0 }))],
         };
+
         let text = contract.write();
         assert!(text.contains("\"rule\": \"range\""));
         assert_eq!(Contract::read(&text).unwrap(), contract);
+
         assert!(Contract::read(r#"{"clauses":[{"rule":"nope"}]}"#)
             .unwrap_err()
             .contains("nope"));

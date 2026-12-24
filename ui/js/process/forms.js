@@ -405,44 +405,47 @@ const options = (process) => {
 
 export class CleanForm extends Form {
     blank() {
-        return { column: store.column ?? store.sourceColumns[0] ?? "", operator: "fill_down", value: "{}" };
+        const column = store.column ?? store.sourceColumns[0] ?? "";
+
+        return { column, operator: "fill_down", value: "{}" };
     }
 
     summary(process) {
-        const title = store.cleaners?.find((c) => c.id === process.operator)?.title ?? process.operator;
+        const cleaner = store.cleaners?.find((c) => c.id === process.operator);
+        const title = cleaner?.title ?? process.operator;
         const detail = DETAILS[process.operator]?.(options(process));
-        const subject = process.operator === "unpivot" ? process.targets.join(", ") : process.column;
-        return [title, subject && `· ${subject}`, detail && `(${detail})`].filter(Boolean).join(" ");
+        const wide = process.operator === "unpivot";
+        const subject = wide ? process.targets.join(", ") : process.column;
+
+        const parts = [title, subject && `· ${subject}`, detail && `(${detail})`];
+
+        return parts.filter(Boolean).join(" ");
+    }
+
+    examples(effect) {
+        if (!effect?.examples?.length) return null;
+
+        const row = ([before, after]) => {
+            const cells = [before || "∅", "→", after || "∅"].map((text) => h("td", {}, text));
+            return h("tr", {}, cells);
+        };
+
+        return h("table.process-examples", {}, h("tbody", {}, effect.examples.map(row)));
     }
 
     editor(process) {
         const index = store.processes.indexOf(process);
         const effect = store.effects?.find((e) => e.index === index);
-        return [
-            effect?.examples?.length > 0 &&
-                h(
-                    "table.process-examples",
-                    {},
-                    h(
-                        "tbody",
-                        {},
-                        effect.examples.map(([before, after]) =>
-                            h("tr", {}, h("td", {}, before || "∅"), h("td", {}, "→"), h("td", {}, after || "∅")),
-                        ),
-                    ),
-                ),
-            h(
-                "button.link",
-                {
-                    type: "button",
-                    onclick: () =>
-                        import("../commands/cleaning.js").then(({ cleaning }) =>
-                            cleaning.open(process.column || store.column, index, process.operator),
-                        ),
-                },
-                "Open the cleaning editor",
-            ),
-        ];
+
+        const reopen = async () => {
+            const { cleaning } = await import("../commands/cleaning.js");
+            cleaning.open(process.column || store.column, index, process.operator);
+        };
+
+        const label = "Open the cleaning editor";
+        const button = h("button.link", { type: "button", onclick: reopen }, label);
+
+        return [this.examples(effect), button];
     }
 }
 

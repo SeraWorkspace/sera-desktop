@@ -9,66 +9,137 @@ const DELAY = 250;
 const FILTERS = [{ name: "Data contract", extensions: ["json"] }];
 
 export class Field {
-    constructor(name, label, kind = "number", hint = "") {
+    constructor({ name, label, hint = "" }) {
         this.name = name;
         this.label = label;
-        this.kind = kind;
         this.hint = hint;
+        this.kind = "text";
     }
 
     read(text) {
-        if (this.kind === "number") return text.trim() === "" ? undefined : Number(text);
-        if (this.kind === "list")
-            return text
-                .split(",")
-                .map((value) => value.trim())
-                .filter(Boolean);
         return text.trim() || undefined;
     }
 
     show(value) {
-        if (value === undefined || value === null) return "";
-        return Array.isArray(value) ? value.join(", ") : String(value);
+        return value === undefined || value === null ? "" : String(value);
+    }
+}
+
+class NumberField extends Field {
+    constructor(options) {
+        super(options);
+        this.kind = "number";
+    }
+
+    read(text) {
+        return text.trim() === "" ? undefined : Number(text);
+    }
+}
+
+class ListField extends Field {
+    constructor(options) {
+        super(options);
+        this.kind = "list";
+    }
+
+    read(text) {
+        const values = text.split(",").map((value) => value.trim());
+
+        return values.filter(Boolean);
+    }
+
+    show(value) {
+        return Array.isArray(value) ? value.join(", ") : super.show(value);
+    }
+}
+
+class KindField extends Field {
+    constructor(options) {
+        super(options);
+        this.kind = "kind";
     }
 }
 
 export class RuleForm {
-    constructor(id, fields, describe) {
+    constructor({ id, fields = [], describe }) {
         this.id = id;
         this.fields = fields;
         this.describe = describe;
     }
 }
 
-const bounds = (p) =>
-    [p.min !== undefined && `≥ ${p.min}`, p.max !== undefined && `≤ ${p.max}`].filter(Boolean).join(" and ") ||
-    "any value";
+const bound = (p) => {
+    const parts = [p.min !== undefined && `≥ ${p.min}`, p.max !== undefined && `≤ ${p.max}`];
+
+    return parts.filter(Boolean).join(" and ") || "any value";
+};
+
+const missing = (p) => {
+    if (!p.share) return "no missing cell";
+
+    return `at most ${Math.round(p.share * 100)} % missing`;
+};
+
+const SHARE = new NumberField({
+    name: "share",
+    label: "Missing share allowed",
+    hint: "0 to 1",
+});
+
+const EXPRESSION = new Field({
+    name: "expression",
+    label: "Expression",
+    hint: "row.revenue >= row.cost",
+});
+
+const MIN = new NumberField({ name: "min", label: "Min" });
+const MAX = new NumberField({ name: "max", label: "Max" });
+
+const FORMS = [
+    {
+        id: "kind",
+        fields: [new KindField({ name: "kind", label: "Type" })],
+        describe: (p) => p.kind ?? "any type",
+    },
+    {
+        id: "range",
+        fields: [MIN, MAX],
+        describe: bound,
+    },
+    {
+        id: "nulls",
+        fields: [SHARE],
+        describe: missing,
+    },
+    {
+        id: "unique",
+        describe: () => "no repeated value",
+    },
+    {
+        id: "allowed",
+        fields: [new ListField({ name: "values", label: "Values", hint: "comma separated" })],
+        describe: (p) => (p.values ?? []).join(", "),
+    },
+    {
+        id: "fresh",
+        fields: [new NumberField({ name: "days", label: "Days" })],
+        describe: (p) => `newest date at most ${p.days ?? "?"} days old`,
+    },
+    {
+        id: "rows",
+        fields: [MIN, MAX],
+        describe: (p) => `${bound(p)} rows`,
+    },
+    {
+        id: "expression",
+        fields: [EXPRESSION],
+        describe: (p) => p.expression ?? "",
+    },
+];
 
 export const forms = new Registry();
-forms.register(new RuleForm("kind", [new Field("kind", "Type", "kind")], (p) => p.kind ?? "any type"));
-forms.register(new RuleForm("range", [new Field("min", "Min"), new Field("max", "Max")], bounds));
-forms.register(
-    new RuleForm("nulls", [new Field("share", "Missing share allowed", "number", "0 to 1")], (p) =>
-        p.share ? `at most ${Math.round(p.share * 100)} % missing` : "no missing cell",
-    ),
-);
-forms.register(new RuleForm("unique", [], () => "no repeated value"));
-forms.register(
-    new RuleForm("allowed", [new Field("values", "Values", "list", "comma separated")], (p) =>
-        (p.values ?? []).join(", "),
-    ),
-);
-forms.register(
-    new RuleForm("fresh", [new Field("days", "Days")], (p) => `newest date at most ${p.days ?? "?"} days old`),
-);
-forms.register(new RuleForm("rows", [new Field("min", "Min"), new Field("max", "Max")], (p) => `${bounds(p)} rows`));
-forms.register(
-    new RuleForm(
-        "expression",
-        [new Field("expression", "Expression", "text", "row.revenue >= row.cost")],
-        (p) => p.expression ?? "",
-    ),
-);
+
+FORMS.forEach((form) => forms.register(new RuleForm(form)));
 
 class Contracts extends Bus {
     rules = [];
@@ -85,14 +156,18 @@ class Contracts extends Bus {
 
     async start() {
         this.rules = await call("contracts.rules");
+
         store.on("active", () => this.later("open"));
         store.on("revision", () => this.later("refresh"));
         store.on("datasets", () => this.prune());
     }
 
     later(reason) {
+        const failed = (error) => this.open() && toasts.error(error);
+        const run = () => this.load(reason).catch(failed);
+
         clearTimeout(this.#timer);
-        this.#timer = setTimeout(() => this.load(reason).catch((error) => this.open() && toasts.error(error)), DELAY);
+        this.#timer = setTimeout(run, DELAY);
     }
 
     open() {
@@ -101,7 +176,9 @@ class Contracts extends Bus {
 
     prune() {
         const open = new Set(store.datasets.map((d) => d.id));
-        [...this.status.keys()].filter((id) => !open.has(id)).forEach((id) => this.status.delete(id));
+        const closed = [...this.status.keys()].filter((id) => !open.has(id));
+
+        closed.forEach((id) => this.status.delete(id));
     }
 
     rule(id) {
@@ -114,26 +191,44 @@ class Contracts extends Bus {
 
     async load(reason = "open") {
         const id = store.active;
+
         if (id === null) return;
+
         const key = `${id}:${store.revision}`;
         const same = key === this.#last;
+
         this.#last = key;
+
         const ticket = ++this.#ticket;
         const found = await call("contracts.get", { id });
+
         if (ticket !== this.#ticket) return;
-        Object.assign(this, { contract: found.contract, exists: found.exists, file: found.file });
-        same && reason !== "check" ? this.emit("change") : await this.check(reason, ticket);
+
+        this.contract = found.contract;
+        this.exists = found.exists;
+        this.file = found.file;
+
+        if (same && reason !== "check") return this.emit("change");
+
+        await this.check(reason, ticket);
     }
 
     async check(reason = "check", ticket = ++this.#ticket) {
         const id = store.active;
+
         if (id === null) return;
+
         const report = await call("contracts.check", { id, reason });
         const history = report.exists ? await call("contracts.history", { id }) : [];
+
         if (ticket !== this.#ticket) return;
+
         this.report = report;
         this.history = history;
-        report.exists ? this.status.set(id, report.passed) : this.status.delete(id);
+
+        if (report.exists) this.status.set(id, report.passed);
+        else this.status.delete(id);
+
         this.emit("change");
     }
 
@@ -148,21 +243,25 @@ class Contracts extends Bus {
 
     async export() {
         const path = await dialog().save({ defaultPath: "contract.json", filters: FILTERS });
+
         if (!path) return;
+
         await call("contracts.export", { id: store.active, path });
         toasts.show("Exported the contract");
     }
 
     async import() {
         const path = await dialog().open({ multiple: false, directory: false, filters: FILTERS });
+
         if (!path) return;
+
         await call("contracts.import", { id: store.active, path });
         await this.load("check");
         toasts.show("Imported the contract");
     }
 
     rows(outcome) {
-        outcome.rows.length && finder.show(outcome.rows);
+        if (outcome.rows.length) finder.show(outcome.rows);
     }
 }
 

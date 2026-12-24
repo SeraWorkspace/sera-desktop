@@ -5,58 +5,91 @@ use crate::{
     store::{Cell, ColumnBuilder, Table},
 };
 
-fn filled(table: &Table, step: &Step, forward: bool) -> Result<Change, String> {
+#[derive(Clone, Copy)]
+enum Direction {
+    Down,
+    Up,
+}
+
+impl Direction {
+    fn rows(self, count: usize) -> Box<dyn Iterator<Item = usize>> {
+        match self {
+            Direction::Down => Box::new(0..count),
+            Direction::Up => Box::new((0..count).rev()),
+        }
+    }
+
+    fn pandas(self) -> &'static str {
+        match self {
+            Direction::Down => "ffill",
+            Direction::Up => "bfill",
+        }
+    }
+
+    fn polars(self) -> &'static str {
+        match self {
+            Direction::Down => "forward",
+            Direction::Up => "backward",
+        }
+    }
+}
+
+fn filled(table: &Table, step: &Step, direction: Direction) -> Result<Change, String> {
     let column = step.source(table)?;
-    let rows = column.len();
-    let mut cells: Vec<Cell> = (0..rows).map(|row| column.cell(row)).collect();
+    let count = column.len();
+    let mut cells: Vec<Cell> = (0..count).map(|row| column.cell(row)).collect();
     let mut last = Cell::Empty;
-    let order: Box<dyn Iterator<Item = usize>> = match forward {
-        true => Box::new(0..rows),
-        false => Box::new((0..rows).rev()),
-    };
-    for row in order {
+
+    for row in direction.rows(count) {
         match &cells[row] {
             Cell::Empty => cells[row] = last.clone(),
             cell => last = cell.clone(),
         }
     }
+
     let mut builder = ColumnBuilder::default();
     cells.into_iter().for_each(|cell| builder.push(cell));
+
     Ok(Change::Columns(vec![(
         step.column.to_owned(),
         builder.finish(),
     )]))
 }
 
+fn line(step: &Step, language: Language, direction: Direction) -> Vec<String> {
+    let name = literal(step.column);
+
+    let text = match language {
+        Language::Pandas => format!("df[{name}] = df[{name}].{}()", direction.pandas()),
+        _ => format!(
+            "df = df.with_columns(pl.col({name}).fill_null(strategy=\"{}\"))",
+            direction.polars()
+        ),
+    };
+
+    vec![text]
+}
+
 fn down(table: &Table, step: &Step) -> Result<Change, String> {
-    filled(table, step, true)
+    filled(table, step, Direction::Down)
 }
 
 fn up(table: &Table, step: &Step) -> Result<Change, String> {
-    filled(table, step, false)
-}
-
-fn lines(step: &Step, language: Language, forward: bool) -> Vec<String> {
-    let name = literal(step.column);
-    vec![match (language, forward) {
-        (Language::Pandas, true) => format!("df[{name}] = df[{name}].ffill()"),
-        (Language::Pandas, false) => format!("df[{name}] = df[{name}].bfill()"),
-        (_, true) => {
-            format!("df = df.with_columns(pl.col({name}).fill_null(strategy=\"forward\"))")
-        }
-        (_, false) => {
-            format!("df = df.with_columns(pl.col({name}).fill_null(strategy=\"backward\"))")
-        }
-    }]
+    filled(table, step, Direction::Up)
 }
 
 fn write_down(step: &Step, language: Language) -> Vec<String> {
-    lines(step, language, true)
+    line(step, language, Direction::Down)
 }
 
 fn write_up(step: &Step, language: Language) -> Vec<String> {
-    lines(step, language, false)
+    line(step, language, Direction::Up)
 }
 
-inventory::submit! { Cleaner("fill_down", "Fill down", Fit::Any, Way::Custom(down, write_down)) }
-inventory::submit! { Cleaner("fill_up", "Fill up", Fit::Any, Way::Custom(up, write_up)) }
+inventory::submit! {
+    Cleaner("fill_down", "Fill down", Fit::Any, Way::Custom(down, write_down))
+}
+
+inventory::submit! {
+    Cleaner("fill_up", "Fill up", Fit::Any, Way::Custom(up, write_up))
+}

@@ -10,7 +10,7 @@ Add a column worked out from the others with a formula, the way you would in a s
 
 ## What you can do
 
-- Add a column from a formula with arithmetic, comparisons, `if` and `case`, empty-cell handling, date parts and differences, text cutting and matching, regular expressions and rounding: 48 functions, each documented in the editor with an example.
+- Add a column from a formula with arithmetic, comparisons, `if` and `case`, empty-cell handling, date parts and differences, text cutting and matching, regular expressions and rounding: 52 functions, each documented in the editor with an example.
 - Type with completion on column and function names, and see the result and its type on the first rows before adding it.
 - Read where a formula is wrong: the message names the problem and the faulty part is underlined.
 - Filter, sort, chart, pin and export the new column like any other, and build a formula on top of an earlier one.
@@ -68,6 +68,7 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 
 | Function | What it gives | Example |
 | --- | --- | --- |
+| `clean_text(text, options)` | The text tidied by any of: unicode, accents, spaces, lower, upper, title. | `clean_text(city, "accents spaces title")` |
 | `concat(value, …)` | The values joined into one text, empty ones left out. a & b does the same. | `concat(first_name, " ", last_name)` |
 | `contains(text, part)` | True where the text contains the part, case included. | `contains(product, "Pro")` |
 | `ends_with(text, part)` | True where the text ends with the part. | `ends_with(email, ".fr")` |
@@ -77,6 +78,7 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 | `mid(text, start, count)` | Characters from a position, counted from 1. | `mid(sku, 3, 4)` |
 | `normalize(text)` | The text without accents, in lower case, with single spaces, to compare spellings. | `normalize("  Évry  Courcouronnes ")` |
 | `number(text)` | The text read as a number, empty when it is not one. | `number(left(code, 3))` |
+| `parse_number(text, format)` | The number written in the text, with its currency, thousands, percent sign or brackets for a negative; the format is auto, en, fr, de or ch. | `parse_number("1 234,56 €", "fr")` |
 | `regex_extract(text, pattern, group)` | The first match of the pattern, or of its first bracketed group. | `regex_extract(label, "[A-Z]{2}-\d+")` |
 | `regex_match(text, pattern)` | True where the pattern matches somewhere in the text. | `regex_match(email, "@example\.com$")` |
 | `regex_replace(text, pattern, with)` | Every match of the pattern replaced; $1 inserts the first group. | `regex_replace(phone, "[^0-9]", "")` |
@@ -99,6 +101,7 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 | `day(date)` | The day of the month, 1 to 31. | `day(order_date)` |
 | `hour(date)` | The hour of the day, 0 to 23. | `hour(created_at)` |
 | `month(date)` | The month of the date, 1 to 12. | `month(order_date)` |
+| `parse_date(text, format)` | The date written in the text, in a format such as "%d/%m/%Y" or "%d %b %Y", detected when left out. | `parse_date("31/01/2025", "%d/%m/%Y")` |
 | `quarter(date)` | The quarter of the year, 1 to 4. | `"Q" & quarter(order_date)` |
 | `today()` | Today's date, worked out again each time the steps run. | `date_diff(signup_date, today(), "day")` |
 | `trunc_date(date, unit)` | The first day of the date's day, week, month, quarter or year; month by default. | `trunc_date(order_date, "quarter")` |
@@ -116,6 +119,7 @@ Inside text, `\"` writes a quote and `\\` a backslash; any other backslash is ke
 | `if(condition, then, otherwise)` | The second value where the condition holds, the third one elsewhere. | `if(margin > 0, "profit", "loss")` |
 | `is_empty(value)` | True where the cell is empty or only spaces. | `is_empty(email)` |
 | `one_of(value, choice, …)` | True where the value equals one of the choices. | `one_of(region, "North", "East")` |
+| `recode(value, find, write, …)` | The value replaced by the one paired with it, kept as it is when it has no pair. | `recode(country, "FR", "France", "DE", "Germany")` |
 
 ## Good to know
 

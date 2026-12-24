@@ -4,9 +4,9 @@
 
 Clean a messy export with clicks: amounts written the French way, dates in a format of their own, a city spelled three ways, a region only written on the first row of each block, months spread over columns. Each step says how many cells or rows it changes, with examples before and after, and becomes a step of the [Processes](processes.md) panel that you can switch off, reorder, undo and take to pandas or Polars.
 
-![Cleaning an ERP export: parsing French amounts, merging Paris, paris and PARIS into one spelling, filling the region down and turning the monthly columns into rows, with the number of changed cells shown before each step is applied](../gifs/cleaning.gif)
+![Cleaning an ERP export from the column menu: parsing French amounts, merging the spellings of each city into one, and filling the region down, with the number of changed cells shown before each step is applied](../gifs/cleaning.gif)
 
-![The Clean dialog on the amount column: Parse numbers with the French format, 10,965 cells change, and five examples before and after such as 1 607,48 € becoming 1607.48](../screenshots/features/82-cleaning.png)
+![The Clean dialog on the amount column: Parse numbers with the French format detected, 10,965 cells change, and five examples before and after such as 2 336,30 € becoming 2336.3](../screenshots/features/82-cleaning.png)
 
 ## What you can do
 
@@ -32,14 +32,14 @@ Clean a messy export with clicks: amounts written the French way, dates in a for
 
 Open a step in the panel to read its examples again or press **Open the cleaning editor** to change it.
 
-![Cluster similar values on the city column: Paris, paris and PARIS ticked to be merged into Paris, and Lyon and LYON into Lyon, with the number of cells that change](../screenshots/features/83-cleaning-clusters.png)
+![Cluster similar values on the city column: Lille, lille and LILLE merged into Lille, and the same for Marseille, Nantes, Paris and Strasbourg, with the number of cells that change and examples](../screenshots/features/83-cleaning-clusters.png)
 
 ## Good to know
 
 - Cleaning steps run with [formula columns](formulas.md), first and in their order, on every row of the file, so the filters, sorts and charts after them see clean values.
 - The original file is never changed. Switch a step off to see the raw values again.
 - In the generated pandas and Polars code, parsing numbers uses a small `parse_number` function written at the top, so the code gives the same numbers as the app.
-- Clusters compare a key made of the lower-case words without accents or punctuation, sorted, as OpenRefine's key collision does. The proposed spelling is the most frequent one.
+- Clusters compare a key made of the lower-case words without accents or punctuation, sorted, as OpenRefine's key collision does. The proposed spelling is the most frequent one written in mixed case, such as `Paris` rather than `PARIS` or `paris`, and you can type another.
 - A step that cannot run, such as capping outliers on a text column, is skipped and shows its message in the panel.
 
 ## See also

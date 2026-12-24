@@ -10,6 +10,7 @@ pub mod craft;
 pub mod diff;
 pub mod flow;
 pub mod formula;
+pub mod insight;
 pub mod kernel;
 pub mod look;
 pub mod paint;

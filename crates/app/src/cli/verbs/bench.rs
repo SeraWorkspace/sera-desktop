@@ -1,7 +1,7 @@
 use std::{path::Path, time::Instant};
 
 use sera_desktop_core::{
-    kernel, profile,
+    insight, kernel, profile,
     shape::{self, Request, Series},
     source, Kind, Session, Table,
 };
@@ -122,6 +122,12 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
         format!("{took:.1} ms"),
         format!("{profiled} columns"),
     ]);
+    let (took, found) = best(|| Ok::<_, String>(insight::insights(&table).len()))?;
+    rows.push([
+        "insights".into(),
+        format!("{took:.1} ms"),
+        format!("{found} findings"),
+    ]);
     rows.extend(kernels(&table));
     for (shaper, bindings) in plans(&table) {
         let request = Request {
@@ -150,7 +156,7 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
     ))
 }
 
-inventory::submit! { Verb("bench", "<dataset>", "Time parsing, profiling and chart shaping", run) }
+inventory::submit! { Verb("bench", "<dataset>", "Time parsing, profiling, insights and chart shaping", run) }
 
 #[cfg(test)]
 mod tests {
@@ -164,6 +170,7 @@ mod tests {
         [
             "parse",
             "profile",
+            "insights",
             "category",
             "series",
             "points",

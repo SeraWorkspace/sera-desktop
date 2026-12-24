@@ -19,15 +19,15 @@ export class Sidebar extends View {
                 "button.entry",
                 { onclick: () => actions.activate(dataset.id), title: dataset.path },
                 h("span.name", { translate: "no" }, dataset.name),
-                contracts.status.has(dataset.id) &&
-                    h("span.contract-dot", {
-                        className: `contract-dot ${contracts.status.get(dataset.id) ? "ok" : "bad"}`,
-                        title: contracts.status.get(dataset.id) ? "The contract passes" : "The contract fails",
-                    }),
                 h(
                     "span.meta",
                     {},
                     `${count(dataset.rows)} × ${dataset.columns}`,
+                    contracts.status.has(dataset.id) &&
+                        h("span.contract-dot", {
+                            className: `contract-dot ${contracts.status.get(dataset.id) ? "ok" : "bad"}`,
+                            title: contracts.status.get(dataset.id) ? "The contract passes" : "The contract fails",
+                        }),
                     dataset.scripts > 0 &&
                         h("span.filtered", { title: `${dataset.scripts} active scripts` }, icon("code")),
                     dataset.processes > 0 &&

@@ -53,7 +53,7 @@ pub fn clusters(column: &Column) -> Vec<Cluster> {
             let choice = members
                 .iter()
                 .max_by_key(|(value, count)| {
-                    (*count, mixed(value), std::cmp::Reverse(value.clone()))
+                    (mixed(value), *count, std::cmp::Reverse(value.clone()))
                 })
                 .map(|(value, _)| value.trim().to_owned())
                 .unwrap_or_default();

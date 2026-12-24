@@ -9,10 +9,11 @@ const DELAY = 250;
 const FILTERS = [{ name: "Data contract", extensions: ["json"] }];
 
 export class Field {
-    constructor(name, label, kind = "number") {
+    constructor(name, label, kind = "number", hint = "") {
         this.name = name;
         this.label = label;
         this.kind = kind;
+        this.hint = hint;
     }
 
     read(text) {
@@ -47,13 +48,13 @@ export const forms = new Registry();
 forms.register(new RuleForm("kind", [new Field("kind", "Type", "kind")], (p) => p.kind ?? "any type"));
 forms.register(new RuleForm("range", [new Field("min", "Min"), new Field("max", "Max")], bounds));
 forms.register(
-    new RuleForm("nulls", [new Field("share", "Allowed missing share")], (p) =>
+    new RuleForm("nulls", [new Field("share", "Missing share allowed", "number", "0 to 1")], (p) =>
         p.share ? `at most ${Math.round(p.share * 100)} % missing` : "no missing cell",
     ),
 );
 forms.register(new RuleForm("unique", [], () => "no repeated value"));
 forms.register(
-    new RuleForm("allowed", [new Field("values", "Values, comma separated", "list")], (p) =>
+    new RuleForm("allowed", [new Field("values", "Values", "list", "comma separated")], (p) =>
         (p.values ?? []).join(", "),
     ),
 );
@@ -64,7 +65,7 @@ forms.register(new RuleForm("rows", [new Field("min", "Min"), new Field("max", "
 forms.register(
     new RuleForm(
         "expression",
-        [new Field("expression", "Expression over row, e.g. row.revenue >= row.cost", "text")],
+        [new Field("expression", "Expression", "text", "row.revenue >= row.cost")],
         (p) => p.expression ?? "",
     ),
 );
@@ -77,6 +78,7 @@ class Contracts extends Bus {
     report = null;
     history = [];
     status = new Map();
+    unfolded = false;
     #ticket = 0;
     #timer = 0;
     #last = "";
@@ -90,7 +92,11 @@ class Contracts extends Bus {
 
     later(reason) {
         clearTimeout(this.#timer);
-        this.#timer = setTimeout(() => this.load(reason), DELAY);
+        this.#timer = setTimeout(() => this.load(reason).catch((error) => this.open() && toasts.error(error)), DELAY);
+    }
+
+    open() {
+        return store.datasets.some((d) => d.id === store.active);
     }
 
     prune() {

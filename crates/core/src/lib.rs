@@ -26,6 +26,7 @@ pub mod shape;
 pub mod sink;
 pub mod source;
 pub mod store;
+pub mod timeline;
 
 pub use cache::{Cache, Fingerprint, Weigh};
 pub use chart::{Catalog, ChartSpec, Family};

@@ -15,18 +15,22 @@ const MINIMUM: usize = 1 << 15;
 fn patterns(columns: &[&Column], rows: usize) -> HashMap<u64, usize> {
     let size = rows.div_ceil(pool::threads()).max(MINIMUM);
     let ranges: Vec<usize> = (0..rows).step_by(size).collect();
+
     pool::map(&ranges, |&start| {
         let mut found: HashMap<u64, usize> = HashMap::new();
+
         (start..(start + size).min(rows)).for_each(|row| {
             let mask = columns
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| !c.validity().get(row))
                 .fold(0u64, |m, (i, _)| m | 1 << i);
+
             if mask != 0 {
                 *found.entry(mask).or_default() += 1;
             }
         });
+
         found
     })
     .into_iter()
@@ -44,17 +48,21 @@ fn detect(frame: &Frame) -> Vec<Insight> {
         .filter(|(_, c)| c.validity().nulls() > 0)
         .take(WIDEST)
         .collect();
+
     if gaps.is_empty() || frame.rows == 0 {
         return Vec::new();
     }
+
     let columns: Vec<&Column> = gaps.iter().map(|(_, c)| *c).collect();
     let mut found: Vec<(u64, usize)> = patterns(&columns, frame.rows).into_iter().collect();
     found.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let labels: Vec<String> = gaps.iter().map(|(n, _)| n.to_string()).collect();
+
     let shares: Vec<f64> = columns
         .iter()
         .map(|c| (c.validity().nulls() as f64 / frame.rows as f64 * 1000.0).round() / 10.0)
         .collect();
+
     found
         .into_iter()
         .filter(|(_, n)| *n as f64 >= frame.rows as f64 * SHARE)
@@ -64,7 +72,9 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                 .filter(|i| mask >> i & 1 == 1)
                 .map(|i| gaps[i].0)
                 .collect();
+
             let share = n as f64 / frame.rows as f64;
+
             let together = match named.len() {
                 1 if n == 1 => format!("misses {}", quoted(named[0])),
                 1 => format!("miss {}", quoted(named[0])),
@@ -79,6 +89,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                     k - 1
                 ),
             };
+
             let rows: Vec<u32> = (0..frame.rows)
                 .filter(|&row| {
                     columns
@@ -89,6 +100,7 @@ fn detect(frame: &Frame) -> Vec<Insight> {
                 .take(super::ROWS)
                 .map(|r| r as u32)
                 .collect();
+
             Insight::new(
                 ID,
                 &mask.to_string(),
@@ -128,6 +140,7 @@ mod tests {
             &["id", "email", "phone", "note"],
             (0..100).map(|i| {
                 let blank = |hit: bool, v: String| if hit { String::new() } else { v };
+
                 vec![
                     i.to_string(),
                     blank(i % 10 == 0, format!("e{i}")),
@@ -136,12 +149,15 @@ mod tests {
                 ]
             }),
         );
+
         let found = detect(&Frame::new(&data));
         assert_eq!(found.len(), 2);
+
         assert_eq!(
             found[0].statement,
             "10 rows (10 %) miss `email` and `phone` together"
         );
+
         assert_eq!(found[0].rows[..3], [0, 10, 20]);
         assert_eq!(found[1].statement, "1 row (1 %) misses `note`");
         let figure = found[0].figure.as_ref().unwrap();

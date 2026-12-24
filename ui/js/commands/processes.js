@@ -18,6 +18,7 @@ class ProcessActions {
             processes: state.processes,
             windows: state.windows ?? [],
             faults: state.faults,
+            effects: state.effects ?? [],
             sourceColumns: state.columns,
         });
     }

@@ -75,7 +75,13 @@ fn state(dataset: &Dataset) -> Value {
     json!({
         "dataset": summary(dataset),
         "processes": steps(dataset),
-        "columns": process::columns(&dataset.scripted, &dataset.processes),
+        "columns": dataset.columns.clone().unwrap_or_else(|| dataset.scripted.names().to_vec()),
+        "effects": dataset.effects.iter().map(|e| json!({
+            "index": e.index,
+            "cells": e.cells,
+            "rows": [e.rows.0, e.rows.1],
+            "examples": e.examples.iter().map(|(before, after)| [before, after]).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
         "windows": dataset.processes.iter().map(|p| match p.operator.as_str() {
             "period" => process::Window::describe(&p.value, process::today()).map_or(Value::Null, Value::from),
             _ => Value::Null,
@@ -230,7 +236,7 @@ mod tests {
     #[test]
     fn the_catalog_lists_every_action_and_operator() {
         let catalog = dispatch(&Studio::default(), "processes.catalog", &Value::Null).unwrap();
-        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(11));
+        assert_eq!(catalog["actions"].as_array().map(Vec::len), Some(12));
         assert_eq!(catalog["calculations"].as_array().map(Vec::len), Some(10));
         assert!(catalog["operators"]
             .as_array()

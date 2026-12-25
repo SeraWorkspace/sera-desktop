@@ -234,6 +234,11 @@
       <b><a href="docs/features/insights.md">Find what stands out</a></b><br>
       <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/model-lab.md"><img src="docs/screenshots/features/84-model-lab.png" alt="The Model lab with a leaderboard of five models, feature importance, residuals and partial dependence drawn by SeraPlot"></a><br>
+      <b><a href="docs/features/model-lab.md">Train a first model</a></b><br>
+      <sub>Pick a target and five baseline models train in the background with seeded, time-aware cross-validation, ranked and explained with SeraPlot, then exported as a scikit-learn pipeline.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">

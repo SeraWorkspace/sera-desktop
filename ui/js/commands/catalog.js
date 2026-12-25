@@ -240,6 +240,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("chart.library", () => actions.library.open(), solo),
         new Command("view.board", () => store.set({ mode: "board" }), hasData),
         new Command("view.insights", () => store.set({ mode: "insights" }), hasData),
+        new Command("view.models", () => store.set({ mode: "models" }), hasData),
         new Command("view.canvas", () => store.set({ mode: "canvas" }), hasData),
         new Command(
             "view.canvas-note",

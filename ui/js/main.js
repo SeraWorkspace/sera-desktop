@@ -20,6 +20,8 @@ import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { InsightsView } from "./views/insights.js";
 import { insights } from "./commands/insights.js";
+import { ModelsView } from "./views/models.js";
+import { models } from "./commands/models.js";
 import { contracts } from "./commands/contracts.js";
 import { ContractDialog } from "./views/contract.js";
 import { CanvasView } from "./views/canvas.js";
@@ -136,6 +138,7 @@ class Shell {
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
             insights: new InsightsView($("insights")),
+            models: new ModelsView($("models")),
             canvas: new CanvasView($("canvas"), actions),
             notebook: new NotebookView($("notebook")),
         };
@@ -229,6 +232,7 @@ class Shell {
         tabs.start(actions);
         board.start();
         insights.start();
+        models.start();
         contracts.start();
         space.start();
         await live.start(actions);

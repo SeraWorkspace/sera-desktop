@@ -32,7 +32,7 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | Chart | Chart as Python code | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>G</kbd> |
 | Notebook | Run all cells | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> |
 | View | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
-| View | Data view / Chart view / Dashboard / Insights | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> / <kbd>Ctrl</kbd> <kbd>4</kbd> |
+| View | Data view / Chart view / Dashboard / Insights / Model lab | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> / <kbd>Ctrl</kbd> <kbd>4</kbd> / <kbd>Ctrl</kbd> <kbd>6</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | View | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
 | View | Logs and run metrics | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> |
@@ -65,7 +65,7 @@ Everything in the app can be reached from the keyboard, and every button, field 
 
 - <kbd>F6</kbd> and <kbd>Shift</kbd> <kbd>F6</kbd> jump between the toolbar, the left panels, the workspace, the right panels and the status bar; <kbd>Tab</kbd> moves inside an area.
 - Every command, including the ones in menus and on toolbar buttons, is in the command palette (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>).
-- In a group of tabs (Data, Chart, Dashboard, Insights, the open tabs, segmented switches), the arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> move to the next tab and open it.
+- In a group of tabs (Data, Chart, Dashboard, Insights, Models, the open tabs, segmented switches), the arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> move to the next tab and open it.
 - Focus stays on the control you used when the screen around it is redrawn.
 
 | Where | Key | Does |

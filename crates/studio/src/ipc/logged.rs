@@ -221,6 +221,7 @@ inventory::submit! { Logged("downloads.start", "import", Level::Info, DOWNLOAD) 
 inventory::submit! { Logged("table.correlations", "explorer", Level::Info, EXPLORE) }
 inventory::submit! { Logged("table.duplicates", "explorer", Level::Info, EXPLORE) }
 inventory::submit! { Logged("insights.run", "insights", Level::Info, EXPLORE) }
+inventory::submit! { Logged("models.train", "models", Level::Info, EXPLORE) }
 inventory::submit! { Logged("contracts.check", "contract", Level::Info, EXPLORE) }
 inventory::submit! { Logged("table.search", "explorer", Level::Info, SEARCH) }
 inventory::submit! { Logged("table.rows", "explorer", Level::Trace, EXPLORE) }

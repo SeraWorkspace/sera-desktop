@@ -14,7 +14,7 @@ pub struct Summary {
 
 impl Summary {
     pub fn mean(&self) -> Option<f64> {
-        (self.numbers > 0).then(|| self.sum / self.numbers as f64)
+        (self.numbers > 0).then_some(self.sum / self.numbers as f64)
     }
 
     fn merge(mut self, other: Summary) -> Self {

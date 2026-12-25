@@ -1734,8 +1734,15 @@ const steps = [
             await page.click(".chart-tool.craft");
             await page.waitForSelector(".craft-panel:not([hidden]) .craft-hint");
             await frame.locator("html.sp-craft .sp-ttl").first().waitFor();
-            await frame.locator(".sp-ttl").first().click();
-            await page.waitForSelector(".craft-head strong:has-text('Title')");
+            const picked = page.locator(".craft-head strong:has-text('Title')");
+            const pick = async () => {
+                await frame.locator(".sp-ttl").first().click();
+                return picked.waitFor({ timeout: 2000 }).then(
+                    () => true,
+                    () => false,
+                );
+            };
+            await until(pick, "the title picked in craft mode");
             await page.fill(".craft-field[data-gesture=color] input[type=text]", "#c2410c");
             await holds('title_color:{"color":"#c2410c"}');
             await page.waitForSelector(".chart-overlay.ready", { state: "attached", timeout: 60000 });

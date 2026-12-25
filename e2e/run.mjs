@@ -2622,6 +2622,119 @@ const steps = [
                 throw new Error(`charts follow the app as ${ambience} on screen and in exports`);
         },
     ],
+    [
+        "insights rank planted facts as SeraPlot cards that open, pin and stay dismissed",
+        async (page) => {
+            const path = resolve(out, "orders.csv");
+            const regions = ["north", "south", "east", "west"];
+            const start = Date.UTC(2022, 0, 1);
+
+            const order = (i) => {
+                const day = new Date(start + Math.floor(i * 1.5) * 86400000);
+                const region = regions[i % 4];
+                const revenue = 100 + i + (region === "west" ? 600 : 0) + (i % 7) * 3;
+                const cost = (revenue * 0.6 + (i % 5)).toFixed(1);
+                const units = i === 360 ? 90000 : 10 + (i % 9);
+
+                return [day.toISOString().slice(0, 10), region, revenue, cost, units].join(",");
+            };
+
+            const rows = Array.from({ length: 720 }, (_, i) => order(i));
+
+            writeFileSync(path, ["day,region,revenue,cost,units", ...rows].join("\n"));
+
+            await page.evaluate((path) => window.harness.answers.open.push(path), path);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=orders.csv");
+            await page.click("#toolbar [role=tab]:has-text('Insights')");
+
+            const card = (detector) => {
+                const selector = `#insights .insight[data-detector=${detector}]`;
+
+                return page.locator(selector).first();
+            };
+
+            const drawn = () => {
+                const frames = () => {
+                    const svg = /<svg[\s\S]*(rect|path|circle)/;
+                    const selector = "#insights .insight[data-drawn] iframe";
+                    const shown = document.querySelectorAll(selector);
+
+                    return [...shown].some((frame) => svg.test(frame.srcdoc));
+                };
+
+                return page.evaluate(frames);
+            };
+
+            const fromStore = (read) => page.evaluate(read, "./js/core/store.js");
+
+            const boardSize = () => {
+                const read = async (module) => {
+                    const { store } = await import(module);
+
+                    return store.board.length;
+                };
+
+                return fromStore(read);
+            };
+
+            const opened = () => {
+                const read = async (module) => {
+                    const { store } = await import(module);
+
+                    return `${store.mode}:${store.chart.family}`;
+                };
+
+                return fromStore(read);
+            };
+
+            const dismissals = async () => {
+                const read = async () => {
+                    const { call } = await import("./js/core/ipc.js");
+
+                    return call("settings.get");
+                };
+
+                const settings = await page.evaluate(read);
+
+                return JSON.stringify(settings["insights.dismissed"] ?? {});
+            };
+
+            for (const detector of ["correlation", "outlier", "segment", "trend"]) {
+                await card(detector).waitFor({ timeout: 30000 });
+            }
+
+            await until(drawn, "a card drawn by SeraPlot");
+
+            const statement = await card("correlation").locator(".insight-statement").innerText();
+
+            if (!/revenue.*cost|cost.*revenue/.test(statement)) throw new Error(statement);
+
+            const before = await boardSize();
+
+            await card("trend").locator(".insight-pin").click();
+            await until(async () => (await boardSize()) === before + 1, "the pinned trend");
+
+            const outlier = await card("outlier").getAttribute("data-key");
+
+            const gone = async () => {
+                const left = page.locator(`#insights .insight[data-key="${outlier}"]`);
+
+                return (await left.count()) === 0;
+            };
+
+            await card("outlier").locator(".insight-dismiss").click();
+            await until(gone, "the dismissed card to leave");
+            const remembered = async () => (await dismissals()).includes(outlier);
+
+            await until(remembered, "the dismissal in the settings");
+
+            await card("correlation").locator(".insight-open").click();
+            const scatter = async () => (await opened()) === "chart:scatter";
+
+            await until(scatter, "the correlation opened as a scatter");
+        },
+    ],
 ];
 
 async function rewrite(page, nth, code) {

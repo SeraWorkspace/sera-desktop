@@ -228,6 +228,13 @@
       <sub>Locale-aware numbers, any date format, splits, clusters of similar spellings, lookups, fill down, outliers and unpivot, each step showing what it changes and exported as pandas or Polars.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/insights.md"><img src="docs/screenshots/features/80-insights.png" alt="The Insights view with ranked findings, each with a SeraPlot chart"></a><br>
+      <b><a href="docs/features/insights.md">Find what stands out</a></b><br>
+      <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

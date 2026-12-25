@@ -1,7 +1,9 @@
 import { h } from "../core/dom.js";
 import { store } from "../core/store.js";
 import { effects } from "../engine/effects.js";
+import { contracts } from "../commands/contracts.js";
 import { builder } from "./builder.js";
+import { contractSection } from "./contract.js";
 import { profiles } from "./profiles.js";
 import { View } from "./view.js";
 
@@ -21,6 +23,7 @@ export class Inspector extends View {
             "styles",
         ]);
         effects.on("measured", () => store.mode === "chart" && this.render());
+        contracts.on("change", () => store.mode === "chart" || this.render());
     }
 
     render() {
@@ -30,6 +33,6 @@ export class Inspector extends View {
             this.fill(h("p.empty", {}, "Open a dataset to see its columns and build a chart."));
             return;
         }
-        this.fill(store.mode === "chart" ? builder() : profiles());
+        this.fill(store.mode === "chart" ? builder() : [...profiles(), contractSection()]);
     }
 }

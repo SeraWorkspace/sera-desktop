@@ -108,7 +108,12 @@ fn entry(design: &Design, learner: &Learner, runs: &[(&Unit, &Trained)]) -> Entr
             let folds = runs
                 .iter()
                 .map(|(unit, trained)| {
-                    let y: Vec<f64> = unit.fold.test.iter().map(|&r| design.y[r as usize]).collect();
+                    let y: Vec<f64> = unit
+                        .fold
+                        .test
+                        .iter()
+                        .map(|&r| design.y[r as usize])
+                        .collect();
                     metric.score(&y, &trained.predicted)
                 })
                 .collect();
@@ -145,7 +150,10 @@ pub fn lab(design: &Design, options: &Options, watch: &Watch) -> Result<Lab, Ref
 
     let trained = pool::map(&units, |unit| train(design, unit, options.seed, watch));
 
-    let trained: Vec<Trained> = trained.into_iter().collect::<Option<_>>().ok_or_else(cancelled)?;
+    let trained: Vec<Trained> = trained
+        .into_iter()
+        .collect::<Option<_>>()
+        .ok_or_else(cancelled)?;
 
     let primary = Metric::of(design.task)[0];
 
@@ -186,7 +194,13 @@ pub fn lab(design: &Design, options: &Options, watch: &Watch) -> Result<Lab, Ref
 
     let mut predicted: Vec<(u32, Vec<f64>)> = runs
         .iter()
-        .flat_map(|(unit, trained)| unit.fold.test.iter().copied().zip(trained.predicted.clone()))
+        .flat_map(|(unit, trained)| {
+            unit.fold
+                .test
+                .iter()
+                .copied()
+                .zip(trained.predicted.clone())
+        })
         .collect();
 
     predicted.sort_by_key(|(row, _)| *row);

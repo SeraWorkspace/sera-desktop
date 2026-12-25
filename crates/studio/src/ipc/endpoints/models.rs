@@ -101,7 +101,10 @@ fn progress(_: &Studio, args: &Value) -> Result<Value, Fault> {
 fn cancel(_: &Studio, args: &Value) -> Result<Value, Fault> {
     let ticket: String = arg(args, "ticket")?;
 
-    Ok(json!(runs().get(&ticket).map(|watch| watch.cancel()).is_some()))
+    Ok(json!(runs()
+        .get(&ticket)
+        .map(|watch| watch.cancel())
+        .is_some()))
 }
 
 fn python(studio: &Studio, args: &Value) -> Result<Value, Fault> {

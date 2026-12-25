@@ -33,6 +33,7 @@ import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
 import { tabs } from "./commands/tabs.js";
 import { project } from "./commands/project.js";
+import { reports } from "./commands/report.js";
 import { recent } from "./commands/recent.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
@@ -246,17 +247,32 @@ class Shell {
                 Promise.resolve(),
             ),
         );
-        engine.load().then(
+        const loading = engine.load().then(
             () => store.set({ engine: "ready" }),
             (error) => {
                 store.set({ engine: "missing" });
                 toasts.error(error);
             },
         );
+
+        if (launch.export) return this.export(launch, loading);
+
         await this.recover();
         (await crashes.pending().catch(() => false)) && (await actions.crashes.open());
         launch.project && (await actions.openPath(launch.project).catch((error) => toasts.error(error)));
         launch.detached || updates.startup().catch(() => null);
+    }
+
+    async export(launch, loading) {
+        await loading;
+        project.strict = true;
+
+        const open = async () => {
+            if (!launch.project) throw new Error("refresh needs a project to export");
+            await actions.openPath(launch.project);
+        };
+
+        await reports.headless(launch.export, open);
     }
 }
 

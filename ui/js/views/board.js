@@ -3,8 +3,8 @@ import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { board, COLUMNS } from "../commands/board.js";
 import { link, linkings } from "../commands/link.js";
-import { families } from "../engine/families.js";
-import { kindOf, tiles } from "../engine/tiles.js";
+import { reports } from "../commands/report.js";
+import { caption, kindOf, tiles } from "../engine/tiles.js";
 import { movable } from "../layout/sortable.js";
 import { View } from "./view.js";
 
@@ -56,11 +56,7 @@ export class BoardView extends View {
     }
 
     title(tile) {
-        if (tile.pin) return tile.pin.title;
-        if (tile.chart?.tile) return kindOf(tile.chart).label(tile.chart);
-        const family = families.get(tile.chart.family)?.title ?? tile.chart.family;
-        const dataset = store.datasets.find((d) => d.id === tile.dataset)?.name ?? "";
-        return tile.chart.title || `${family} · ${dataset}`;
+        return caption(tile);
     }
 
     render() {
@@ -112,6 +108,17 @@ export class BoardView extends View {
                     { type: "button", onclick: () => this.refresh(), title: "Read every source again and redraw" },
                     icon("reset"),
                     "Refresh all",
+                ),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        onclick: () => reports.export(),
+                        title: "Save the dashboard as a PDF, a PNG or an interactive HTML page",
+                        disabled: store.board.length === 0,
+                    },
+                    icon("download"),
+                    "Export…",
                 ),
             ),
             h("span", {}, "Linked selection"),

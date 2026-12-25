@@ -247,7 +247,7 @@ fn difference(now: f64, before: f64) -> Option<f64> {
 }
 
 fn change(now: f64, before: f64) -> Option<f64> {
-    (before != 0.0).then(|| now / before - 1.0)
+    (before != 0.0).then_some(now / before - 1.0)
 }
 
 fn then(_: f64, before: f64) -> Option<f64> {
@@ -269,7 +269,7 @@ fn rolling(frame: &Frame<'_>, mean: bool) -> Vec<Option<f64>> {
                     None => missing -= 1,
                 }
             }
-            (i + 1 >= span && missing == 0).then(|| match mean {
+            (i + 1 >= span && missing == 0).then_some(match mean {
                 true => sum / span as f64,
                 false => sum,
             })
@@ -322,7 +322,7 @@ fn pareto(frame: &Frame<'_>) -> Vec<Option<f64>> {
     let mut sum = 0.0;
     ranked(values).into_iter().for_each(|row| {
         sum += values[row].unwrap_or(0.0);
-        shares[row] = (total != 0.0).then(|| sum / total);
+        shares[row] = (total != 0.0).then_some(sum / total);
     });
     shares
 }

@@ -130,6 +130,11 @@ class Insights extends Bus {
         }
     }
 
+    reload() {
+        this.detectors = [];
+        return store.active === null ? null : this.scan(true);
+    }
+
     title(insight) {
         return this.detectors.find((d) => d.id === insight.detector)?.title ?? insight.detector;
     }

@@ -47,6 +47,36 @@ Every card has:
 | Duplicate rows | Rows that repeat an earlier row exactly | Every column hashed, then compared value by value |
 | Skewed or constant columns | A long tail on one side, or a single value in every row | Sample skewness, distinct values |
 
+### Detectors from plugins
+
+A [plugin](plugins.md) adds a detector with the `detectors` extension point: a `title` and the name of a Rhai function that takes the table and returns a list of findings. Each finding is a map with a `statement`, an optional `score` between 0 and 1 (0.5 when left out), the `columns` it rests on, the `rows` it cites, the name of its `test` with its `numbers`, and an optional `chart` with a SeraPlot `family`, `variant` and `bindings` from parameters to columns. Its cards look and behave like the built-in ones, and a plugin turned off takes its detector with it.
+
+```json
+"contributes": { "detectors": [{ "title": "Negative amounts", "function": "negatives" }] }
+```
+
+```rhai
+fn negatives(table) {
+    if !table.columns.contains("amount") { return []; }
+    let rows = [];
+    let at = 0;
+    for value in table.column("amount") {
+        if type_of(value) != "()" && value < 0.0 { rows.push(at); }
+        at += 1;
+    }
+    if rows.is_empty() { return []; }
+    [#{
+        statement: `${rows.len()} payments have a negative amount`,
+        score: 0.9,
+        columns: ["amount"],
+        rows: rows,
+        test: "Sign check",
+        numbers: #{ negative: rows.len() },
+        chart: #{ family: "histogram", bindings: #{ values: "amount" } }
+    }]
+}
+```
+
 Time series are built from the first date column: the app picks the finest calendar grain with data in most periods (hour, day, week, month, quarter or year), drops a partial first or last period, and sums each numeric column per period, or averages it when it is a rate, a price, a score or a small rating scale.
 
 ## Good to know

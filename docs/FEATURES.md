@@ -23,6 +23,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/18-plugins.png" width="160" alt=""> | [Plugins](features/plugins.md) | Browse the community catalog, install, update and remove plugins without restarting, and write your own in Rhai or Python with the developer kit; file formats, script verbs, output formats, commands, column actions, notebook snippets, chart presets and themes, with permissions and settings |
 | <img src="screenshots/features/43-data-diff.png" width="160" alt=""> | [Versions and data diff](features/versions-and-diff.md) | Save versions of a dataset, restore them, and compare any two: rows, values, types and distributions |
 | <img src="screenshots/features/46-runs.png" width="160" alt=""> | [Reproducible runs](features/reproducibility.md) | Record the data, steps and versions behind a table, replay them later and see what changed |
+| <img src="screenshots/features/82-contract.png" width="160" alt=""> | [Data contracts and monitors](features/data-contracts.md) | Expected types, ranges, nulls, unique keys, allowed values, freshness, row counts and row expressions, suggested from the data, checked on every open and refresh, with the failing rows one click away and a SeraPlot history of checks |
 
 ## Visualize
 

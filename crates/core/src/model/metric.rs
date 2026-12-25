@@ -138,12 +138,14 @@ fn f1(y: &[f64], predicted: &[Vec<f64>]) -> f64 {
         }
     });
 
-    mean(counts.iter().map(|(hit, wrong, missed)| {
-        match hit + wrong + missed > 0.0 {
-            true => 2.0 * hit / (2.0 * hit + wrong + missed),
-            false => 0.0,
-        }
-    }))
+    mean(
+        counts
+            .iter()
+            .map(|(hit, wrong, missed)| match hit + wrong + missed > 0.0 {
+                true => 2.0 * hit / (2.0 * hit + wrong + missed),
+                false => 0.0,
+            }),
+    )
 }
 
 fn log_loss(y: &[f64], predicted: &[Vec<f64>]) -> f64 {
@@ -181,7 +183,10 @@ mod tests {
         assert_eq!(found("rmse").score(&y, &predicted), 1.0);
         assert!((found("r2").score(&y, &predicted) - 0.2).abs() < 1e-12);
 
-        let ids: Vec<_> = Metric::of(Task::Regression).iter().map(|m| m.id()).collect();
+        let ids: Vec<_> = Metric::of(Task::Regression)
+            .iter()
+            .map(|m| m.id())
+            .collect();
 
         assert_eq!(ids, ["r2", "rmse", "mae"]);
     }

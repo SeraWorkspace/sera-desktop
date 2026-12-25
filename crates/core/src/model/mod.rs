@@ -43,7 +43,13 @@ impl Train<'_> {
         match self.task {
             Task::Regression => vec![self.y[row]],
             Task::Classification => (0..self.outputs)
-                .map(|class| if self.y[row] as usize == class { 1.0 } else { 0.0 })
+                .map(|class| {
+                    if self.y[row] as usize == class {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
                 .collect(),
         }
     }

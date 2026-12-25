@@ -2,11 +2,22 @@ import { h, icon } from "../core/dom.js";
 import { count } from "../core/format.js";
 import { store } from "../core/store.js";
 import { actions } from "../commands/actions.js";
+import { contracts } from "../commands/contracts.js";
 import { View } from "./view.js";
 
 export class Sidebar extends View {
     constructor(root) {
         super(root, ["datasets", "active"]);
+        contracts.on("change", () => this.render());
+    }
+
+    dot(dataset) {
+        if (!contracts.status.has(dataset.id)) return null;
+
+        const passes = contracts.status.get(dataset.id);
+        const title = passes ? "The contract passes" : "The contract fails";
+
+        return h(`span.contract-dot.${passes ? "ok" : "bad"}`, { title });
     }
 
     item(dataset) {
@@ -21,6 +32,7 @@ export class Sidebar extends View {
                     "span.meta",
                     {},
                     `${count(dataset.rows)} × ${dataset.columns}`,
+                    this.dot(dataset),
                     dataset.scripts > 0 &&
                         h("span.filtered", { title: `${dataset.scripts} active scripts` }, icon("code")),
                     dataset.processes > 0 &&

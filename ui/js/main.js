@@ -20,6 +20,8 @@ import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
 import { InsightsView } from "./views/insights.js";
 import { insights } from "./commands/insights.js";
+import { contracts } from "./commands/contracts.js";
+import { ContractDialog } from "./views/contract.js";
 import { CanvasView } from "./views/canvas.js";
 import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
@@ -125,6 +127,7 @@ class Shell {
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         actions.sender = new SendDialog($("send"));
+        actions.contract = new ContractDialog($("contract"));
         actions.stepper = new StepDialog($("step"));
         scripts.attach(new ScriptEditor($("script-editor")), actions.python);
         this.sessions = { host: new HostDialog($("host")), join: new JoinDialog($("join")) };
@@ -227,6 +230,7 @@ class Shell {
         tabs.start(actions);
         board.start();
         insights.start();
+        contracts.start();
         space.start();
         await live.start(actions);
         await scripts.start();

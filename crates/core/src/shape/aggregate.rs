@@ -355,8 +355,8 @@ inventory::submit! { Aggregate("p25", "25th percentile", 12, QUANTILES, |b, _| b
 inventory::submit! { Aggregate("p75", "75th percentile", 13, QUANTILES, |b, _| b.quantile(0.75)) }
 inventory::submit! { Aggregate("p90", "90th percentile", 14, QUANTILES, |b, _| b.quantile(0.9)) }
 inventory::submit! { Aggregate("percentile", "Percentile", 15, QUANTILES, |b, s| b.quantile(s.q)) }
-inventory::submit! { Aggregate("wmean", "Weighted mean", 16, Need::WEIGHT, |b, _| (b.weights != 0.0).then(|| b.weighted / b.weights)) }
-inventory::submit! { Aggregate("share", "Share of total", 17, Need::NONE, |b, s| (s.total != 0.0 && b.count > 0).then(|| b.sum / s.total)) }
+inventory::submit! { Aggregate("wmean", "Weighted mean", 16, Need::WEIGHT, |b, _| (b.weights != 0.0).then_some(b.weighted / b.weights)) }
+inventory::submit! { Aggregate("share", "Share of total", 17, Need::NONE, |b, s| (s.total != 0.0 && b.count > 0).then_some(b.sum / s.total)) }
 
 #[cfg(test)]
 mod tests {

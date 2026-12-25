@@ -29,6 +29,7 @@ inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", No
 inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
 inventory::submit! { Command("data.formula", Group::Data, 12, "Add a formula column…", None) }
 inventory::submit! { Command("data.clean", Group::Data, 12, "Clean a column…", None) }
+inventory::submit! { Command("data.analysis", Group::Data, 12, "Run an analysis template…", None) }
 inventory::submit! { Command("data.combine-refresh", Group::Data, 12, "Refresh the appended folder", None) }
 inventory::submit! { Command("data.capture", Group::Data, 12, "Record a reproducible run", None) }
 inventory::submit! { Command("data.stream", Group::Data, 13, "Open a live stream…", None) }

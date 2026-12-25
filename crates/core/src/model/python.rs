@@ -84,7 +84,10 @@ pub fn python(design: &Design, learner: &Learner, seed: u64, folds: usize) -> Ve
         String::new(),
         format!("model = make_pipeline(prepare, {call})"),
         splitter(design, seed, folds),
-        format!("scores = cross_validate(model, X, y, cv=folds, scoring={})", scoring(design)),
+        format!(
+            "scores = cross_validate(model, X, y, cv=folds, scoring={})",
+            scoring(design)
+        ),
         String::new(),
         "for name, values in scores.items():".into(),
         "    if name.startswith(\"test_\"):".into(),

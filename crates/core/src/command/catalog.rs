@@ -92,6 +92,7 @@ inventory::submit! { Command("view.chart", Group::View, 1, "Chart view", Some("M
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", Some("Mod+3")) }
 inventory::submit! { Command("view.insights", Group::View, 13, "Insights", Some("Mod+4")) }
 inventory::submit! { Command("view.canvas", Group::View, 13, "Canvas", Some("Mod+5")) }
+inventory::submit! { Command("view.pivot", Group::View, 13, "Pivot", Some("Mod+6")) }
 inventory::submit! { Command("view.canvas-note", Group::View, 13, "Add a note to the canvas", None) }
 inventory::submit! { Command("view.canvas-arrange", Group::View, 13, "Arrange the canvas by lineage", None) }
 inventory::submit! { Command("view.appearance", Group::View, 14, "Appearance…", None) }

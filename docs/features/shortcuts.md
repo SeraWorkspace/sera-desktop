@@ -32,7 +32,7 @@ Every command can be bound to a key. Shortcuts are written for Windows and Linux
 | Chart | Chart as Python code | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>G</kbd> |
 | Notebook | Run all cells | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> |
 | View | Command palette | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> |
-| View | Data view / Chart view / Dashboard / Insights | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> / <kbd>Ctrl</kbd> <kbd>4</kbd> |
+| View | Data view / Chart view / Dashboard / Insights / Pivot | <kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>Ctrl</kbd> <kbd>2</kbd> / <kbd>Ctrl</kbd> <kbd>3</kbd> / <kbd>Ctrl</kbd> <kbd>4</kbd> / <kbd>Ctrl</kbd> <kbd>6</kbd> |
 | View | New tab / Close tab | <kbd>Ctrl</kbd> <kbd>T</kbd> / <kbd>Ctrl</kbd> <kbd>W</kbd> |
 | View | Next / Previous tab | <kbd>Ctrl</kbd> <kbd>PageDown</kbd> / <kbd>Ctrl</kbd> <kbd>PageUp</kbd> |
 | View | Logs and run metrics | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> |

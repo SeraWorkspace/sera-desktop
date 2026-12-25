@@ -23,6 +23,8 @@ import { insights } from "./commands/insights.js";
 import { contracts } from "./commands/contracts.js";
 import { ContractDialog } from "./views/contract.js";
 import { CanvasView } from "./views/canvas.js";
+import { PivotView } from "./views/pivot.js";
+import { pivots } from "./commands/pivot.js";
 import { space } from "./commands/canvas.js";
 import { board } from "./commands/board.js";
 import { TileDialog } from "./views/tile.js";
@@ -137,6 +139,7 @@ class Shell {
             board: new BoardView($("board")),
             insights: new InsightsView($("insights")),
             canvas: new CanvasView($("canvas"), actions),
+            pivot: new PivotView($("pivot")),
             notebook: new NotebookView($("notebook")),
         };
         store.on("change", () => this.layout());
@@ -231,6 +234,7 @@ class Shell {
         insights.start();
         contracts.start();
         space.start();
+        pivots.start();
         await live.start(actions);
         await scripts.start();
         const launch = await windows.start();

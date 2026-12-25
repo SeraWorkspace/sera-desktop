@@ -36,6 +36,7 @@ mod notebook_report;
 mod notebooks;
 pub mod paints;
 mod pictures;
+mod pivot;
 mod plugins;
 pub mod processes;
 pub mod project;

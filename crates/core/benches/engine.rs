@@ -3,7 +3,7 @@ use std::{hint::black_box, path::PathBuf, time::Duration};
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 
 use sera_desktop_core::{
-    insight, kernel,
+    insight, kernel, pivot,
     process::{self, Form},
     profile,
     shape::{self, Aggregate, Calculation, Calendar, Quick, Request},
@@ -264,6 +264,48 @@ fn formulating(c: &mut Criterion) {
     group.finish();
 }
 
+fn field(column: &str, grain: &str) -> pivot::Field {
+    pivot::Field {
+        column: column.into(),
+        grain: grain.into(),
+    }
+}
+
+fn pivoting(c: &mut Criterion) {
+    let data = table();
+    let mut group = c.benchmark_group("pivot");
+
+    let sums = pivot::Spec {
+        rows: vec![
+            field("region", ""),
+            field("channel", ""),
+            field("units", ""),
+        ],
+        columns: vec![field("day", "month")],
+        values: vec![pivot::Value {
+            column: "amount".into(),
+            aggregate: "sum".into(),
+            show: String::new(),
+        }],
+        ..pivot::Spec::default()
+    };
+
+    let medians = pivot::Spec {
+        values: vec![pivot::Value {
+            column: "amount".into(),
+            aggregate: "median".into(),
+            show: "total".into(),
+        }],
+        ..sums.clone()
+    };
+
+    for (id, spec) in [("sum", &sums), ("median", &medians)] {
+        group.bench_function(id, |b| b.iter(|| pivot::compute(black_box(&data), spec)));
+    }
+
+    group.finish();
+}
+
 fn settings() -> Criterion {
     Criterion::default()
         .sample_size(20)
@@ -276,6 +318,15 @@ fn settings() -> Criterion {
 criterion_group! {
     name = engine;
     config = settings();
-    targets = parsing, kernels, binding, aggregation, processing, insights, calculating, formulating
+    targets =
+        parsing,
+        kernels,
+        binding,
+        aggregation,
+        processing,
+        insights,
+        calculating,
+        pivoting,
+        formulating
 }
 criterion_main!(engine);

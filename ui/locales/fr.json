@@ -1520,5 +1520,9 @@
     "{n} cells changed": "{n} cellules modifiées",
     "{before} → {after} rows": "{before} → {after} lignes",
     "Open the cleaning editor": "Ouvrir l'éditeur de nettoyage",
-    "{n} values": "{n} valeurs"
+    "{n} values": "{n} valeurs",
+    "Export dashboard…": "Exporter le tableau de bord…",
+    "Save the dashboard as a PDF, a PNG or an interactive HTML page": "Enregistrer le tableau de bord en PDF, en PNG ou en page HTML interactive",
+    "Exported the dashboard to {path}": "Tableau de bord exporté vers {path}",
+    "Export failed: {error}": "Échec de l’export : {error}"
 }

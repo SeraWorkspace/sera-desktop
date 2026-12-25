@@ -230,6 +230,11 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/insights.md"><img src="docs/screenshots/features/80-insights.png" alt="The Insights view with ranked findings, each with a SeraPlot chart"></a><br>
+      <b><a href="docs/features/insights.md">Find what stands out</a></b><br>
+      <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
+    </td>
+    <td valign="top">
       <a href="docs/features/time-machine.md"><img src="docs/screenshots/features/90-time-machine.png" alt="The Time machine panel with a SeraPlot chart of the moments of a project and an exact restore"></a><br>
       <b><a href="docs/features/time-machine.md">Go back in time</a></b><br>
       <sub>Every change to the data, steps, charts, dashboard and canvas kept as a moment you can scrub to, compare, restore exactly or branch from, with named checkpoints.</sub>

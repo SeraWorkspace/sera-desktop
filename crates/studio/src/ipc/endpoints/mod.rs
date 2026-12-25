@@ -39,6 +39,7 @@ mod pictures;
 mod plugins;
 pub mod processes;
 pub mod project;
+mod publish;
 mod python;
 mod recovery;
 mod samples;

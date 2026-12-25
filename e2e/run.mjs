@@ -1,6 +1,17 @@
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import { dirname, extname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 const root = resolve(import.meta.dirname, "..");
@@ -1683,6 +1694,138 @@ const steps = [
             await page.waitForSelector(".craft-panel", { state: "hidden" });
             await page.click(".method-clear");
             await page.waitForSelector(".methods", { state: "detached" });
+        },
+    ],
+    [
+        "publish writes a site with snippets, refreshes it from a URL and writes one HTML file",
+        async (page) => {
+            const dialog = ".dialog.publish";
+            const site = resolve(out, "published");
+            const single = resolve(out, "published.html");
+            const choose = (label) => page.click(`${dialog} [role=radio]:has-text('${label}')`);
+            const measured = () => page.waitForSelector(`${dialog} .publish-total strong`);
+
+            rmSync(site, { recursive: true, force: true });
+            rmSync(single, { force: true });
+
+            await page.evaluate(() => window.harness.emit("menu", "file.publish"));
+            await page.waitForSelector(`${dialog} .publish-budget .glyph svg`, { timeout: 60000 });
+
+            await choose("Every chart tab");
+            await choose("A site folder");
+            await measured();
+
+            await page.evaluate((path) => window.harness.answers.open.push(path), site);
+            await page.click(`${dialog} .dialog-actions button:has-text('Publish')`);
+            await page.waitForSelector(`${dialog} .publish-snippets:not([hidden]) pre`);
+
+            const charts = readdirSync(resolve(site, "charts"));
+            const pages = charts.filter((name) => name.endsWith(".html"));
+            const wanted = ["index.html", "embed.html", "data.json", "style.css"];
+
+            if (!wanted.every((name) => existsSync(resolve(site, name)))) {
+                throw new Error(`the site holds ${readdirSync(site).join(", ")}`);
+            }
+
+            if (!pages.length || !charts.some((name) => name.endsWith(".svg"))) {
+                throw new Error(`the charts folder holds ${charts.join(", ")}`);
+            }
+
+            const chart = readFileSync(resolve(site, "charts", pages[0]), "utf8");
+
+            if (!chart.includes("srcdoc=") || !chart.includes("&lt;svg")) {
+                throw new Error("the chart page does not hold the SeraPlot chart");
+            }
+
+            const snippets = await page.$$eval(`${dialog} .publish-snippet pre`, (all) => {
+                return all.map((pre) => pre.textContent).join("\n");
+            });
+
+            for (const part of ['<iframe src="charts/', "](charts/", "IFrame("]) {
+                if (!snippets.includes(part)) throw new Error(`no snippet holds ${part}`);
+            }
+
+            const live = resolve(out, "published-live");
+            const types = {
+                ".html": "text/html",
+                ".js": "text/javascript",
+                ".wasm": "application/wasm",
+                ".json": "application/json",
+                ".css": "text/css",
+                ".svg": "image/svg+xml",
+            };
+            const host = createServer((request, response) => {
+                const wanted = decodeURIComponent(new URL(request.url, "http://host").pathname);
+                const file = resolve(live, `.${wanted}`);
+
+                if (!existsSync(file)) {
+                    response.writeHead(404);
+                    response.end();
+
+                    return;
+                }
+
+                response.writeHead(200, { "content-type": types[extname(file)] ?? "text/plain" });
+                response.end(readFileSync(file));
+            });
+
+            rmSync(live, { recursive: true, force: true });
+            await new Promise((done) => host.listen(0, "127.0.0.1", done));
+
+            const address = `http://127.0.0.1:${host.address().port}`;
+
+            await choose("This chart");
+            await choose("Refresh from a URL");
+            await page.fill(`${dialog} .publish-url`, `${address}/data.json`);
+            const engineRow = `${dialog} .publish-budget .ranked .label:has-text('Engine')`;
+
+            await page.waitForSelector(engineRow);
+
+            await page.evaluate((path) => window.harness.answers.open.push(path), live);
+            await page.click(`${dialog} .dialog-actions button:has-text('Publish')`);
+            const wasm = resolve(live, "engine", "seraplot_bg.wasm");
+
+            await until(() => existsSync(wasm), "the engine");
+
+            const data = JSON.parse(readFileSync(resolve(live, "data.json"), "utf8"));
+            const [slug] = Object.keys(data.charts);
+
+            data.charts[slug].kwargs.title = "Refreshed from the URL";
+            writeFileSync(resolve(live, "data.json"), JSON.stringify(data));
+
+            const reader = await page.context().browser().newPage();
+
+            await reader.goto(`${address}/charts/${slug}.html`);
+            const refreshed = () => /^\d{4}-/.test(document.body.dataset.refreshed ?? "");
+
+            await reader.waitForFunction(refreshed);
+            await reader
+                .frameLocator(".frame")
+                .locator("svg text:has-text('Refreshed from the URL')")
+                .first()
+                .waitFor({ timeout: 30000 });
+            await reader.close();
+            host.close();
+
+            await choose("A snapshot in the pages");
+
+            await choose("This chart");
+            await choose("One HTML file");
+            await measured();
+
+            await page.evaluate((path) => window.harness.answers.save.push(path), single);
+            await page.click(`${dialog} .dialog-actions button:has-text('Publish')`);
+            await until(() => existsSync(single), "the published file");
+
+            const offline = await page.context().browser().newPage();
+
+            await offline.goto(pathToFileURL(single).href);
+            const drawn = offline.frameLocator(".chart iframe").first().locator("svg").first();
+
+            await drawn.waitFor({ timeout: 30000 });
+            await offline.close();
+
+            await page.click(`${dialog} .dialog-actions button:has-text('Close')`);
         },
     ],
     [

@@ -5,7 +5,19 @@ import { space } from "./canvas.js";
 import { tabs } from "./tabs.js";
 
 const DELAY = 3000;
-const WATCHED = ["datasets", "active", "chart", "revision", "project", "tabs", "tab", "themes", "board", "canvas"];
+const WATCHED = [
+    "datasets",
+    "active",
+    "chart",
+    "revision",
+    "project",
+    "tabs",
+    "tab",
+    "themes",
+    "board",
+    "boardFilter",
+    "canvas",
+];
 
 class Autosave {
     #timer = 0;
@@ -28,6 +40,7 @@ class Autosave {
             project: store.project?.path ?? null,
             themes: store.themes,
             board: board.saved(),
+            filters: store.boardFilter,
             canvas: space.saved(),
             ...tabs.saved(),
         }).catch(() => {});

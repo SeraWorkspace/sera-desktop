@@ -240,6 +240,19 @@ impl Plugin {
         result.map_err(|fault| format!("{} plugin, {fault}", self.manifest.name))
     }
 
+    pub fn inspect(&'static self, function: &str, table: &Table) -> Result<Dynamic, String> {
+        if self.language.runtime() == Runtime::Hosted {
+            return Err(format!(
+                "{} plugin, {function} must be written in Rhai to add findings",
+                self.manifest.name
+            ));
+        }
+        let frame = Frame::new(table.clone());
+        self.traced(function, || {
+            script::call(&self.code, function, (frame,), Limits::default())
+        })
+    }
+
     fn hosted(&'static self, function: &str, call: Call<'_>) -> Result<Answer, String> {
         self.traced(function, || language::run(self, function, call))
     }

@@ -230,6 +230,11 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/insights.md"><img src="docs/screenshots/features/80-insights.png" alt="The Insights view with ranked findings, each with a SeraPlot chart"></a><br>
+      <b><a href="docs/features/insights.md">Find what stands out</a></b><br>
+      <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
+    </td>
+    <td valign="top">
       <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
       <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
       <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>

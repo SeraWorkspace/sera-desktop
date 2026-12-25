@@ -5,6 +5,7 @@ mod duplicate;
 mod frame;
 mod missing;
 mod outlier;
+mod plugged;
 mod season;
 mod segment;
 mod shape;
@@ -198,6 +199,7 @@ pub fn all() -> Vec<&'static dyn Detect> {
         .collect();
 
     all.sort_by(|a, b| a.id().cmp(b.id()));
+    all.extend(plugged::plugged());
 
     all.extend(
         INSTALLED

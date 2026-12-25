@@ -19,6 +19,7 @@ pub use calculation::{
 pub use columns::BUDGET as ROWS;
 pub use grain::{Calendar, Grain, Periods};
 pub use lttb::lttb;
+pub use pivot::Codes;
 pub use reduce::{minmax, reducer, reducers, Detail, Reducer};
 pub use request::{Request, ShapeError};
 

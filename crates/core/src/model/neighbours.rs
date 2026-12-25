@@ -30,7 +30,13 @@ impl Fitted for Neighbours {
         let width = self.answers.first().map_or(0, Vec::len);
 
         (0..width)
-            .map(|o| near[..k].iter().map(|(_, i)| self.answers[*i][o]).sum::<f64>() / k as f64)
+            .map(|o| {
+                near[..k]
+                    .iter()
+                    .map(|(_, i)| self.answers[*i][o])
+                    .sum::<f64>()
+                    / k as f64
+            })
             .collect()
     }
 }

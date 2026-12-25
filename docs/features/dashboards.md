@@ -22,7 +22,8 @@ The **Dashboard** is the third mode next to Data and Chart: pin charts to it, ad
 - Pin the output of a notebook cell, which follows each run of the cell ([notebooks](notebooks.md#pin-outputs-to-the-dashboard)).
 - Move and resize charts on a twelve-column grid with snapping and alignment guides.
 - Link the charts of a dataset: highlight or filter them all from one click.
-- Save the dashboard in the project.
+- Save the dashboard and its filter bar in the project.
+- Export the dashboard as a PDF, a PNG or a single interactive HTML page, from the app or from the command line.
 - [Present](presentation.md) the dashboard full screen.
 
 ## How to
@@ -59,6 +60,31 @@ The value, the change and the periods are worked out in Rust from the same aggre
 
 **Refresh all** reads again every file used by the dashboard. The datasets whose file changed on disk are reloaded, with their scripts, and every tile is redrawn; the bar then says how many sources changed.
 
+### Export the dashboard
+
+![The dashboard exported as a PDF page: the KPI tiles, the table and the charts under the project name, with the data date and the active filters in the footer](../screenshots/features/86-dashboard-pdf.png)
+
+![Exporting a filtered sales dashboard as a PDF and as an interactive HTML page, then hovering a chart of the HTML page](../gifs/dashboard-export.gif)
+
+**Export…** in the bar above the dashboard, or *File › Export dashboard…*, saves the dashboard in the format of the file name you pick:
+
+| Format | What you get |
+| --- | --- |
+| PDF | One landscape page per screen of tiles. Tiles keep their place on the twelve-column grid; a page break falls between rows of tiles, never through one. Charts stay vector |
+| PNG | The same pages stacked in one image, drawn at twice the screen resolution |
+| HTML | One self-contained page with every tile on the same grid. Charts are the SeraPlot charts of the app, with their tooltips, zoom and legend, and the page works offline |
+
+Each page is headed by the project name and the active filters. The footer gives the date of the data, which is the newest modification time of the files behind the tiles, the active filters and the time of the export. Tiles are drawn as they are on screen, with the filter bar applied and without the linked selection.
+
+### Refresh and export from the command line
+
+```console
+$ sera-desktop refresh sales.sera --export report.pdf
+exported C:\Reports\report.pdf
+```
+
+`refresh` opens the project in a window of its own, reads every source again, redraws each tile and writes the dashboard to the file given after `--export`, as PDF, PNG or HTML depending on its extension. It leaves your other windows and the last session as they are, and exits with an error when a data file of the project is missing or the dashboard is empty, which suits a scheduled task that sends the morning report.
+
 ### Link the charts
 
 ![Clicking East on the bar chart highlights East on the pie chart](../screenshots/features/33-linked-selection.png)
@@ -78,7 +104,7 @@ The chip next to the switch shows the pick, for example `region = East`. Its ×,
 - A pinned chart is a copy of the chart's settings: changing the chart in its tab afterwards leaves the dashboard as it was, so pin it again to update it. The data, on the other hand, is live: processes and scripts of the dataset apply to its dashboard charts at once.
 - Closing a dataset removes its charts from the dashboard.
 - A new chart takes the first free spot of six columns by six rows, a KPI or a text tile three columns by four rows, and a table four by six; tiles are 2 to 12 columns wide.
-- The filter bar is part of the session: it is not saved in the project.
+- The filter bar is saved in the project and in the recovered session, and an export uses it.
 - From the keyboard, focus a chart's title bar, then use the arrow keys to move it and <kbd>Shift</kbd> with the arrows to resize it.
 
 ## Shortcuts
@@ -90,4 +116,5 @@ The chip next to the switch shows the pick, for example `region = East`. Its ×,
 ## See also
 
 - [Charts](charts.md)
+- [Export](export.md)
 - [Tabs and windows](tabs-and-windows.md)

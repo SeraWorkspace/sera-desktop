@@ -65,6 +65,7 @@ export class DiffDialog {
     #report = null;
     #tab = "changes";
     #wanted = [];
+    #extra = [];
 
     constructor(root) {
         this.root = root;
@@ -136,6 +137,7 @@ export class DiffDialog {
                 JSON.stringify({ dataset: active.id, version: v.id }),
                 `${active.name} · ${v.label}`,
             ]),
+            ...this.#extra,
         ];
     }
 
@@ -147,6 +149,7 @@ export class DiffDialog {
     }
 
     async open(before, after) {
+        this.#extra = [before, after].filter((s) => s.moment).map((s) => [JSON.stringify(s), s.label]);
         this.options(this.before, before);
         this.options(this.after, after);
         this.#wanted = [];

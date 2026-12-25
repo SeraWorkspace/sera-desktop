@@ -24,11 +24,19 @@ import { combine } from "./combine.js";
 import { formulas } from "./formulas.js";
 import { cleaning } from "./cleaning.js";
 import { runs } from "./runs.js";
+import { time } from "./timeline.js";
 import { selection } from "./selection.js";
 import { streams } from "./streams.js";
 import { generator } from "../notebook/generated.js";
 
 const hasData = () => store.active !== null;
+
+const SCRUB = ".timeline-scrub";
+
+const scrub = (by) => {
+    time.step(by);
+    actions.reveal("timeline", SCRUB);
+};
 const inNotebook = () => store.notebook !== null && store.mode === "notebook";
 
 const NOTEBOOK_COMMANDS = [
@@ -154,6 +162,15 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.diff", () => versions.compare(), hasData),
         new Command("data.formula", () => formulas.add(), hasData),
         new Command("data.clean", () => cleaning.open(), hasData),
+        new Command("view.time-machine", () => actions.reveal("timeline", SCRUB), hasData),
+        new Command(
+            "edit.checkpoint",
+            () => time.checkpoint("").then(() => actions.reveal("timeline")),
+            () => hasData() && store.live.mode !== "guest",
+        ),
+        new Command("edit.compare-moments", () => time.compare(), hasData),
+        new Command("edit.previous-moment", () => scrub(-1), hasData),
+        new Command("edit.next-moment", () => scrub(1), hasData),
         new Command(
             "data.combine",
             () => combine.join(),

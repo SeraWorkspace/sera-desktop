@@ -87,7 +87,7 @@ class Project {
         await this.settle(opened, actions, Boolean(opened.project));
     }
 
-    async settle(opened, actions, saved) {
+    async settle(opened, actions, saved, quiet = false) {
         const located = await this.relink(opened.missing);
         await actions.refresh();
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
@@ -101,6 +101,7 @@ class Project {
         moved && saved && (await this.save());
         const lost = opened.missing.length - located;
         const name = store.project?.name ?? "the last session";
+        if (quiet) return;
         lost
             ? toasts.show(`${lost} file${lost === 1 ? " is" : "s are"} still missing from ${name}`, "error")
             : toasts.show(

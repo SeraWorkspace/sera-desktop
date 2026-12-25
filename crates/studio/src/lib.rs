@@ -23,6 +23,7 @@ mod settings;
 mod shapes;
 mod streams;
 mod studio;
+mod timeline;
 mod update;
 mod versions;
 mod windows;

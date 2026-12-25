@@ -76,6 +76,9 @@ mod tests {
         let high = fit(&train).predict(&[110.0, 3.0])[0];
 
         assert!(low < 3.0 && high > 5.0, "{low} {high}");
-        assert_eq!(fit(&train).predict(&[61.0, 1.0]), fit(&train).predict(&[61.0, 1.0]));
+        assert_eq!(
+            fit(&train).predict(&[61.0, 1.0]),
+            fit(&train).predict(&[61.0, 1.0])
+        );
     }
 }

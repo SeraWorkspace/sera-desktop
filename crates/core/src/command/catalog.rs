@@ -4,6 +4,7 @@ inventory::submit! { Command("file.open", Group::File, 1, "Open dataset or proje
 inventory::submit! { Command("file.open-url", Group::File, 2, "Open from URL…", Some("Mod+Shift+O")) }
 inventory::submit! { Command("file.connect", Group::File, 8, "Connect to a database…", None) }
 inventory::submit! { Command("file.open-folder", Group::File, 9, "Append a folder of files…", None) }
+inventory::submit! { Command("file.export-dashboard", Group::File, 10, "Export dashboard…", None) }
 inventory::submit! { Command("file.save", Group::File, 3, "Save project", Some("Mod+S")) }
 inventory::submit! { Command("file.save-as", Group::File, 4, "Save project as…", Some("Mod+Shift+S")) }
 inventory::submit! { Command("file.export", Group::File, 5, "Export chart…", Some("Mod+E")) }

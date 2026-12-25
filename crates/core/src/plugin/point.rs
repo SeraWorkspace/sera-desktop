@@ -164,6 +164,21 @@ fn detector(doc: &Doc, at: &str) -> Result<Value, Problem> {
     }))
 }
 
+fn analysis(doc: &Doc, at: &str) -> Result<Value, Problem> {
+    let roles = doc.texts(&format!("{at}/roles"));
+
+    if roles.is_empty() {
+        return Err(doc.problem(&format!("{at}/roles"), "an analysis needs roles"));
+    }
+
+    Ok(json!({
+        "title": required(doc, at, "title")?,
+        "function": required(doc, at, "function")?,
+        "description": doc.text(&format!("{at}/description")),
+        "roles": roles,
+    }))
+}
+
 fn free(_: &Manifest, _: &Value) -> Option<String> {
     None
 }
@@ -172,6 +187,17 @@ inventory::submit! { Point("columnActions", "Column actions", "Entries in the co
 inventory::submit! { Point("snippets", "Notebook snippets", "Cells the notebook can insert from the command palette", snippet, free, Some(Group::Notebook)) }
 inventory::submit! { Point("presets", "Chart presets", "A chart family and variant with its parameters and SeraPlot chart methods, applied from the command palette", preset, free, Some(Group::Chart)) }
 inventory::submit! { Point("themes", "Themes", "Chart themes and app themes listed with the saved ones", theme, free, None) }
+inventory::submit! {
+    Point(
+        "analyses",
+        "Analysis templates",
+        "Functions that map columns to roles and return a table, a chart and a summary",
+        analysis,
+        free,
+        None,
+    )
+}
+
 inventory::submit! {
     Point(
         "detectors",
@@ -193,6 +219,7 @@ mod tests {
         assert_eq!(
             ids,
             [
+                "analyses",
                 "columnActions",
                 "detectors",
                 "presets",

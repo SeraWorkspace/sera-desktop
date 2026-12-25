@@ -123,9 +123,7 @@ mod tests {
         assert_eq!(found.len(), 5);
         assert_eq!(tested, (0..23).collect::<Vec<_>>());
 
-        assert!(found
-            .iter()
-            .all(|f| f.train.len() + f.test.len() == 23));
+        assert!(found.iter().all(|f| f.train.len() + f.test.len() == 23));
     }
 
     #[test]

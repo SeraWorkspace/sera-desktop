@@ -132,7 +132,8 @@ struct Grower<'a> {
 impl Grower<'_> {
     fn tally(&self, rows: &[u32]) -> Tally {
         let mut tally = Tally::new(self.train.outputs.max(1));
-        rows.iter().for_each(|&r| tally.add(&self.answers[r as usize]));
+        rows.iter()
+            .for_each(|&r| tally.add(&self.answers[r as usize]));
         tally
     }
 
@@ -200,7 +201,10 @@ impl Grower<'_> {
         let best = self
             .features()
             .into_iter()
-            .filter_map(|f| self.split(f, &rows, parent).map(|(gain, edge)| (gain, f, edge)))
+            .filter_map(|f| {
+                self.split(f, &rows, parent)
+                    .map(|(gain, edge)| (gain, f, edge))
+            })
             .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
 
         let Some((_, feature, edge)) = best.filter(|(gain, ..)| *gain > 1e-12) else {
@@ -245,7 +249,11 @@ impl Fitted for Tree {
             match &self.0[at] {
                 Node::Leaf(value) => return value.clone(),
                 Node::Split(feature, threshold, low, high) => {
-                    at = if row[*feature] <= *threshold { *low } else { *high };
+                    at = if row[*feature] <= *threshold {
+                        *low
+                    } else {
+                        *high
+                    };
                 }
             }
         }
@@ -280,7 +288,10 @@ mod tests {
     #[test]
     fn splits_a_step_and_votes_by_class_share() {
         let x: Vec<f64> = (0..60).map(|i| i as f64).collect();
-        let step: Vec<f64> = x.iter().map(|v| if *v < 30.0 { 1.0 } else { 9.0 }).collect();
+        let step: Vec<f64> = x
+            .iter()
+            .map(|v| if *v < 30.0 { 1.0 } else { 9.0 })
+            .collect();
         let classes: Vec<f64> = x.iter().map(|v| (*v >= 30.0) as u8 as f64).collect();
 
         let mut train = Train {

@@ -93,6 +93,7 @@ class Models extends Bus {
         const timer = this.progress(ticket);
 
         this.running = { ticket, done: 0, total: 0 };
+        this.lab = null;
         this.error = "";
         this.emit("change");
 

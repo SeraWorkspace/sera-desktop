@@ -220,6 +220,7 @@ inventory::submit! { Logged("samples.open", "import", Level::Info, PASTE) }
 inventory::submit! { Logged("downloads.start", "import", Level::Info, DOWNLOAD) }
 inventory::submit! { Logged("table.correlations", "explorer", Level::Info, EXPLORE) }
 inventory::submit! { Logged("table.duplicates", "explorer", Level::Info, EXPLORE) }
+inventory::submit! { Logged("insights.run", "insights", Level::Info, EXPLORE) }
 inventory::submit! { Logged("table.search", "explorer", Level::Info, SEARCH) }
 inventory::submit! { Logged("table.rows", "explorer", Level::Trace, EXPLORE) }
 inventory::submit! { Logged("column.spread", "explorer", Level::Debug, EXPLORE) }

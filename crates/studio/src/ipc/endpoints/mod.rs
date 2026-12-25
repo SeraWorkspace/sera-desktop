@@ -22,6 +22,7 @@ pub mod formats;
 mod formulas;
 mod gallery;
 mod help;
+mod insights;
 mod journal;
 mod live;
 mod logs;

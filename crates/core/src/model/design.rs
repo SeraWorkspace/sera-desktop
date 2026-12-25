@@ -112,7 +112,11 @@ fn rows(target: &Column, keys: Option<&[f64]>) -> (Vec<u32>, usize) {
         .collect();
 
     if let Some(keys) = keys {
-        kept.sort_by(|a, b| keys[*a as usize].total_cmp(&keys[*b as usize]).then(a.cmp(b)));
+        kept.sort_by(|a, b| {
+            keys[*a as usize]
+                .total_cmp(&keys[*b as usize])
+                .then(a.cmp(b))
+        });
     }
 
     let total = kept.len();
@@ -126,9 +130,10 @@ fn answers(target: &Column, rows: &[u32], task: Task) -> Result<(Vec<f64>, Vec<S
     let cell = |r: u32| target.cell(r as usize).to_string();
 
     match (task, target.numbers()) {
-        (Task::Regression, Some(values)) => {
-            Ok((rows.iter().map(|&r| values[r as usize]).collect(), Vec::new()))
-        }
+        (Task::Regression, Some(values)) => Ok((
+            rows.iter().map(|&r| values[r as usize]).collect(),
+            Vec::new(),
+        )),
         (Task::Regression, None) => refuse("a regression needs a numeric target".into()),
         (Task::Classification, _) => {
             let mut classes: Vec<String> = rows.iter().map(|&r| cell(r)).collect();
@@ -164,7 +169,11 @@ fn guess(target: &Column, rows: &[u32]) -> Task {
         return Task::Classification;
     };
 
-    let mut seen: Vec<f64> = rows.iter().map(|&r| values[r as usize]).take(LIMIT).collect();
+    let mut seen: Vec<f64> = rows
+        .iter()
+        .map(|&r| values[r as usize])
+        .take(LIMIT)
+        .collect();
     seen.sort_by(f64::total_cmp);
     seen.dedup();
 
@@ -183,10 +192,16 @@ fn pearson(a: &[f64], b: &[f64]) -> f64 {
         .collect();
 
     let n = pairs.len() as f64;
-    let (mx, my) = pairs.iter().fold((0.0, 0.0), |(sx, sy), (x, y)| (sx + x / n, sy + y / n));
+    let (mx, my) = pairs
+        .iter()
+        .fold((0.0, 0.0), |(sx, sy), (x, y)| (sx + x / n, sy + y / n));
 
     let (xy, xx, yy) = pairs.iter().fold((0.0, 0.0, 0.0), |(xy, xx, yy), (x, y)| {
-        (xy + (x - mx) * (y - my), xx + (x - mx).powi(2), yy + (y - my).powi(2))
+        (
+            xy + (x - mx) * (y - my),
+            xx + (x - mx).powi(2),
+            yy + (y - my).powi(2),
+        )
     });
 
     match xx * yy > 0.0 {
@@ -240,7 +255,9 @@ impl Builder<'_> {
         }
 
         if self.task == Task::Regression && pearson(&lane, self.y).abs() >= COPY {
-            return self.excluded.push(Excluded::new(name, "a near copy of the target"));
+            return self
+                .excluded
+                .push(Excluded::new(name, "a near copy of the target"));
         }
 
         self.push(name, Encoding::Number, vec![lane]);
@@ -267,9 +284,10 @@ impl Builder<'_> {
             .for_each(|c| *counts.entry(*c).or_default() += 1);
 
         if counts.len() > FEWEST && counts.len() as f64 > codes.len() as f64 * UNIQUE {
-            return self
-                .excluded
-                .push(Excluded::new(name, "an identifier, almost one value per row"));
+            return self.excluded.push(Excluded::new(
+                name,
+                "an identifier, almost one value per row",
+            ));
         }
 
         if self.task == Task::Classification && decides(&codes, self.y) {
@@ -295,7 +313,10 @@ impl Builder<'_> {
             })
             .collect();
 
-        let levels = ranked.iter().map(|(code, _)| named(*code).to_string()).collect();
+        let levels = ranked
+            .iter()
+            .map(|(code, _)| named(*code).to_string())
+            .collect();
 
         self.push(name, Encoding::Levels(levels), lanes);
     }

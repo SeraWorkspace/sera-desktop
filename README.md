@@ -239,8 +239,6 @@
       <b><a href="docs/features/pivot.md">Pivot your data</a></b><br>
       <sub>Rows, columns, values and filters by drag and drop, exact subtotals, shares and changes, heat colouring and a double-click to the rows behind a cell.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>

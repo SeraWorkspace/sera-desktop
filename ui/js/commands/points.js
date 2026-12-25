@@ -7,6 +7,7 @@ import { notebooks } from "./notebooks.js";
 import { scripts } from "./scripts.js";
 import { actions } from "./actions.js";
 import { toasts } from "../views/toast.js";
+import { insights } from "./insights.js";
 
 const quoted = (text) => JSON.stringify(String(text));
 
@@ -103,11 +104,24 @@ class Presets extends Point {
     }
 }
 
+class Detectors extends Point {
+    #listed = "";
+
+    sync(items) {
+        super.sync(items);
+        const listed = JSON.stringify(items.map((item) => item.id));
+        if (listed === this.#listed) return;
+        this.#listed = listed;
+        insights.reload();
+    }
+}
+
 export const points = new Registry();
 points.register(new ColumnActions("columnActions"));
 points.register(new Snippets("snippets"));
 points.register(new Presets("presets"));
 points.register(new Point("themes"));
+points.register(new Detectors("detectors"));
 
 export function contributions(listed) {
     const loaded = listed.plugins.filter((plugin) => plugin.loaded);

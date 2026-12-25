@@ -24,6 +24,7 @@ import { combine } from "./combine.js";
 import { formulas } from "./formulas.js";
 import { cleaning } from "./cleaning.js";
 import { runs } from "./runs.js";
+import { reports } from "./report.js";
 import { selection } from "./selection.js";
 import { streams } from "./streams.js";
 import { generator } from "../notebook/generated.js";
@@ -86,6 +87,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             "file.export",
             () => exporter.open(),
             () => hasData() && Boolean(store.rendered),
+        ),
+        new Command(
+            "file.export-dashboard",
+            () => reports.export(),
+            () => store.board.length > 0,
         ),
         new Command("file.window", () => windows.create()),
         new Command("file.notebook", () => notebooks.create()),

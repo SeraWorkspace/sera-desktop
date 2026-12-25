@@ -22,7 +22,7 @@ Turn a table into a pivot table: regions down the side, months across the top, t
 
 ## How to
 
-1. Open a dataset and choose **Pivot** in the toolbar, or press <kbd>Ctrl</kbd> <kbd>4</kbd>. The pivot starts with the first text column as rows and the sum of the first numeric column.
+1. Open a dataset and choose **Pivot** in the toolbar, or press <kbd>Ctrl</kbd> <kbd>6</kbd>. The pivot starts with the first text column as rows and the sum of the first numeric column.
 2. Drag a field from **Fields** onto **Rows**, **Columns**, **Values** or **Filters**, or click it and pick where to add it. Drag a field from one area to another to move it, and press × to remove it.
 3. For a date field, choose how to group it. For a value, choose its aggregation and how to show it.
 4. For a filter, press **All values** and untick the values to leave out.

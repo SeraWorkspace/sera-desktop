@@ -18,6 +18,8 @@ import { translator } from "./core/i18n.js";
 import { Splitter } from "./layout/splitter.js";
 import { ChartView } from "./views/chart.js";
 import { BoardView } from "./views/board.js";
+import { InsightsView } from "./views/insights.js";
+import { insights } from "./commands/insights.js";
 import { CanvasView } from "./views/canvas.js";
 import { PivotView } from "./views/pivot.js";
 import { pivots } from "./commands/pivot.js";
@@ -132,6 +134,7 @@ class Shell {
             table: new Grid($("table")),
             chart: new ChartView($("chart"), this.exporter),
             board: new BoardView($("board")),
+            insights: new InsightsView($("insights")),
             canvas: new CanvasView($("canvas"), actions),
             pivot: new PivotView($("pivot")),
             notebook: new NotebookView($("notebook")),
@@ -225,6 +228,7 @@ class Shell {
         this.workspace();
         tabs.start(actions);
         board.start();
+        insights.start();
         space.start();
         pivots.start();
         await live.start(actions);

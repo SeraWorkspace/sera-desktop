@@ -65,6 +65,10 @@ class Board {
         this.publish([...store.board, new Tile({ dataset, chart, ...this.spot() })]);
     }
 
+    keep(pin) {
+        this.publish([...store.board, new Tile({ dataset: null, chart: null, pin, ...this.spot() })]);
+    }
+
     attach(dialog) {
         this.dialog = dialog;
     }

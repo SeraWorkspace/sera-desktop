@@ -24,7 +24,7 @@ pub fn autocorrelation(values: &[f64], lag: usize) -> Option<f64> {
     let spread: f64 = rest.iter().map(|v| v * v).sum();
     let paired: f64 = rest.iter().zip(&rest[lag..]).map(|(a, b)| a * b).sum();
     let n = rest.len() as f64;
-    (spread > 0.0).then(|| (paired / (n - lag as f64)) / (spread / n))
+    (spread > 0.0).then_some((paired / (n - lag as f64)) / (spread / n))
 }
 
 fn detect(frame: &Frame) -> Vec<Insight> {

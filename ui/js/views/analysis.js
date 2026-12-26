@@ -4,6 +4,7 @@ import { store } from "../core/store.js";
 import { wardrobe } from "../engine/appearance.js";
 import { engine } from "../engine/engine.js";
 import { families } from "../engine/families.js";
+import { toasts } from "./toast.js";
 
 const DELAY = 260;
 const HEIGHT = 300;
@@ -109,7 +110,16 @@ class Chart {
 
     constructor() {
         this.frame = h("iframe.analysis-frame", { title: "Analysis chart", sandbox: "allow-scripts" });
-        this.element = h("div.analysis-chart", {}, this.frame);
+        this.note = h("p.analysis-undrawn", { role: "alert", hidden: true });
+        this.element = h("div.analysis-chart", {}, this.frame, this.note);
+    }
+
+    explain(error) {
+        const cause = String(error?.message ?? error);
+
+        this.note.textContent = `The chart could not be drawn: ${cause}. The dataset and the code are still right.`;
+        this.frame.hidden = true;
+        this.note.hidden = false;
     }
 
     styled(page) {
@@ -130,12 +140,18 @@ class Chart {
 
         delete this.frame.dataset.drawn;
 
-        const page = await engine.render(picture.family, this.kwargs(picture)).catch(() => null);
+        try {
+            const page = await engine.render(picture.family, this.kwargs(picture));
 
-        if (asked !== this.#asked || !page) return;
+            if (asked !== this.#asked) return;
 
-        this.frame.srcdoc = FRAME_STYLE + this.styled(page);
-        this.frame.dataset.drawn = picture.family;
+            this.frame.srcdoc = FRAME_STYLE + this.styled(page);
+            this.frame.dataset.drawn = picture.family;
+            this.frame.hidden = false;
+            this.note.hidden = true;
+        } catch (error) {
+            if (asked === this.#asked) this.explain(error);
+        }
     }
 }
 
@@ -187,9 +203,13 @@ class Code {
     }
 
     async copied() {
-        await navigator.clipboard.writeText(this.#code);
+        try {
+            await navigator.clipboard.writeText(this.#code);
 
-        this.copy.textContent = "Copied";
+            this.copy.textContent = "Copied";
+        } catch (error) {
+            toasts.show(`The code could not be copied, select it instead: ${error.message}`, "error");
+        }
     }
 }
 

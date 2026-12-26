@@ -20,6 +20,7 @@ pub mod pool;
 pub mod process;
 pub mod profile;
 pub mod repro;
+pub mod schedule;
 pub mod script;
 pub mod search;
 pub mod session;

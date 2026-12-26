@@ -6,8 +6,8 @@ use serde_json::{json, Map, Value};
 use sera_desktop_core::plugin::{self, Plugin};
 
 use crate::{
+    images::pictures::Gallery,
     ipc::{arg, Endpoint, Fault},
-    pictures::Gallery,
     Studio,
 };
 

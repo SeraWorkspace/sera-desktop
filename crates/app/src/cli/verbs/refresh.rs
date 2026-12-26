@@ -71,7 +71,7 @@ fn studio() -> Result<PathBuf, String> {
     match beside.exists() {
         true => Ok(beside),
         false => Err(format!(
-            "{} was not found next to sera-desktop",
+            "{} was not found next to sera-desktop: set {OVERRIDE} to its path",
             beside.display()
         )),
     }
@@ -94,7 +94,10 @@ fn run(_: &mut Session, args: &[String]) -> Result<String, String> {
 
     match exit.success() {
         true => Ok(format!("exported {}", request.export.display())),
-        false if message.is_empty() => Err("the export failed".into()),
+        false if message.is_empty() => Err(format!(
+            "the studio closed before the export was written ({exit}): open {} in the app to see why",
+            request.project.display()
+        )),
         false => Err(message),
     }
 }

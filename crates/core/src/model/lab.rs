@@ -135,7 +135,7 @@ pub fn lab(design: &Design, options: &Options, watch: &Watch) -> Result<Lab, Ref
     let learners = chosen(options);
 
     if learners.is_empty() {
-        return Err(Refusal("no model is selected".into()));
+        return Err(Refusal("no model is selected: turn on at least one".into()));
     }
 
     let split = design.split();

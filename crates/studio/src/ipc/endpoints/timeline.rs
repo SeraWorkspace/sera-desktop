@@ -20,7 +20,7 @@ use crate::{
     journal::{Kind, Source, Trace},
     live::{Grant, Role},
     project::{Entry, Origin, Project},
-    timeline::{encode, now, seal, Store, LIMIT, STATE, TABLE},
+    timeline::{encode, now, seal, Store, BUDGET, LIMIT, STATE, TABLE},
     Studio,
 };
 
@@ -163,7 +163,7 @@ fn changes(store: &Store, timeline: &Timeline, text: &str, data: &[Data]) -> Vec
 
 fn record(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let store = store(studio, args);
-    let mut timeline = store.load();
+    let mut timeline = store.load()?;
 
     let text = compose(studio, store.folder(), args)?.text();
     let id = store.put(text.as_bytes(), STATE)?;
@@ -177,10 +177,7 @@ fn record(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let changes = changes(&store, &timeline, &text, &data);
     let recorded = timeline.record(id, data, changes, now()).cloned();
 
-    if timeline.moments.len() > LIMIT {
-        store.sweep(&timeline.trim(LIMIT));
-    }
-
+    store.prune(&mut timeline, LIMIT, BUDGET);
     store.save(&timeline)?;
 
     Ok(json!({
@@ -192,7 +189,7 @@ fn record(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 
 fn list(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let store = store(studio, args);
-    let mut value = listing(&store.load());
+    let mut value = listing(&store.load()?);
     let (objects, bytes) = store.usage();
 
     value["stored"] = json!({ "objects": objects, "bytes": bytes });
@@ -284,7 +281,7 @@ impl Return<'_> {
 
 fn travel(studio: &Studio, args: &Value, name: Option<&str>) -> Result<Value, Fault> {
     let store = store(studio, args);
-    let mut timeline = store.load();
+    let mut timeline = store.load()?;
     let id: String = arg(args, "moment")?;
     let target = moment(&timeline, &id)?;
 
@@ -321,7 +318,7 @@ fn branch(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 
 fn checkpoint(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let store = store(studio, args);
-    let mut timeline = store.load();
+    let mut timeline = store.load()?;
     let wanted: Option<String> = arg(args, "moment").ok().flatten();
     let name: String = arg(args, "name")?;
 
@@ -455,7 +452,7 @@ fn shapes(before: &Moment, after: &Moment) -> Vec<Value> {
 
 fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     let store = store(studio, args);
-    let timeline = store.load();
+    let timeline = store.load()?;
     let before = Loaded::of(&store, &timeline, &arg::<String>(args, "before")?)?;
     let after = Loaded::of(&store, &timeline, &arg::<String>(args, "after")?)?;
 
@@ -478,7 +475,7 @@ fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 
 pub fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
     let store = store(studio, side);
-    let timeline = store.load();
+    let timeline = store.load()?;
     let found = moment(&timeline, side["moment"].as_str().unwrap_or_default())?;
     let index = side["index"].as_u64().unwrap_or(0) as usize;
 

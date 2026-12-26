@@ -356,6 +356,9 @@ export class PivotView extends View {
         if (store.mode !== "pivot" || store.active === null) return;
 
         const found = await pivots.catalogue();
+
+        if (!store.pivot.ready) return this.fill(h("p.pivot-hint", {}, "Reading the columns…"));
+
         const catalog = { ...found, pick: (...args) => this.picker(...args) };
         const result = store.pivot.result;
         const main = h("div.pivot-main", {}, this.bar(result), this.table(result));

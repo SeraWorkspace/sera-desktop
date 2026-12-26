@@ -12,6 +12,7 @@ const WIDTH = 1040;
 const DRAWN = 12;
 const WAIT = 250;
 const NONE = "";
+const PARTS = 3;
 
 const exact = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 
@@ -409,7 +410,7 @@ export class ReconcileDialog {
 
         if (!report) return;
 
-        const nodes = id === "totals" ? this.totals(report) : this.rows(report[id]);
+        const nodes = id === "totals" ? this.totals(report) : this.rows(report[id], report.totals.length);
 
         this.body.replaceChildren(...nodes.filter(Boolean));
     }
@@ -439,15 +440,17 @@ export class ReconcileDialog {
         return total > shown && h("p.diff-more", {}, `Showing ${count(shown)} of ${count(total)}.`);
     }
 
-    rows(found) {
+    rows(found, values) {
         if (!found.count) return [h("p.empty", {}, "Nothing here: both sources agree on this point.")];
 
-        const row = (cells) =>
-            h(
-                "tr",
-                {},
-                cells.slice(1).map((cell) => h("td", { translate: "no" }, cell || "∅")),
-            );
+        const numbered = found.columns.length - values * PARTS;
+
+        const cell = (text, at) =>
+            at < numbered || !text
+                ? h("td", { translate: "no", className: at < numbered ? "" : "reconcile-number" }, text || "∅")
+                : h("td.reconcile-number", { translate: "no" }, exact.format(Number(text)));
+
+        const row = (cells) => h("tr", {}, cells.map(cell).slice(1));
 
         return [this.table(found.columns.slice(1), found.rows.map(row)), this.more(found.rows.length, found.count)];
     }

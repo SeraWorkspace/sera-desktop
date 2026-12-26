@@ -1653,5 +1653,7 @@
     "any type": "tout type",
     "0 to 1": "de 0 à 1",
     "comma separated": "séparées par des virgules",
-    "{n} rules pass": "{n} règles respectées"
+    "{n} rules pass": "{n} règles respectées",
+    "{n} file": "{n} fichier",
+    "{n} files": "{n} fichiers"
 }

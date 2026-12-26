@@ -158,6 +158,7 @@ The plugin runs with the Python interpreter chosen in the notebook settings. All
 | `presets` | `title`, `family`, optional `variant`, `params` and `methods`, each method a SeraPlot chart method `name` with its `args` | A *Chart* command that applies the family, variant, parameters and chart methods to the current chart, keeping its columns |
 | `themes` | `name`, `values` like a saved theme, optional `kind` (`theme` or `app`) | A theme in the theme studio's list, marked with the plugin's name |
 | `detectors` | `title`, `function` (a Rhai function that takes the table), optional `description` | A detector of the [Insights](insights.md) view, whose findings are ranked with the built-in ones |
+| `analyses` | `title`, `function` (a Rhai function that takes the table and a map of the chosen columns), `roles` (the column roles it asks for), optional `description` | A template of [Analysis templates](analysis-templates.md); the function returns `#{ table, summary, chart: #{ family, variant, kwargs } }` |
 
 ```json
 "contributes": {

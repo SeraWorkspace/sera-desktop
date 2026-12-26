@@ -40,7 +40,9 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
     let b: f64 = ask.option("b", 95.0);
 
     if !(a > 0.0 && a <= b && b <= 100.0) {
-        return Err("class limits need 0 < A ≤ B ≤ 100".into());
+        return Err(format!(
+            "class limits need 0 < A ≤ B ≤ 100, not A = {a} and B = {b}"
+        ));
     }
 
     let items = Customers::of(item);

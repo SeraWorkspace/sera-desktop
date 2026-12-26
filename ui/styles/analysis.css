@@ -1,6 +1,6 @@
 .dialog.analysis-dialog {
     width: min(1040px, 96vw);
-    max-height: 94vh;
+    max-height: 82vh;
     grid-template-rows: auto minmax(0, 1fr) auto;
 }
 

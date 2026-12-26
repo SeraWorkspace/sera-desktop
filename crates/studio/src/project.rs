@@ -80,6 +80,14 @@ pub struct Project {
     pub board: Vec<Tile>,
     #[serde(default, skip_serializing_if = "Canvas::is_empty")]
     pub canvas: Canvas,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub filters: Vec<Filter>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Filter {
+    pub column: String,
+    pub values: Vec<String>,
 }
 
 impl Project {
@@ -95,6 +103,7 @@ impl Project {
             themes: Vec::new(),
             board: Vec::new(),
             canvas: Canvas::default(),
+            filters: Vec::new(),
         }
     }
 
@@ -112,6 +121,10 @@ impl Project {
 
     pub fn with_canvas(self, canvas: Canvas) -> Self {
         Self { canvas, ..self }
+    }
+
+    pub fn with_filters(self, filters: Vec<Filter>) -> Self {
+        Self { filters, ..self }
     }
 
     pub fn parse(text: &str) -> Result<Self, Fault> {

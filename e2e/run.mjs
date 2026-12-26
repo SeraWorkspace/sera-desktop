@@ -1215,6 +1215,7 @@ const steps = [
                     const { call } = await import("./js/core/ipc.js");
                     const { store } = await import("./js/core/store.js");
                     const kept = store.active;
+                    const mode = store.mode;
                     const opened = [];
 
                     for (const path of paths) opened.push((await call("datasets.open", { path })).id);
@@ -1222,7 +1223,7 @@ const steps = [
                     await actions.refresh();
                     await actions.activate(opened[0]);
 
-                    return { kept, opened };
+                    return { kept, mode, opened };
                 },
                 [erp, warehouse],
             );
@@ -1250,7 +1251,7 @@ const steps = [
             await page.click(`${dialog} button:has-text('Open the mismatches')`);
             await page.waitForSelector(dialog, { state: "hidden" });
 
-            const rows = await page.evaluate(async ({ kept, opened }) => {
+            const rows = await page.evaluate(async ({ kept, mode, opened }) => {
                 const { actions } = await import("./js/commands/actions.js");
                 const { call } = await import("./js/core/ipc.js");
                 const { store } = await import("./js/core/store.js");
@@ -1260,6 +1261,7 @@ const steps = [
 
                 await actions.refresh();
                 await actions.activate(kept);
+                store.set({ mode });
 
                 return made.rows;
             }, before);

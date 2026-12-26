@@ -19,6 +19,22 @@ use crate::{
 const FOLDER: &str = "analyses";
 const PREVIEW: usize = 50;
 
+fn unknown(id: &str) -> Fault {
+    let known: Vec<_> = analysis::all().iter().map(|t| t.id().to_owned()).collect();
+
+    Fault::new(format!(
+        "no analysis named {id}: the templates are {}",
+        known.join(", ")
+    ))
+}
+
+fn unwritten(path: &Path, error: std::io::Error) -> Fault {
+    Fault::new(format!(
+        "the analysis could not be saved in {}: {error}",
+        path.display()
+    ))
+}
+
 struct Request {
     template: &'static dyn analysis::Analyse,
     roles: BTreeMap<String, String>,
@@ -29,8 +45,7 @@ impl Request {
     fn read(args: &Value) -> Result<Self, Fault> {
         let id: String = arg(args, "template")?;
 
-        let template =
-            analysis::find(&id).ok_or_else(|| Fault::new(format!("no analysis named {id}")))?;
+        let template = analysis::find(&id).ok_or_else(|| unknown(&id))?;
 
         Ok(Self {
             template,
@@ -101,7 +116,7 @@ fn written(studio: &Studio, path: &Path, table: &Table) -> Result<Value, Fault> 
         .bytes(table)
         .map_err(|e| Fault::new(e.to_string()))?;
 
-    std::fs::write(path, bytes).map_err(|e| Fault::new(e.to_string()))?;
+    std::fs::write(path, bytes).map_err(|e| unwritten(path, e))?;
 
     let open = studio
         .session()
@@ -129,7 +144,7 @@ fn saved(
     let stamp = request.stamp(source);
     let dir = studio.settings.directory().join(FOLDER).join(&stamp[..8]);
 
-    std::fs::create_dir_all(&dir).map_err(|e| Fault::new(e.to_string()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| unwritten(&dir, e))?;
 
     let name = format!("{base} {}", request.template.id());
     let path = dir.join(format!("{}.parquet", stem(&name)));
@@ -194,8 +209,8 @@ mod tests {
     use super::*;
     use crate::ipc::dispatch;
 
-    fn studio() -> (Studio, Value, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("sera-analyses-{}", std::process::id()));
+    fn studio(tag: &str) -> (Studio, Value, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("sera-analyses-{tag}-{}", std::process::id()));
 
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -213,7 +228,7 @@ mod tests {
 
     #[test]
     fn lists_templates_and_runs_one_on_the_open_table() {
-        let (studio, id, _) = studio();
+        let (studio, id, _) = studio("run");
         let listed = dispatch(&studio, "analyses.templates", &json!({})).unwrap();
 
         assert!(listed
@@ -244,12 +259,14 @@ mod tests {
 
         let wrong = json!({ "id": id, "template": "nope" });
 
-        assert!(dispatch(&studio, "analyses.run", &wrong).is_err());
+        let refused = dispatch(&studio, "analyses.run", &wrong).unwrap_err();
+
+        assert!(refused.to_string().starts_with("no analysis named nope"));
     }
 
     #[test]
     fn saves_a_dataset_that_follows_its_source() {
-        let (studio, id, path) = studio();
+        let (studio, id, path) = studio("save");
 
         let ask = json!({
             "id": id,

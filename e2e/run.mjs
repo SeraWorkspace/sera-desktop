@@ -3008,7 +3008,7 @@ const steps = [
 
             if (!/Expanding windows ordered by day/.test(split)) throw new Error(split);
 
-            const left = await page.innerText("#models .model-excluded");
+            const left = await page.textContent("#models .model-excluded");
 
             if (!/code/.test(left)) throw new Error(left);
 

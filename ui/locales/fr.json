@@ -1658,5 +1658,22 @@
     "any type": "tout type",
     "0 to 1": "de 0 à 1",
     "comma separated": "séparées par des virgules",
-    "{n} rules pass": "{n} règles respectées"
+    "{n} rules pass": "{n} règles respectées",
+    "{n} cohorts of {users} users; on average {percent} come back one {period} later.": "{n} cohortes de {users} utilisateurs ; en moyenne {percent} reviennent une période ({period}) plus tard.",
+    "{lost} of {total} customers ({percent}) have not ordered for more than {n} days; an average customer stays {life} days.": "{lost} clients sur {total} ({percent}) n'ont pas commandé depuis plus de {n} jours ; un client reste en moyenne {life} jours.",
+    "{converted} of {entered} users who reached {first} went on to {last} ({percent}).": "{converted} utilisateurs sur {entered} arrivés à {first} sont allés jusqu'à {last} ({percent}).",
+    "{leading} of {items} items ({percent}) make {share} of {value}.": "{leading} éléments sur {items} ({percent}) font {share} de {value}.",
+    "{n} customers in {segments} segments; {champions} champions and {risk} at risk or about to be lost.": "{n} clients dans {segments} segments ; {champions} champions et {risk} à risque ou sur le point de partir.",
+    "cohorts": "cohortes",
+    "users": "utilisateurs",
+    "returning": "reviennent",
+    "entered": "entrés",
+    "converted": "convertis",
+    "steps": "étapes",
+    "items": "éléments",
+    "class_a": "classe A",
+    "total": "total",
+    "customers": "clients",
+    "champions": "champions",
+    "at_risk": "à risque"
 }

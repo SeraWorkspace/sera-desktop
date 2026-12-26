@@ -7,6 +7,7 @@ const SLICE = 12;
 
 const QUERY = /querySelectorAll?\(\s*(['"])((?:(?!\1)[\s\S])*)\1\s*\)/g;
 const ROOTS = ["svg", "canvas"];
+const SHARED = 0.1;
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -20,20 +21,39 @@ function injected(before, after) {
         : null;
 }
 
-function genuine(page, before, after) {
-    if (!after || after === before) return false;
-    const added = injected(before, after);
-    if (added === null) return true;
-    return [...added.matchAll(QUERY)]
-        .map((match) => match[2])
-        .filter((selector) => selector && !ROOTS.includes(selector))
-        .every((selector) => {
-            try {
-                return page.querySelector(selector) !== null;
-            } catch {
-                return true;
-            }
-        });
+function traced(before, after) {
+    if (!after || after === before) return null;
+
+    const added = injected(before, after) ?? "";
+    const selectors = [...added.matchAll(QUERY)].map((match) => match[2]);
+
+    return new Set(selectors.filter((selector) => selector && !ROOTS.includes(selector)));
+}
+
+function common(traces) {
+    const counts = new Map();
+
+    for (const selectors of traces.values()) {
+        selectors.forEach((selector) => counts.set(selector, (counts.get(selector) ?? 0) + 1));
+    }
+
+    const limit = traces.size * SHARED;
+
+    return new Set([...counts.keys()].filter((selector) => counts.get(selector) > limit));
+}
+
+function matches(page, selector) {
+    try {
+        return page.querySelector(selector) !== null;
+    } catch {
+        return true;
+    }
+}
+
+function genuine(page, selectors, shared) {
+    const own = [...selectors].filter((selector) => !shared.has(selector));
+
+    return own.length === 0 || own.some((selector) => matches(page, selector));
 }
 
 class Effects extends Bus {
@@ -73,19 +93,25 @@ class Effects extends Bus {
             ...SIZE,
         });
         const page = new DOMParser().parseFromString(html, "text/html");
-        const found = new Set();
+        const traces = new Map();
         const all = methods.all();
         for (let at = 0; at < all.length; at += SLICE) {
             all.slice(at, at + SLICE).forEach((method) => {
                 try {
-                    genuine(page, html, method.apply(html, method.sample)) && found.add(method.id);
+                    const selectors = traced(html, method.apply(html, method.sample));
+
+                    selectors && traces.set(method.id, selectors);
                 } catch {
                     return;
                 }
             });
             await pause();
         }
-        return found;
+
+        const shared = common(traces);
+        const found = [...traces.keys()].filter((id) => genuine(page, traces.get(id), shared));
+
+        return new Set(found);
     }
 }
 

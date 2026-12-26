@@ -244,6 +244,11 @@
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/analysis-templates.md"><img src="docs/screenshots/features/84-analysis-templates.png" alt="The Analysis templates dialog with a cohort retention heatmap drawn by SeraPlot, its numbers and its rows"></a><br>
+      <b><a href="docs/features/analysis-templates.md">Analysis templates</a></b><br>
+      <sub>Cohorts, funnels, RFM segments, ABC / Pareto and churn from columns mapped to roles, each a live dataset with a SeraPlot chart and its pandas code.</sub>
+    </td>
   </tr>
 </table>
 

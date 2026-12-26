@@ -5,6 +5,7 @@ import { Capture } from "../engine/capture.js";
 import { engine } from "../engine/engine.js";
 import { draw, families, recipe } from "../engine/families.js";
 import { toasts } from "../views/toast.js";
+import { board } from "./board.js";
 
 const SIZE = { width: 960, height: 560 };
 const EXPORTING = { exporting: true };
@@ -40,6 +41,27 @@ function encode(buffer) {
     return btoa(text);
 }
 
+class Entry {
+    constructor(chart, dataset) {
+        this.chart = chart;
+        this.dataset = dataset;
+        this.title = titled(chart, dataset);
+    }
+
+    async filtered() {
+        return this.chart;
+    }
+}
+
+class BoardEntry extends Entry {
+    async filtered() {
+        const schema = await call("table.schema", { id: this.dataset });
+        const columns = new Set(schema.map((column) => column.name));
+
+        return board.narrow(this.chart, columns);
+    }
+}
+
 export class Source {
     constructor(id, title) {
         this.id = id;
@@ -51,7 +73,7 @@ export class Source {
     }
 
     entry(chart, dataset) {
-        return { title: titled(chart, dataset), chart, dataset };
+        return new Entry(chart, dataset);
     }
 }
 
@@ -79,6 +101,10 @@ class ChartTabs extends Source {
 }
 
 class DashboardCharts extends Source {
+    entry(chart, dataset) {
+        return new BoardEntry(chart, dataset);
+    }
+
     charts() {
         return store.board
             .filter((tile) => tile.chart?.family && !tile.chart.tile)
@@ -115,8 +141,10 @@ class Publisher {
         this.#dialog?.show(written.snippets);
     }
 
-    async piece({ title, chart, dataset }) {
+    async piece(entry) {
         const { width, height } = SIZE;
+        const { title, dataset } = entry;
+        const chart = await entry.filtered();
         const html = framed(await draw(width, height, chart, dataset, EXPORTING));
         const svg = await new Capture(html, { ...SIZE, scale: 1, format: "svg" }).run();
         const made = await recipe(width, height, chart, dataset, EXPORTING);
@@ -137,13 +165,24 @@ class Publisher {
     async bytes(path) {
         const response = await fetch(path);
 
+        if (!response.ok) {
+            throw new Error(
+                `the SeraPlot engine ${path} could not be read (${response.status}): publish a snapshot, or reinstall the app`,
+            );
+        }
+
         return response.arrayBuffer();
     }
 
     async engine() {
-        this.#engine ??= Promise.all([this.bytes(ENGINE.script), this.bytes(ENGINE.binary)]);
+        this.#engine ??= await this.load();
 
-        const [script, binary] = await this.#engine;
+        return this.#engine;
+    }
+
+    async load() {
+        const paths = [ENGINE.script, ENGINE.binary];
+        const [script, binary] = await Promise.all(paths.map((path) => this.bytes(path)));
 
         return { script, binary };
     }

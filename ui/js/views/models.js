@@ -1,5 +1,5 @@
 import { h, icon } from "../core/dom.js";
-import { count, fixed } from "../core/format.js";
+import { count, fixed, plural } from "../core/format.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { models } from "../commands/models.js";
@@ -380,7 +380,7 @@ class Summary {
         return h(
             "details.model-excluded",
             {},
-            h("summary", {}, `${excluded.length} columns left out to avoid leakage`),
+            h("summary", {}, `${plural(excluded.length, "column")} left out to avoid leakage`),
             h("ul", {}, excluded.map(item)),
         );
     }

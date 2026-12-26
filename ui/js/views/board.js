@@ -3,9 +3,10 @@ import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
 import { board, COLUMNS } from "../commands/board.js";
 import { link, linkings } from "../commands/link.js";
-import { families } from "../engine/families.js";
-import { kindOf, tiles } from "../engine/tiles.js";
+import { reports } from "../commands/report.js";
+import { caption, kindOf, tiles } from "../engine/tiles.js";
 import { movable } from "../layout/sortable.js";
+import { toasts } from "./toast.js";
 import { View } from "./view.js";
 
 const NUDGES = [
@@ -56,11 +57,7 @@ export class BoardView extends View {
     }
 
     title(tile) {
-        if (tile.pin) return tile.pin.title;
-        if (tile.chart?.tile) return kindOf(tile.chart).label(tile.chart);
-        const family = families.get(tile.chart.family)?.title ?? tile.chart.family;
-        const dataset = store.datasets.find((d) => d.id === tile.dataset)?.name ?? "";
-        return tile.chart.title || `${family} · ${dataset}`;
+        return caption(tile);
     }
 
     render() {
@@ -113,6 +110,17 @@ export class BoardView extends View {
                     icon("reset"),
                     "Refresh all",
                 ),
+                h(
+                    "button.tool",
+                    {
+                        type: "button",
+                        onclick: () => reports.export(),
+                        title: "Save the dashboard as a PDF, a PNG or an interactive HTML page",
+                        disabled: store.board.length === 0,
+                    },
+                    icon("download"),
+                    "Export…",
+                ),
             ),
             h("span", {}, "Linked selection"),
             h(
@@ -147,9 +155,16 @@ export class BoardView extends View {
 
     async refresh() {
         const changed = await board.refresh();
-        this.status = changed.length
+        const lost = board.lost.length;
+        const current = changed.length
             ? `${changed.length} source${changed.length === 1 ? "" : "s"} changed on disk`
             : "Every tile is up to date";
+
+        this.status = lost
+            ? `${lost} source${lost === 1 ? "" : "s"} could not be read, their tiles keep the last data`
+            : current;
+
+        lost && toasts.show(`These sources could not be refreshed: ${board.lost.join(", ")}`, "error");
         this.filterBar();
     }
 

@@ -13,7 +13,7 @@ const FIT =
 const BIG = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 2 });
 const PLAIN = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
-const number = (value) => (Number.isFinite(value) ? (Math.abs(value) >= 1e6 ? BIG : PLAIN).format(value) : "—");
+export const number = (value) => (Number.isFinite(value) ? (Math.abs(value) >= 1e6 ? BIG : PLAIN).format(value) : "—");
 
 const palette = () =>
     Object.fromEntries(
@@ -134,7 +134,7 @@ export class TableTile extends TileKind {
         return Boolean(chart.labels && chart.values);
     }
 
-    async html(_width, _height, chart, dataset) {
+    async rows(chart, dataset) {
         const found = await call("charts.shape", {
             id: dataset,
             shaper: "category",
@@ -142,11 +142,19 @@ export class TableTile extends TileKind {
             aggregate: chart.aggregate ?? "sum",
             ...where(chart),
         });
+
         const rows = found.labels
             .map((label, i) => [label, found.values[i]])
             .sort((a, b) => b[1] - a[1])
             .slice(0, chart.rows || LIMIT);
+
         const total = found.values.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
+
+        return { rows, total };
+    }
+
+    async html(_width, _height, chart, dataset) {
+        const { rows, total } = await this.rows(chart, dataset);
         const body = rows
             .map(
                 ([label, value]) =>
@@ -206,6 +214,16 @@ tiles.register(
 );
 
 export const kindOf = (chart) => tiles.get(chart?.tile ?? "chart") ?? tiles.get("chart");
+
+export function caption(tile, datasets = store.datasets) {
+    if (tile.pin) return tile.pin.title;
+    if (tile.chart?.tile) return kindOf(tile.chart).label(tile.chart);
+
+    const family = families.get(tile.chart.family)?.title ?? tile.chart.family;
+    const dataset = datasets.find((d) => d.id === tile.dataset)?.name ?? "";
+
+    return tile.chart.title || `${family} · ${dataset}`;
+}
 
 export const tileHtml = (width, height, chart, dataset = store.active) =>
     kindOf(chart).html(width, height, chart, dataset);

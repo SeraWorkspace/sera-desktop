@@ -20,7 +20,7 @@ use crate::{
     shapes::Shapes,
     streams::Streams,
     update::Updates,
-    windows::Launch,
+    windows::{Exit, Launch},
     Fault,
 };
 
@@ -36,6 +36,7 @@ pub struct Studio {
     pub live: Live,
     pub pipelines: Pipelines,
     pub launch: OnceLock<Launch>,
+    pub exit: Exit,
     pub plugins: Plugins,
     pub crashes: Crashes,
     pub kernels: Kernels,

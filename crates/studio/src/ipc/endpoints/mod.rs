@@ -42,6 +42,7 @@ pub mod processes;
 pub mod project;
 mod python;
 mod recovery;
+mod report;
 mod samples;
 mod schedules;
 pub mod scripts;

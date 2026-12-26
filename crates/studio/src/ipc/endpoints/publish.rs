@@ -135,23 +135,38 @@ fn stage(_: &Studio, args: &Value) -> Result<Value, Fault> {
     Ok(json!({ "bytes": staged }))
 }
 
-fn write(_: &Studio, args: &Value) -> Result<Value, Fault> {
-    let plan = plan(args)?;
-    let target: PathBuf = arg(args, "target")?;
-    let stage = Stage::of(args);
-
+fn save(plan: &Plan, target: &Path, stage: &Stage) -> Result<(), Fault> {
     for file in &plan.files {
-        let path = destination(&plan, &target, &file.path);
+        let path = destination(plan, target, &file.path);
+        let unwritten = |e: std::io::Error| {
+            Fault::new(format!(
+                "{} could not be written, choose another place or free it: {e}",
+                path.display()
+            ))
+        };
         let bytes = match &file.content {
             Content::Text(text) => text.clone().into_bytes(),
             Content::Engine(part, _) => stage.read(part)?,
         };
 
-        path.parent().map(fs::create_dir_all).transpose()?;
-        fs::write(&path, bytes)?;
+        path.parent()
+            .map(fs::create_dir_all)
+            .transpose()
+            .map_err(unwritten)?;
+        fs::write(&path, bytes).map_err(unwritten)?;
     }
 
+    Ok(())
+}
+
+fn write(_: &Studio, args: &Value) -> Result<Value, Fault> {
+    let plan = plan(args)?;
+    let target: PathBuf = arg(args, "target")?;
+    let stage = Stage::of(args);
+    let saved = save(&plan, &target, &stage);
+
     stage.clear();
+    saved?;
 
     let mut value = summary(&plan);
 

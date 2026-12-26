@@ -134,19 +134,25 @@ fn answers(target: &Column, rows: &[u32], task: Task) -> Result<(Vec<f64>, Vec<S
             rows.iter().map(|&r| values[r as usize]).collect(),
             Vec::new(),
         )),
-        (Task::Regression, None) => refuse("a regression needs a numeric target".into()),
+        (Task::Regression, None) => refuse(
+            "a regression needs a number column as its target: choose one, or set the task to classification"
+                .into(),
+        ),
         (Task::Classification, _) => {
             let mut classes: Vec<String> = rows.iter().map(|&r| cell(r)).collect();
             classes.sort();
             classes.dedup();
 
             if classes.len() < 2 {
-                return refuse("the target needs at least two different values".into());
+                return refuse(
+                    "the target holds a single value, so there is nothing to predict: choose another column"
+                        .into(),
+                );
             }
 
             if classes.len() > CLASSES {
                 return refuse(format!(
-                    "the target has {} classes, pick one with at most {CLASSES}",
+                    "the target has {} different values and a classification takes at most {CLASSES}: group them, or choose a number column for a regression",
                     classes.len()
                 ));
             }
@@ -342,18 +348,27 @@ impl Builder<'_> {
 impl Design {
     pub fn new(table: &Table, target: &str, task: Option<Task>) -> Result<Self, Refusal> {
         let Some(column) = table.column(target) else {
-            return refuse(format!("no column named {target}"));
+            return refuse(format!(
+                "no column named {target}: choose one of {}",
+                table.names().join(", ")
+            ));
         };
 
         if matches!(column, Column::Date(..)) {
-            return refuse("a date cannot be the target of a first model".into());
+            return refuse(
+                "a date cannot be the target of a first model: choose a number or a text column"
+                    .into(),
+            );
         }
 
         let ordered = order(table, target);
         let (picked, total) = rows(column, ordered.as_ref().map(|(_, k)| k.as_slice()));
 
         if picked.len() < FEWEST {
-            return refuse(format!("the target needs at least {FEWEST} filled rows"));
+            return refuse(format!(
+                "the target has {} filled rows and a model needs at least {FEWEST}: add rows or choose another column",
+                picked.len()
+            ));
         }
 
         let task = task.unwrap_or_else(|| guess(column, &picked));
@@ -387,7 +402,16 @@ impl Design {
             });
 
         if builder.lanes.is_empty() {
-            return refuse("no column is left to learn from".into());
+            let reasons: Vec<String> = builder
+                .excluded
+                .iter()
+                .map(|left| format!("{} ({})", left.column, left.reason))
+                .collect();
+
+            return refuse(format!(
+                "no column is left to learn from, add one that describes the target. Left out: {}",
+                reasons.join(", ")
+            ));
         }
 
         Ok(Self {

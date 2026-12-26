@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use serde_json::{json, Value};
 
 use crate::{
+    images::pictures::{Gallery, Picture},
     ipc::{arg, Endpoint, Fault},
-    pictures::{Gallery, Picture},
     Studio,
 };
 

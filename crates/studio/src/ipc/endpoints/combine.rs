@@ -84,7 +84,12 @@ fn stem(name: &str) -> String {
     kept.trim_matches('-').to_owned()
 }
 
-fn written(studio: &Studio, name: &str, stamp: &str, table: &Table) -> Result<Value, Fault> {
+pub(super) fn written(
+    studio: &Studio,
+    name: &str,
+    stamp: &str,
+    table: &Table,
+) -> Result<Value, Fault> {
     let dir = studio.settings.directory().join(FOLDER).join(&stamp[..8]);
     std::fs::create_dir_all(&dir).map_err(|e| Fault::new(e.to_string()))?;
     let path = dir.join(format!("{}.parquet", stem(name)));

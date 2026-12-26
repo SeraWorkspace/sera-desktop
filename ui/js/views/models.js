@@ -6,6 +6,7 @@ import { store } from "../core/store.js";
 import { models } from "../commands/models.js";
 import { wardrobe } from "../engine/appearance.js";
 import { engine } from "../engine/engine.js";
+import { token } from "../engine/frames.js";
 import { View } from "./view.js";
 
 const FRAME_STYLE = [
@@ -85,15 +86,14 @@ class Importance extends Panel {
 
 class Residuals extends Panel {
     caption() {
-        return "Out-of-fold prediction against the actual value";
+        return "Actual value by height, out-of-fold prediction across";
     }
 
     kwargs(lab) {
         return {
             x: lab.residuals.predicted,
             y: lab.residuals.actual,
-            x_label: word("Predicted"),
-            y_label: word("Actual"),
+            color_hex: token("--chart-focus"),
         };
     }
 }

@@ -1815,6 +1815,115 @@ const steps = [
         },
     ],
     [
+        "the interface switches to French and back",
+        async (page) => {
+            await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
+            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
+            await page.waitForFunction(() => document.documentElement.lang === "fr");
+            await page.evaluate(() =>
+                import("./js/commands/scripts.js").then((m) =>
+                    m.scripts.list([{ name: "Zones", code: 'table.rename("region", "zone");', enabled: true }]),
+                ),
+            );
+            await page.waitForSelector("[data-panel=scripts] .script-run:has-text('Exécuter')");
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.reveal("code");
+                    m.layout.resize("left", m.MIN);
+                }),
+            );
+            await page.waitForSelector("[data-panel=code] .code-tools .tool");
+            await page.waitForTimeout(300);
+            const clipped = await page.evaluate(() =>
+                [
+                    ...document.querySelectorAll(
+                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select, [data-panel=code] .code-tools .tool",
+                    ),
+                ]
+                    .map((element) => {
+                        const box = element.getBoundingClientRect();
+                        const body = element.closest(".panel-body");
+                        const edge =
+                            body.getBoundingClientRect().left +
+                            body.clientLeft +
+                            body.clientWidth -
+                            parseFloat(getComputedStyle(body).paddingRight);
+                        const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+                        const range = document.createRange();
+                        text && range.selectNodeContents(text);
+                        const rects = text ? [...range.getClientRects()] : [];
+                        const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
+                        const overflow = element.scrollWidth > element.clientWidth + 1;
+                        const outside = box.right > edge + 1;
+                        const label = element.getAttribute("aria-label") ?? element.textContent.trim();
+                        return overflow || outside || wrapped
+                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(edge)}, ${wrapped ? "wrapped" : "one line"})`
+                            : null;
+                    })
+                    .filter(Boolean),
+            );
+            await page.evaluate(() =>
+                import("./js/layout/layout.js").then((m) => {
+                    m.layout.fold("code");
+                    m.layout.resize("left", 248);
+                }),
+            );
+            await page.evaluate(() => import("./js/commands/scripts.js").then((m) => m.scripts.list([])));
+            if (clipped.length) throw new Error(`clipped in French: ${clipped.join(", ")}`);
+            const said = await page.evaluate(() =>
+                import("./js/core/i18n.js").then(({ translator }) =>
+                    [
+                        "Sepal and petal sizes of three species",
+                        "Monthly revenue, units and margin by region and channel",
+                        "3 of 10",
+                        "Sort ascending by revenue",
+                    ].map((text) => translator.text(text)),
+                ),
+            );
+            const wanted = [
+                "Sepal and petal sizes of three species",
+                "Monthly revenue, units and margin by region and channel",
+                "3 sur 10",
+                "Tri croissant par revenue",
+            ];
+            if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
+            await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
+            await page.waitForSelector("#toolbar button:has-text('Open')");
+        },
+    ],
+    [
+        "every command of the native menus has a handler",
+        async (page) => {
+            const missing = await page.evaluate(() =>
+                Promise.all([import("./js/core/ipc.js"), import("./js/commands/registry.js")]).then(
+                    async ([ipc, registry]) =>
+                        (await ipc.call("app.commands"))
+                            .map((entry) => entry.id)
+                            .filter((id) => !registry.commands.get(id)),
+                ),
+            );
+            if (missing.length) throw new Error(`no handler for ${missing.join(", ")}`);
+        },
+    ],
+    [
+        "the charts and the dashboard are presented full screen",
+        async (page) => {
+            await page.keyboard.press("ControlOrMeta+Shift+D");
+            await page.keyboard.press("F5");
+            await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");
+            await page.keyboard.press("ArrowRight");
+            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "2 / 2");
+            await page
+                .frameLocator(".present-frame >> nth=0")
+                .locator("svg, canvas")
+                .first()
+                .waitFor({ timeout: 30000 });
+            await page.keyboard.press("Escape");
+            await page.waitForSelector("#present", { state: "hidden" });
+        },
+    ],
+    [
         "publish writes a site with snippets, refreshes it from a URL and writes one HTML file",
         async (page) => {
             const dialog = ".dialog.publish";
@@ -1944,115 +2053,6 @@ const steps = [
             await offline.close();
 
             await page.click(`${dialog} .dialog-actions button:has-text('Close')`);
-        },
-    ],
-    [
-        "the interface switches to French and back",
-        async (page) => {
-            await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
-            await page.waitForSelector("#toolbar button:has-text('Ouvrir')");
-            await page.waitForFunction(() => document.documentElement.lang === "fr");
-            await page.evaluate(() =>
-                import("./js/commands/scripts.js").then((m) =>
-                    m.scripts.list([{ name: "Zones", code: 'table.rename("region", "zone");', enabled: true }]),
-                ),
-            );
-            await page.waitForSelector("[data-panel=scripts] .script-run:has-text('Exécuter')");
-            await page.evaluate(() =>
-                import("./js/layout/layout.js").then((m) => {
-                    m.layout.reveal("code");
-                    m.layout.resize("left", m.MIN);
-                }),
-            );
-            await page.waitForSelector("[data-panel=code] .code-tools .tool");
-            await page.waitForTimeout(300);
-            const clipped = await page.evaluate(() =>
-                [
-                    ...document.querySelectorAll(
-                        "[data-panel=scripts] .process-footer > :is(button, .link), [data-panel=processes] .process-add select, [data-panel=code] .code-tools .tool",
-                    ),
-                ]
-                    .map((element) => {
-                        const box = element.getBoundingClientRect();
-                        const body = element.closest(".panel-body");
-                        const edge =
-                            body.getBoundingClientRect().left +
-                            body.clientLeft +
-                            body.clientWidth -
-                            parseFloat(getComputedStyle(body).paddingRight);
-                        const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
-                        const range = document.createRange();
-                        text && range.selectNodeContents(text);
-                        const rects = text ? [...range.getClientRects()] : [];
-                        const wrapped = rects.some((r) => r.top - rects[0].top > r.height / 2);
-                        const overflow = element.scrollWidth > element.clientWidth + 1;
-                        const outside = box.right > edge + 1;
-                        const label = element.getAttribute("aria-label") ?? element.textContent.trim();
-                        return overflow || outside || wrapped
-                            ? `${label} (${element.scrollWidth}/${element.clientWidth}, right ${Math.round(box.right)}/${Math.round(edge)}, ${wrapped ? "wrapped" : "one line"})`
-                            : null;
-                    })
-                    .filter(Boolean),
-            );
-            await page.evaluate(() =>
-                import("./js/layout/layout.js").then((m) => {
-                    m.layout.fold("code");
-                    m.layout.resize("left", 248);
-                }),
-            );
-            await page.evaluate(() => import("./js/commands/scripts.js").then((m) => m.scripts.list([])));
-            if (clipped.length) throw new Error(`clipped in French: ${clipped.join(", ")}`);
-            const said = await page.evaluate(() =>
-                import("./js/core/i18n.js").then(({ translator }) =>
-                    [
-                        "Sepal and petal sizes of three species",
-                        "Monthly revenue, units and margin by region and channel",
-                        "3 of 10",
-                        "Sort ascending by revenue",
-                    ].map((text) => translator.text(text)),
-                ),
-            );
-            const wanted = [
-                "Sepal and petal sizes of three species",
-                "Monthly revenue, units and margin by region and channel",
-                "3 sur 10",
-                "Tri croissant par revenue",
-            ];
-            if (JSON.stringify(said) !== JSON.stringify(wanted)) throw new Error(`translated ${JSON.stringify(said)}`);
-            await page.evaluate(() => window.harness.emit("menu", "view.language-en"));
-            await page.waitForSelector("#toolbar button:has-text('Open')");
-        },
-    ],
-    [
-        "every command of the native menus has a handler",
-        async (page) => {
-            const missing = await page.evaluate(() =>
-                Promise.all([import("./js/core/ipc.js"), import("./js/commands/registry.js")]).then(
-                    async ([ipc, registry]) =>
-                        (await ipc.call("app.commands"))
-                            .map((entry) => entry.id)
-                            .filter((id) => !registry.commands.get(id)),
-                ),
-            );
-            if (missing.length) throw new Error(`no handler for ${missing.join(", ")}`);
-        },
-    ],
-    [
-        "the charts and the dashboard are presented full screen",
-        async (page) => {
-            await page.keyboard.press("ControlOrMeta+Shift+D");
-            await page.keyboard.press("F5");
-            await page.waitForSelector("#present:not([hidden]) .present-frame", { timeout: 30000 });
-            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "1 / 2");
-            await page.keyboard.press("ArrowRight");
-            await page.waitForFunction(() => document.querySelector(".present-count")?.textContent === "2 / 2");
-            await page
-                .frameLocator(".present-frame >> nth=0")
-                .locator("svg, canvas")
-                .first()
-                .waitFor({ timeout: 30000 });
-            await page.keyboard.press("Escape");
-            await page.waitForSelector("#present", { state: "hidden" });
         },
     ],
     [

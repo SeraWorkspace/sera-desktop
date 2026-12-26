@@ -242,6 +242,13 @@
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/scheduled-runs.md"><img src="docs/screenshots/features/84-schedules.png" alt="The Scheduled runs window with a weekday project refresh, its next runs, its run history and a SeraPlot chart of durations"></a><br>
+      <b><a href="docs/features/scheduled-runs.md">Scheduled and headless runs</a></b><br>
+      <sub>Projects, pipelines, notebooks and reports refreshed on a schedule or from the command line, with missed runs caught up at start, desktop and webhook notices, and every run kept with its log.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

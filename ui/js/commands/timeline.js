@@ -30,6 +30,7 @@ class TimeMachine {
     #dialog = null;
     #actions = null;
     #queue = Promise.resolve();
+    #refused = "";
 
     start(actions, dialog) {
         this.#actions = actions;
@@ -79,15 +80,25 @@ class TimeMachine {
 
     async #record(state) {
         const args = { ...state, ...this.args };
-        const done = await call("timeline.record", args).catch(() => null);
+        const done = await call("timeline.record", args).catch((error) => this.refuse(error));
 
+        done && (this.#refused = "");
         done?.recorded && (await this.load());
 
         return done;
     }
 
+    refuse(error) {
+        const message = String(error?.message ?? error);
+
+        message === this.#refused || toasts.show(`Time machine: ${message}`, "error");
+        this.#refused = message;
+
+        return null;
+    }
+
     async load() {
-        const listed = await call("timeline.list", this.args).catch(() => null);
+        const listed = await call("timeline.list", this.args).catch((error) => this.refuse(error));
 
         store.set({ timeline: listed });
 
@@ -95,6 +106,8 @@ class TimeMachine {
     }
 
     async travel(endpoint, moment, extra = {}) {
+        await this.record();
+
         const previous = store.datasets.map((dataset) => dataset.id);
         const args = { ...this.args, ...extra, moment: moment.id };
         const opened = await call(endpoint, args);

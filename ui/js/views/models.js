@@ -1,5 +1,6 @@
 import { h, icon } from "../core/dom.js";
 import { count, fixed, plural } from "../core/format.js";
+import { translator } from "../core/i18n.js";
 import { Registry } from "../core/registry.js";
 import { store } from "../core/store.js";
 import { models } from "../commands/models.js";
@@ -10,6 +11,8 @@ import { View } from "./view.js";
 const FRAME_STYLE = [
     "<style>",
     "html,body{margin:0;padding:0!important;height:100%;overflow:hidden;background:transparent}",
+    "[role=main],[role=main]>div{border-radius:0!important;box-shadow:none!important}",
+    "[role=main],[role=main] *{overflow:visible!important}",
     "</style>",
 ].join("");
 
@@ -28,13 +31,20 @@ const SPLITS = {
 
 const PICK = "Pick the column to predict, then train.";
 
+const LABEL_GUTTER = 34;
+
+const word = (text) => translator.text(text);
+
+const taskTitle = (id) => TASKS.find(([known]) => known === id)?.[1] ?? id;
+
 const score = (value) => fixed(value, Math.abs(value) >= 100 ? 1 : 3);
 
 class Panel {
-    constructor({ id, title, family, shown = () => true }) {
+    constructor({ id, title, family, gutter = 0, shown = () => true }) {
         this.id = id;
         this.title = title;
         this.family = family;
+        this.gutter = gutter;
         this.shown = shown;
     }
 
@@ -52,7 +62,7 @@ class Leaderboard extends Panel {
         const ranked = [...lab.leaderboard].reverse();
 
         return {
-            labels: ranked.map((entry) => entry.title),
+            labels: ranked.map((entry) => word(entry.title)),
             values: ranked.map((entry) => entry.scores[0].mean),
         };
     }
@@ -82,8 +92,8 @@ class Residuals extends Panel {
         return {
             x: lab.residuals.predicted,
             y: lab.residuals.actual,
-            x_label: "Predicted",
-            y_label: "Actual",
+            x_label: word("Predicted"),
+            y_label: word("Actual"),
         };
     }
 }
@@ -147,6 +157,7 @@ panels.register(
         id: "leaderboard",
         title: "Leaderboard",
         family: "hbar",
+        gutter: LABEL_GUTTER,
     }),
 );
 
@@ -155,6 +166,7 @@ panels.register(
         id: "importance",
         title: "Feature importance",
         family: "hbar",
+        gutter: LABEL_GUTTER,
     }),
 );
 
@@ -212,8 +224,12 @@ class Figure {
 
         if (!width || !height || store.engine !== "ready") return;
 
-        const size = { width: Math.round(width), height: Math.round(height) };
-        const signature = JSON.stringify([size, store.brand]);
+        const size = {
+            width: Math.round(width - this.panel.gutter),
+            height: Math.round(height),
+        };
+
+        const signature = JSON.stringify([size, store.brand, translator.locale.id]);
 
         if (signature === this.#painted) return;
 
@@ -361,7 +377,7 @@ class Summary {
         const { lab } = this;
 
         return [
-            ["Task", lab.task],
+            ["Task", taskTitle(lab.task)],
             ["Rows", this.rows()],
             ["Split", SPLITS[lab.split](lab)],
             ["Inputs", lab.inputs.map((input) => input.name).join(", ")],
@@ -466,7 +482,9 @@ class Summary {
         const term = ([name, value]) => [h("dt", {}, name), h("dd", {}, value)];
         const facts = h("dl", {}, this.facts().flatMap(term));
 
-        return h("section.model-summary", {}, facts, this.excluded(), this.table());
+        const board = h("div.model-board-scroll", {}, this.table());
+
+        return h("section.model-summary", {}, facts, this.excluded(), board);
     }
 }
 

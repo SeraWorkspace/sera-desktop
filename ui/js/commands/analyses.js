@@ -31,6 +31,7 @@ class Analyses {
     dialog = null;
     templates = [];
     links = [];
+    #lost = new Set();
     #following = false;
     #watching = false;
 
@@ -47,6 +48,30 @@ class Analyses {
         return store.datasets.filter((d) => linked.has(d.id) && d.scripts === 0);
     }
 
+    lose(dataset, error) {
+        if (this.#lost.has(dataset.id)) return;
+
+        this.#lost.add(dataset.id);
+
+        const cause = String(error?.message ?? error);
+
+        toasts.show(`${dataset.name} cannot be read again, its analyses keep their last result: ${cause}`, "error");
+    }
+
+    async reread(dataset) {
+        try {
+            const state = await call("datasets.reload", { id: dataset.id });
+
+            this.#lost.delete(dataset.id);
+
+            return state;
+        } catch (error) {
+            this.lose(dataset, error);
+
+            return { changed: false };
+        }
+    }
+
     async watch() {
         if (this.#watching || !this.links.length) return;
 
@@ -54,8 +79,7 @@ class Analyses {
 
         try {
             for (const dataset of this.sources()) {
-                const asked = { id: dataset.id };
-                const state = await call("datasets.reload", asked).catch(() => ({ changed: false }));
+                const state = await this.reread(dataset);
 
                 if (!state.changed) continue;
 

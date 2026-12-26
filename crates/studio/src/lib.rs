@@ -19,6 +19,7 @@ mod project;
 mod python;
 mod recovery;
 mod samples;
+mod schedules;
 mod settings;
 mod shapes;
 mod streams;
@@ -97,6 +98,21 @@ pub fn run() {
             studio
                 .live
                 .bind(Arc::new(move |run| run(&handle.state::<Studio>())));
+            studio.schedules.attach(&studio.settings);
+            let handle = app.handle().clone();
+            studio.schedules.listen(Box::new(move |runs| {
+                drop(handle.emit(schedules::EVENT, runs))
+            }));
+            let handle = app.handle().clone();
+            sera_desktop_core::schedule::desktop_with(Box::new(move |title, body| {
+                drop(handle.emit(schedules::NOTICE, (title, body)))
+            }));
+            sera_desktop_core::schedule::post_with(Box::new(download::post));
+            let (handle, told) = (app.handle().clone(), app.handle().clone());
+            schedules::start(
+                move || handle.state::<Studio>().schedules.tick(),
+                move |cause| drop(told.emit(schedules::NOTICE, (schedules::PAUSED, cause))),
+            )?;
             let handle = app.handle().clone();
             studio.updates.bind(Arc::new(move || handle.exit(0)));
             app.set_menu(

@@ -15,6 +15,7 @@ use crate::{
     plugins::Plugins,
     python::Flows,
     recovery::Recovery,
+    schedules::Schedules,
     settings::Settings,
     shapes::Shapes,
     streams::Streams,
@@ -44,6 +45,7 @@ pub struct Studio {
     pub updates: Arc<Updates>,
     pub streams: Streams,
     pub library: Library,
+    pub schedules: Schedules,
 }
 
 impl Studio {

@@ -1105,6 +1105,67 @@ const steps = [
         },
     ],
     [
+        "a pivot keeps what is changed while its saved layout is slow to load",
+        async (page) => {
+            const path = resolve(out, "pivot-slow.csv");
+            const days = ["2024-03-01", "2024-09-01", "2025-03-01"];
+
+            writeFileSync(path, ["day,region,sales", ...days.map((day, at) => `${day},North,${at + 1}`)].join("\n"));
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "pivot.get") await new Promise((done) => setTimeout(done, 1500));
+
+                await route.continue();
+            };
+
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+
+            await page.route("**/call", slow);
+
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                store.set({ mode: "pivot" });
+
+                return store.active;
+            }, path);
+
+            await page.click("#pivot:not([hidden]) .pivot-field:has-text('day')");
+            await page.click(".context-menu button:has-text('Add to Columns')");
+            await page.selectOption("#pivot select[aria-label='Group day by']", "year");
+            await page.waitForTimeout(2000);
+
+            const pivot = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({
+                    grain: store.pivot.spec.columns[0]?.grain,
+                    columns: store.pivot.result?.columns?.length,
+                })),
+            );
+
+            if (pivot.grain !== "year" || pivot.columns !== 3) throw new Error(JSON.stringify(pivot));
+
+            await page.unroute("**/call", slow);
+
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+        },
+    ],
+    [
         "a chart grouped by a column draws one mark per group and keeps its callout",
         async (page) => {
             const path = resolve(out, "channels.csv");

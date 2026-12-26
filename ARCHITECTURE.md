@@ -38,6 +38,7 @@ sera-desktop
 │   ├── project.rs              the versioned `.sera` project format, its relative paths and its tabs
 │   ├── recovery.rs             autosave snapshot and the running marker that detects an unclean exit
 │   ├── shapes.rs               byte-budgeted cache of shaped chart data
+│   ├── images/                 files kept on disk: imported theme pictures and the drawn tiles of the chart gallery
 │   ├── samples/                bundled sample datasets, registered like everything else
 │   └── settings.rs             settings.json in the OS config directory, written atomically
 └── ui                          the studio front end, plain ES modules with no build step

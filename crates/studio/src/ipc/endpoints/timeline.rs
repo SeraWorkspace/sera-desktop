@@ -643,4 +643,39 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    #[test]
+    fn a_change_of_the_dashboard_filters_is_a_moment_that_comes_back() {
+        let dir =
+            std::env::temp_dir().join(format!("sera-timeline-filters-{}", std::process::id()));
+        let csv = dir.join("sales.csv");
+
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&csv, "region,revenue\nNorth,10\nSouth,20\n").unwrap();
+
+        let studio = attached(&dir);
+        let opened = call(&studio, "datasets.open", json!({ "path": csv }));
+        let id = opened["id"].clone();
+
+        let filtered = |values: &[&str]| {
+            json!({
+                "project": null,
+                "active": id,
+                "filters": [{ "column": "region", "values": values }],
+            })
+        };
+
+        let north = call(&studio, "timeline.record", filtered(&["North"]));
+        let south = call(&studio, "timeline.record", filtered(&["South"]));
+
+        assert_eq!(named(&south["moment"]["changes"], "area"), ["filters"]);
+
+        let back = json!({ "project": null, "moment": north["moment"]["id"] });
+        let restored = call(&studio, "timeline.restore", back);
+
+        assert_eq!(restored["filters"][0]["values"], json!(["North"]));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

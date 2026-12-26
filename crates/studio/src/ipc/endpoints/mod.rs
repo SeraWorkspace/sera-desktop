@@ -42,6 +42,7 @@ pub mod project;
 mod python;
 mod recovery;
 mod samples;
+mod schedules;
 pub mod scripts;
 mod settings;
 pub mod shortcuts;

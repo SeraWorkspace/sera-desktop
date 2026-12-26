@@ -213,6 +213,13 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/analysis-templates.md"><img src="docs/screenshots/features/84-analysis-templates.png" alt="The Analysis templates dialog with a cohort retention heatmap drawn by SeraPlot, its numbers and its rows"></a><br>
+      <b><a href="docs/features/analysis-templates.md">Analysis templates</a></b><br>
+      <sub>Cohorts, funnels, RFM segments, ABC / Pareto and churn from columns mapped to roles, each a live dataset with a SeraPlot chart and its pandas code.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats"><img src="docs/screenshots/features/62-conditional-formatting.png" alt="The grid with data bars on revenue, a colour scale on orders and the Partner channel highlighted"></a><br>
       <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>
@@ -243,11 +250,6 @@
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
-    </td>
-    <td valign="top">
-      <a href="docs/features/analysis-templates.md"><img src="docs/screenshots/features/84-analysis-templates.png" alt="The Analysis templates dialog with a cohort retention heatmap drawn by SeraPlot, its numbers and its rows"></a><br>
-      <b><a href="docs/features/analysis-templates.md">Analysis templates</a></b><br>
-      <sub>Cohorts, funnels, RFM segments, ABC / Pareto and churn from columns mapped to roles, each a live dataset with a SeraPlot chart and its pandas code.</sub>
     </td>
   </tr>
 </table>

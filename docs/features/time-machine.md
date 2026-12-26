@@ -65,7 +65,7 @@ Restoring an older moment and changing something starts a new branch, so the mom
 
 ### Storage
 
-The timeline is kept in the app's data folder, one per project and one for work not yet saved as a project, so it survives a restart and a crash. A table or a project state is stored once, however many moments use it, and the panel shows how many objects are stored and their size. Unnamed moments beyond the newest 400 are trimmed, with the files only they used.
+The timeline is kept in the app's data folder, one per project and one for work not yet saved as a project, so it survives a restart and a crash. A table or a project state is stored once, however many moments use it, and the panel shows how many objects are stored and their size. Unnamed moments beyond the newest 400 are trimmed, with the files only they used, and the oldest unnamed ones leave sooner when a timeline passes 2 GB. If the timeline cannot be read or written, the app says why and leaves the stored file as it is.
 
 ## Shortcuts
 

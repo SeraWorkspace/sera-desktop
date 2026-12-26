@@ -4542,6 +4542,7 @@ version = "0.1.0"
 dependencies = [
  "inventory",
  "sera-desktop-core",
+ "ureq",
 ]
 
 [[package]]

@@ -210,6 +210,11 @@
       <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>
     </td>
+    <td valign="top">
+      <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
+      <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
+      <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>
+    </td>
   </tr>
   <tr>
     <td valign="top">
@@ -235,12 +240,10 @@
       <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
-      <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
-      <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>
+      <a href="docs/features/pivot.md"><img src="docs/screenshots/features/84-pivot.png" alt="A pivot of daily sales by region and year against channels with subtotals and heat colouring"></a><br>
+      <b><a href="docs/features/pivot.md">Pivot your data</a></b><br>
+      <sub>Rows, columns, values and filters by drag and drop, exact subtotals, shares and changes, heat colouring and a double-click to the rows behind a cell.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>

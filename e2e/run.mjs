@@ -2756,7 +2756,7 @@ const steps = [
     [
         "analysis templates give a dataset, a SeraPlot chart and pandas code that follow the source",
         async (page) => {
-            const path = resolve(out, "template-orders.csv");
+            const path = resolve(out, "purchases.csv");
             const orders = readFileSync(resolve(root, "crates", "core", "fixtures", "analysis", "orders.csv"), "utf8");
 
             writeFileSync(path, orders);

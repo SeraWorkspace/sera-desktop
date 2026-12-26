@@ -169,6 +169,14 @@
     border: 0;
 }
 
+.analysis-undrawn {
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--bad);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+}
+
 .analysis-sample {
     overflow-x: auto;
 }

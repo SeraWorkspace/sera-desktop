@@ -33,7 +33,7 @@ fn fit(train: &Train) -> Box<dyn Fitted> {
     let trees = (0..TREES)
         .map(|_| {
             let picked = (0..rows).map(|_| seed.below(rows) as u32).collect();
-            Tree::grow(train, &bins, picked, grow, seed.next())
+            Tree::grow(train, &bins, picked, grow, seed.draw())
         })
         .collect();
 

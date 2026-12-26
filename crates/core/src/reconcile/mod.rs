@@ -15,6 +15,8 @@ pub use export::{export, listing};
 pub use suggest::{suggest, Suggestion};
 
 const NOISE: f64 = 1e-9;
+const DIGITS: i32 = 12;
+const SMALLEST: i32 = 300;
 const HUNDRED: f64 = 100.0;
 const BLANK: &str = "(empty)";
 
@@ -280,12 +282,27 @@ fn entries(left: &Grouped, right: &Grouped, tolerance: Tolerance) -> Vec<Entry> 
     paired.chain(lonely).collect()
 }
 
+fn settled(value: f64, size: f64) -> f64 {
+    if size == 0.0 || !size.is_finite() {
+        return value;
+    }
+
+    let places = DIGITS - size.log10().ceil() as i32;
+    let scale = 10f64.powi(places.clamp(0, SMALLEST));
+
+    (value * scale).round() / scale
+}
+
+fn difference(left: f64, right: f64) -> f64 {
+    settled(right - left, left.abs().max(right.abs()))
+}
+
 fn total(label: String, left: f64, right: f64, tolerance: Tolerance) -> Total {
     Total {
         label,
-        left,
-        right,
-        gap: right - left,
+        left: settled(left, left.abs()),
+        right: settled(right, right.abs()),
+        gap: difference(left, right),
         agrees: tolerance.holds(left, right),
     }
 }
@@ -533,6 +550,16 @@ mod tests {
         };
 
         assert_eq!(run(&loose).unwrap().count(Status::Differs), 0);
+    }
+
+    #[test]
+    fn differences_carry_no_rounding_noise() {
+        assert_eq!(difference(2317.95, 2390.8), 72.85);
+        assert_eq!(difference(124.25, 124.8), 0.55);
+        assert_eq!(difference(1e-9, 3e-9), 2e-9);
+        assert_eq!(difference(1e15, 1e15 + 1.0), 1.0);
+        assert_eq!(difference(0.0, 0.0), 0.0);
+        assert_eq!(settled(0.1 + 0.2, 0.3), 0.3);
     }
 
     #[test]

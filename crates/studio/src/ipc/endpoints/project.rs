@@ -90,7 +90,8 @@ pub fn write(studio: &Studio, path: &Path, args: &Value) -> Result<Value, Fault>
         .with_canvas(canvas::remap(
             arg(args, "canvas").unwrap_or_default(),
             index,
-        ));
+        ))
+        .with_filters(arg(args, "filters").unwrap_or_default());
     path.parent().map(std::fs::create_dir_all).transpose()?;
     std::fs::write(path, project.text())?;
     Ok(json!({ "path": path, "datasets": datasets.len() }))
@@ -192,6 +193,7 @@ pub fn reopen(studio: &Studio, path: &Path) -> Result<Value, Fault> {
         "canvas": canvas::remap(project.canvas, |index| {
             opened.iter().find(|(i, _)| *i == index).map(|(_, id)| id.0)
         }),
+        "filters": project.filters,
         "datasets": session.datasets().iter().map(summary).collect::<Vec<_>>(),
         "missing": missing,
         "relinked": relinked,
@@ -246,7 +248,17 @@ mod tests {
         let saved = dispatch(
             &studio,
             "project.save",
-            &json!({ "path": dir.join("q3"), "active": sample["id"], "chart": chart, "tabs": tabs, "tab": 1, "themes": themes, "board": board, "canvas": canvas }),
+            &json!({
+                "path": dir.join("q3"),
+                "active": sample["id"],
+                "chart": chart,
+                "tabs": tabs,
+                "tab": 1,
+                "themes": themes,
+                "board": board,
+                "canvas": canvas,
+                "filters": [{ "column": "region", "values": ["North", "East"] }],
+            }),
         )
         .unwrap();
         let path = PathBuf::from(saved["path"].as_str().unwrap());
@@ -269,6 +281,10 @@ mod tests {
             (Some(2), Some(1))
         );
         assert_eq!(opened["active"], datasets[1]["id"]);
+        assert_eq!(
+            opened["filters"],
+            json!([{ "column": "region", "values": ["North", "East"] }])
+        );
         assert_eq!(opened["tab"], json!(1));
         assert_eq!(opened["themes"], themes);
         assert_eq!(

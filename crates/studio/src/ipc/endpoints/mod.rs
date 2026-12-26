@@ -43,6 +43,7 @@ pub mod project;
 mod python;
 mod reconcile;
 mod recovery;
+mod report;
 mod samples;
 pub mod scripts;
 mod settings;

@@ -18,7 +18,7 @@ The **Model lab** goes from a clean table to a first model you understand. Pick 
 
 ## How to
 
-Switch to *View › Model lab* (<kbd>Ctrl</kbd> <kbd>6</kbd>), or click **Models** next to Data, Chart, Dashboard and Insights in the toolbar.
+Switch to *View › Model lab* (<kbd>Ctrl</kbd> <kbd>7</kbd>), or click **Models** next to Data, Chart, Dashboard and Insights in the toolbar.
 
 1. Choose the **Target**, the column to predict.
 2. Leave **Task** on *Guess from the target* or force *Regression* or *Classification*. A text column, or a numeric one with two values, is a classification; any other numeric column a regression.
@@ -66,7 +66,7 @@ Every chart is a SeraPlot chart and follows the app look.
 
 | Action | Shortcut |
 | --- | --- |
-| Model lab | <kbd>Ctrl</kbd> <kbd>6</kbd> |
+| Model lab | <kbd>Ctrl</kbd> <kbd>7</kbd> |
 | Insights view | <kbd>Ctrl</kbd> <kbd>4</kbd> |
 | Data view | <kbd>Ctrl</kbd> <kbd>1</kbd> |
 

@@ -2807,11 +2807,17 @@ const steps = [
                     columns: store.schema.map((c) => c.name),
                 }));
 
-            const result = await page.evaluate(made);
+            let result = null;
 
-            if (result.active === source || result.rows !== 12 || !result.columns.includes("class")) {
-                throw new Error(JSON.stringify(result));
-            }
+            const created = async () => {
+                result = await page.evaluate(made);
+
+                return result.active !== source && result.columns.includes("class");
+            };
+
+            await until(created, "the dataset of the analysis");
+
+            if (result.rows !== 12) throw new Error(JSON.stringify(result));
 
             writeFileSync(path, `${orders.trimEnd()}\nc41,2025-12-30,500,p13\n`);
 

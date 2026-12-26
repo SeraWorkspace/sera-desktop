@@ -206,6 +206,11 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/time-machine.md"><img src="docs/screenshots/features/90-time-machine.png" alt="The Time machine panel with a SeraPlot chart of the moments of a project and an exact restore"></a><br>
+      <b><a href="docs/features/time-machine.md">Go back in time</a></b><br>
+      <sub>Every change to the data, steps, charts, dashboard and canvas kept as a moment you can scrub to, compare, restore exactly or branch from, with named checkpoints.</sub>
+    </td>
+    <td valign="top">
       <a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles"><img src="docs/screenshots/features/59-dashboard-tiles.png" alt="A sales dashboard with KPI tiles comparing the last month with the one before, a note, a table tile and charts"></a><br>
       <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>
@@ -235,12 +240,10 @@
       <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/time-machine.md"><img src="docs/screenshots/features/90-time-machine.png" alt="The Time machine panel with a SeraPlot chart of the moments of a project and an exact restore"></a><br>
-      <b><a href="docs/features/time-machine.md">Go back in time</a></b><br>
-      <sub>Every change to the data, steps, charts, dashboard and canvas kept as a moment you can scrub to, compare, restore exactly or branch from, with named checkpoints.</sub>
+      <a href="docs/features/pivot.md"><img src="docs/screenshots/features/84-pivot.png" alt="A pivot of daily sales by region and year against channels with subtotals and heat colouring"></a><br>
+      <b><a href="docs/features/pivot.md">Pivot your data</a></b><br>
+      <sub>Rows, columns, values and filters by drag and drop, exact subtotals, shares and changes, heat colouring and a double-click to the rows behind a cell.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>

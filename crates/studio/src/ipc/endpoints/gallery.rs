@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 use crate::{
-    gallery::{samples, Gallery, Shelf, Tiles},
+    images::gallery::{samples, Gallery, Shelf, Tiles},
     ipc::{arg, Endpoint, Fault},
     Studio,
 };
@@ -56,7 +56,7 @@ mod tests {
             studio
                 .settings
                 .directory()
-                .join(crate::gallery::FOLDER)
+                .join(crate::images::gallery::FOLDER)
                 .join(shelf),
         );
     }

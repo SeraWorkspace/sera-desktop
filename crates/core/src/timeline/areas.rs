@@ -9,6 +9,7 @@ inventory::submit! { Area("paints", "Conditional formatting", 5, "/paints", Scop
 inventory::submit! { Area("chart", "Chart", 6, "/chart", Scope::Project) }
 inventory::submit! { Area("tabs", "Tabs", 7, "/tabs", Scope::Project) }
 inventory::submit! { Area("board", "Dashboard", 8, "/board", Scope::Project) }
-inventory::submit! { Area("canvas", "Canvas", 9, "/canvas", Scope::Project) }
-inventory::submit! { Area("themes", "Themes", 10, "/themes", Scope::Project) }
-inventory::submit! { Area("active", "Active dataset", 11, "/active", Scope::Project) }
+inventory::submit! { Area("filters", "Dashboard filters", 9, "/filters", Scope::Project) }
+inventory::submit! { Area("canvas", "Canvas", 10, "/canvas", Scope::Project) }
+inventory::submit! { Area("themes", "Themes", 11, "/themes", Scope::Project) }
+inventory::submit! { Area("active", "Active dataset", 12, "/active", Scope::Project) }

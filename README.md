@@ -235,16 +235,21 @@
       <sub>Outliers, trends, seasons, breaks, correlations and driving segments ranked as soon as a file opens, each with its test, its numbers and a SeraPlot chart that proves it.</sub>
     </td>
     <td valign="top">
-      <a href="docs/features/model-lab.md"><img src="docs/screenshots/features/84-model-lab.png" alt="The Model lab with a leaderboard of five models, feature importance, residuals and partial dependence drawn by SeraPlot"></a><br>
-      <b><a href="docs/features/model-lab.md">Train a first model</a></b><br>
-      <sub>Pick a target and five baseline models train in the background with seeded, time-aware cross-validation, ranked and explained with SeraPlot, then exported as a scikit-learn pipeline.</sub>
+      <a href="docs/features/pivot.md"><img src="docs/screenshots/features/84-pivot.png" alt="A pivot of daily sales by region and year against channels with subtotals and heat colouring"></a><br>
+      <b><a href="docs/features/pivot.md">Pivot your data</a></b><br>
+      <sub>Rows, columns, values and filters by drag and drop, exact subtotals, shares and changes, heat colouring and a double-click to the rows behind a cell.</sub>
     </td>
-  </tr>
-  <tr>
     <td valign="top">
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/model-lab.md"><img src="docs/screenshots/features/84-model-lab.png" alt="The Model lab with a leaderboard of five models, feature importance, residuals and partial dependence drawn by SeraPlot"></a><br>
+      <b><a href="docs/features/model-lab.md">Train a first model</a></b><br>
+      <sub>Pick a target and five baseline models train in the background with seeded, time-aware cross-validation, ranked and explained with SeraPlot, then exported as a scikit-learn pipeline.</sub>
     </td>
   </tr>
 </table>

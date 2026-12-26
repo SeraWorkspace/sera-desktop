@@ -242,6 +242,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("view.insights", () => store.set({ mode: "insights" }), hasData),
         new Command("view.models", () => store.set({ mode: "models" }), hasData),
         new Command("view.canvas", () => store.set({ mode: "canvas" }), hasData),
+        new Command("view.pivot", () => store.set({ mode: "pivot" }), hasData),
         new Command(
             "view.canvas-note",
             () => {

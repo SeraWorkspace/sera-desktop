@@ -7,7 +7,8 @@ import { decorate } from "../engine/methods.js";
 import { Theme } from "../engine/themes.js";
 import { toasts } from "./toast.js";
 
-const CHART = { width: 980, height: 230 };
+const CHART = { height: 230, legend_position: "top" };
+const WIDTH = 1040;
 const DRAWN = 12;
 const WAIT = 250;
 const NONE = "";
@@ -504,6 +505,7 @@ export class ReconcileDialog {
             series: [shown.map((part) => part.left), shown.map((part) => part.right)],
             series_names: names,
             variant: "grouped",
+            width: Math.round(this.body.clientWidth || WIDTH),
             ...CHART,
         });
 

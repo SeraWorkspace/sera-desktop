@@ -29,6 +29,10 @@
     cursor: pointer;
 }
 
+.analysis-template:focus-visible {
+    outline-offset: -2px;
+}
+
 .analysis-template strong {
     font-weight: var(--weight-regular);
 }

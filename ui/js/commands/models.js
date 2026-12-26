@@ -20,6 +20,7 @@ class Models extends Bus {
     error = "";
     running = null;
     #count = 0;
+    #refused = false;
 
     choice = {
         target: "",
@@ -34,6 +35,7 @@ class Models extends Bus {
     }
 
     forget() {
+        this.attempt(this.cancel());
         this.lab = null;
         this.error = "";
         this.choice.target = "";
@@ -41,13 +43,24 @@ class Models extends Bus {
     }
 
     async load() {
-        if (this.learners.length) return this.learners;
+        if (this.learners.length || this.#refused) return this.learners;
 
-        this.learners = await call("models.learners");
+        this.learners = await call("models.learners").catch((error) => this.refuse(error));
         this.choice.picked = new Set(this.learners.map((learner) => learner.id));
         this.emit("change");
 
         return this.learners;
+    }
+
+    refuse(error) {
+        this.#refused = true;
+        this.error = `the models could not be listed, restart the app: ${failed(error)}`;
+
+        return [];
+    }
+
+    attempt(work) {
+        return work.catch((error) => toasts.error(error));
     }
 
     set(change) {
@@ -89,6 +102,7 @@ class Models extends Bus {
     async train() {
         if (this.running || !this.choice.target) return;
 
+        const asked = this.asked();
         const ticket = `model-${++this.#count}`;
         const timer = this.progress(ticket);
 
@@ -98,9 +112,13 @@ class Models extends Bus {
         this.emit("change");
 
         try {
-            this.lab = await call("models.train", { ...this.asked(), ticket });
+            const lab = await call("models.train", { ...asked, ticket });
+
+            this.lab = asked.id === store.active ? lab : null;
         } catch (error) {
-            this.error = failed(error).includes(CANCELLED) ? "" : failed(error);
+            const kept = failed(error).includes(CANCELLED) || asked.id !== store.active;
+
+            this.error = kept ? "" : failed(error);
         } finally {
             clearInterval(timer);
             this.running = null;
@@ -133,13 +151,16 @@ class Models extends Bus {
         return [loading, "", code].join("\n");
     }
 
-    async notebook(learner) {
-        await notebooks.insert(await this.python(learner));
+    notebook(learner) {
+        return this.attempt(this.python(learner).then((code) => notebooks.insert(code)));
     }
 
-    async copy(learner) {
-        await navigator.clipboard.writeText(await this.python(learner));
-        toasts.show("Copied the Python pipeline");
+    copy(learner) {
+        const copied = this.python(learner)
+            .then((code) => navigator.clipboard.writeText(code))
+            .then(() => toasts.show("Copied the Python pipeline"));
+
+        return this.attempt(copied);
     }
 }
 

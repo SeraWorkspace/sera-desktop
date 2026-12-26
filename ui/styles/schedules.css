@@ -6,7 +6,7 @@
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 14px;
-    height: min(640px, 74vh);
+    height: min(640px, 66vh);
 }
 
 .schedule-side {

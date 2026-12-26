@@ -6,9 +6,9 @@ const FRAME: &str = concat!(
     "loading=\"lazy\" style=\"border:0\"></iframe>",
 );
 
-const IMAGE: &str = "[![{{title}}]({{image}})]({{page}})";
+const IMAGE: &str = "[![{{label}}]({{image}})]({{page}})";
 
-const LINK: &str = "[{{title}}]({{page}})";
+const LINK: &str = "[{{label}}]({{page}})";
 
 const NOTEBOOK: &str = concat!(
     "from IPython.display import IFrame\n",

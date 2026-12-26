@@ -47,6 +47,8 @@ export class Tile {
 }
 
 class Board {
+    lost = [];
+
     publish(board) {
         store.set({ board });
     }
@@ -126,12 +128,23 @@ class Board {
         return steps.length ? { ...chart, where: [...(chart.where ?? []), ...steps] } : chart;
     }
 
+    lose(id, error) {
+        const name = store.datasets.find((d) => d.id === id)?.name ?? `dataset ${id}`;
+
+        this.lost.push(`${name} (${error?.message ?? error})`);
+
+        return { changed: false };
+    }
+
     async refresh() {
         const used = [...new Set(store.board.filter((tile) => !tile.pin).map((tile) => tile.dataset))];
         const changed = [];
+        this.lost = [];
+
         for (const id of used) {
-            const state = await call("datasets.reload", { id }).catch(() => ({ changed: false }));
+            const state = await call("datasets.reload", { id }).catch((error) => this.lose(id, error));
             if (!state.changed) continue;
+
             changed.push(state.dataset);
             store.set({ datasets: store.datasets.map((d) => (d.id === id ? state.dataset : d)) });
         }

@@ -3,7 +3,19 @@ import { store } from "../core/store.js";
 import { snapshot, time } from "./timeline.js";
 
 const DELAY = 3000;
-const WATCHED = ["datasets", "active", "chart", "revision", "project", "tabs", "tab", "themes", "board", "canvas"];
+const WATCHED = [
+    "datasets",
+    "active",
+    "chart",
+    "revision",
+    "project",
+    "tabs",
+    "tab",
+    "themes",
+    "board",
+    "boardFilter",
+    "canvas",
+];
 
 class Autosave {
     #timer = 0;

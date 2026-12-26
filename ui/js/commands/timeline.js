@@ -22,6 +22,7 @@ export const snapshot = () => ({
     project: store.project?.path ?? null,
     themes: store.themes,
     board: board.saved(),
+    filters: store.boardFilter,
     canvas: space.saved(),
     ...tabs.saved(),
 });

@@ -63,7 +63,10 @@ pub fn run() {
                 .session()
                 .attach(Disk::new(cache.join(TABLES), DEFAULT_DISK_BUDGET));
             let launch = windows::Launch::parse(std::env::args());
-            launch.detached.then(|| studio.recovery.detach());
+            launch.quiet().then(|| studio.recovery.detach());
+            if launch.export.is_some() {
+                let _ = app.get_webview_window("main").map(|window| window.hide());
+            }
             let _ = studio.launch.set(launch);
             studio.recovery.start(&studio.settings)?;
             studio.journal.attach(&studio.settings);
@@ -99,6 +102,8 @@ pub fn run() {
                 .bind(Arc::new(move |run| run(&handle.state::<Studio>())));
             let handle = app.handle().clone();
             studio.updates.bind(Arc::new(move || handle.exit(0)));
+            let handle = app.handle().clone();
+            studio.exit.bind(Arc::new(move |code| handle.exit(code)));
             app.set_menu(
                 studio
                     .menus

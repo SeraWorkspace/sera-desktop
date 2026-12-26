@@ -17,6 +17,8 @@ const named = (path) =>
         .replace(/\.sera$/i, "");
 
 class Project {
+    strict = false;
+
     is(path) {
         return path.toLowerCase().endsWith(`.${EXTENSION}`);
     }
@@ -40,6 +42,7 @@ class Project {
             chart: store.chart,
             themes: store.themes,
             board: board.saved(),
+            filters: store.boardFilter,
             canvas: space.saved(),
             ...tabs.saved(),
         });
@@ -68,6 +71,9 @@ class Project {
     }
 
     async relink(missing) {
+        const named = missing.filter((m) => m.path).map((m) => m.path);
+        if (this.strict && named.length) throw new Error(`missing data files: ${named.join(", ")}`);
+
         let located = 0;
         for (const entry of missing.filter((m) => m.path)) located += (await this.locate(entry)) ? 1 : 0;
         return located;
@@ -93,6 +99,7 @@ class Project {
         await actions.activate(opened.active ?? store.datasets[0]?.id ?? null);
         store.set({ themes: opened.themes ?? [] });
         board.restore(opened.board);
+        store.set({ boardFilter: opened.filters ?? [] });
         await space.restore(opened.canvas);
         opened.chart?.family && store.setChart(opened.chart);
         store.set({ mode: opened.chart?.family ? "chart" : "table" });

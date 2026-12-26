@@ -1198,6 +1198,76 @@ const steps = [
         },
     ],
     [
+        "two sources reconcile by key within a tolerance and export their mismatches",
+        async (page) => {
+            const dialog = ".dialog.reconcile";
+            const erp = resolve(out, "erp.csv");
+            const warehouse = resolve(out, "warehouse.csv");
+            const book = resolve(out, "mismatches.xlsx");
+
+            writeFileSync(erp, "invoice,region,amount\nA1,North,100\nA2,South,20\nA3,South,7\n");
+            writeFileSync(warehouse, "invoice,region,total\na1,North,100.004\na2,South,25\na4,West,3\n");
+            rmSync(book, { force: true });
+
+            const before = await page.evaluate(
+                async (paths) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const { store } = await import("./js/core/store.js");
+                    const kept = store.active;
+                    const opened = [];
+
+                    for (const path of paths) opened.push((await call("datasets.open", { path })).id);
+
+                    await actions.refresh();
+                    await actions.activate(opened[0]);
+
+                    return { kept, opened };
+                },
+                [erp, warehouse],
+            );
+            const [, right] = before.opened;
+
+            await page.evaluate(() => window.harness.emit("menu", "data.reconcile"));
+            await page.waitForSelector(`${dialog} .diff-chip`);
+            await page.selectOption(`${dialog} select[aria-label='Right source']`, String(right));
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys agree')`);
+
+            await page.click(`${dialog} button:has-text('Add a value')`);
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys differ')`);
+            await page.fill(`${dialog} input[aria-label='Tolerance as an amount']`, "0.01");
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('1 key agree')`);
+            await page.waitForSelector(`${dialog} .reconcile-chart iframe`);
+            await page.waitForSelector(`${dialog} .diff-table td:has-text('West')`);
+
+            await page.click(`${dialog} [role=tab]:has-text('Different values')`);
+            await page.waitForSelector(`${dialog} .diff-table td:has-text('A2')`);
+
+            await page.evaluate((path) => window.harness.answers.save.push(path), book);
+            await page.click(`${dialog} button:has-text('Export to Excel')`);
+            await until(() => existsSync(book) && statSync(book).size > 1000, "the workbook");
+
+            await page.click(`${dialog} button:has-text('Open the mismatches')`);
+            await page.waitForSelector(dialog, { state: "hidden" });
+
+            const rows = await page.evaluate(async ({ kept, opened }) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+                const made = store.dataset;
+
+                for (const id of [...opened, made.id]) await call("datasets.close", { id });
+
+                await actions.refresh();
+                await actions.activate(kept);
+
+                return made.rows;
+            }, before);
+
+            if (rows !== 3) throw new Error(`${rows} mismatches were opened`);
+        },
+    ],
+    [
         "GeoJSON points and polygons draw their own data on themed maps",
         async (page) => {
             const square = (x) => [

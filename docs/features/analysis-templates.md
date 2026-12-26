@@ -38,7 +38,7 @@ Every template gives:
 ## Good to know
 
 - The statistics are worked out in Rust and match the pandas code they show: the test suite runs each template on the same files as the generated code and compares every cell.
-- When the source file changes on disk, or its processes or scripts change it, each analysis made from it runs again with the same roles and options and its dataset is reloaded in place.
+- When the source file changes on disk, or its processes or scripts change it, each analysis made from it runs again with the same roles and options and its dataset is reloaded in place. This lasts while the app is open: after you close it, the dataset keeps its last result, and running the template again links it back.
 - Missing values are left out the way pandas leaves them out: a row without a user, a customer or a date does not count, and an empty amount adds nothing.
 - RFM scores rank customers first, so equal values still split into five groups, as `pd.qcut(values.rank(method="first"), 5)` does.
 - Cohort weeks start on Monday and are labelled the way pandas prints weekly periods, such as `2024-12-30/2025-01-05`.

@@ -38,6 +38,14 @@ impl Fit {
             Fit::Date => kind == Kind::Date,
         }
     }
+
+    pub fn needs(self) -> &'static str {
+        match self {
+            Fit::Any => "any column",
+            Fit::Number => "a number column",
+            Fit::Date => "a date column",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -59,6 +67,35 @@ impl Role {
             "optional": self.3,
         })
     }
+
+    fn check(&self, ask: &Ask<'_>) -> Result<(), String> {
+        let Role(id, title, fit, optional) = self;
+        let title = title.to_lowercase();
+        let named = ask.roles.get(*id).filter(|name| !name.is_empty());
+
+        let Some(name) = named else {
+            return match optional {
+                true => Ok(()),
+                false => Err(format!("choose {} for the {title}", fit.needs())),
+            };
+        };
+
+        let column = ask.table.column(name).ok_or_else(|| {
+            format!(
+                "no column named `{name}` for the {title}: the columns are {}",
+                ask.table.names().join(", ")
+            )
+        })?;
+
+        match fit.accepts(column.kind()) {
+            true => Ok(()),
+            false => Err(format!(
+                "`{name}` cannot be the {title} column: it is {}, choose {} or change its type",
+                column.kind().label(),
+                fit.needs()
+            )),
+        }
+    }
 }
 
 pub struct Setting(
@@ -76,6 +113,19 @@ impl Setting {
             "field": self.2,
             "default": self.3,
         })
+    }
+
+    fn check(&self, ask: &Ask<'_>) -> Result<(), String> {
+        let Setting(id, title, field, default) = self;
+        let text = ask.text(id);
+        let number = || text.parse::<f64>().is_ok_and(f64::is_finite);
+
+        match *field != Field::Number || text.is_empty() || number() {
+            true => Ok(()),
+            false => Err(format!(
+                "{title} must be a number, not `{text}`: {default} is the usual value"
+            )),
+        }
     }
 }
 
@@ -279,17 +329,8 @@ pub fn describe(template: &dyn Analyse) -> Value {
 }
 
 pub fn run(template: &dyn Analyse, ask: &Ask<'_>) -> Result<Analysis, String> {
-    template
-        .roles()
-        .iter()
-        .filter_map(|role| Some((role, ask.optional(role.0)?)))
-        .find(|(role, (_, column))| !role.2.accepts(column.kind()))
-        .map_or(Ok(()), |(role, (name, _))| {
-            Err(format!(
-                "`{name}` cannot be the {} column",
-                role.1.to_lowercase()
-            ))
-        })?;
+    template.roles().iter().try_for_each(|r| r.check(ask))?;
+    template.settings().iter().try_for_each(|s| s.check(ask))?;
 
     template.run(ask)
 }
@@ -366,7 +407,36 @@ pub(crate) mod tests {
 
         assert_eq!(
             found.err().unwrap(),
-            "`when` cannot be the order date column"
+            "`when` cannot be the order date column: it is categorical, \
+             choose a date column or change its type"
+        );
+    }
+
+    #[test]
+    fn names_what_is_missing_or_unreadable() {
+        let data = table(&["sku", "sales"], &[&["a", "5"], &["b", "3"]]);
+
+        let refused = |roles: &[(&str, &str)], options: &[(&str, &str)]| {
+            let (roles, options) = (pairs(roles), pairs(options));
+
+            run(find("pareto").unwrap(), &ask(&data, &roles, &options))
+                .err()
+                .unwrap()
+        };
+
+        assert_eq!(
+            refused(&[("item", "sku")], &[]),
+            "choose a number column for the value"
+        );
+
+        assert_eq!(
+            refused(&[("item", "sku"), ("value", "gone")], &[]),
+            "no column named `gone` for the value: the columns are sku, sales"
+        );
+
+        assert_eq!(
+            refused(&[("item", "sku"), ("value", "sales")], &[("a", "most")]),
+            "Class A up to (%) must be a number, not `most`: 80 is the usual value"
         );
     }
 }

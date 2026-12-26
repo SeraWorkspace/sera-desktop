@@ -40,6 +40,11 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
     let (date_name, date) = ask.column("date")?;
     let revenue = ask.optional("revenue");
     let limit: f64 = ask.option("days", 90.0);
+
+    if limit < 0.0 {
+        return Err(format!("the churn delay is 0 days or more, not {limit}"));
+    }
+
     let moments = Moments::of(date_name, date)?;
     let customers = Customers::of(customer);
     let today = moments

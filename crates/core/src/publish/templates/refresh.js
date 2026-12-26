@@ -10,7 +10,7 @@ const engine = () =>
 
         tag.src = new URL("seraplot-web.js", folder).href;
         tag.onload = () => window.SeraplotWASM.__init(binary).then(resolve, reject);
-        tag.onerror = reject;
+        tag.onerror = () => reject(new Error(`${tag.src} did not load`));
 
         document.head.append(tag);
     });
@@ -28,11 +28,11 @@ const draw = ({ family, kwargs, methods = [] }) => {
 const refresh = async () => {
     const response = await fetch(source, { cache: "no-store" });
 
-    if (!response.ok) throw new Error(`${response.status}`);
+    if (!response.ok) throw new Error(`${source} answered ${response.status}`);
 
     const recipe = (await response.json()).charts?.[slug];
 
-    if (!recipe) throw new Error("this chart is not in the data");
+    if (!recipe) throw new Error(`${source} has no chart named ${slug}`);
 
     await engine();
 
@@ -40,6 +40,16 @@ const refresh = async () => {
     document.body.dataset.refreshed = new Date().toISOString();
 };
 
-refresh().catch(() => {
+refresh().catch((error) => {
+    const note = document.createElement("p");
+    const text = "This chart shows the data it was published with: the latest data could not be read.";
+
+    note.className = "stale";
+    note.textContent = text;
+    note.title = error.message;
+
     document.body.dataset.refreshed = "snapshot";
+    document.body.append(note);
+
+    console.warn(`${text} ${error.message}`);
 });

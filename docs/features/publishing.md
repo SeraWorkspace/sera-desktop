@@ -10,7 +10,7 @@ Share charts with people who do not have Sera Desktop: publish them as one HTML 
 
 ## What you can do
 
-- Publish the current chart, every chart tab or the charts pinned to the dashboard.
+- Publish the current chart, every chart tab or the charts pinned to the dashboard, with the dashboard filters that are on.
 - Get one self-contained HTML file to send, or a site folder to put on any web server.
 - See the size of what you publish against a budget before anything is written.
 - Let a published site refresh its charts from a URL, and still show its snapshot offline.
@@ -45,7 +45,7 @@ Each chart gets a short name from its title, such as `revenue-by-region`. Put th
 
 ### Data
 
-**A snapshot in the pages** keeps the data as it was when you published. For a site, **Refresh from a URL** makes every chart page read `data.json` from the address you give each time it opens, and redraw its chart with the SeraPlot engine bundled in the site. Publish the site once, then put an updated `data.json` at that address to refresh every reader. When the address cannot be reached, the pages show their snapshot.
+**A snapshot in the pages** keeps the data as it was when you published. For a site, **Refresh from a URL** makes every chart page read `data.json` from the address you give each time it opens, and redraw its chart with the SeraPlot engine bundled in the site. Publish the site once, then put an updated `data.json` at that address to refresh every reader. When the address cannot be read, the page keeps its snapshot and says so in a corner; hover the note to see why.
 
 ### Size budget
 

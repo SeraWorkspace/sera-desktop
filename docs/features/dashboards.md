@@ -58,7 +58,7 @@ The value, the change and the periods are worked out in Rust from the same aggre
 
 ### Refresh all
 
-**Refresh all** reads again every file used by the dashboard. The datasets whose file changed on disk are reloaded, with their scripts, and every tile is redrawn; the bar then says how many sources changed.
+**Refresh all** reads again every file used by the dashboard. The datasets whose file changed on disk are reloaded, with their scripts, and every tile is redrawn; the bar then says how many sources changed. A source that cannot be read is named with the reason, and its tiles keep their last data.
 
 ### Export the dashboard
 

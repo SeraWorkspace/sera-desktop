@@ -469,6 +469,11 @@ class Reports {
         try {
             await open();
             await board.refresh();
+
+            if (board.lost.length) {
+                throw new Error(`these sources could not be refreshed, nothing was exported: ${board.lost.join(", ")}`);
+            }
+
             const written = await this.write(path);
             await finish(true, written.path);
         } catch (error) {

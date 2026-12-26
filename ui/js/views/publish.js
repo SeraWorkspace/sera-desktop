@@ -162,7 +162,12 @@ export class PublishDialog {
     async pieces() {
         const id = this.what.picked;
 
-        this.#pieces.has(id) || this.#pieces.set(id, publisher.pieces(id));
+        if (!this.#pieces.has(id)) {
+            const job = publisher.pieces(id);
+
+            this.#pieces.set(id, job);
+            job.catch(() => this.#pieces.delete(id));
+        }
 
         return this.#pieces.get(id);
     }
@@ -175,22 +180,34 @@ export class PublishDialog {
         this.url.hidden = this.data.picked !== "refresh";
     }
 
+    async planned() {
+        const pieces = await this.pieces();
+        const plan = pieces.length ? await publisher.plan(this.format.picked, pieces, this.settings) : null;
+
+        return { plan };
+    }
+
+    refused(problem) {
+        return [
+            h("span.publish-warning", { role: "alert" }, "These charts cannot be published"),
+            h("span.publish-status", { translate: "no" }, problem),
+        ];
+    }
+
     async plan() {
         const ticket = ++this.#ticket;
 
         this.sync();
         this.budget.replaceChildren(h("span.publish-status", {}, "Measuring…"));
 
-        const pieces = await this.pieces().catch(() => []);
-        const plan = pieces.length
-            ? await publisher.plan(this.format.picked, pieces, this.settings).catch(() => null)
-            : null;
+        const failed = (error) => ({ problem: String(error?.message ?? error) });
+        const { plan, problem } = await this.planned().catch(failed);
 
         if (ticket !== this.#ticket) return;
 
         this.#plan = plan;
         this.action.disabled = !plan;
-        this.budget.replaceChildren(...this.measure(plan));
+        this.budget.replaceChildren(...(problem ? this.refused(problem) : this.measure(plan)));
     }
 
     total(plan) {
@@ -220,13 +237,12 @@ export class PublishDialog {
     }
 
     async publish() {
-        const pieces = await this.pieces();
         const failed = (error) => {
             toasts.error(error);
 
             return null;
         };
-        const job = publisher.write(this.format.picked, pieces, this.settings);
+        const job = this.pieces().then((pieces) => publisher.write(this.format.picked, pieces, this.settings));
         const written = await job.catch(failed);
 
         written && publisher.present(written);

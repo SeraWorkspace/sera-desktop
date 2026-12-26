@@ -18,6 +18,7 @@ const STAGED: &str = "tmp";
 pub const TABLE: &str = "parquet";
 pub const STATE: &str = "json";
 pub const LIMIT: usize = 400;
+pub const BUDGET: u64 = 2 * 1024 * 1024 * 1024;
 
 pub fn now() -> u64 {
     SystemTime::now()
@@ -68,11 +69,20 @@ impl Store {
             .flatten()
     }
 
-    pub fn load(&self) -> Timeline {
-        fs::read_to_string(self.0.join(INDEX))
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default()
+    pub fn load(&self) -> Result<Timeline, Fault> {
+        let path = self.0.join(INDEX);
+        let unreadable = |cause: String| {
+            Fault::new(format!(
+                "the timeline cannot be read, so nothing is recorded: {cause}. Restore or rename {} to start again",
+                path.display()
+            ))
+        };
+
+        match fs::read_to_string(&path) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| unreadable(e.to_string())),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Timeline::default()),
+            Err(e) => Err(unreadable(e.to_string())),
+        }
     }
 
     pub fn save(&self, timeline: &Timeline) -> io::Result<()> {
@@ -119,6 +129,23 @@ impl Store {
             .count()
     }
 
+    pub fn prune(&self, timeline: &mut Timeline, limit: usize, budget: u64) {
+        let halved = |limit: &usize| (*limit > 1).then_some(limit / 2);
+        let fits = |store: &Self| store.usage().1 <= budget;
+
+        for limit in std::iter::successors(Some(limit), halved) {
+            if timeline.moments.len() <= limit && fits(self) {
+                break;
+            }
+
+            self.sweep(&timeline.trim(limit));
+
+            if fits(self) {
+                break;
+            }
+        }
+    }
+
     pub fn usage(&self) -> (usize, u64) {
         self.objects()
             .filter_map(|entry| entry.metadata().ok())
@@ -160,9 +187,49 @@ mod tests {
         timeline.record(first.clone(), vec![Data::default()], Vec::new(), 1);
         store.save(&timeline).unwrap();
 
-        assert_eq!(store.load(), timeline);
+        assert_eq!(store.load().unwrap(), timeline);
         assert_eq!(store.sweep(&timeline.objects()), 1);
         assert!(store.text(&second).is_err());
+
+        fs::write(store.folder().join(INDEX), "{ broken").unwrap();
+
+        let refused = store.load().err().unwrap().to_string();
+
+        assert!(refused.starts_with("the timeline cannot be read"));
+        assert!(refused.contains(INDEX));
+        assert_eq!(unsaved.load().unwrap(), Timeline::default());
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_oldest_moments_leave_when_the_store_is_over_its_budget() {
+        let dir = std::env::temp_dir().join(format!("sera-timeline-prune-{}", std::process::id()));
+        let settings = Settings::default();
+
+        settings.attach(&dir.join("settings.json"));
+
+        let store = Store::new(&settings, None);
+        let mut timeline = Timeline::default();
+
+        for at in 0..8u8 {
+            let id = store.put(&[at; 100], STATE).unwrap();
+
+            timeline.record(id, Vec::new(), Vec::new(), at.into());
+        }
+
+        store.prune(&mut timeline, 8, 1_000);
+
+        assert_eq!(timeline.moments.len(), 8);
+
+        let first = timeline.moments[0].id.clone();
+
+        timeline.checkpoint(&first, "kept");
+        store.prune(&mut timeline, 8, 350);
+
+        assert_eq!(timeline.moments.len(), 3);
+        assert_eq!(timeline.moments[0].name, "kept");
+        assert_eq!(store.usage(), (3, 300));
 
         let _ = fs::remove_dir_all(dir);
     }

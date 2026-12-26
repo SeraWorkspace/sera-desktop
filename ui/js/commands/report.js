@@ -209,7 +209,12 @@ export class Report {
 
     async gather() {
         const named = async (id) => {
-            const schema = await call("table.schema", { id }).catch(() => []);
+            const schema = await call("table.schema", { id }).catch((error) => {
+                throw new Error(
+                    `the columns of a tile cannot be read, refresh the dashboard: ${error?.message ?? error}`,
+                );
+            });
+
             this.columns.set(id, new Set(schema.map((column) => column.name)));
         };
 
@@ -435,7 +440,7 @@ class Reports {
     }
 
     async write(path, report = new Report()) {
-        if (!report.tiles.length) throw new Error("the dashboard is empty");
+        if (!report.tiles.length) throw new Error("the dashboard is empty, add a tile before exporting it");
 
         await report.gather();
 
@@ -453,7 +458,7 @@ class Reports {
             toasts.show(`Exported the dashboard to ${written.path}`);
             return written;
         } catch (error) {
-            toasts.show(`Export failed: ${error?.message ?? error}`);
+            toasts.show(`Export failed: ${error?.message ?? error}`, "error");
             return null;
         }
     }

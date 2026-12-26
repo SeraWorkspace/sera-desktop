@@ -2688,6 +2688,49 @@ const steps = [
         },
     ],
     [
+        "a project refresh is scheduled, run now and listed with its log and a SeraPlot chart",
+        async (page) => {
+            const project = resolve(out, "scheduled.sera");
+            const result = resolve(out, "scheduled-north.csv");
+            const dataset = { file: "sales.csv", processes: [] };
+
+            writeFileSync(project, JSON.stringify({ format: "sera-project", version: 1, datasets: [dataset] }));
+
+            const open = async () => {
+                const { actions } = await import("./js/commands/actions.js");
+
+                await actions.schedules.open();
+            };
+
+            await page.evaluate(open);
+            await page.waitForSelector("#schedules .schedule-form");
+            await page.fill("#schedules input[aria-label='Name']", "Morning refresh");
+            await page.evaluate((path) => window.harness.answers.open.push(path), project);
+            await page.click("#schedules .schedule-form button:has-text('Browse')");
+            await page.fill("#schedules input[aria-label='Also save the result as']", result);
+            await page.selectOption("#schedules select[aria-label='Repeat']", "weekdays");
+            await page.fill("#schedules input[aria-label='Time']", "07:30");
+            await page.waitForSelector("#schedules .schedule-words:has-text('Every weekday at 07:30')");
+            await page.click("#schedules .dialog-actions button:has-text('Save')");
+            await page.waitForSelector("#schedules .schedule-item:has-text('Morning refresh')");
+            await page.click("#schedules .dialog-actions button:has-text('Run now')");
+            await page.waitForSelector("#schedules .schedule-table tr[data-status='ok']");
+
+            if (!existsSync(result)) throw new Error("the scheduled run wrote no result");
+
+            const drawn = () =>
+                /<svg[\s\S]*rect/.test(document.querySelector("#schedules .schedule-frame")?.srcdoc ?? "");
+
+            await until(() => page.evaluate(drawn), "the run durations drawn by SeraPlot");
+
+            const log = await page.locator("#schedules .schedule-log").textContent();
+
+            if (!log.includes("rows")) throw new Error(`the run log is empty: ${log}`);
+
+            await page.keyboard.press("Escape");
+        },
+    ],
+    [
         "the appearance keeps a background GIF across a reload and shares app themes",
         async (page) => {
             const gif = resolve(out, "backdrop.gif");
@@ -2948,49 +2991,6 @@ const steps = [
             if (!JSON.stringify(entries).includes("contract.failed")) {
                 throw new Error("no journal entry");
             }
-        },
-    ],
-    [
-        "a project refresh is scheduled, run now and listed with its log and a SeraPlot chart",
-        async (page) => {
-            const project = resolve(out, "scheduled.sera");
-            const result = resolve(out, "scheduled-north.csv");
-            const dataset = { file: "sales.csv", processes: [] };
-
-            writeFileSync(project, JSON.stringify({ format: "sera-project", version: 1, datasets: [dataset] }));
-
-            const open = async () => {
-                const { actions } = await import("./js/commands/actions.js");
-
-                await actions.schedules.open();
-            };
-
-            await page.evaluate(open);
-            await page.waitForSelector("#schedules .schedule-form");
-            await page.fill("#schedules input[aria-label='Name']", "Morning refresh");
-            await page.evaluate((path) => window.harness.answers.open.push(path), project);
-            await page.click("#schedules .schedule-form button:has-text('Browse')");
-            await page.fill("#schedules input[aria-label='Also save the result as']", result);
-            await page.selectOption("#schedules select[aria-label='Repeat']", "weekdays");
-            await page.fill("#schedules input[aria-label='Time']", "07:30");
-            await page.waitForSelector("#schedules .schedule-words:has-text('Every weekday at 07:30')");
-            await page.click("#schedules .dialog-actions button:has-text('Save')");
-            await page.waitForSelector("#schedules .schedule-item:has-text('Morning refresh')");
-            await page.click("#schedules .dialog-actions button:has-text('Run now')");
-            await page.waitForSelector("#schedules .schedule-table tr[data-status='ok']");
-
-            if (!existsSync(result)) throw new Error("the scheduled run wrote no result");
-
-            const drawn = () =>
-                /<svg[\s\S]*rect/.test(document.querySelector("#schedules .schedule-frame")?.srcdoc ?? "");
-
-            await until(() => page.evaluate(drawn), "the run durations drawn by SeraPlot");
-
-            const log = await page.locator("#schedules .schedule-log").textContent();
-
-            if (!log.includes("rows")) throw new Error(`the run log is empty: ${log}`);
-
-            await page.keyboard.press("Escape");
         },
     ],
 ];

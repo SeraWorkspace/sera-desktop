@@ -211,6 +211,13 @@
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>
     </td>
     <td valign="top">
+      <a href="docs/features/dashboards.md#export-the-dashboard"><img src="docs/screenshots/features/86-dashboard-pdf.png" alt="A sales dashboard exported as a PDF page with the data date and the active filters in the footer"></a><br>
+      <b><a href="docs/features/dashboards.md#export-the-dashboard">Export the dashboard</a></b><br>
+      <sub>A PDF with a page per screen of tiles, a PNG or one interactive HTML page of SeraPlot charts, dated by its data, also from <code>sera-desktop refresh</code>.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
       <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
       <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>
@@ -322,7 +329,7 @@ charts for sales.csv
   histogram  values=sales
 ```
 
-`sera-desktop help` lists the other verbs (`describe`, `stats`, `bench`, `formats`, `commands`, `engine`). `bench` times parsing, profiling and chart shaping on your own file.
+`sera-desktop help` lists the other verbs (`describe`, `stats`, `bench`, `refresh`, `formats`, `commands`, `engine`). `bench` times parsing, profiling and chart shaping on your own file, and `refresh sales.sera --export report.pdf` reads every source of a project again and exports its [dashboard](docs/features/dashboards.md#refresh-and-export-from-the-command-line).
 
 ## How it is built
 

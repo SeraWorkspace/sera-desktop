@@ -10,6 +10,9 @@ use serde_json::{json, Map, Value};
 pub use layouts::{Layout, Single, Site};
 
 const FALLBACK: &str = "chart";
+const OPEN: &str = "{{";
+const CLOSE: &str = "}}";
+const MARKDOWN: [char; 3] = ['\\', '[', ']'];
 
 pub struct Format(
     pub &'static str,
@@ -93,7 +96,8 @@ impl Snippet {
             &[
                 ("page", &target.page),
                 ("image", &image),
-                ("title", &target.title),
+                ("title", &escape(&target.title)),
+                ("label", &label(&target.title)),
                 ("width", &width),
                 ("height", &height),
             ],
@@ -300,12 +304,47 @@ pub fn escape(text: &str) -> String {
     out
 }
 
+pub fn label(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+
+    for c in text.chars() {
+        if MARKDOWN.contains(&c) {
+            out.push('\\');
+        }
+
+        out.push(c);
+    }
+
+    out
+}
+
 pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
-    values
-        .iter()
-        .fold(template.to_owned(), |text, (key, value)| {
-            text.replace(&format!("{{{{{key}}}}}"), value)
-        })
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+
+    while let Some((before, after)) = rest.split_once(OPEN) {
+        let slot = after.split_once(CLOSE).and_then(|(key, tail)| {
+            let found = values.iter().find(|(name, _)| *name == key)?;
+
+            Some((found.1, tail))
+        });
+
+        out.push_str(before);
+
+        rest = match slot {
+            Some((value, tail)) => {
+                out.push_str(value);
+                tail
+            }
+            None => {
+                out.push_str(OPEN);
+                after
+            }
+        };
+    }
+
+    out.push_str(rest);
+    out
 }
 
 pub fn data(slots: &[Slot]) -> String {
@@ -470,6 +509,25 @@ mod tests {
         let markdown = file.snippets()[0]["snippets"][1]["text"].clone();
 
         assert_eq!(markdown, json!("[A](index.html)"));
+    }
+
+    #[test]
+    fn titles_stay_whole_in_pages_and_snippets() {
+        let title = "Net \"margin\" [EUR] {{open}} {{frame}}";
+        let pieces = [piece(title)];
+        let plan = Plan::of(Format::find("site").unwrap(), &pieces, &Options::default());
+        let snippets = plan.snippets();
+        let text = |at: usize| snippets[0]["snippets"][at]["text"].as_str().unwrap();
+
+        assert!(text(0).contains("title=\"Net &quot;margin&quot; [EUR] {{open}} {{frame}}\""));
+        assert!(text(1).starts_with("[![Net \"margin\" \\[EUR\\] {{open}} {{frame}}]("));
+
+        let Content::Text(index) = &plan.files[0].content else {
+            panic!("the page is text");
+        };
+
+        assert!(index.contains("<span>Net &quot;margin&quot; [EUR] {{open}} {{frame}}</span>"));
+        assert_eq!(index.matches("<iframe").count(), 1);
     }
 
     #[test]

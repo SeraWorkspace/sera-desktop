@@ -2031,6 +2031,10 @@ const steps = [
                 .locator("svg text:has-text('Refreshed from the URL')")
                 .first()
                 .waitFor({ timeout: 30000 });
+
+            rmSync(resolve(live, "data.json"));
+            await reader.reload();
+            await reader.waitForSelector(".stale[title*='404']");
             await reader.close();
             host.close();
 

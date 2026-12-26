@@ -1,6 +1,6 @@
 use std::io::{self, Write};
 
-use super::{Entry, Report, Status, Total};
+use super::{difference, settled, Entry, Report, Status, Total};
 use crate::{
     sink::{workbook, Formats, Sheet},
     store::{Cell, Column, ColumnBuilder, Table},
@@ -72,9 +72,15 @@ pub fn listing(
     }
 
     for (at, pair) in report.plan.values.iter().enumerate() {
-        let left = |entry: &Entry| entry.left.map(|key| report.left.sums[at][key]);
-        let right = |entry: &Entry| entry.right.map(|key| report.right.sums[at][key]);
-        let gap = |entry: &Entry| right(entry).unwrap_or(0.0) - left(entry).unwrap_or(0.0);
+        let clean = |sum: f64| settled(sum, sum.abs());
+        let left = |entry: &Entry| entry.left.map(|key| clean(report.left.sums[at][key]));
+        let right = |entry: &Entry| entry.right.map(|key| clean(report.right.sums[at][key]));
+        let gap = |entry: &Entry| {
+            difference(
+                left(entry).unwrap_or_default(),
+                right(entry).unwrap_or_default(),
+            )
+        };
 
         book.put(
             format!("{} ({})", pair.0, names[LEFT]),

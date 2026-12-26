@@ -47,7 +47,7 @@ The leaderboard shows each model with its scores as mean ± spread over the fold
 | --- | --- |
 | Leaderboard | The main metric of each model, R² or accuracy |
 | Feature importance | How much the main metric drops when one column is shuffled, on the best model |
-| Residuals | Out-of-fold prediction against the actual value, for a regression |
+| Residuals | Actual value by height and out-of-fold prediction across, for a regression |
 | Confusion | Actual class against predicted class, for a classification |
 | Partial dependence | The average prediction as one of the three most important numeric columns changes |
 

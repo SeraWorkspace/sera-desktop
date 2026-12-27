@@ -1633,6 +1633,7 @@
     "Grand total": "Total général",
     "Double-click to open these rows": "Double-cliquez pour ouvrir ces lignes",
     "Add a field to Values to start the pivot.": "Ajoutez un champ aux valeurs pour commencer le tableau croisé.",
+    "Reading the columns…": "Lecture des colonnes…",
     "Working out the pivot…": "Calcul du tableau croisé…",
     "Only the first rows and columns are shown.": "Seules les premières lignes et colonnes sont affichées.",
     "pandas code copied": "Code pandas copié",

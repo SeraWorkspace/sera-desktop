@@ -1384,8 +1384,8 @@ const steps = [
             const warehouse = resolve(out, "warehouse.csv");
             const book = resolve(out, "mismatches.xlsx");
 
-            writeFileSync(erp, "invoice,region,amount\nA1,North,100\nA2,South,20\nA3,South,7\n");
-            writeFileSync(warehouse, "invoice,region,total\na1,North,100.004\na2,South,25\na4,West,3\n");
+            writeFileSync(erp, "invoice,region,amount\nA1,North,100\nA2,South,20\nA3,South,7\nA5,South,\n");
+            writeFileSync(warehouse, "invoice,region,total\na1,North,100.004\na2,South,25\na4,West,3\na5,South,0\n");
             rmSync(book, { force: true });
 
             const before = await page.evaluate(
@@ -1411,12 +1411,21 @@ const steps = [
             await page.evaluate(() => window.harness.emit("menu", "data.reconcile"));
             await page.waitForSelector(`${dialog} .diff-chip`);
             await page.selectOption(`${dialog} select[aria-label='Right source']`, String(right));
-            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys agree')`);
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('3 keys agree')`);
 
             await page.click(`${dialog} button:has-text('Add a value')`);
             await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys differ')`);
             await page.fill(`${dialog} input[aria-label='Tolerance as an amount']`, "0.01");
-            await page.waitForSelector(`${dialog} .diff-chip:has-text('1 key agree')`);
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys agree')`);
+
+            const noted = `${dialog} .reconcile-note:text-is('1 empty value in amount on the left, counted as 0')`;
+
+            await page.waitForSelector(noted);
+
+            const notes = await page.locator(`${dialog} .reconcile-note`).count();
+
+            if (notes !== 1) throw new Error(`${notes} notes are shown`);
+
             await page.waitForSelector(`${dialog} .reconcile-chart iframe`);
             await page.waitForSelector(`${dialog} .diff-table td:has-text('West')`);
 

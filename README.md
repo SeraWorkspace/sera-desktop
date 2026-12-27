@@ -8,9 +8,9 @@
 
 <p align="center">
   <a href="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml"><img src="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://img.shields.io/github/v/release/SeraWorkspace/sera-desktop?include_prereleases&color=555" alt="Release"></a>
-  <img src="https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-555" alt="Platforms">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT"></a>
+  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://seraworkspace.github.io/badges/desktop.svg" alt="Release"></a>
+  <img src="https://seraworkspace.github.io/badges/platforms.svg" alt="Platforms">
+  <a href="LICENSE"><img src="https://seraworkspace.github.io/badges/license.svg" alt="MIT"></a>
 </p>
 
 <p align="center">

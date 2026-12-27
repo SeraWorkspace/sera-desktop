@@ -236,8 +236,8 @@ class Publisher {
         await this.stage(stage, "binary", binary);
     }
 
-    async write(format, pieces, settings) {
-        const target = await this.target(format, settings.name);
+    async write(format, pieces, settings, confirmed = null) {
+        const target = confirmed?.path ?? (await this.target(format, settings.name));
 
         if (!target) return null;
 
@@ -250,9 +250,12 @@ class Publisher {
             pieces,
             target,
             stage,
+            replace: confirmed?.conflicts ?? [],
             options: await this.options(settings),
         };
         const written = await call("publish.write", args);
+
+        if (written.conflicts) return written;
 
         toasts.show(`Published ${written.name}`);
 

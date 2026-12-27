@@ -28,6 +28,7 @@ export class Store extends Bus {
     pivot = {
         spec: { rows: [], columns: [], values: [], filters: [], totals: true },
         result: null,
+        ready: false,
     };
     styles = [];
     windows = [];

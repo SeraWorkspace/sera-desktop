@@ -26,7 +26,7 @@
 
 8. Use [Conventional Commits](https://www.conventionalcommits.org) and keep commits small.
 
-Releases are cut by pushing a `v<version>` tag that matches the version in `Cargo.toml` and `crates/studio/tauri.conf.json`. The release workflow creates a draft release, builds the installers (MSI and NSIS on Windows, a universal DMG on macOS, AppImage, deb and rpm on Linux x64 and ARM64) and the portable archives, attaches a `SHA256SUMS` file and publishes the release. Running the workflow by hand (*Actions › Release › Run workflow*) builds the same files into a draft release that stays unpublished, to check a release before tagging it.
+Releases are cut by pushing a `v<version>` tag that matches the version in `Cargo.toml` and `crates/studio/tauri.conf.json`. The release workflow creates a draft release, builds the installers (MSI and NSIS on Windows, a universal DMG on macOS, AppImage, deb and rpm on Linux x64 and ARM64) and the portable archives, attaches a `SHA256SUMS` file and publishes the release. When GitHub has no macOS runner to give, the Windows and Linux files are still published; *Re-run failed jobs* then builds the macOS files, attaches them and refreshes `SHA256SUMS`. Running the workflow by hand (*Actions › Release › Run workflow*) builds the same files into a draft release that stays unpublished, to check a release before tagging it.
 
 ### Signing and store secrets
 

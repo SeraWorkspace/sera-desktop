@@ -1085,6 +1085,80 @@ const steps = [
         },
     ],
     [
+        "a cleaning step keeps its own suggestion when the previous one answers late",
+        async (page) => {
+            const path = resolve(out, "late-cleaning.csv");
+            const faults = [];
+            const late = [];
+
+            writeFileSync(path, ["city,sales", "Paris,1", "paris ,2", "PARIS,3", "Lyon,4"].join("\n"));
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "cleaning.suggest" && late.length) {
+                    late.pop();
+                    await new Promise((done) => setTimeout(done, 1500));
+                }
+
+                await route.continue();
+            };
+
+            const record = (error) => faults.push(error.message);
+
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { cleaning } = await import("./js/commands/cleaning.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                void cleaning.open("city");
+
+                return store.active;
+            }, path);
+
+            await page.waitForSelector("#clean:not([hidden]) .clean-operation.on");
+
+            page.on("pageerror", record);
+            await page.route("**/call", slow);
+
+            late.push(true);
+            await page.click("#clean .clean-operation:not(.on):not(:has-text('Cluster similar values'))");
+            await page.click("#clean .clean-operation:has-text('Cluster similar values')");
+            await page.waitForSelector("#clean .clean-cluster");
+            await page.waitForTimeout(2000);
+
+            const chosen = await page.textContent("#clean .clean-operation.on");
+            const clusters = await page.locator("#clean .clean-cluster").count();
+
+            await page.unroute("**/call", slow);
+            page.off("pageerror", record);
+
+            await page.click("#clean button:has-text('Cancel')");
+            await page.waitForSelector("#clean", { state: "hidden" });
+
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+
+            if (faults.length) throw new Error(faults.join(" | "));
+            if (chosen !== "Cluster similar values" || clusters !== 1) throw new Error(`${chosen}, ${clusters} clusters`);
+        },
+    ],
+    [
         "the pivot mode totals regions by year, shows shares, charts and drills into a cell",
         async (page) => {
             const start = Date.UTC(2024, 0, 1);
@@ -2526,7 +2600,18 @@ const steps = [
                 { cwd: root, stdio: "inherit" },
             );
             const other = await page.context().browser().newPage();
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "live.poll") await new Promise((done) => setTimeout(done, 800));
+
+                await route.continue();
+            };
+
             try {
+                await other.route("**/call", slow);
+
                 const home = `http://127.0.0.1:${guestPort}/index.html`;
                 await until(
                     () =>

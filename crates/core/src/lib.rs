@@ -14,6 +14,7 @@ pub mod formula;
 pub mod insight;
 pub mod kernel;
 pub mod look;
+pub mod model;
 pub mod paint;
 pub mod pivot;
 pub mod plugin;

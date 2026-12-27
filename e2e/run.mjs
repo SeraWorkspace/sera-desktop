@@ -2972,6 +2972,11 @@ const steps = [
             await page.waitForSelector(`${dialog} .analysis-status:has-text('of 12 items')`);
             await until(() => page.evaluate(drawn, "bar"), "the Pareto bars");
 
+            const cells = await page.locator(`${dialog} .analysis-table td`).allTextContents();
+            const long = cells.filter((cell) => /\.\d{7,}$/.test(cell));
+
+            if (!cells.length || long.length) throw new Error(`preview cells: ${long.join(", ") || "none"}`);
+
             const code = await page.locator(`${dialog} .analysis-code`).textContent();
 
             if (!code.includes('groupby("product")["amount"]')) throw new Error(code);

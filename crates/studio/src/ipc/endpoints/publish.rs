@@ -7,7 +7,7 @@ use std::{
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 
-use sera_desktop_core::publish::{Content, Format, Options, Piece, Plan};
+use sera_desktop_core::publish::{marked, Content, Format, Options, Piece, Plan};
 
 use crate::{
     ipc::{arg, Endpoint, Fault},
@@ -159,10 +159,41 @@ fn save(plan: &Plan, target: &Path, stage: &Stage) -> Result<(), Fault> {
     Ok(())
 }
 
+fn published(plan: &Plan, target: &Path) -> bool {
+    let ours = |name: &&str| {
+        fs::read(target.join(name)).is_ok_and(|bytes| marked(&String::from_utf8_lossy(&bytes)))
+    };
+
+    plan.format.layout().marks().iter().all(ours)
+}
+
+fn conflicts(plan: &Plan, target: &Path, confirmed: &[String]) -> Vec<String> {
+    if published(plan, target) {
+        return Vec::new();
+    }
+
+    plan.files
+        .iter()
+        .map(|file| &file.path)
+        .filter(|path| !confirmed.contains(path))
+        .filter(|path| target.join(path).try_exists().unwrap_or(true))
+        .cloned()
+        .collect()
+}
+
 fn write(_: &Studio, args: &Value) -> Result<Value, Fault> {
     let plan = plan(args)?;
     let target: PathBuf = arg(args, "target")?;
+    let confirmed: Vec<String> = arg::<Option<_>>(args, "replace")?.unwrap_or_default();
     let stage = Stage::of(args);
+    let taken = conflicts(&plan, &target, &confirmed);
+
+    if !taken.is_empty() {
+        stage.clear();
+
+        return Ok(json!({ "conflicts": taken, "path": target }));
+    }
+
     let saved = save(&plan, &target, &stage);
 
     stage.clear();
@@ -243,6 +274,132 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
 
         assert!(text.contains("srcdoc=\"&lt;html&gt;"));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("sera-publish-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        std::fs::create_dir_all(&dir).unwrap();
+
+        dir
+    }
+
+    fn text(path: PathBuf) -> String {
+        std::fs::read_to_string(path).unwrap()
+    }
+
+    #[test]
+    fn a_folder_with_other_files_is_left_alone_until_they_are_confirmed() {
+        let dir = folder("taken");
+
+        std::fs::write(dir.join("index.html"), "mine").unwrap();
+        std::fs::write(dir.join("style.css"), "mine").unwrap();
+        std::fs::write(dir.join("notes.txt"), "mine").unwrap();
+
+        let publish = |replace: Value| {
+            let args = json!({
+                "format": "site",
+                "pieces": pieces(),
+                "target": dir,
+                "replace": replace,
+            });
+
+            call("publish.write", args).unwrap()
+        };
+
+        let refused = publish(Value::Null);
+
+        assert_eq!(refused["conflicts"], json!(["index.html", "style.css"]));
+        assert!(refused.get("name").is_none());
+        assert_eq!(text(dir.join("index.html")), "mine");
+        assert!(!dir.join("embed.html").exists());
+        assert!(!dir.join("charts").exists());
+
+        let partly = publish(json!(["index.html"]));
+
+        assert_eq!(partly["conflicts"], json!(["style.css"]));
+        assert_eq!(text(dir.join("index.html")), "mine");
+
+        let written = publish(refused["conflicts"].clone());
+
+        assert!(written.get("conflicts").is_none());
+        assert!(text(dir.join("index.html")).contains("Revenue by region"));
+        assert_eq!(text(dir.join("notes.txt")), "mine");
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_site_published_here_is_updated_without_a_question() {
+        let dir = folder("again");
+        let publish = |title: &str| {
+            let mut pieces = pieces();
+
+            pieces[0]["title"] = json!(title);
+
+            let args = json!({ "format": "site", "pieces": pieces, "target": dir });
+
+            call("publish.write", args).unwrap()
+        };
+
+        publish("Revenue");
+
+        let updated = publish("Margin");
+
+        assert!(updated.get("conflicts").is_none());
+        assert!(text(dir.join("index.html")).contains("Margin"));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn one_published_page_does_not_make_a_folder_a_site() {
+        let dir = folder("single");
+        let page = json!({
+            "format": "file",
+            "pieces": pieces(),
+            "target": dir.join("index.html"),
+        });
+
+        call("publish.write", page).unwrap();
+        std::fs::write(dir.join("style.css"), "mine").unwrap();
+
+        let args = json!({ "format": "site", "pieces": pieces(), "target": dir });
+        let refused = call("publish.write", args).unwrap();
+
+        assert_eq!(refused["conflicts"], json!(["index.html", "style.css"]));
+        assert_eq!(text(dir.join("style.css")), "mine");
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn titles_windows_reserves_still_write_readable_files() {
+        let dir = folder("reserved");
+        let titles = ["con", "NUL", "aux", "com1"];
+        let pieces: Vec<Value> = titles
+            .iter()
+            .map(|title| {
+                let mut piece = pieces()[0].clone();
+
+                piece["title"] = json!(title);
+
+                piece
+            })
+            .collect();
+        let args = json!({ "format": "site", "pieces": pieces, "target": dir });
+
+        call("publish.write", args).unwrap();
+
+        for name in ["chart-con", "chart-nul", "chart-aux", "chart-com1"] {
+            let charts = dir.join("charts");
+
+            assert!(text(charts.join(format!("{name}.html"))).contains("srcdoc="));
+            assert!(text(charts.join(format!("{name}.svg"))).starts_with("<svg"));
+        }
 
         let _ = std::fs::remove_dir_all(dir);
     }

@@ -41,6 +41,8 @@ Every chart is drawn inside the one page, each in its own frame, with its title 
 
 Each chart gets a short name from its title, such as `revenue-by-region`. Put the folder on any static web host, or open `index.html` directly.
 
+When the folder you choose already holds files with the same names, nothing is written: the dialog names them, and you replace them or choose another folder. Files with other names are left as they are. A site published by Sera Desktop is updated without a question.
+
 ![The published site opened in a browser, with its two SeraPlot charts and their titles](../screenshots/features/93-publish-site.png)
 
 ### Data

@@ -21,7 +21,9 @@ function suggested(schema) {
 class Pivots {
     catalog = null;
     #saving = 0;
+    #unsaved = null;
     #asked = 0;
+    #loads = 0;
 
     start() {
         store.on("active", () => this.load());
@@ -37,16 +39,23 @@ class Pivots {
 
     async load() {
         const id = store.active;
-        if (id === null) return store.set({ pivot: { spec: blank(), result: null } });
+        const load = ++this.#loads;
+
+        this.#asked += 1;
+        store.set({ pivot: { spec: blank(), result: null, ready: false } });
+
+        await this.flush();
+
+        if (id === null || load !== this.#loads) return;
 
         const [{ spec }, schema] = await Promise.all([
             call("pivot.get", { id }).catch(() => ({ spec: null })),
             call("table.schema", { id }).catch(() => []),
         ]);
 
-        if (id !== store.active) return;
+        if (load !== this.#loads) return;
 
-        store.set({ pivot: { spec: spec ?? suggested(schema), result: null } });
+        store.set({ pivot: { spec: spec ?? suggested(schema), result: null, ready: true } });
         store.mode === "pivot" && this.run();
     }
 
@@ -54,21 +63,27 @@ class Pivots {
         store.set({ pivot: { ...store.pivot, spec } });
 
         clearTimeout(this.#saving);
-        this.#saving = setTimeout(() => this.save(spec), SAVE);
+        this.#unsaved = { id: store.active, spec };
+        this.#saving = setTimeout(() => this.flush(), SAVE);
 
         return this.run();
     }
 
-    save(spec) {
-        const id = store.active;
+    flush() {
+        clearTimeout(this.#saving);
 
-        return id === null ? null : call("pivot.set", { id, spec }).catch(() => null);
+        const unsaved = this.#unsaved;
+        this.#unsaved = null;
+
+        return unsaved && call("pivot.set", unsaved).catch(() => null);
     }
 
     async run() {
         const id = store.active;
-        const spec = store.pivot.spec;
-        if (id === null || !spec.values.length) return store.set({ pivot: { spec, result: null } });
+        const { spec, ready } = store.pivot;
+
+        if (!ready) return;
+        if (!spec.values.length) return store.set({ pivot: { spec, result: null, ready } });
 
         const asked = ++this.#asked;
         const result = await call("pivot.compute", { id, spec }).catch((error) => ({
@@ -77,7 +92,7 @@ class Pivots {
 
         if (asked !== this.#asked || id !== store.active) return;
 
-        store.set({ pivot: { spec, result } });
+        store.set({ pivot: { spec, result, ready } });
     }
 
     async drill(row, column) {

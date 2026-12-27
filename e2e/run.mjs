@@ -653,6 +653,104 @@ const steps = [
         },
     ],
     [
+        "a filtered dashboard exports as PDF, PNG and HTML dated by its data, and its filter is saved",
+        async (page) => {
+            const start = Date.UTC(2024, 0, 1);
+            const regions = ["North", "South", "East", "West"];
+
+            const rows = Array.from({ length: 731 }, (_, i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                return regions.map((region, r) => `${day},${region},${10 + r + (i % 7)}`);
+            }).flat();
+
+            const path = resolve(out, "report-sales.csv");
+            writeFileSync(path, ["day,region,sales", ...rows].join("\n"));
+
+            const files = {
+                pdf: resolve(out, "report.pdf"),
+                png: resolve(out, "report.png"),
+                html: resolve(out, "report.html"),
+                project: resolve(out, "report.sera"),
+            };
+
+            Object.values(files).forEach((file) => rmSync(file, { force: true }));
+
+            const result = await page.evaluate(
+                async ({ path, files }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const { board } = await import("./js/commands/board.js");
+                    const { reports, Report } = await import("./js/commands/report.js");
+
+                    const before = { mode: store.mode, active: store.active };
+                    await actions.openPath(path);
+                    const id = store.active;
+
+                    board.pin(id, {
+                        ...store.chart,
+                        family: "bar",
+                        variant: "basic",
+                        bindings: { labels: "region", values: "sales" },
+                        aggregate: "sum",
+                        theme: "deluxe",
+                        title: "Sales by region",
+                    });
+                    board.add("kpi", { values: "sales", aggregate: "sum", date: "day", grain: "month" });
+                    board.add("table", { labels: "region", values: "sales", aggregate: "sum" });
+                    board.add("text", { text: "# Morning report\nSales of the **last two years**" });
+                    board.filter("region", ["North", "East"]);
+                    store.set({ mode: "board" });
+
+                    const pdf = await reports.write(files.pdf);
+                    const png = await reports.write(files.png);
+                    const html = await reports.write(files.html);
+                    const pages = await new Report().gather().then((report) => report.pages());
+
+                    await call("project.save", {
+                        path: files.project,
+                        active: id,
+                        chart: store.chart,
+                        board: board.saved(),
+                        filters: store.boardFilter,
+                    });
+
+                    store.set({ board: [], boardFilter: [] });
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+
+                    return { pdf, png, html, pages };
+                },
+                { path, files },
+            );
+
+            if (result.pdf.pages !== result.pages.length) throw new Error(`${result.pdf.pages} PDF pages`);
+
+            const pdf = readFileSync(files.pdf);
+            if (!pdf.subarray(0, 5).toString().startsWith("%PDF")) throw new Error("the PDF is not a PDF");
+
+            const footer = result.pages[0];
+            for (const words of ["Data as of", "region: North, East", "Exported", "Sales by region"]) {
+                if (!footer.includes(words)) throw new Error(`the PDF page misses "${words}"`);
+            }
+
+            const png = readFileSync(files.png);
+            if (png.readUInt32BE(16) !== 2246) throw new Error(`the PNG is ${png.readUInt32BE(16)} pixels wide`);
+
+            const html = readFileSync(files.html, "utf8");
+            const frames = html.match(/<iframe /g)?.length ?? 0;
+            if (frames !== 4) throw new Error(`the HTML page has ${frames} tiles`);
+            if (!html.includes("region: North, East")) throw new Error("the HTML page misses the filter");
+            if (!/srcdoc="[^"]*sp-tip/.test(html)) throw new Error("the HTML chart has no SeraPlot tooltip");
+
+            const saved = JSON.stringify(JSON.parse(readFileSync(files.project, "utf8")).filters);
+            if (saved !== JSON.stringify([{ column: "region", values: ["North", "East"] }])) {
+                throw new Error(`the project saved the filter as ${saved}`);
+            }
+        },
+    ],
+    [
         "monthly sales compare with last year and a process adds a rolling mean",
         async (page) => {
             const start = Date.UTC(2023, 0, 1);
@@ -1101,6 +1199,87 @@ const steps = [
                     store.set({ mode: before.mode });
                 },
                 { id, drilledId: drilled.id, before },
+            );
+        },
+    ],
+    [
+        "a pivot keeps what is changed while its saved layout is slow to load",
+        async (page) => {
+            const path = resolve(out, "pivot-slow.csv");
+            const days = ["2024-03-01", "2024-09-01", "2025-03-01"];
+
+            writeFileSync(path, ["day,region,sales", ...days.map((day, at) => `${day},North,${at + 1}`)].join("\n"));
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "pivot.get") await new Promise((done) => setTimeout(done, 1500));
+
+                await route.continue();
+            };
+
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+
+            await page.route("**/call", slow);
+
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                store.set({ mode: "pivot" });
+
+                return store.active;
+            }, path);
+
+            await page.click("#pivot:not([hidden]) .pivot-field:has-text('day')");
+            await page.click(".context-menu button:has-text('Add to Columns')");
+            await page.selectOption("#pivot select[aria-label='Group day by']", "year");
+            await page.waitForTimeout(2000);
+
+            const pivot = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({
+                    grain: store.pivot.spec.columns[0]?.grain,
+                    columns: store.pivot.result?.columns?.length,
+                })),
+            );
+
+            if (pivot.grain !== "year" || pivot.columns !== 3) throw new Error(JSON.stringify(pivot));
+
+            const kept = await page.evaluate(async () => {
+                const { pivots } = await import("./js/commands/pivot.js");
+                const { store } = await import("./js/core/store.js");
+
+                const picker = document.querySelector("#pivot select[aria-label='Group day by']");
+                const shown = document.querySelector("#pivot .pivot-main");
+                const before = store.pivot.result;
+
+                await pivots.run();
+                await new Promise((done) => setTimeout(done, 100));
+
+                return {
+                    computed: store.pivot.result !== before,
+                    drawn: !shown.isConnected,
+                    picker: picker.isConnected,
+                };
+            });
+
+            if (!kept.computed || !kept.drawn || !kept.picker) throw new Error(JSON.stringify(kept));
+
+            await page.unroute("**/call", slow);
+
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
             );
         },
     ],

@@ -11,6 +11,8 @@ const HEIGHT = 300;
 const ROWS = 8;
 const GRAINS = ["day", "week", "month", "quarter", "year"];
 const NONE = "None";
+const PLACES = 6;
+const LONG = /^-?\d+\.\d{7,}$/;
 
 const FRAME_STYLE = [
     "<style>",
@@ -27,6 +29,8 @@ function figure(value) {
 
     return fixed(value, 2);
 }
+
+const tidy = (text) => (LONG.test(text) ? String(Number(Number(text).toFixed(PLACES))) : text);
 
 const words = (id) => id.replaceAll("_", " ");
 
@@ -172,7 +176,7 @@ class Sample {
             h(
                 "tr",
                 {},
-                cells.map((cell) => h("td", {}, cell)),
+                cells.map((cell) => h("td", {}, tidy(cell))),
             );
         const body = h("tbody", {}, rows.slice(0, ROWS).map(row));
         const more = total > ROWS ? h("p.analysis-more", {}, `${count(total)} rows in all`) : null;

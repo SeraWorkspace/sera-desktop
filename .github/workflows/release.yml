@@ -262,7 +262,7 @@ jobs:
         env:
           TAG: ${{ needs.draft.outputs.tag }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop.flatpak*' --dir bundles
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop*.flatpak' --dir bundles
           find bundles -name '*.flatpak' -exec gh release upload "$TAG" {} --repo "$GITHUB_REPOSITORY" --clobber \;
           mkdir dist && cd dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --skip-existing

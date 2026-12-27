@@ -65,12 +65,21 @@ class Live {
     }
 
     async join(code, name) {
-        this.adopt(await call("live.join", { code, name }));
-        tabs.reset();
-        store.set({ project: null });
-        await this.#actions.refresh();
-        await this.#actions.activate(null);
+        this.#applying = true;
+
+        try {
+            this.adopt(await call("live.join", { code, name }));
+            tabs.reset();
+            store.set({ project: null });
+
+            await this.#actions.refresh();
+            await this.#actions.activate(null);
+        } finally {
+            this.#applying = false;
+        }
+
         this.begin();
+        this.#sent = this.key();
     }
 
     async stop() {
@@ -185,10 +194,13 @@ class Live {
     }
 
     async follow(view) {
+        const known = store.datasets.some((d) => d.id === view.active);
+        if (!known) return;
+
         this.#applying = true;
+
         try {
-            const known = store.datasets.some((d) => d.id === view.active);
-            view.active === store.active || (await this.#actions.activate(known ? view.active : null));
+            view.active === store.active || (await this.#actions.activate(view.active));
             view.chart?.family && store.set({ chart: structuredClone(view.chart) });
             view.mode && store.active !== null && store.set({ mode: view.mode });
             this.#sent = this.key();

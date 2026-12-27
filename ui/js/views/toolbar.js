@@ -36,6 +36,7 @@ const MODES = [
     ["pivot", "Pivot", always, data, "view.pivot"],
     ["board", "Dashboard", always, data, "view.board"],
     ["insights", "Insights", always, data, "view.insights"],
+    ["models", "Models", always, data, "view.models"],
     ["canvas", "Canvas", always, data, "view.canvas"],
     ["notebook", "Notebook", notebook, notebook, ""],
 ];

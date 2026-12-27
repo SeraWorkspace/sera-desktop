@@ -1,4 +1,4 @@
-import { h, icon } from "../core/dom.js";
+import { h, icon, keeping } from "../core/dom.js";
 import { count, KINDS } from "../core/format.js";
 import { store } from "../core/store.js";
 import { pivots } from "../commands/pivot.js";
@@ -118,8 +118,27 @@ class Picker {
     }
 }
 
+class Layout {
+    constructor(spec, schema, side, main) {
+        this.spec = spec;
+        this.schema = schema;
+        this.main = main;
+        this.root = h("div.pivot-layout", {}, side, main);
+    }
+
+    fits(spec, schema) {
+        return this.root.isConnected && this.spec === spec && this.schema === schema;
+    }
+
+    refresh(main) {
+        this.main.replaceWith(main);
+        this.main = main;
+    }
+}
+
 export class PivotView extends View {
     #heat = true;
+    #layout = null;
 
     constructor(root) {
         super(root, ["pivot", "schema", "active", "mode"]);
@@ -363,6 +382,14 @@ export class PivotView extends View {
         const result = store.pivot.result;
         const main = h("div.pivot-main", {}, this.bar(result), this.table(result));
 
-        this.fill(h("div.pivot-layout", {}, this.side(catalog), main));
+        const { spec } = store.pivot;
+        const { schema } = store;
+
+        if (this.#layout?.fits(spec, schema)) {
+            return keeping(this.root, () => this.#layout.refresh(main));
+        }
+
+        this.#layout = new Layout(spec, schema, this.side(catalog), main);
+        this.fill(this.#layout.root);
     }
 }

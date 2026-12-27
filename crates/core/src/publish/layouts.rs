@@ -62,6 +62,10 @@ pub trait Layout: Sync {
 
     fn image(&self, slot: &Slot) -> Option<String>;
 
+    fn marks(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn target(&self, slot: &Slot, _: &Options) -> Target {
         Target {
             slug: slot.slug.clone(),
@@ -200,5 +204,9 @@ impl Layout for Site {
 
     fn image(&self, slot: &Slot) -> Option<String> {
         Some(format!("charts/{}.svg", slot.slug))
+    }
+
+    fn marks(&self) -> &'static [&'static str] {
+        &[INDEX, "embed.html"]
     }
 }

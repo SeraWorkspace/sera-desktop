@@ -250,6 +250,13 @@
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/model-lab.md"><img src="docs/screenshots/features/84-model-lab.png" alt="The Model lab with a leaderboard of five models, feature importance, residuals and partial dependence drawn by SeraPlot"></a><br>
+      <b><a href="docs/features/model-lab.md">Train a first model</a></b><br>
+      <sub>Pick a target and five baseline models train in the background with seeded, time-aware cross-validation, ranked and explained with SeraPlot, then exported as a scikit-learn pipeline.</sub>
+    </td>
+  </tr>
 </table>
 
 The **[feature guide](docs/FEATURES.md)** has a page for each area.

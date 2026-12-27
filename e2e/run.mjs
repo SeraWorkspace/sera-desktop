@@ -1248,6 +1248,26 @@ const steps = [
 
             if (pivot.grain !== "year" || pivot.columns !== 3) throw new Error(JSON.stringify(pivot));
 
+            const kept = await page.evaluate(async () => {
+                const { pivots } = await import("./js/commands/pivot.js");
+                const { store } = await import("./js/core/store.js");
+
+                const picker = document.querySelector("#pivot select[aria-label='Group day by']");
+                const shown = document.querySelector("#pivot .pivot-main");
+                const before = store.pivot.result;
+
+                await pivots.run();
+                await new Promise((done) => setTimeout(done, 100));
+
+                return {
+                    computed: store.pivot.result !== before,
+                    drawn: !shown.isConnected,
+                    picker: picker.isConnected,
+                };
+            });
+
+            if (!kept.computed || !kept.drawn || !kept.picker) throw new Error(JSON.stringify(kept));
+
             await page.unroute("**/call", slow);
 
             await page.evaluate(

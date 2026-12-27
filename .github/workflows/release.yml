@@ -49,11 +49,10 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, targets: x86_64-pc-windows-msvc, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
-          - { os: macos-latest, targets: "aarch64-apple-darwin,x86_64-apple-darwin", target: universal-apple-darwin, bundles: "app,dmg" }
           - { os: ubuntu-22.04, targets: x86_64-unknown-linux-gnu, target: x86_64-unknown-linux-gnu, bundles: "appimage,deb,rpm" }
           - { os: ubuntu-22.04-arm, targets: aarch64-unknown-linux-gnu, target: aarch64-unknown-linux-gnu, bundles: "appimage,deb,rpm" }
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &installer-steps
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -127,6 +126,16 @@ jobs:
           printf '%s\n' "${files[@]}"
           gh release upload "$TAG" "${files[@]}" --clobber
 
+  macos-installer:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, targets: "aarch64-apple-darwin,x86_64-apple-darwin", target: universal-apple-darwin, bundles: "app,dmg" }
+    runs-on: ${{ matrix.os }}
+    steps: *installer-steps
+
   portable:
     needs: draft
     strategy:
@@ -135,11 +144,9 @@ jobs:
         include:
           - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, archive: tar.gz }
           - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, archive: tar.gz }
-          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
-          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &portable-steps
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -161,8 +168,19 @@ jobs:
           if [ "${{ matrix.archive }}" = zip ]; then 7z a -bd "$name.zip" "$name" >/dev/null; else tar czf "$name.tar.gz" "$name"; fi
           gh release upload "$TAG" "$name.${{ matrix.archive }}" --clobber
 
+  macos-portable:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+    runs-on: ${{ matrix.os }}
+    steps: *portable-steps
+
   homebrew:
-    needs: [draft, installers]
+    needs: [draft, macos-installer]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -255,14 +273,24 @@ jobs:
           cache: false
 
   publish:
-    needs: [draft, installers, portable, homebrew, winget, flatpak]
+    needs: [draft, installers, macos-installer, portable, macos-portable, homebrew, winget, flatpak]
+    if: >-
+      !cancelled()
+      && needs.draft.result == 'success'
+      && needs.installers.result == 'success'
+      && needs.portable.result == 'success'
+      && needs.winget.result == 'success'
+      && needs.flatpak.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - if: needs.macos-installer.result != 'success' || needs.macos-portable.result != 'success' || needs.homebrew.result != 'success'
+        shell: bash
+        run: echo "::warning::some macOS files are missing from this release, re-run the failed jobs to attach them"
       - shell: bash
         env:
           TAG: ${{ needs.draft.outputs.tag }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop.flatpak*' --dir bundles
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sera-desktop*.flatpak' --dir bundles
           find bundles -name '*.flatpak' -exec gh release upload "$TAG" {} --repo "$GITHUB_REPOSITORY" --clobber \;
           mkdir dist && cd dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --skip-existing

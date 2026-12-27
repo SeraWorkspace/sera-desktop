@@ -2151,6 +2151,43 @@ const steps = [
                 if (!snippets.includes(part)) throw new Error(`no snippet holds ${part}`);
             }
 
+            const taken = resolve(out, "published-taken");
+            const conflict = `${dialog} .publish-conflict:not([hidden])`;
+            const held = (name) => readFileSync(resolve(taken, name), "utf8");
+
+            rmSync(taken, { recursive: true, force: true });
+            mkdirSync(taken);
+            writeFileSync(resolve(taken, "index.html"), "mine");
+            writeFileSync(resolve(taken, "notes.txt"), "mine");
+
+            await page.evaluate((path) => window.harness.answers.open.push(path), taken);
+            await page.click(`${dialog} .dialog-actions button:has-text('Publish')`);
+            await page.waitForSelector(`${conflict} .publish-files li:text-is('index.html')`);
+
+            const named = await page.locator(`${conflict} .publish-files li`).count();
+
+            if (named !== 1 || held("index.html") !== "mine" || readdirSync(taken).length !== 2) {
+                throw new Error(`${named} files are named and the folder holds ${readdirSync(taken).join(", ")}`);
+            }
+
+            await page.screenshot({ path: resolve(out, "publish-conflict.png") });
+            await page.click(`${conflict} button:has-text('Replace these files')`);
+            await page.waitForSelector(`${dialog} .publish-conflict`, { state: "hidden" });
+
+            if (!held("index.html").includes("charts/")) {
+                throw new Error("the confirmed files were not replaced");
+            }
+
+            if (held("notes.txt") !== "mine") throw new Error("another file of the folder changed");
+
+            await page.waitForSelector(`${dialog} .publish-snippets:not([hidden]) pre`);
+            await page.evaluate((path) => window.harness.answers.open.push(path), taken);
+            rmSync(resolve(taken, "style.css"));
+            await page.click(`${dialog} .dialog-actions button:has-text('Publish')`);
+            await until(() => existsSync(resolve(taken, "style.css")), "the updated site");
+
+            if (await page.locator(conflict).count()) throw new Error("updating a published site asked again");
+
             const live = resolve(out, "published-live");
             const types = {
                 ".html": "text/html",

@@ -10,6 +10,9 @@ use serde_json::{json, Map, Value};
 pub use layouts::{Layout, Single, Site};
 
 const FALLBACK: &str = "chart";
+const MARK: &str = "<meta name=\"generator\" content=\"Sera Desktop\" />";
+const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+const PORTS: [&str; 2] = ["com", "lpt"];
 const OPEN: &str = "{{";
 const CLOSE: &str = "}}";
 const MARKDOWN: [char; 3] = ['\\', '[', ']'];
@@ -248,6 +251,20 @@ impl Plan {
     }
 }
 
+pub fn marked(html: &str) -> bool {
+    html.split_once("</head>")
+        .is_some_and(|(head, _)| head.contains(MARK))
+}
+
+fn reserved(name: &str) -> bool {
+    let port = |prefix: &str| {
+        name.strip_prefix(prefix)
+            .is_some_and(|rest| rest.len() == 1 && rest.chars().all(|c| c.is_ascii_digit()))
+    };
+
+    RESERVED.contains(&name) || PORTS.into_iter().any(port)
+}
+
 pub fn slug(title: &str) -> String {
     let mut out = String::new();
 
@@ -261,6 +278,7 @@ pub fn slug(title: &str) -> String {
 
     match out.trim_matches('-') {
         "" => FALLBACK.to_owned(),
+        device if reserved(device) => format!("{FALLBACK}-{device}"),
         trimmed => trimmed.to_owned(),
     }
 }
@@ -421,6 +439,49 @@ mod tests {
         let slugs: Vec<String> = slots(&pieces).into_iter().map(|s| s.slug).collect();
 
         assert_eq!(slugs, ["a-b", "a-b-2", "a-b-3"]);
+    }
+
+    #[test]
+    fn slugs_avoid_the_names_windows_reserves() {
+        for name in ["CON", "prn", "Aux", "nul", "com1", "LPT9", " con! "] {
+            assert!(slug(name).starts_with("chart-"), "{name}");
+        }
+
+        assert_eq!(slug("con"), "chart-con");
+        assert_eq!(slug("Contract"), "contract");
+        assert_eq!(slug("com10"), "com10");
+        assert_eq!(slug("Con 1"), "con-1");
+
+        let pieces = [piece("con"), piece("chart con"), piece("CON")];
+        let slugs: Vec<String> = slots(&pieces).into_iter().map(|s| s.slug).collect();
+
+        assert_eq!(slugs, ["chart-con", "chart-con-2", "chart-con-3"]);
+    }
+
+    #[test]
+    fn only_the_pages_of_a_published_site_carry_its_marks() {
+        let plan = site(None);
+        let marks = plan.format.layout().marks();
+
+        assert_eq!(marks, ["index.html", "embed.html"]);
+
+        for file in plan
+            .files
+            .iter()
+            .filter(|f| marks.contains(&f.path.as_str()))
+        {
+            let Content::Text(html) = &file.content else {
+                panic!("the page is text");
+            };
+
+            assert!(marked(html), "{}", file.path);
+        }
+
+        let quoted = format!("<html><head></head><body>{MARK}</body></html>");
+
+        assert!(!marked(&quoted));
+        assert!(!marked("<html><head><title>Mine</title></head></html>"));
+        assert!(Format::find("file").unwrap().layout().marks().is_empty());
     }
 
     #[test]

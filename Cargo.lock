@@ -4538,7 +4538,7 @@ checksum = "1bc711410fbe7399f390ca1c3b60ad0f53f80e95c5eb935e52268a0e2cd49acc"
 
 [[package]]
 name = "sera-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "inventory",
  "sera-desktop-core",
@@ -4546,7 +4546,7 @@ dependencies = [
 
 [[package]]
 name = "sera-desktop-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arrow-array",
  "arrow-cast",
@@ -4575,7 +4575,7 @@ dependencies = [
 
 [[package]]
 name = "sera-desktop-studio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.23.1",
  "chrono",

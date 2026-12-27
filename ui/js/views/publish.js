@@ -93,6 +93,7 @@ export class PublishDialog {
         });
 
         this.budget = h("div.publish-budget", { "aria-live": "polite" });
+        this.conflict = h("div.publish-conflict", { role: "alert", hidden: true });
         this.snippets = h("div.publish-snippets", { hidden: true });
         const run = () => this.publish();
 
@@ -112,6 +113,7 @@ export class PublishDialog {
             this.field("Name", this.name),
             this.field("Data", this.data.element, this.url),
             this.budget,
+            this.conflict,
             this.snippets,
             this.footer(),
         );
@@ -198,6 +200,7 @@ export class PublishDialog {
         const ticket = ++this.#ticket;
 
         this.sync();
+        this.conflict.hidden = true;
         this.budget.replaceChildren(h("span.publish-status", {}, "Measuring…"));
 
         const failed = (error) => ({ problem: String(error?.message ?? error) });
@@ -236,16 +239,44 @@ export class PublishDialog {
         return [this.total(plan), meter.element, ranked(rows, "Size of each part")];
     }
 
-    async publish() {
+    clash(refused) {
+        const files = refused.conflicts.map((path) => h("li", {}, path));
+        const other = h("button.tool", { type: "button", onclick: () => this.publish() }, "Choose another folder…");
+        const replace = h(
+            "button.tool.publish-replace",
+            { type: "button", onclick: () => this.publish(refused) },
+            "Replace these files",
+        );
+
+        this.conflict.replaceChildren(
+            h("strong", {}, "This folder already holds files with these names. Nothing was written."),
+            h("p.publish-folder", { translate: "no" }, refused.path),
+            h("ul.publish-files", { translate: "no", tabindex: "0", "aria-label": "Files already there" }, files),
+            h("div.publish-choices", {}, replace, other),
+        );
+        this.snippets.hidden = true;
+        this.conflict.hidden = false;
+        this.conflict.scrollIntoView({ block: "nearest" });
+
+        other.focus();
+    }
+
+    async publish(confirmed = null) {
         const failed = (error) => {
             toasts.error(error);
 
             return null;
         };
-        const job = this.pieces().then((pieces) => publisher.write(this.format.picked, pieces, this.settings));
+        const job = this.pieces().then((pieces) =>
+            publisher.write(this.format.picked, pieces, this.settings, confirmed),
+        );
         const written = await job.catch(failed);
 
-        written && publisher.present(written);
+        if (!written) return;
+        if (written.conflicts) return this.clash(written);
+
+        this.conflict.hidden = true;
+        publisher.present(written);
     }
 
     copy(text) {

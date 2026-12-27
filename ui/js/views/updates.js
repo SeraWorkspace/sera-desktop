@@ -76,7 +76,7 @@ class ReleaseStage extends Stage {
     }
 
     body(status) {
-        const notes = h("div.update-notes.markdown");
+        const notes = h("div.update-notes.markdown", { translate: status.release.notes ? "no" : null });
         notes.innerHTML = markdown(status.release.notes || "No release notes.");
         return [notes];
     }

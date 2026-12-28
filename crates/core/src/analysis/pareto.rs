@@ -110,6 +110,11 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
         }),
     );
 
+    let note = format!(
+        "The chart shows the first {shown} of {} items. The dataset holds them all.",
+        names.len(),
+    );
+
     let leading = classes.iter().filter(|c| **c == "A").count();
     let share = rounded(leading as f64 / names.len() as f64 * 100.0);
 
@@ -131,6 +136,7 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
 
     Ok(Analysis::new(table, picture)
         .says(summary)
+        .notes(shown < names.len(), note)
         .counts(&[
             ("items", names.len() as f64),
             ("class_a", leading as f64),
@@ -189,6 +195,7 @@ mod tests {
         );
         assert_eq!(texts(&found.table, "class"), ["A", "A", "B", "C"]);
         assert_eq!(found.summary, "2 of 4 items (50%) make 80% of sales.");
+        assert!(found.note.is_empty());
     }
 
     #[test]

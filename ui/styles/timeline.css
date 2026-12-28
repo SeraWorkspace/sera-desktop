@@ -288,3 +288,39 @@
 .moments-data li.changed .chip {
     color: var(--warn);
 }
+
+.timeline-storage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.timeline-recording {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.timeline-erase:not([hidden]) {
+    display: grid;
+    flex-basis: 100%;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--bad);
+}
+
+.timeline-erase p {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.timeline-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

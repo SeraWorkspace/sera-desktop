@@ -93,6 +93,7 @@ fn described(found: &Analysis) -> Value {
         "count": found.table.shape().0,
         "picture": found.picture,
         "summary": found.summary,
+        "note": found.note,
         "numbers": found.numbers,
         "code": found.code,
     })

@@ -45,6 +45,8 @@ import { reports } from "./commands/report.js";
 import { recent } from "./commands/recent.js";
 import { scripts } from "./commands/scripts.js";
 import { windows } from "./commands/windows.js";
+import { publisher } from "./commands/publish.js";
+import { PublishDialog } from "./views/publish.js";
 import { plugins } from "./commands/plugins.js";
 import { PluginManager } from "./views/plugins.js";
 import { LibraryDialog } from "./views/library.js";
@@ -120,6 +122,7 @@ class Shell {
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));
         actions.python = new PythonDialog($("python"));
+        publisher.attach(new PublishDialog($("publish")));
         actions.diff = new DiffDialog($("diff"));
         versions.attach(actions.diff);
         runs.attach();

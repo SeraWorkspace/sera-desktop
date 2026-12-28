@@ -30,6 +30,7 @@ function examples(rows) {
 export class CleanDialog {
     #timer = 0;
     #asked = 0;
+    #picked = 0;
 
     constructor(root) {
         this.root = root;
@@ -70,9 +71,16 @@ export class CleanDialog {
     }
 
     async pick(operation) {
-        this.operation = operation;
+        const picked = ++this.#picked;
+
+        clearTimeout(this.#timer);
+        this.#asked += 1;
+        this.apply.disabled = true;
 
         const suggested = await this.context.suggest(operation.id).catch(() => ({}));
+        if (picked !== this.#picked) return;
+
+        this.operation = operation;
         this.state = operation.start(suggested);
 
         this.draw();
@@ -148,6 +156,8 @@ export class CleanDialog {
         this.context = context;
         this.offered = operations.all().filter((op) => op.fits(context.kind));
         this.title.textContent = `Clean ${context.column}`;
+        this.list.replaceChildren();
+        this.fields.replaceChildren();
         this.root.hidden = false;
 
         const first = this.offered.find((op) => op.operator === context.start);

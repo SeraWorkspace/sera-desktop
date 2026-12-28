@@ -33,7 +33,7 @@ class Autosave {
     save() {
         if (store.live.mode === "guest") return Promise.resolve();
         const state = snapshot();
-        return Promise.all([call("recovery.save", state).catch(() => {}), time.record(state)]);
+        return Promise.all([call("recovery.save", state).catch(() => {}), time.record(state, false)]);
     }
 }
 

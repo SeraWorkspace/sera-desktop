@@ -152,6 +152,7 @@ pub struct Analysis {
     pub table: Table,
     pub picture: Picture,
     pub summary: String,
+    pub note: String,
     pub numbers: Vec<Number>,
     pub code: String,
 }
@@ -162,6 +163,7 @@ impl Analysis {
             table,
             picture,
             summary: String::new(),
+            note: String::new(),
             numbers: Vec::new(),
             code: String::new(),
         }
@@ -169,6 +171,15 @@ impl Analysis {
 
     pub fn says(mut self, summary: String) -> Self {
         self.summary = summary;
+        self
+    }
+
+    pub fn notes(mut self, trimmed: bool, note: String) -> Self {
+        self.note = match trimmed {
+            true => note,
+            false => String::new(),
+        };
+
         self
     }
 

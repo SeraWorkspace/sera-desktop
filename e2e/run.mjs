@@ -2883,6 +2883,17 @@ const steps = [
 
             await page.evaluate(open);
             await page.waitForSelector("#schedules .schedule-form");
+
+            const limit = page.locator("#schedules input[aria-label='Stop after (minutes)']");
+
+            if (await limit.isVisible()) throw new Error("a project refresh offers a notebook limit");
+
+            await page.selectOption("#schedules select[aria-label='What to run']", "notebook");
+
+            if (!(await limit.isVisible())) throw new Error("a notebook offers no time limit");
+            if ((await limit.getAttribute("placeholder")) !== "60") throw new Error("the default limit is not shown");
+
+            await page.selectOption("#schedules select[aria-label='What to run']", "project");
             await page.fill("#schedules input[aria-label='Name']", "Morning refresh");
             await page.evaluate((path) => window.harness.answers.open.push(path), project);
             await page.click("#schedules .schedule-form button:has-text('Browse')");

@@ -3,7 +3,7 @@ use std::path::Path;
 use serde_json::{json, Value};
 
 use sera_desktop_core::schedule::{
-    self, cadence, cadences, finish, kind, kinds, notifiers, Cron, Job, Run, Trigger,
+    self, cadence, cadences, finish, kind, kinds, notifiers, Cron, Job, Lane, Run, Trigger,
 };
 
 use crate::{
@@ -18,7 +18,7 @@ const HISTORY: usize = 200;
 fn options(_: &Studio, _: &Value) -> Result<Value, Fault> {
     let kinds: Vec<Value> = kinds()
         .iter()
-        .map(|k| json!({ "id": k.id(), "title": k.title() }))
+        .map(|k| json!({ "id": k.id(), "title": k.title(), "limited": k.lane() == Lane::Apart }))
         .collect();
 
     let cadences: Vec<Value> = cadences()
@@ -35,6 +35,8 @@ fn options(_: &Studio, _: &Value) -> Result<Value, Fault> {
         "kinds": kinds,
         "cadences": cadences,
         "notifiers": notifiers,
+        "limit": schedule::LIMIT,
+        "longest": schedule::LONGEST,
     }))
 }
 
@@ -143,6 +145,10 @@ fn checked(mut job: Job, args: &Value) -> Result<Job, Fault> {
             "{} is not a file: it may have moved, choose it again",
             job.target.path
         )));
+    }
+
+    if let Some(minutes) = job.target.limit {
+        schedule::bounded(minutes).map_err(Fault::new)?;
     }
 
     if args.get("cadence").is_some() {

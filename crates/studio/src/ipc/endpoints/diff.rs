@@ -97,10 +97,7 @@ fn report(before: &Table, after: &Table, found: &Diff) -> Value {
     })
 }
 
-fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
-    if side.get("moment").is_some() {
-        return super::timeline::side(studio, side);
-    }
+pub fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
     let id = side["dataset"]
         .as_u64()
         .ok_or_else(|| Fault::new("pick a dataset to compare"))? as usize;
@@ -118,9 +115,11 @@ fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
     }
 }
 
-fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
-    let (left, before) = side(studio, &args["before"])?;
-    let (right, after) = side(studio, &args["after"])?;
+pub type Pick = fn(&Studio, &Value) -> Result<(String, Arc<Table>), Fault>;
+
+pub fn compared(studio: &Studio, args: &Value, pick: Pick) -> Result<Value, Fault> {
+    let (left, before) = pick(studio, &args["before"])?;
+    let (right, after) = pick(studio, &args["after"])?;
     let key: Vec<&str> = args["key"]
         .as_array()
         .map(|parts| parts.iter().filter_map(Value::as_str).collect())
@@ -134,6 +133,10 @@ fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
         .filter(|name| after.column(name).is_some())
         .collect::<Vec<_>>());
     Ok(value)
+}
+
+fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    compared(studio, args, side)
 }
 
 inventory::submit! { Endpoint("diff.compare", compare) }

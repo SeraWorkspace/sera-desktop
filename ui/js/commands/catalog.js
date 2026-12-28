@@ -21,6 +21,7 @@ import { preferences } from "../layout/preferences.js";
 import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { combine } from "./combine.js";
+import { reconciliation } from "./reconcile.js";
 import { formulas } from "./formulas.js";
 import { cleaning } from "./cleaning.js";
 import { runs } from "./runs.js";
@@ -175,6 +176,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("edit.compare-moments", () => time.compare(), travels),
         new Command("edit.previous-moment", () => scrub(-1), travels),
         new Command("edit.next-moment", () => scrub(1), travels),
+        new Command(
+            "data.reconcile",
+            () => reconciliation.open(),
+            () => hasData() && reconciliation.ready(),
+        ),
         new Command(
             "data.combine",
             () => combine.join(),

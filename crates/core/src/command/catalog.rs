@@ -32,6 +32,7 @@ inventory::submit! { Command("edit.checkpoint", Group::Edit, 3, "Save a checkpoi
 inventory::submit! { Command("edit.compare-moments", Group::Edit, 4, "Compare two moments…", None) }
 inventory::submit! { Command("edit.previous-moment", Group::Edit, 5, "Previous moment", None) }
 inventory::submit! { Command("edit.next-moment", Group::Edit, 6, "Next moment", None) }
+inventory::submit! { Command("data.reconcile", Group::Data, 12, "Reconcile two sources…", None) }
 inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
 inventory::submit! { Command("data.formula", Group::Data, 12, "Add a formula column…", None) }
 inventory::submit! { Command("data.clean", Group::Data, 12, "Clean a column…", None) }

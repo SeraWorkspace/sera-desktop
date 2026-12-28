@@ -16,7 +16,7 @@ mod tree {
         mem::{size_of, zeroed},
         os::windows::{io::AsRawHandle, process::CommandExt},
         process::{Child, Command},
-        ptr::null,
+        ptr::{from_ref, null},
     };
 
     use windows_sys::Win32::{
@@ -48,7 +48,7 @@ mod tree {
                 SetInformationJobObject(
                     job,
                     JobObjectExtendedLimitInformation,
-                    (&raw const limits).cast::<c_void>(),
+                    from_ref(&limits).cast::<c_void>(),
                     size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
                 );
                 AssignProcessToJobObject(job, child.as_raw_handle() as HANDLE);

@@ -2967,6 +2967,11 @@ const steps = [
             await page.waitForSelector(`${dialog} .analysis-status:has-text('cohorts of 40 users')`);
             await until(() => page.evaluate(drawn, "heatmap"), "the retention heatmap");
 
+            if (await page.locator(`${dialog} .analysis-shown`).isVisible()) throw new Error("a whole chart has a note");
+
+            await page.selectOption(`${dialog} select[aria-label='Cohort period']`, "day");
+            await page.waitForSelector(`${dialog} .analysis-shown:has-text('the 24 most recent of')`);
+
             await page.click(`${dialog} .analysis-template[data-template=pareto]`);
             await page.selectOption(`${dialog} select[aria-label=Item]`, "product");
             await page.waitForSelector(`${dialog} .analysis-status:has-text('of 12 items')`);

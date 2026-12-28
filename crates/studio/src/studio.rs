@@ -18,6 +18,7 @@ use crate::{
     settings::Settings,
     shapes::Shapes,
     streams::Streams,
+    timeline::Timelines,
     update::Updates,
     windows::{Exit, Launch},
     Fault,
@@ -45,6 +46,7 @@ pub struct Studio {
     pub updates: Arc<Updates>,
     pub streams: Streams,
     pub library: Library,
+    pub timelines: Timelines,
 }
 
 impl Studio {

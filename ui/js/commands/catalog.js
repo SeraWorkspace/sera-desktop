@@ -34,6 +34,8 @@ const hasData = () => store.active !== null;
 
 const SCRUB = ".timeline-scrub";
 
+const travels = () => hasData() && !time.guest;
+
 const scrub = (by) => {
     time.step(by);
     actions.reveal("timeline", SCRUB);
@@ -168,15 +170,11 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
         new Command("data.diff", () => versions.compare(), hasData),
         new Command("data.formula", () => formulas.add(), hasData),
         new Command("data.clean", () => cleaning.open(), hasData),
-        new Command("view.time-machine", () => actions.reveal("timeline", SCRUB), hasData),
-        new Command(
-            "edit.checkpoint",
-            () => time.checkpoint("").then(() => actions.reveal("timeline")),
-            () => hasData() && store.live.mode !== "guest",
-        ),
-        new Command("edit.compare-moments", () => time.compare(), hasData),
-        new Command("edit.previous-moment", () => scrub(-1), hasData),
-        new Command("edit.next-moment", () => scrub(1), hasData),
+        new Command("view.time-machine", () => actions.reveal("timeline", SCRUB), travels),
+        new Command("edit.checkpoint", () => time.checkpoint("").then(() => actions.reveal("timeline")), travels),
+        new Command("edit.compare-moments", () => time.compare(), travels),
+        new Command("edit.previous-moment", () => scrub(-1), travels),
+        new Command("edit.next-moment", () => scrub(1), travels),
         new Command(
             "data.combine",
             () => combine.join(),

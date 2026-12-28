@@ -96,7 +96,7 @@ fn columns<'a>(table: &'a Table, names: &[String]) -> Result<Vec<&'a Column>, St
         .collect()
 }
 
-fn key(columns: &[&Column], row: usize, keys: &Keys) -> Option<String> {
+pub(crate) fn key(columns: &[&Column], row: usize, keys: &Keys) -> Option<String> {
     let mut text = String::new();
     for (at, column) in columns.iter().enumerate() {
         if !column.validity().get(row) {

@@ -43,6 +43,7 @@ pub mod processes;
 pub mod project;
 mod publish;
 mod python;
+mod reconcile;
 mod recovery;
 mod report;
 mod samples;

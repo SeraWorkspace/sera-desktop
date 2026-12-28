@@ -133,7 +133,7 @@ fn combinations<'a>(names: &[&'a str], size: usize) -> Vec<Vec<&'a str>> {
     }
 }
 
-fn named(name: &str) -> bool {
+pub(crate) fn named(name: &str) -> bool {
     name.ends_with("Id")
         || name.ends_with("ID")
         || name

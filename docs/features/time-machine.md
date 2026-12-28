@@ -67,6 +67,15 @@ Restoring an older moment and changing something starts a new branch, so the mom
 
 The timeline is kept in the app's data folder, one per project and one for work not yet saved as a project, so it survives a restart and a crash. A table or a project state is stored once, however many moments use it, and the panel shows how many objects are stored and their size. Unnamed moments beyond the newest 400 are trimmed, with the files only they used, and the oldest unnamed ones leave sooner when a timeline passes 2 GB. If the timeline cannot be read or written, the app says why and leaves the stored file as it is.
 
+The stored tables are full copies of your data. Two controls at the bottom of the panel decide what stays on disk:
+
+- Clear **Record changes** to stop recording, for every project and until you turn it back on. Moments already stored stay. While it is off, only what you ask for is kept: naming a checkpoint, comparing, restoring or branching first keeps where you are, so nothing is lost.
+- **Erase…** deletes the moments, the checkpoints and the copies of this project, or of every project, after you confirm. It cannot be undone. A copy that an open dataset reads stays until you erase again with the dataset closed. If **Record changes** is on, a new timeline starts at the next change.
+
+### Live sessions
+
+The timeline is never shared. [Guests](live-sessions.md) of a live session cannot list, compare, restore or change it, whatever their role, and their own Time machine rests until they leave.
+
 ## Shortcuts
 
 | Action | Shortcut |

@@ -324,7 +324,7 @@ mod tests {
         );
         assert!(option(&["a".into(), EXPORT.into()], EXPORT, "c")
             .unwrap_err()
-            .contains("needs a file"));
+            .contains("needs a value"));
     }
 
     #[test]

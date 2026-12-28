@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::cache::Fingerprint;
 
-use super::{Outcome, Target};
+use super::{process::bounded, Outcome, Target};
 
 const RUNNER: &str = include_str!("runner.py");
 const PYTHON: &str = "SERA_PYTHON";
@@ -65,20 +65,16 @@ pub fn scratch(path: &Path, suffix: &str) -> PathBuf {
     ))
 }
 
-fn quiet(command: &mut Command) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-
-        command.creation_flags(0x0800_0000);
-    }
-
-    #[cfg(not(windows))]
-    let _ = command;
-}
-
 fn unstarted(python: &str, error: std::io::Error) -> String {
     format!("{python} cannot be started: {error}. Install Python or set {PYTHON} to its path")
+}
+
+fn overrun(minutes: f64) -> String {
+    format!(
+        "the notebook was stopped at its time limit of {minutes} minute{}: \
+         raise the limit of the schedule or shorten the notebook",
+        if minutes == 1.0 { "" } else { "s" }
+    )
 }
 
 pub struct Ran {
@@ -111,31 +107,35 @@ pub fn launch(target: &Target, capture: Option<&Path>) -> Result<Ran, String> {
         .arg(RUNNER)
         .arg(&cells_file)
         .env("PYTHONIOENCODING", "utf-8")
+        .env("PYTHONUNBUFFERED", "1")
         .current_dir(folder);
-
-    quiet(&mut command);
 
     if let Some(capture) = capture {
         command.arg(capture);
     }
 
-    let output = command.output().map_err(|e| unstarted(&python, e));
+    let (printed, errors) = (scratch(path, "printed"), scratch(path, "errors"));
+    let ended = bounded(&mut command, target.patience(), [&printed, &errors])
+        .map_err(|e| unstarted(&python, e));
 
     let _ = fs::remove_file(&cells_file);
-    let output = output?;
+    let ended = ended?;
 
-    let errors = String::from_utf8_lossy(&output.stderr).into_owned();
-
-    let error = (!output.status.success()).then(|| {
-        errors.lines().last().map_or_else(
-            || format!("the notebook stopped: {}", output.status),
-            str::to_owned,
-        )
-    });
+    let error = match ended.status {
+        None => Some(overrun(target.minutes())),
+        Some(status) if status.success() => None,
+        Some(status) => Some(
+            ended
+                .errors
+                .lines()
+                .last()
+                .map_or_else(|| format!("the notebook stopped: {status}"), str::to_owned),
+        ),
+    };
 
     Ok(Ran {
         cells: code.len(),
-        printed: String::from_utf8_lossy(&output.stdout).into_owned(),
+        printed: ended.printed,
         error,
     })
 }

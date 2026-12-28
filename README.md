@@ -223,6 +223,13 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
+      <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
+      <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats"><img src="docs/screenshots/features/62-conditional-formatting.png" alt="The grid with data bars on revenue, a colour scale on orders and the Partner channel highlighted"></a><br>
       <b><a href="docs/features/grid-and-profiles.md#colour-cells-with-conditional-formats">Colour the grid</a></b><br>
       <sub>Colour scales, data bars, thresholds, top rows and text rules in the theme's colors, worked out in Rust over the whole column and saved with the file.</sub>

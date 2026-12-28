@@ -144,6 +144,7 @@ mod tests {
                 "file.save",
                 "file.save-as",
                 "file.export",
+                "file.publish",
                 "file.window",
                 "file.notebook",
                 "file.connect",

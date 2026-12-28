@@ -3312,7 +3312,10 @@ const steps = [
 
             await page.evaluate((path) => window.harness.answers.open.push(path), path);
             await page.click("#toolbar button:has-text('Open')");
-            await page.waitForSelector("text=houses.csv");
+            await until(
+                () => page.evaluate(() => import("./js/core/store.js").then((m) => m.store.dataset?.name === "houses.csv")),
+                "the houses to be the open dataset",
+            );
             await page.click("#toolbar [role=tab]:has-text('Models')");
             await page.waitForSelector("#models .model-learner");
 

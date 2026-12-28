@@ -13,6 +13,7 @@ use crate::{
 };
 
 const CODE: &str = include_str!("code/cohort.py");
+const SHOWN: usize = 24;
 
 const ROLES: &[Role] = &[
     Role("user", "User", Fit::Any, false),
@@ -56,7 +57,7 @@ const PERIODS: &[Period] = &[
 
 struct Cohort {
     label: String,
-    sizes: Vec<f64>,
+    size: f64,
 }
 
 fn period(id: &str) -> Result<(&'static Period, &'static Grain), String> {
@@ -125,26 +126,22 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
 
     let width = counted.keys().map(|(_, gap)| gap + 1).max().unwrap_or(1);
 
-    let cohorts: Vec<Cohort> = counted
-        .keys()
-        .map(|(start, _)| *start)
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .map(|start| Cohort {
-            label: (period.2)(grain, span[start]),
-            sizes: (0..width)
-                .map(|gap| counted.get(&(start, gap)).copied().unwrap_or(f64::NAN))
-                .collect(),
+    let cohorts: BTreeMap<usize, Cohort> = counted
+        .iter()
+        .filter(|((_, gap), _)| *gap == 0)
+        .map(|((start, _), size)| {
+            let label = (period.2)(grain, span[*start]);
+
+            (*start, Cohort { label, size: *size })
         })
         .collect();
 
-    let rows: Vec<(&Cohort, usize, f64)> = cohorts
+    let rows: Vec<(&Cohort, usize, f64)> = counted
         .iter()
-        .flat_map(|c| (0..width).map(move |gap| (c, gap, c.sizes[gap])))
-        .filter(|(_, _, users)| users.is_finite())
+        .map(|((start, gap), users)| (&cohorts[start], *gap, *users))
         .collect();
 
-    let retention = |(c, _, users): &(&Cohort, usize, f64)| rounded(users / c.sizes[0] * 100.0);
+    let retention = |(c, _, users): &(&Cohort, usize, f64)| rounded(users / c.size * 100.0);
 
     let table = Sheet::new()
         .texts(
@@ -153,18 +150,34 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
         )
         .numbers("period", rows.iter().map(|r| r.1 as f64).collect())
         .numbers("users", rows.iter().map(|r| r.2).collect())
-        .numbers("size", rows.iter().map(|r| r.0.sizes[0]).collect())
+        .numbers("size", rows.iter().map(|r| r.0.size).collect())
         .numbers("retention", rows.iter().map(retention).collect())
         .finish();
 
-    let matrix: Vec<f64> = cohorts
+    let recent: Vec<(&usize, &Cohort)> = cohorts
         .iter()
-        .flat_map(|c| {
-            c.sizes
-                .iter()
-                .map(|users| rounded(users / c.sizes[0] * 100.0))
+        .skip(cohorts.len().saturating_sub(SHOWN))
+        .collect();
+
+    let oldest = recent.first().map_or(0, |(start, _)| **start);
+    let reach = counted
+        .range((oldest, 0)..)
+        .map(|((_, gap), _)| gap + 1)
+        .max()
+        .unwrap_or(1)
+        .min(SHOWN);
+
+    let matrix: Vec<f64> = recent
+        .iter()
+        .flat_map(|(start, c)| {
+            let counted = &counted;
+
+            (0..reach).map(move |gap| {
+                counted
+                    .get(&(**start, gap))
+                    .map_or(0.0, |users| rounded(users / c.size * 100.0))
+            })
         })
-        .map(|value| if value.is_finite() { value } else { 0.0 })
         .collect();
 
     let picture = Picture::new(
@@ -172,10 +185,17 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
         "annotated",
         "Retention by cohort, % of the cohort still active",
         json!({
-            "labels": cohorts.iter().map(|c| &c.label).collect::<Vec<_>>(),
-            "col_labels": (0..width).map(|gap| gap.to_string()).collect::<Vec<_>>(),
+            "labels": recent.iter().map(|(_, c)| &c.label).collect::<Vec<_>>(),
+            "col_labels": (0..reach).map(|gap| gap.to_string()).collect::<Vec<_>>(),
             "values": matrix,
         }),
+    );
+
+    let trimmed = recent.len() < cohorts.len() || reach < width;
+    let note = format!(
+        "The chart shows the {} most recent of {} cohorts and {reach} of {width} periods. The dataset holds them all.",
+        recent.len(),
+        cohorts.len(),
     );
 
     let returning: Vec<f64> = rows.iter().filter(|r| r.1 == 1).map(retention).collect();
@@ -203,6 +223,7 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
 
     Ok(Analysis::new(table, picture)
         .says(summary)
+        .notes(trimmed, note)
         .counts(&[
             ("cohorts", cohorts.len() as f64),
             ("users", users.len() as f64),
@@ -272,6 +293,52 @@ mod tests {
             found.picture.kwargs["values"],
             json!([100.0, 50.0, 50.0, 100.0, 100.0, 0.0])
         );
+    }
+
+    #[test]
+    fn years_of_daily_cohorts_keep_the_table_whole_and_the_picture_readable() {
+        const DAYS: i64 = 3 * 365;
+        const STEP: usize = 7;
+
+        let start = 20_000;
+        let day = |at: i64| {
+            let (y, m, d) = civil_from_days(start + at);
+
+            format!("{y:04}-{m:02}-{d:02}")
+        };
+
+        let mut builder = crate::store::TableBuilder::new(["user", "day"]);
+        let mut visits = 0;
+
+        for user in 0..DAYS {
+            for at in (user..DAYS).step_by(STEP) {
+                builder.push_row([format!("u{user}"), day(at)].iter());
+                visits += 1;
+            }
+        }
+
+        let data = builder.finish();
+        let roles = pairs(&[("user", "user"), ("date", "day")]);
+        let options = pairs(&[("grain", "day")]);
+        let found = find("cohort")
+            .unwrap()
+            .run(&ask(&data, &roles, &options))
+            .unwrap();
+        let size = |name: &str| found.picture.kwargs[name].as_array().unwrap().len();
+
+        assert_eq!(found.table.shape(), (visits, 5));
+        assert_eq!((size("labels"), size("col_labels")), (SHOWN, 22));
+        assert_eq!(size("values"), SHOWN * 22);
+        assert_eq!(
+            found.picture.kwargs["labels"][SHOWN - 1],
+            json!(day(DAYS - 1))
+        );
+        assert_eq!(
+            found.note,
+            "The chart shows the 24 most recent of 1095 cohorts and 22 of 1093 periods. \
+             The dataset holds them all."
+        );
+        assert!(found.summary.starts_with("1095 cohorts of 1095 users"));
     }
 
     #[test]

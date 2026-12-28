@@ -8,9 +8,9 @@
 
 <p align="center">
   <a href="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml"><img src="https://github.com/SeraWorkspace/sera-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://img.shields.io/github/v/release/SeraWorkspace/sera-desktop?include_prereleases&color=555" alt="Release"></a>
-  <img src="https://img.shields.io/badge/platforms-windows%20%7C%20macOS%20%7C%20linux-555" alt="Platforms">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT"></a>
+  <a href="https://github.com/SeraWorkspace/sera-desktop/releases"><img src="https://seraworkspace.github.io/badges/desktop.svg" alt="Release"></a>
+  <img src="https://seraworkspace.github.io/badges/platforms.svg" alt="Platforms">
+  <a href="LICENSE"><img src="https://seraworkspace.github.io/badges/license.svg" alt="MIT"></a>
 </p>
 
 <p align="center">
@@ -253,6 +253,13 @@
       <a href="docs/features/data-contracts.md"><img src="docs/screenshots/features/82-contract.png" alt="A data contract in the Inspector with a failing range rule, its rows and the history of checks"></a><br>
       <b><a href="docs/features/data-contracts.md">Hold data to a contract</a></b><br>
       <sub>Types, ranges, nulls, unique keys, allowed values, freshness and row rules checked on every open and refresh, with the failing rows one click away.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/features/model-lab.md"><img src="docs/screenshots/features/84-model-lab.png" alt="The Model lab with a leaderboard of five models, feature importance, residuals and partial dependence drawn by SeraPlot"></a><br>
+      <b><a href="docs/features/model-lab.md">Train a first model</a></b><br>
+      <sub>Pick a target and five baseline models train in the background with seeded, time-aware cross-validation, ranked and explained with SeraPlot, then exported as a scikit-learn pipeline.</sub>
     </td>
   </tr>
 </table>

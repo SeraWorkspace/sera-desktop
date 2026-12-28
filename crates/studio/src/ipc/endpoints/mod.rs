@@ -28,6 +28,7 @@ mod journal;
 mod live;
 mod logs;
 mod menu;
+mod models;
 mod notebook_bridge;
 mod notebook_history;
 mod notebook_live;

@@ -2560,7 +2560,10 @@ const steps = [
                     "Chart()",
                 ].join("\n"),
             );
-            await page.click("#notebook .notebook-cell:nth-child(9) .output-open", { force: true, timeout: 30000 });
+            const chart = page.locator("#notebook .notebook-cell:nth-child(9) .output-chart");
+
+            await chart.hover({ timeout: 60000 });
+            await chart.locator(".output-open").click({ timeout: 60000 });
             await page.waitForSelector("#figures .figure-item[aria-selected='true']");
             const target = resolve(out, "figure.svg");
             await page.evaluate((path) => window.harness.answers.save.push(path), target);
@@ -3275,6 +3278,102 @@ const steps = [
             if (!JSON.stringify(entries).includes("contract.failed")) {
                 throw new Error("no journal entry");
             }
+        },
+    ],
+    [
+        "the model lab trains seeded models on time-ordered folds and draws them with SeraPlot",
+        async (page) => {
+            const path = resolve(out, "houses.csv");
+            const sides = ["east", "west", "north"];
+            const start = Date.UTC(2023, 0, 1);
+
+            const house = (i) => {
+                const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+                const side = sides[i % 3];
+                const area = 40 + ((i * 37) % 160);
+                const rooms = 1 + ((i * 13) % 6);
+                const price = area * 3 + rooms * 10 + (side === "east" ? 80 : 0) + (i % 5);
+
+                return [day, `h${i}`, side, area, rooms, price].join(",");
+            };
+
+            const rows = Array.from({ length: 300 }, (_, i) => house(i));
+
+            writeFileSync(path, ["day,code,side,area,rooms,price", ...rows].join("\n"));
+
+            await page.evaluate((path) => window.harness.answers.open.push(path), path);
+            await page.click("#toolbar button:has-text('Open')");
+            await page.waitForSelector("text=houses.csv");
+            await page.click("#toolbar [role=tab]:has-text('Models')");
+            await page.waitForSelector("#models .model-learner");
+
+            await page.selectOption("#models .model-target", "price");
+
+            for (const id of ["forest", "neighbours", "tree"]) {
+                await page.click(`#models .model-learner[data-learner=${id}]`);
+            }
+
+            const board = () => {
+                const rows = document.querySelectorAll("#models .model-board tbody tr");
+
+                return [...rows].map((row) => row.innerText.replace(/\s+\d[\d,\s]* ms\s*$/, ""));
+            };
+
+            const train = async () => {
+                await page.click("#models .model-train");
+                await page.waitForSelector("#models .model-board tbody tr");
+
+                return page.evaluate(board);
+            };
+
+            const first = await train();
+
+            if (first.length !== 2) throw new Error(first.join(" | "));
+
+            const best = await page.getAttribute("#models .model-board tr.best", "data-learner");
+
+            if (best !== "linear") throw new Error(`best model ${best}`);
+
+            const split = await page.innerText("#models .model-summary dl");
+
+            if (!/Expanding windows ordered by day/.test(split)) throw new Error(split);
+
+            const left = await page.textContent("#models .model-excluded");
+
+            if (!/code/.test(left)) throw new Error(left);
+
+            const drawn = () => {
+                const svg = /<svg[\s\S]*(rect|path|circle)/;
+                const frames = document.querySelectorAll("#models .model-card[data-drawn] iframe");
+                const panels = [...frames].filter((frame) => svg.test(frame.srcdoc));
+
+                return panels.length;
+            };
+
+            await until(async () => (await page.evaluate(drawn)) >= 4, "the model panels drawn");
+
+            const again = await train();
+
+            if (JSON.stringify(again) !== JSON.stringify(first)) {
+                throw new Error(`a fixed seed repeats: ${first} / ${again}`);
+            }
+
+            const exported = await page.evaluate(async () => {
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+
+                const asked = {
+                    id: store.active,
+                    target: "price",
+                    learner: "linear",
+                    seed: 42,
+                };
+
+                return (await call("models.python", asked)).code;
+            });
+
+            if (!/TimeSeriesSplit\(n_splits=5\)/.test(exported)) throw new Error(exported);
+            if (!/from sklearn.linear_model import Ridge/.test(exported)) throw new Error(exported);
         },
     ],
 ];

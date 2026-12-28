@@ -27,6 +27,7 @@ inventory::submit! { Command("data.explore", Group::Data, 9, "Explore data", Non
 inventory::submit! { Command("data.export", Group::Data, 10, "Export data…", Some("Mod+Shift+E")) }
 inventory::submit! { Command("data.version", Group::Data, 11, "Save a version of the data", None) }
 inventory::submit! { Command("data.diff", Group::Data, 12, "Compare data…", None) }
+inventory::submit! { Command("data.reconcile", Group::Data, 12, "Reconcile two sources…", None) }
 inventory::submit! { Command("data.combine", Group::Data, 12, "Combine with another dataset…", None) }
 inventory::submit! { Command("data.formula", Group::Data, 12, "Add a formula column…", None) }
 inventory::submit! { Command("data.clean", Group::Data, 12, "Clean a column…", None) }

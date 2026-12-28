@@ -238,6 +238,7 @@ export class AnalysisDialog {
         this.status = h("p.analysis-status", { role: "status" });
         this.numbers = h("div.analysis-numbers");
         this.chart = new Chart();
+        this.shown = h("p.analysis-shown", { hidden: true });
         this.sample = new Sample();
         this.code = new Code();
         this.save = h("button.tool.primary", { type: "submit" }, "Create dataset");
@@ -249,6 +250,7 @@ export class AnalysisDialog {
             this.status,
             this.numbers,
             this.chart.element,
+            this.shown,
             this.sample.element,
             this.code.element,
         );
@@ -365,6 +367,8 @@ export class AnalysisDialog {
         this.root.querySelector(".analysis-result").classList.remove("empty");
         this.status.className = "analysis-status";
         this.status.textContent = result.summary;
+        this.shown.textContent = result.note;
+        this.shown.hidden = !result.note;
         this.numbers.replaceChildren(...result.numbers.map(tile));
         this.sample.show(result);
         this.code.show(result.code);

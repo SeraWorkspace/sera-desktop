@@ -254,6 +254,14 @@ export class ScheduleDialog {
         this.kind = h("select", { "aria-label": "What to run", onchange: () => this.picked() });
         this.path = h("input.schedule-path", { "aria-label": "File", readOnly: true, placeholder: "Choose a file…" });
         this.export = h("input", { "aria-label": "Also save the result as", placeholder: "Optional: out/sales.csv" });
+        this.limit = h("input", { type: "number", min: 1, step: "any", "aria-label": "Stop after (minutes)" });
+        this.limited = h(
+            "label.schedule-row",
+            {},
+            h("span", {}, "Stop after"),
+            this.limit,
+            h("span.schedule-unit", {}, "minutes"),
+        );
         this.cadence = h("select", { "aria-label": "Repeat", onchange: () => this.repeat({}) });
         this.when = h("div.schedule-when");
         this.words = h("p.schedule-words", { role: "status" });
@@ -321,6 +329,7 @@ export class ScheduleDialog {
                 h("button.tool", { type: "button", onclick: () => this.browse() }, icon("folder"), "Browse…"),
             ),
             row("Save result as", this.export),
+            this.limited,
             row("Repeat", this.cadence),
             this.when,
             h("div.schedule-preview", {}, this.words, this.upcoming),
@@ -342,7 +351,11 @@ export class ScheduleDialog {
     }
 
     async open() {
-        const { kinds, cadences } = await schedules.options();
+        const { kinds, cadences, limit, longest } = await schedules.options();
+
+        this.kinds = new Map(kinds.map((k) => [k.id, k]));
+        this.limit.placeholder = String(limit);
+        this.limit.max = longest;
 
         this.kind.replaceChildren(...kinds.map((k) => option(k.id, k.title, this.#job.target.kind)));
         this.cadence.replaceChildren(...cadences.map((c) => option(c.id, c.title, this.#cadence)));
@@ -403,6 +416,8 @@ export class ScheduleDialog {
         this.kind.value = job.target.kind;
         this.choose(job.target.path);
         this.export.value = job.target.export ?? "";
+        this.limit.value = job.target.limit ?? "";
+        this.bound();
         this.catchUp.checked = job.catch_up;
         this.enabled.checked = job.enabled;
         this.desktop.checked = job.notices.some((n) => n.kind === "desktop");
@@ -443,6 +458,11 @@ export class ScheduleDialog {
 
     picked() {
         this.#job.target.kind = this.kind.value;
+        this.bound();
+    }
+
+    bound() {
+        this.limited.hidden = !this.kinds?.get(this.kind.value)?.limited;
     }
 
     async browse() {
@@ -512,6 +532,7 @@ export class ScheduleDialog {
                 kind: this.kind.value,
                 path: this.#path,
                 export: this.export.value.trim() || null,
+                limit: this.limited.hidden || !this.limit.value ? null : Number(this.limit.value),
             },
             catch_up: this.catchUp.checked,
             enabled: this.enabled.checked,

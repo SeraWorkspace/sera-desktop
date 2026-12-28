@@ -319,10 +319,10 @@ mod tests {
             .unwrap()
             .contains("schedule due"));
         assert_eq!(
-            option(&["a".into(), EXPORT.into(), "b".into()], EXPORT),
+            option(&["a".into(), EXPORT.into(), "b".into()], EXPORT, "c"),
             Ok(Some("b".into()))
         );
-        assert!(option(&["a".into(), EXPORT.into()], EXPORT)
+        assert!(option(&["a".into(), EXPORT.into()], EXPORT, "c")
             .unwrap_err()
             .contains("needs a file"));
     }

@@ -1085,6 +1085,80 @@ const steps = [
         },
     ],
     [
+        "a cleaning step keeps its own suggestion when the previous one answers late",
+        async (page) => {
+            const path = resolve(out, "late-cleaning.csv");
+            const faults = [];
+            const late = [];
+
+            writeFileSync(path, ["city,sales", "Paris,1", "paris ,2", "PARIS,3", "Lyon,4"].join("\n"));
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "cleaning.suggest" && late.length) {
+                    late.pop();
+                    await new Promise((done) => setTimeout(done, 1500));
+                }
+
+                await route.continue();
+            };
+
+            const record = (error) => faults.push(error.message);
+
+            const before = await page.evaluate(() =>
+                import("./js/core/store.js").then(({ store }) => ({ mode: store.mode, active: store.active })),
+            );
+
+            const id = await page.evaluate(async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { cleaning } = await import("./js/commands/cleaning.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+                void cleaning.open("city");
+
+                return store.active;
+            }, path);
+
+            await page.waitForSelector("#clean:not([hidden]) .clean-operation.on");
+
+            page.on("pageerror", record);
+            await page.route("**/call", slow);
+
+            late.push(true);
+            await page.click("#clean .clean-operation:not(.on):not(:has-text('Cluster similar values'))");
+            await page.click("#clean .clean-operation:has-text('Cluster similar values')");
+            await page.waitForSelector("#clean .clean-cluster");
+            await page.waitForTimeout(2000);
+
+            const chosen = await page.textContent("#clean .clean-operation.on");
+            const clusters = await page.locator("#clean .clean-cluster").count();
+
+            await page.unroute("**/call", slow);
+            page.off("pageerror", record);
+
+            await page.click("#clean button:has-text('Cancel')");
+            await page.waitForSelector("#clean", { state: "hidden" });
+
+            await page.evaluate(
+                async ({ id, before }) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { store } = await import("./js/core/store.js");
+
+                    await actions.close(id);
+                    before.active !== null && (await actions.activate(before.active));
+                    store.set({ mode: before.mode });
+                },
+                { id, before },
+            );
+
+            if (faults.length) throw new Error(faults.join(" | "));
+            if (chosen !== "Cluster similar values" || clusters !== 1) throw new Error(`${chosen}, ${clusters} clusters`);
+        },
+    ],
+    [
         "the pivot mode totals regions by year, shows shares, charts and drills into a cell",
         async (page) => {
             const start = Date.UTC(2024, 0, 1);
@@ -1374,6 +1448,78 @@ const steps = [
             if (lonely.dataset.rows !== 1) throw new Error(`${lonely.dataset.rows} unmatched managers`);
             if (folder.dataset.rows !== 24 || folder.files.length !== 12) throw new Error(JSON.stringify(folder));
             if (!schema.includes("source_file")) throw new Error(schema.join(", "));
+        },
+    ],
+    [
+        "two sources reconcile by key within a tolerance and export their mismatches",
+        async (page) => {
+            const dialog = ".dialog.reconcile";
+            const erp = resolve(out, "erp.csv");
+            const warehouse = resolve(out, "warehouse.csv");
+            const book = resolve(out, "mismatches.xlsx");
+
+            writeFileSync(erp, "invoice,region,amount\nA1,North,100\nA2,South,20\nA3,South,7\n");
+            writeFileSync(warehouse, "invoice,region,total\na1,North,100.004\na2,South,25\na4,West,3\n");
+            rmSync(book, { force: true });
+
+            const before = await page.evaluate(
+                async (paths) => {
+                    const { actions } = await import("./js/commands/actions.js");
+                    const { call } = await import("./js/core/ipc.js");
+                    const { store } = await import("./js/core/store.js");
+                    const kept = store.active;
+                    const mode = store.mode;
+                    const opened = [];
+
+                    for (const path of paths) opened.push((await call("datasets.open", { path })).id);
+
+                    await actions.refresh();
+                    await actions.activate(opened[0]);
+
+                    return { kept, mode, opened };
+                },
+                [erp, warehouse],
+            );
+            const [, right] = before.opened;
+
+            await page.evaluate(() => window.harness.emit("menu", "data.reconcile"));
+            await page.waitForSelector(`${dialog} .diff-chip`);
+            await page.selectOption(`${dialog} select[aria-label='Right source']`, String(right));
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys agree')`);
+
+            await page.click(`${dialog} button:has-text('Add a value')`);
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('2 keys differ')`);
+            await page.fill(`${dialog} input[aria-label='Tolerance as an amount']`, "0.01");
+            await page.waitForSelector(`${dialog} .diff-chip:has-text('1 key agree')`);
+            await page.waitForSelector(`${dialog} .reconcile-chart iframe`);
+            await page.waitForSelector(`${dialog} .diff-table td:has-text('West')`);
+
+            await page.click(`${dialog} [role=tab]:has-text('Different values')`);
+            await page.waitForSelector(`${dialog} .diff-table td:has-text('A2')`);
+
+            await page.evaluate((path) => window.harness.answers.save.push(path), book);
+            await page.click(`${dialog} button:has-text('Export to Excel')`);
+            await until(() => existsSync(book) && statSync(book).size > 1000, "the workbook");
+
+            await page.click(`${dialog} button:has-text('Open the mismatches')`);
+            await page.waitForSelector(dialog, { state: "hidden" });
+
+            const rows = await page.evaluate(async ({ kept, mode, opened }) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { call } = await import("./js/core/ipc.js");
+                const { store } = await import("./js/core/store.js");
+                const made = store.dataset;
+
+                for (const id of [...opened, made.id]) await call("datasets.close", { id });
+
+                await actions.refresh();
+                await actions.activate(kept);
+                store.set({ mode });
+
+                return made.rows;
+            }, before);
+
+            if (rows !== 3) throw new Error(`${rows} mismatches were opened`);
         },
     ],
     [
@@ -2529,7 +2675,18 @@ const steps = [
                 { cwd: root, stdio: "inherit" },
             );
             const other = await page.context().browser().newPage();
+
+            const slow = async (route) => {
+                const { endpoint } = route.request().postDataJSON();
+
+                if (endpoint === "live.poll") await new Promise((done) => setTimeout(done, 800));
+
+                await route.continue();
+            };
+
             try {
+                await other.route("**/call", slow);
+
                 const home = `http://127.0.0.1:${guestPort}/index.html`;
                 await until(
                     () =>

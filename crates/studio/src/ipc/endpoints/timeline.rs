@@ -12,20 +12,20 @@ use sera_desktop_core::{
 };
 
 use super::{
+    diff,
     processes::decode,
     project::{compose, locate, reopen},
 };
 use crate::{
     ipc::{arg, Endpoint, Fault},
     journal::{Kind, Source, Trace},
-    live::{Grant, Role},
     project::{Entry, Origin, Project},
-    timeline::{encode, now, seal, Store, BUDGET, LIMIT, STATE, TABLE},
+    timeline::{
+        encode, now, recording, seal, switch, Store, BUDGET, LIMIT, RESTORE, RESTORED, STATE, TABLE,
+    },
     Studio,
 };
 
-const RESTORED: &str = "restored";
-const RESTORE: &str = "restore.sera";
 const GONE: &str = "this moment is no longer in the timeline";
 const LOST: &str = "the data of this moment is no longer stored";
 
@@ -162,6 +162,13 @@ fn changes(store: &Store, timeline: &Timeline, text: &str, data: &[Data]) -> Vec
 }
 
 fn record(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let asked = args["asked"].as_bool().unwrap_or_default();
+
+    if !asked && !recording(&studio.settings) {
+        return Ok(json!({ "recorded": false }));
+    }
+
+    let _held = studio.timelines.hold();
     let store = store(studio, args);
     let mut timeline = store.load()?;
 
@@ -188,13 +195,45 @@ fn record(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn list(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let _held = studio.timelines.hold();
     let store = store(studio, args);
     let mut value = listing(&store.load()?);
     let (objects, bytes) = store.usage();
 
     value["stored"] = json!({ "objects": objects, "bytes": bytes });
+    value["recording"] = json!(recording(&studio.settings));
 
     Ok(value)
+}
+
+fn toggle(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let on: bool = arg(args, "on")?;
+
+    switch(&studio.settings, on)?;
+
+    Ok(json!({ "recording": on, "name": if on { "on" } else { "off" } }))
+}
+
+fn erase(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let every = args["every"].as_bool().unwrap_or_default();
+    let open: Vec<PathBuf> = studio
+        .session()
+        .datasets()
+        .iter()
+        .map(|dataset| dataset.path.clone())
+        .collect();
+
+    let _held = studio.timelines.hold();
+    let (stores, name) = match every {
+        true => (Store::every(&studio.settings), "every project"),
+        false => (vec![store(studio, args)], "this project"),
+    };
+    let kept = stores
+        .iter()
+        .map(|store| store.erase(&open))
+        .sum::<Result<usize, Fault>>()?;
+
+    Ok(json!({ "kept": kept, "name": name }))
 }
 
 fn plain(text: &str) -> String {
@@ -280,6 +319,7 @@ impl Return<'_> {
 }
 
 fn travel(studio: &Studio, args: &Value, name: Option<&str>) -> Result<Value, Fault> {
+    let _held = studio.timelines.hold();
     let store = store(studio, args);
     let mut timeline = store.load()?;
     let id: String = arg(args, "moment")?;
@@ -317,6 +357,7 @@ fn branch(studio: &Studio, args: &Value) -> Result<Value, Fault> {
 }
 
 fn checkpoint(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let _held = studio.timelines.hold();
     let store = store(studio, args);
     let mut timeline = store.load()?;
     let wanted: Option<String> = arg(args, "moment").ok().flatten();
@@ -451,6 +492,7 @@ fn shapes(before: &Moment, after: &Moment) -> Vec<Value> {
 }
 
 fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    let _held = studio.timelines.hold();
     let store = store(studio, args);
     let timeline = store.load()?;
     let before = Loaded::of(&store, &timeline, &arg::<String>(args, "before")?)?;
@@ -473,7 +515,12 @@ fn compare(studio: &Studio, args: &Value) -> Result<Value, Fault> {
     }))
 }
 
-pub fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
+fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault> {
+    if side.get("moment").is_none() {
+        return diff::side(studio, side);
+    }
+
+    let _held = studio.timelines.hold();
     let store = store(studio, side);
     let timeline = store.load()?;
     let found = moment(&timeline, side["moment"].as_str().unwrap_or_default())?;
@@ -488,28 +535,238 @@ pub fn side(studio: &Studio, side: &Value) -> Result<(String, Arc<Table>), Fault
     Ok((name, Arc::new(store.table(&data.table)?)))
 }
 
+fn differ(studio: &Studio, args: &Value) -> Result<Value, Fault> {
+    diff::compared(studio, args, side)
+}
+
 inventory::submit! { Endpoint("timeline.record", record) }
 inventory::submit! { Endpoint("timeline.list", list) }
 inventory::submit! { Endpoint("timeline.restore", restore) }
 inventory::submit! { Endpoint("timeline.branch", branch) }
 inventory::submit! { Endpoint("timeline.checkpoint", checkpoint) }
 inventory::submit! { Endpoint("timeline.compare", compare) }
-
-inventory::submit! { Grant("timeline.list", Role::Viewer) }
-inventory::submit! { Grant("timeline.compare", Role::Viewer) }
+inventory::submit! { Endpoint("timeline.diff", differ) }
+inventory::submit! { Endpoint("timeline.recording", toggle) }
+inventory::submit! { Endpoint("timeline.erase", erase) }
 
 inventory::submit! { Kind("time.restore", "Restored a moment of the timeline") }
 inventory::submit! { Kind("time.branch", "Started a branch of the timeline") }
 inventory::submit! { Kind("time.checkpoint", "Saved a checkpoint") }
+inventory::submit! { Kind("time.recording", "Switched the recording of the timeline") }
+inventory::submit! { Kind("time.erase", "Erased the timeline") }
 
 inventory::submit! { Trace("timeline.restore", "time.restore", Source::Result("/label")) }
 inventory::submit! { Trace("timeline.branch", "time.branch", Source::Result("/branch")) }
 inventory::submit! { Trace("timeline.checkpoint", "time.checkpoint", Source::Result("/name")) }
+inventory::submit! { Trace("timeline.recording", "time.recording", Source::Result("/name")) }
+inventory::submit! { Trace("timeline.erase", "time.erase", Source::Result("/name")) }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ipc::dispatch;
+    use crate::{
+        ipc::dispatch,
+        live::{Grant, Live},
+    };
+
+    fn sales(name: &str) -> (PathBuf, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("sera-timeline-{name}-{}", std::process::id()));
+        let csv = dir.join("sales.csv");
+
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&csv, "region,revenue\nNorth,10\nSouth,20\n").unwrap();
+
+        (dir, csv)
+    }
+
+    fn window(dir: &Path) -> &'static Studio {
+        let studio: &'static Studio = Box::leak(Box::new(attached(dir)));
+
+        studio.live.bind(Arc::new(move |run| run(studio)));
+
+        studio
+    }
+
+    #[test]
+    fn guests_reach_no_timeline_whatever_their_role() {
+        let (dir, csv) = sales("guests");
+        let (host, guest) = (window(&dir), window(&dir.join("guest")));
+        let opened = call(host, "datasets.open", json!({ "path": csv }));
+        let kept = call(host, "timeline.record", chart(&opened["id"], "bar"));
+        let id = kept["moment"]["id"].clone();
+        let past = json!({ "project": null, "moment": id, "index": 0 });
+        let present = json!({ "dataset": opened["id"] });
+
+        let asks = [
+            ("timeline.list", json!({ "project": null })),
+            ("timeline.list", json!({ "project": "C:/Other/plan.sera" })),
+            (
+                "timeline.compare",
+                json!({ "project": null, "before": id, "after": id }),
+            ),
+            ("timeline.diff", json!({ "before": past, "after": past })),
+            ("timeline.record", chart(&opened["id"], "line")),
+            ("timeline.restore", past.clone()),
+            ("timeline.branch", past.clone()),
+            (
+                "timeline.checkpoint",
+                json!({ "project": null, "moment": id, "name": "mine" }),
+            ),
+            ("timeline.recording", json!({ "on": false })),
+            ("timeline.erase", json!({ "every": true })),
+        ];
+
+        for role in ["viewer", "editor"] {
+            let hosted = call(
+                host,
+                "live.host",
+                json!({ "name": "Ada", "role": role, "scope": "local" }),
+            );
+            let code = json!({ "code": hosted["code"], "name": "Bob" });
+
+            call(guest, "live.join", code);
+
+            let link = guest.live.link().unwrap();
+
+            for (endpoint, args) in &asks {
+                let refused = link.call(endpoint, args).unwrap_err().to_string();
+
+                assert!(
+                    refused.contains("not shared"),
+                    "{role} {endpoint}: {refused}"
+                );
+                assert!(Grant::find(endpoint).is_none(), "{endpoint}");
+            }
+
+            let mixed = json!({ "before": past, "after": present });
+            let shared = json!({ "before": present, "after": present });
+
+            assert!(link.call("diff.compare", &mixed).is_err());
+            assert!(link.call("diff.compare", &shared).is_ok());
+
+            for endpoint in ["timeline.restore", "timeline.branch"] {
+                let refused = Live::route(guest, endpoint, &past).unwrap_err();
+
+                assert!(refused.to_string().contains("leave"), "{refused}");
+            }
+
+            call(guest, "live.stop", Value::Null);
+            call(host, "live.stop", Value::Null);
+        }
+
+        let listed = call(host, "timeline.list", json!({ "project": null }));
+
+        assert_eq!(listed["moments"].as_array().unwrap().len(), 1);
+        assert_eq!(listed["moments"][0]["name"], json!(""));
+        assert_eq!(listed["recording"], json!(true));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn records_and_checkpoints_in_parallel_lose_nothing() {
+        const WORKERS: usize = 6;
+        const ROUNDS: usize = 8;
+
+        let (dir, csv) = sales("parallel");
+        let studio = attached(&dir);
+        let opened = call(&studio, "datasets.open", json!({ "path": csv }));
+        let id = opened["id"].clone();
+
+        let work = |worker: usize| {
+            let kept = |round: usize| {
+                let name = format!("{worker}-{round}");
+                let made = call(&studio, "timeline.record", chart(&id, &name));
+                let moment = made["moment"]["id"].as_str()?.to_owned();
+                let ask = json!({ "project": null, "moment": moment, "name": name });
+
+                call(&studio, "timeline.checkpoint", ask);
+
+                Some((moment, name))
+            };
+
+            (0..ROUNDS).filter_map(kept).collect::<Vec<_>>()
+        };
+
+        let named: Vec<(String, String)> = std::thread::scope(|scope| {
+            let workers: Vec<_> = (0..WORKERS).map(|w| scope.spawn(move || work(w))).collect();
+
+            workers
+                .into_iter()
+                .flat_map(|worker| worker.join().unwrap())
+                .collect()
+        });
+
+        let store = Store::new(&studio.settings, None);
+        let timeline = store.load().unwrap();
+
+        assert_eq!(named.len(), WORKERS * ROUNDS);
+        assert_eq!(timeline.moments.len(), WORKERS * ROUNDS);
+
+        for (moment, name) in named {
+            assert_eq!(timeline.find(&moment).unwrap().name, name);
+        }
+
+        for object in timeline.objects() {
+            let stored = [STATE, TABLE].map(|kind| store.object(&object, kind).exists());
+
+            assert!(stored.contains(&true), "{object} is gone");
+        }
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn recording_can_stop_and_the_stored_copies_can_be_erased() {
+        let (dir, csv) = sales("off");
+        let studio = attached(&dir);
+        let opened = call(&studio, "datasets.open", json!({ "path": csv }));
+        let id = opened["id"].clone();
+        let list = || call(&studio, "timeline.list", json!({ "project": null }));
+
+        call(&studio, "timeline.record", chart(&id, "bar"));
+        call(&studio, "timeline.recording", json!({ "on": false }));
+
+        let skipped = call(&studio, "timeline.record", chart(&id, "line"));
+
+        assert_eq!(skipped["recorded"], json!(false));
+        assert_eq!(list()["moments"].as_array().unwrap().len(), 1);
+        assert_eq!(list()["recording"], json!(false));
+
+        let mut asked = chart(&id, "pie");
+
+        asked["asked"] = json!(true);
+
+        assert_eq!(
+            call(&studio, "timeline.record", asked)["recorded"],
+            json!(true)
+        );
+
+        let mut other = chart(&id, "bar");
+
+        other["project"] = json!(dir.join("other.sera"));
+        other["asked"] = json!(true);
+        call(&studio, "timeline.record", other.clone());
+        call(&studio, "timeline.erase", json!({ "project": null }));
+
+        assert_eq!(list()["stored"]["objects"], json!(0));
+        assert!(list()["moments"].as_array().unwrap().is_empty());
+
+        let there = |ask: &Value| call(&studio, "timeline.list", ask.clone())["stored"].clone();
+
+        assert_ne!(there(&other)["objects"], json!(0));
+
+        call(&studio, "timeline.erase", json!({ "every": true }));
+
+        assert_eq!(there(&other)["objects"], json!(0));
+
+        call(&studio, "timeline.recording", json!({ "on": true }));
+
+        assert_eq!(list()["recording"], json!(true));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     fn attached(dir: &Path) -> Studio {
         let studio = Studio::default();

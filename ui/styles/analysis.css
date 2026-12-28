@@ -132,6 +132,12 @@
     font-size: var(--text-sm);
 }
 
+.analysis-shown {
+    margin: 0;
+    color: var(--fg-3);
+    font-size: var(--text-sm);
+}
+
 .analysis-numbers {
     display: flex;
     flex-wrap: wrap;

@@ -32,14 +32,24 @@ class TimeMachine {
     #actions = null;
     #queue = Promise.resolve();
     #refused = "";
+    #guest = false;
 
     start(actions, dialog) {
         this.#actions = actions;
         this.#dialog = dialog;
 
         store.on("project", () => this.load());
+        store.on("live", () => this.guest === this.#guest || this.load());
 
         return this.load();
+    }
+
+    get guest() {
+        return store.live.mode === "guest";
+    }
+
+    get recording() {
+        return store.timeline?.recording !== false;
     }
 
     get args() {
@@ -71,10 +81,10 @@ class TimeMachine {
         return current.name || `moment ${number}`;
     }
 
-    record(state = snapshot()) {
-        if (store.live.mode === "guest") return Promise.resolve(null);
+    record(state = snapshot(), asked = true) {
+        if (this.guest) return Promise.resolve(null);
 
-        this.#queue = this.#queue.then(() => this.#record(state));
+        this.#queue = this.#queue.then(() => this.#record({ ...state, asked }));
 
         return this.#queue;
     }
@@ -99,11 +109,31 @@ class TimeMachine {
     }
 
     async load() {
+        this.#guest = this.guest;
+
+        if (this.#guest) return store.set({ timeline: null });
+
         const listed = await call("timeline.list", this.args).catch((error) => this.refuse(error));
 
         store.set({ timeline: listed });
 
         return listed;
+    }
+
+    async keep(on) {
+        await call("timeline.recording", { on });
+        await this.load();
+
+        toasts.show(on ? "Changes are recorded again" : "Changes are no longer recorded");
+    }
+
+    async erase(every) {
+        const { kept } = await call("timeline.erase", { ...this.args, every });
+
+        store.set({ travel: null, scrub: null });
+        await this.load();
+
+        toasts.show(kept ? `Timeline erased · copies kept for open datasets: ${kept}` : "Timeline erased");
     }
 
     async travel(endpoint, moment, extra = {}) {

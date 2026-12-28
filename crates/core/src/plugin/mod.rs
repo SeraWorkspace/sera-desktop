@@ -876,7 +876,7 @@ mod tests {
         "api": "^2",
         "capabilities": ["python"],
         "sources": [{ "extensions": ["hosted"], "function": "read" }],
-        "transforms": [{ "function": "scale" }],
+        "transforms": [{ "function": "stretch" }],
         "exporters": [{ "extension": "hosted", "function": "write" }]
     }"#;
 
@@ -888,7 +888,7 @@ mod tests {
         std::fs::write(folder.join(MANIFEST), manifest).unwrap();
         std::fs::write(
             folder.join("main.py"),
-            "def read(text):\n    pass\n\ndef scale(frame, name, by):\n    pass\n\ndef write(frame):\n    pass\n",
+            "def read(text):\n    pass\n\ndef stretch(frame, name, by):\n    pass\n\ndef write(frame):\n    pass\n",
         )
         .unwrap();
         folder
@@ -937,7 +937,7 @@ mod tests {
         assert_eq!(table.shape(), (2, 1));
         let script = Script {
             name: "x".into(),
-            code: "table.scale(\"value\", 3);".into(),
+            code: "table.stretch(\"value\", 3);".into(),
             enabled: true,
         };
         let scaled = run(&table, &[script], Limits::default()).table.unwrap();

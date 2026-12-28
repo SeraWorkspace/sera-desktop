@@ -2418,7 +2418,10 @@ const steps = [
                     "Chart()",
                 ].join("\n"),
             );
-            await page.click("#notebook .notebook-cell:nth-child(9) .output-open", { force: true, timeout: 30000 });
+            const chart = page.locator("#notebook .notebook-cell:nth-child(9) .output-chart");
+
+            await chart.hover({ timeout: 60000 });
+            await chart.locator(".output-open").click({ timeout: 60000 });
             await page.waitForSelector("#figures .figure-item[aria-selected='true']");
             const target = resolve(out, "figure.svg");
             await page.evaluate((path) => window.harness.answers.save.push(path), target);

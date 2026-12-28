@@ -41,6 +41,7 @@ Every template gives:
 - When the source file changes on disk, or its processes or scripts change it, each analysis made from it runs again with the same roles and options and its dataset is reloaded in place. This lasts while the app is open: after you close it, the dataset keeps its last result, and running the template again links it back.
 - Missing values are left out the way pandas leaves them out: a row without a user, a customer or a date does not count, and an empty amount adds nothing.
 - RFM scores rank customers first, so equal values still split into five groups, as `pd.qcut(values.rank(method="first"), 5)` does.
+- The chart stays readable on long histories: it draws the 24 most recent cohorts over at most 24 periods, the 8 largest segments of a funnel and the first 40 items of a Pareto. A line under the chart says how many are drawn; the dataset and the pandas code always hold them all.
 - Cohort weeks start on Monday and are labelled the way pandas prints weekly periods, such as `2024-12-30/2025-01-05`.
 - [Plugins](plugins.md) can add templates through the `analyses` extension point: a Rhai function receives the table and the chosen columns and returns a table, a summary and a chart.
 

@@ -3,12 +3,15 @@ mod cadence;
 mod cron;
 mod notebook;
 mod notify;
+mod process;
 mod project;
 mod report;
+mod scheduler;
 
 use std::{
+    panic::{catch_unwind, AssertUnwindSafe},
     path::Path,
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -20,9 +23,13 @@ pub use cadence::{all as cadences, find as cadence, Cadence};
 pub use cron::{at, Cron};
 pub use notify::{all as notifiers, deliver, desktop_with, post_with, Notifier};
 pub use project::{entries, refresh};
+pub use scheduler::Scheduler;
 
 const GRACE: i64 = 5 * 60_000;
 const MISSED: usize = 10_000;
+
+pub const LIMIT: f64 = 60.0;
+pub const LONGEST: f64 = 7.0 * 24.0 * 60.0;
 
 pub fn now() -> i64 {
     SystemTime::now()
@@ -53,9 +60,30 @@ pub struct Target {
     pub export: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interpreter: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<f64>,
+}
+
+pub fn bounded(minutes: f64) -> Result<f64, String> {
+    match minutes > 0.0 && minutes <= LONGEST {
+        true => Ok(minutes),
+        false => Err(format!(
+            "{minutes} is not a time limit: give the minutes, up to {LONGEST} (7 days)"
+        )),
+    }
 }
 
 impl Target {
+    pub fn minutes(&self) -> f64 {
+        self.limit
+            .and_then(|minutes| bounded(minutes).ok())
+            .unwrap_or(LIMIT)
+    }
+
+    pub fn patience(&self) -> Duration {
+        Duration::from_secs_f64(self.minutes() * 60.0)
+    }
+
     pub fn anchored(&self) -> Target {
         let folder = Path::new(&self.path).parent().unwrap_or(Path::new(""));
 
@@ -181,7 +209,13 @@ impl Outcome {
 
 pub type Execute = fn(&Target, &mut Vec<String>) -> Result<Outcome, String>;
 
-pub struct Kind(pub &'static str, pub &'static str, pub Execute);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lane {
+    Shared,
+    Apart,
+}
+
+pub struct Kind(pub &'static str, pub &'static str, pub Execute, pub Lane);
 
 inventory::collect!(Kind);
 
@@ -192,6 +226,15 @@ impl Kind {
 
     pub fn title(&self) -> &'static str {
         self.1
+    }
+
+    pub fn lane(&self) -> Lane {
+        self.3
+    }
+
+    fn run(&self, target: &Target, log: &mut Vec<String>) -> Result<Outcome, String> {
+        catch_unwind(AssertUnwindSafe(|| (self.2)(target, log)))
+            .unwrap_or_else(|_| Err("the run stopped unexpectedly, see the crash reports".into()))
     }
 }
 
@@ -212,10 +255,10 @@ pub fn kind(id: &str) -> Option<&'static Kind> {
     inventory::iter::<Kind>.into_iter().find(|k| k.0 == id)
 }
 
-inventory::submit! { Kind("project", "Refresh a whole project", refresh) }
-inventory::submit! { Kind("pipeline", "Run one dataset's pipeline", refresh) }
-inventory::submit! { Kind("notebook", "Run a notebook", notebook::run) }
-inventory::submit! { Kind("report", "Refresh a notebook report", report::run) }
+inventory::submit! { Kind("project", "Refresh a whole project", refresh, Lane::Shared) }
+inventory::submit! { Kind("pipeline", "Run one dataset's pipeline", refresh, Lane::Shared) }
+inventory::submit! { Kind("notebook", "Run a notebook", notebook::run, Lane::Apart) }
+inventory::submit! { Kind("report", "Refresh a notebook report", report::run, Lane::Apart) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Due {
@@ -269,7 +312,7 @@ pub fn execute(job: &Job, trigger: Trigger, slot: Option<i64>) -> Run {
 
     let result = kind(&job.target.kind)
         .ok_or_else(|| unknown(&job.target.kind))
-        .and_then(|kind| (kind.2)(&job.target.anchored(), &mut log));
+        .and_then(|kind| kind.run(&job.target.anchored(), &mut log));
 
     let mut run = Run {
         job: job.id.clone(),
@@ -337,28 +380,7 @@ fn started(job: &Job, due: Due) -> Option<Run> {
 }
 
 pub fn tick(book: &Book, history: &History, at: i64) -> Result<Vec<Run>, String> {
-    let past = history.all()?;
-    let mut runs = Vec::new();
-
-    for job in book.jobs()? {
-        let due = due(&job, last(&past, &job.id), at);
-
-        let (Due::Now(slot) | Due::Missed { slot, .. }) = due else {
-            continue;
-        };
-
-        if !history.claim(&job.id, slot)? {
-            continue;
-        }
-
-        if let Some(mut run) = started(&job, due) {
-            finish(&job, &mut run, history);
-            history.release(&job.id, slot);
-            runs.push(run);
-        }
-    }
-
-    Ok(runs)
+    Scheduler::default().tick(book, history, at, &|_| ())
 }
 
 #[cfg(test)]

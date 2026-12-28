@@ -15,6 +15,10 @@ const EXACT = "Restored exactly: every table matches the fingerprint recorded wi
 
 const DRIFTED = "Restored, but a table differs from the fingerprint recorded with this moment.";
 
+const ERASE =
+    "This deletes the moments, the checkpoints and the copies of the data kept with them, and cannot be undone. " +
+    "Copies an open dataset reads stay; a saved project that reads a restored copy will no longer find it.";
+
 const VERDICTS = {
     true: ["exact", EXACT],
     false: ["drifted", DRIFTED],
@@ -75,6 +79,30 @@ export class TimelinePanel extends View {
             "aria-label": "Checkpoint name",
             onkeydown: (e) => e.key === "Enter" && this.checkpoint(),
         });
+        this.recording = h("input", {
+            type: "checkbox",
+            onchange: (e) => time.keep(e.target.checked),
+        });
+        this.warning = h(
+            "div.timeline-erase",
+            { hidden: true, role: "group", "aria-label": "Erase the timeline" },
+            h("p", {}, ERASE),
+            h(
+                "div.timeline-choices",
+                {},
+                button("Erase this project's timeline", "x", { run: () => this.erase(false) }),
+                button("Erase every timeline", "x", { run: () => this.erase(true) }),
+                button("Cancel", "x", { run: () => this.warn(false) }),
+            ),
+        );
+        this.eraser = button("Erase…", "x", { run: () => this.warn(this.warning.hidden) });
+        this.storage = h(
+            "div.timeline-storage",
+            {},
+            h("label.timeline-recording", {}, this.recording, h("span", {}, "Record changes")),
+            this.eraser,
+            this.warning,
+        );
         this.branchName = h("input.timeline-name", {
             placeholder: "Branch name",
             "aria-label": "Branch name",
@@ -91,6 +119,17 @@ export class TimelinePanel extends View {
 
     pick(moment) {
         store.set({ scrub: moment?.id ?? null });
+    }
+
+    warn(on) {
+        this.warning.hidden = !on;
+        on && this.warning.scrollIntoView({ block: "nearest" });
+    }
+
+    async erase(every) {
+        this.warn(false);
+
+        await time.erase(every);
     }
 
     async checkpoint() {
@@ -268,12 +307,16 @@ export class TimelinePanel extends View {
     render() {
         const line = time.line;
 
-        if (!store.timeline || !line.length) return this.fill(h("p.empty", {}, EMPTY));
+        this.recording.checked = time.recording;
+
+        if (time.guest) return this.fill(h("p.empty", {}, "The timeline of the host is not shared."));
+        if (!store.timeline) return this.fill(h("p.empty", {}, EMPTY));
+        if (!line.length) return this.fill(h("p.empty", {}, EMPTY), this.storage);
 
         const moment = this.picked;
         const at = Math.max(0, line.indexOf(moment));
 
         this.detail.replaceChildren(this.details(moment), this.actions(moment));
-        this.fill(this.branches(), this.chart(line, at), this.detail, this.stored());
+        this.fill(this.branches(), this.chart(line, at), this.detail, this.stored(), this.storage);
     }
 }

@@ -21,6 +21,7 @@ pub mod plugin;
 pub mod pool;
 pub mod process;
 pub mod profile;
+pub mod publish;
 pub mod reconcile;
 pub mod repro;
 pub mod schedule;

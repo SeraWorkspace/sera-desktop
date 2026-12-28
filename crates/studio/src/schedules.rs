@@ -1,15 +1,12 @@
 use std::{
     panic::{catch_unwind, AssertUnwindSafe},
     path::PathBuf,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Mutex,
-    },
+    sync::{Arc, Mutex},
     thread,
     time::Duration,
 };
 
-use sera_desktop_core::schedule::{self, Book, History, Run};
+use sera_desktop_core::schedule::{self, Book, History, Run, Scheduler};
 
 use crate::Settings;
 
@@ -22,25 +19,11 @@ const PULSE: Duration = Duration::from_secs(20);
 
 type Listener = Box<dyn Fn(&[Run]) + Send + Sync>;
 
-struct Turn<'a>(&'a AtomicBool);
-
-impl<'a> Turn<'a> {
-    fn take(running: &'a AtomicBool) -> Option<Self> {
-        (!running.swap(true, Ordering::AcqRel)).then_some(Self(running))
-    }
-}
-
-impl Drop for Turn<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
-}
-
 #[derive(Default)]
 pub struct Schedules {
     folder: Mutex<Option<PathBuf>>,
     listener: Mutex<Option<Listener>>,
-    running: AtomicBool,
+    scheduler: Scheduler,
 }
 
 impl Schedules {
@@ -90,14 +73,10 @@ impl Schedules {
     }
 
     pub fn tick(&self) -> Result<Vec<Run>, String> {
-        let Some(_turn) = Turn::take(&self.running) else {
-            return Ok(Vec::new());
-        };
-
-        let runs = schedule::tick(&self.book(), &self.history(), schedule::now())?;
-
-        self.announce(&runs);
-        Ok(runs)
+        self.scheduler
+            .tick(&self.book(), &self.history(), schedule::now(), &|run| {
+                self.announce(std::slice::from_ref(run))
+            })
     }
 }
 
@@ -108,28 +87,48 @@ fn pulse(tick: &impl Fn() -> Result<Vec<Run>, String>) -> Option<String> {
     }
 }
 
-pub fn start(
-    tick: impl Fn() -> Result<Vec<Run>, String> + Send + 'static,
-    warn: impl Fn(&str) + Send + 'static,
-) -> std::io::Result<()> {
-    let watch = move || {
-        let mut told = None;
+struct Watch<T, W> {
+    tick: T,
+    warn: W,
+    told: Mutex<Option<String>>,
+}
 
-        loop {
-            let fault = pulse(&tick);
+impl<T: Fn() -> Result<Vec<Run>, String>, W: Fn(&str)> Watch<T, W> {
+    fn beat(&self) {
+        let fault = pulse(&self.tick);
+        let mut told = self.told.lock().unwrap_or_else(|p| p.into_inner());
 
-            if let Some(cause) = fault.as_deref().filter(|_| fault != told) {
-                warn(cause);
-            }
-
-            told = fault;
-            thread::sleep(PULSE);
+        if let Some(cause) = fault.as_deref().filter(|_| fault != *told) {
+            (self.warn)(cause);
         }
+
+        *told = fault;
+    }
+}
+
+pub fn start(
+    tick: impl Fn() -> Result<Vec<Run>, String> + Send + Sync + 'static,
+    warn: impl Fn(&str) + Send + Sync + 'static,
+) -> std::io::Result<()> {
+    let watch = Arc::new(Watch {
+        tick,
+        warn,
+        told: Mutex::default(),
+    });
+
+    let beats = move || loop {
+        let watch = watch.clone();
+
+        let _ = thread::Builder::new()
+            .name("scheduled-runs".into())
+            .spawn(move || watch.beat());
+
+        thread::sleep(PULSE);
     };
 
     thread::Builder::new()
         .name("schedules".into())
-        .spawn(watch)
+        .spawn(beats)
         .map(drop)
 }
 
@@ -138,18 +137,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_run_that_panics_gives_its_turn_back() {
-        let running = AtomicBool::new(false);
-
-        let fault = pulse(&|| {
-            let _turn = Turn::take(&running);
-
-            panic!("expected by the test")
-        });
+    fn a_tick_that_panics_is_reported() {
+        let fault = pulse(&|| panic!("expected by the test"));
 
         assert!(fault.unwrap().contains("crash reports"));
-        assert!(Turn::take(&running).is_some());
         assert_eq!(pulse(&|| Err("no folder".into())).unwrap(), "no folder");
         assert!(pulse(&|| Ok(Vec::new())).is_none());
+    }
+
+    #[test]
+    fn the_same_cause_is_told_once() {
+        let told = Mutex::new(Vec::new());
+
+        let watch = Watch {
+            tick: || Err("no folder".to_owned()),
+            warn: |cause: &str| told.lock().unwrap().push(cause.to_owned()),
+            told: Mutex::default(),
+        };
+
+        watch.beat();
+        watch.beat();
+
+        assert_eq!(*told.lock().unwrap(), ["no folder"]);
     }
 }

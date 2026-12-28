@@ -19,6 +19,8 @@ export class CanvasView extends View {
     #mounted = new Map();
     #drawn = new Map();
     #shapes = new Map();
+    #placed = new Map();
+    #wired = [];
     #press = null;
     #frame = 0;
 
@@ -85,6 +87,8 @@ export class CanvasView extends View {
 
     shapes(list) {
         this.#shapes = new Map(list.map((shape) => [shape.id, shape]));
+        this.#placed.clear();
+        this.#wired = [];
         this.schedule();
     }
 
@@ -129,10 +133,24 @@ export class CanvasView extends View {
             .forEach(([id, node]) => {
                 node.remove();
                 this.#mounted.delete(id);
+                this.#placed.delete(id);
             });
-        shown.forEach((card) => this.place(this.#mounted.get(card.id) ?? this.mount(card), card));
+        shown.forEach((card) => this.settle(this.#mounted.get(card.id) ?? this.mount(card), card));
         this.board.dataset.cards = String(cards.length);
         this.board.dataset.mounted = String(this.#mounted.size);
+        this.rewire(cards, [...ids].join());
+    }
+
+    settle(node, card) {
+        if (this.#placed.get(card.id) === card && !kinds.get(card.kind)?.drawn) return;
+        this.#placed.set(card.id, card);
+        this.place(node, card);
+    }
+
+    rewire(cards, shown) {
+        const wired = [cards, store.canvas?.links, shown];
+        if (wired.every((part, at) => part === this.#wired[at])) return;
+        this.#wired = wired;
         this.wire(cards);
     }
 

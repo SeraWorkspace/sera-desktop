@@ -2089,6 +2089,39 @@ const steps = [
                 await time.restore(time.find(id));
             }, first);
             await page.waitForSelector(`${panel} .timeline-verdict.exact`);
+
+            const stored = () =>
+                machine(async () => {
+                    const { time } = await import("./js/commands/timeline.js");
+                    const listed = await time.load();
+
+                    return { objects: listed.stored.objects, moments: listed.moments.length };
+                });
+            const passive = () =>
+                machine(async () => {
+                    const { time, snapshot } = await import("./js/commands/timeline.js");
+                    const done = await time.record(snapshot(), false);
+
+                    return done.recorded;
+                });
+
+            await page.click(`${panel} .timeline-recording input`);
+            await page.waitForSelector(".toast:has-text('Changes are no longer recorded')");
+            await chart({ title: "Not recorded" });
+
+            if (await passive()) throw new Error("a change was recorded while recording is off");
+
+            await page.click(`${panel} .timeline-storage button:has-text('Erase…')`);
+            await page.click(`${panel} .timeline-erase button:has-text("Erase this project's timeline")`);
+            await until(async () => (await stored()).moments === 0, "an empty timeline");
+
+            const left = await stored();
+
+            if (left.objects !== 0) throw new Error(`${left.objects} copies are still stored`);
+
+            await page.click(`${panel} .timeline-recording input`);
+            await page.waitForSelector(".toast:has-text('Changes are recorded again')");
+            await until(passive, "a moment once recording is back");
         },
     ],
     [
@@ -2666,6 +2699,12 @@ const steps = [
                         n.notebooks.open(s.store.sharing.shared[0].path),
                     ),
                 );
+                const timeline = await other.evaluate(() =>
+                    import("./js/core/store.js").then((m) => m.store.timeline),
+                );
+
+                if (timeline !== null) throw new Error("a guest sees a timeline");
+
                 const area = other.locator("#notebook .notebook-cell:nth-child(3) textarea");
                 await area.click();
                 await area.fill("totals = {'shared': 1}\ntotals");

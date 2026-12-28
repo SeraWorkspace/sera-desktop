@@ -21,7 +21,7 @@ const ACTIONS: [(&str, &str, Action); 4] = [
     ("list", "every saved schedule and its next run", list),
     (
         "run",
-        "<schedule | file> [--export <file>]  run now, headless",
+        "<schedule | file> [--export <file>] [--limit <minutes>]  run now, headless",
         run,
     ),
     ("due", "run every schedule that is due, then exit", due),
@@ -34,6 +34,7 @@ const ACTIONS: [(&str, &str, Action); 4] = [
 
 const SHOWN: usize = 20;
 const EXPORT: &str = "--export";
+const LIMIT: &str = "--limit";
 const PATIENCE: Duration = Duration::from_secs(30);
 
 const EXTENSIONS: [(&str, &str); 3] = [
@@ -108,7 +109,7 @@ fn list(_: &[String]) -> Result<String, String> {
     ))
 }
 
-fn option(args: &[String], name: &str) -> Result<Option<String>, String> {
+fn option(args: &[String], name: &str, sample: &str) -> Result<Option<String>, String> {
     let Some(at) = args.iter().position(|arg| arg == name) else {
         return Ok(None);
     };
@@ -116,7 +117,17 @@ fn option(args: &[String], name: &str) -> Result<Option<String>, String> {
     args.get(at + 1)
         .cloned()
         .map(Some)
-        .ok_or_else(|| format!("{name} needs a file, such as {name} out/sales.csv"))
+        .ok_or_else(|| format!("{name} needs a value, such as {name} {sample}"))
+}
+
+fn limit(args: &[String]) -> Result<Option<f64>, String> {
+    option(args, LIMIT, "90")?
+        .map(|text| {
+            text.parse()
+                .map_err(|_| format!("{text} is not a number of minutes"))
+                .and_then(schedule::bounded)
+        })
+        .transpose()
 }
 
 fn adhoc(path: &str, export: Option<String>) -> Result<Job, String> {
@@ -188,15 +199,18 @@ fn report(run: &Run) -> Result<String, String> {
 fn run(args: &[String]) -> Result<String, String> {
     let name = args.first().ok_or("run needs a schedule or a file")?;
     let (book, history) = book();
-    let export = option(args, EXPORT)?;
+    let export = option(args, EXPORT, "out/sales.csv")?;
+    let limit = limit(args)?;
 
-    let job = match book.job(name)? {
+    let mut job = match book.job(name)? {
         Some(mut job) => {
             job.target.export = export.or(job.target.export);
             job
         }
         None => adhoc(name, export)?,
     };
+
+    job.target.limit = limit.or(job.target.limit);
 
     kind(&job.target.kind).ok_or_else(|| schedule::unknown(&job.target.kind))?;
 

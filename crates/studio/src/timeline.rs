@@ -2,8 +2,11 @@ use std::{
     collections::BTreeSet,
     fs, io,
     path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+use serde_json::Value;
 
 use sera_desktop_core::{sink, source, timeline::Timeline, Fingerprint, Table};
 
@@ -14,11 +17,36 @@ const INDEX: &str = "timeline.json";
 const OBJECTS: &str = "objects";
 const UNSAVED: &str = "unsaved";
 const STAGED: &str = "tmp";
+const RECORDING: &str = "timeline.recording";
 
+pub const RESTORED: &str = "restored";
+pub const RESTORE: &str = "restore.sera";
 pub const TABLE: &str = "parquet";
 pub const STATE: &str = "json";
 pub const LIMIT: usize = 400;
 pub const BUDGET: u64 = 2 * 1024 * 1024 * 1024;
+
+pub fn recording(settings: &Settings) -> bool {
+    settings.get(RECORDING) != Some(Value::Bool(false))
+}
+
+pub fn switch(settings: &Settings, on: bool) -> io::Result<()> {
+    let value = match on {
+        true => Value::Null,
+        false => Value::Bool(false),
+    };
+
+    settings.set(RECORDING, value)
+}
+
+#[derive(Default)]
+pub struct Timelines(Mutex<()>);
+
+impl Timelines {
+    pub fn hold(&self) -> MutexGuard<'_, ()> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 pub fn now() -> u64 {
     SystemTime::now()
@@ -45,6 +73,26 @@ fn staged(path: &Path, bytes: &[u8]) -> io::Result<()> {
     fs::rename(staging, path)
 }
 
+fn same(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/").to_lowercase()
+}
+
+fn removed(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+fn files(folder: &Path) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file())
+}
+
 pub struct Store(PathBuf);
 
 impl Store {
@@ -56,6 +104,38 @@ impl Store {
         let folder = Fingerprint::of(&key).to_string();
 
         Self(settings.directory().join(FOLDER).join(folder))
+    }
+
+    pub fn every(settings: &Settings) -> Vec<Self> {
+        fs::read_dir(settings.directory().join(FOLDER))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.is_dir())
+            .map(Self)
+            .collect()
+    }
+
+    pub fn erase(&self, open: &[PathBuf]) -> Result<usize, Fault> {
+        let open: BTreeSet<String> = open.iter().map(|path| same(path)).collect();
+        let indexes = [INDEX, RESTORE].map(|name| self.0.join(name));
+        let objects = files(&self.0.join(OBJECTS));
+        let copies: Vec<PathBuf> = files(&self.0.join(RESTORED)).collect();
+        let (kept, spare): (Vec<_>, Vec<_>) = copies
+            .into_iter()
+            .partition(|path| open.contains(&same(path)));
+
+        for path in indexes.into_iter().chain(objects).chain(spare) {
+            removed(&path).map_err(|e| {
+                Fault::new(format!(
+                    "{} could not be erased, close what uses it and erase again: {e}",
+                    path.display()
+                ))
+            })?;
+        }
+
+        Ok(kept.len())
     }
 
     pub fn folder(&self) -> &Path {
@@ -198,6 +278,37 @@ mod tests {
         assert!(refused.starts_with("the timeline cannot be read"));
         assert!(refused.contains(INDEX));
         assert_eq!(unsaved.load().unwrap(), Timeline::default());
+
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn erasing_leaves_only_the_copies_an_open_dataset_reads() {
+        let dir = std::env::temp_dir().join(format!("sera-timeline-erase-{}", std::process::id()));
+        let settings = Settings::default();
+
+        settings.attach(&dir.join("settings.json"));
+
+        let store = Store::new(&settings, None);
+        let copies = store.folder().join(RESTORED);
+        let (read, spare) = (copies.join("read.parquet"), copies.join("spare.parquet"));
+
+        store.put(b"{}", STATE).unwrap();
+        store.save(&Timeline::default()).unwrap();
+        fs::create_dir_all(&copies).unwrap();
+        [&read, &spare].map(|path| fs::write(path, "rows").unwrap());
+        fs::write(store.folder().join(INDEX), "{ broken").unwrap();
+
+        let opened = PathBuf::from(read.to_string_lossy().replace('\\', "/"));
+
+        assert_eq!(Store::every(&settings).len(), 1);
+        assert_eq!(store.erase(&[opened]).unwrap(), 1);
+        assert_eq!(store.usage(), (0, 0));
+        assert_eq!(store.load().unwrap(), Timeline::default());
+        assert!(read.exists());
+        assert!(!spare.exists());
+        assert_eq!(store.erase(&[]).unwrap(), 0);
+        assert!(!read.exists());
 
         let _ = fs::remove_dir_all(dir);
     }

@@ -13,6 +13,7 @@ use crate::{
 
 const CODE: &str = include_str!("code/funnel.py");
 const STEPS: usize = 64;
+const SHOWN: usize = 8;
 const ASSEMBLE: &str = concat!(
     "seen.groupby(level=0).apply(reached)",
     ".reset_index(level=0).reset_index(drop=True)",
@@ -130,8 +131,8 @@ fn reached(masks: &BTreeMap<(usize, usize), u64>, steps: usize, segment: usize) 
             let prefix = u64::MAX >> (63 - k);
 
             masks
-                .iter()
-                .filter(|((s, _), mask)| *s == segment && *mask & prefix == prefix)
+                .range((segment, 0)..(segment + 1, 0))
+                .filter(|(_, mask)| *mask & prefix == prefix)
                 .count() as f64
         })
         .collect()
@@ -162,7 +163,18 @@ fn table(found: &[Reached], steps: &[String], segmented: Option<&str>) -> crate:
         .finish()
 }
 
-fn picture(found: &[Reached], steps: &[String], segmented: bool) -> Picture {
+fn largest(found: &[Reached]) -> Vec<&Reached> {
+    let mut shown: Vec<&Reached> = found.iter().collect();
+
+    if shown.len() > SHOWN {
+        shown.sort_by(|a, b| b.users[0].total_cmp(&a.users[0]));
+        shown.truncate(SHOWN);
+    }
+
+    shown
+}
+
+fn picture(found: &[&Reached], steps: &[String], segmented: bool) -> Picture {
     match segmented {
         false => Picture::new(
             "funnel",
@@ -248,6 +260,13 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
     let entered = found.iter().map(|r| r.users[0]).sum::<f64>();
     let converted = found.iter().map(|r| r.users[steps.len() - 1]).sum::<f64>();
 
+    let shown = largest(&found);
+    let note = format!(
+        "The chart shows the {} largest of {} segments. The dataset holds them all.",
+        shown.len(),
+        found.len(),
+    );
+
     let summary = format!(
         "{} of {} users who reached {} went on to {} ({}%).",
         converted,
@@ -259,9 +278,10 @@ fn run(ask: &Ask<'_>) -> Result<Analysis, String> {
 
     Ok(Analysis::new(
         table(&found, &steps, segmented),
-        picture(&found, &steps, segmented.is_some()),
+        picture(&shown, &steps, segmented.is_some()),
     )
     .says(summary)
+    .notes(shown.len() < found.len(), note)
     .counts(&[
         ("entered", entered),
         ("converted", converted),
@@ -357,5 +377,44 @@ mod tests {
         );
         assert_eq!(found.picture.variant, "grouped");
         assert!(found.code.contains("groupby(level=0)"));
+        assert!(found.note.is_empty());
+    }
+
+    #[test]
+    fn thousands_of_segments_draw_the_largest_and_keep_the_table_whole() {
+        const SEGMENTS: usize = 5_000;
+
+        let mut builder = crate::store::TableBuilder::new(["user", "event", "city"]);
+        let mut push = |user: String, event: &str, city: usize| {
+            builder.push_row([user, event.to_owned(), format!("c{city:04}")].iter());
+        };
+
+        for city in 0..SEGMENTS {
+            let users = if city >= SEGMENTS - 3 { 3 } else { 1 };
+
+            for user in 0..users {
+                push(format!("{city}-{user}"), "visit", city);
+            }
+
+            push(format!("{city}-0"), "paid", city);
+        }
+
+        let data = builder.finish();
+        let roles = pairs(&[("user", "user"), ("step", "event"), ("segment", "city")]);
+        let options = pairs(&[("steps", "visit, paid")]);
+        let found = find("funnel")
+            .unwrap()
+            .run(&ask(&data, &roles, &options))
+            .unwrap();
+        let named = found.picture.kwargs["series_names"].as_array().unwrap();
+
+        assert_eq!(found.table.shape().0, SEGMENTS * 2);
+        assert_eq!(named.len(), 8);
+        assert_eq!(named[..3], ["c4997", "c4998", "c4999"]);
+        assert_eq!(found.picture.kwargs["series"].as_array().unwrap().len(), 8);
+        assert_eq!(
+            found.note,
+            "The chart shows the 8 largest of 5000 segments. The dataset holds them all."
+        );
     }
 }

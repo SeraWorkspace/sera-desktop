@@ -170,11 +170,9 @@ export class DiffDialog {
 
     async run() {
         this.summary.replaceChildren(h("span.diff-status", {}, "Comparing…"));
-        const report = await call("diff.compare", {
-            before: side(this.before.value),
-            after: side(this.after.value),
-            key: this.#wanted,
-        }).catch((error) => {
+        const [before, after] = [this.before, this.after].map((select) => side(select.value));
+        const endpoint = before.moment || after.moment ? "timeline.diff" : "diff.compare";
+        const report = await call(endpoint, { before, after, key: this.#wanted }).catch((error) => {
             this.summary.replaceChildren(h("span.diff-status.bad", {}, String(error?.message ?? error)));
             return null;
         });

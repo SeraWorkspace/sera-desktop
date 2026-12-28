@@ -43,6 +43,7 @@ mod plugins;
 pub mod processes;
 pub mod project;
 mod python;
+mod reconcile;
 mod recovery;
 mod report;
 mod samples;

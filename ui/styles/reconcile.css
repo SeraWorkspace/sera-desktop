@@ -1,0 +1,118 @@
+.dialog.reconcile {
+    width: min(1080px, 94vw);
+    height: min(860px, 90vh);
+    margin-top: -4vh;
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
+}
+
+.reconcile-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: var(--space-5);
+}
+
+.reconcile-sides .icon-button {
+    width: var(--control-h);
+    height: var(--control-h);
+    margin-bottom: 2px;
+}
+
+.reconcile-plan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1.2fr)) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+    max-height: 190px;
+    overflow: auto;
+}
+
+.reconcile-group,
+.reconcile-pairs {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.reconcile-group > .link {
+    justify-self: start;
+}
+
+.reconcile-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--fg-3);
+}
+
+.reconcile-pair select,
+.reconcile-controls select,
+.reconcile-controls input {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-h);
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--fg);
+    font: var(--text-sm) var(--font);
+}
+
+.reconcile-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.reconcile-controls span::first-letter {
+    text-transform: none;
+}
+
+.reconcile .diff-body {
+    grid-auto-rows: max-content;
+}
+
+.reconcile-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+}
+
+.reconcile-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.reconcile-number.ok {
+    color: var(--ok);
+}
+
+.reconcile-number.bad {
+    color: var(--bad);
+}
+
+.reconcile-whole td {
+    font-weight: var(--weight-strong);
+}
+
+.reconcile .diff-table th:not(:first-child) {
+    text-align: right;
+}
+
+.reconcile .diff-table {
+    flex: none;
+}
+
+.reconcile-chart {
+    margin: 0;
+}
+
+.reconcile-chart iframe {
+    display: block;
+    width: 100%;
+    height: 272px;
+    border: 0;
+    border-radius: var(--radius-sm);
+}

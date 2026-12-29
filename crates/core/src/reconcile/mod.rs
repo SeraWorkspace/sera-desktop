@@ -98,6 +98,12 @@ pub struct Entry {
     pub right: Option<usize>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Empty {
+    pub column: String,
+    pub count: usize,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Side {
     pub rows: usize,
@@ -106,6 +112,7 @@ pub struct Side {
     pub unkeyed: usize,
     pub first: Vec<u32>,
     pub sums: Vec<Vec<f64>>,
+    pub empty: Vec<Empty>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -182,10 +189,23 @@ impl<'a> Source<'a> {
     }
 }
 
+fn filled(column: &Column, numbers: &[f64], row: usize) -> bool {
+    column.validity().get(row) && numbers[row].is_finite()
+}
+
 fn value(column: &Column, numbers: &[f64], row: usize) -> f64 {
-    match column.validity().get(row) && numbers[row].is_finite() {
+    match filled(column, numbers, row) {
         true => numbers[row],
         false => 0.0,
+    }
+}
+
+fn empty(name: &str, column: &Column, numbers: &[f64]) -> Empty {
+    let missing = |row: &usize| !filled(column, numbers, *row);
+
+    Empty {
+        column: name.to_owned(),
+        count: (0..numbers.len()).filter(missing).count(),
     }
 }
 
@@ -211,6 +231,11 @@ fn grouped(
     let mut side = Side {
         rows: found.len(),
         sums: vec![Vec::new(); columns.len()],
+        empty: values
+            .iter()
+            .zip(&columns)
+            .map(|(name, (column, numbers))| empty(name, column, numbers))
+            .collect(),
         ..Side::default()
     };
 
@@ -550,6 +575,28 @@ mod tests {
         };
 
         assert_eq!(run(&loose).unwrap().count(Status::Differs), 0);
+    }
+
+    #[test]
+    fn empty_values_count_as_zero_and_are_counted_on_each_side() {
+        let left = table(
+            &["id", "amount"],
+            &[&["1", ""], &["2", "5"], &["3", ""], &["", ""]],
+        );
+        let right = table(&["id", "total"], &[&["1", "0"], &["2", ""], &["3", "4"]]);
+        let plan = Plan {
+            keys: vec![pair("id", "id")],
+            values: vec![pair("amount", "total")],
+            ..Plan::default()
+        };
+        let found = reconcile(("a", &left), ("b", &right), &plan).unwrap();
+        let states: Vec<Status> = found.entries.iter().map(|e| e.status).collect();
+        let counted = |side: &Side| (side.empty[0].column.clone(), side.empty[0].count);
+
+        assert_eq!(states, [Status::Agrees, Status::Differs, Status::Differs]);
+        assert_eq!(counted(&found.left), ("amount".to_owned(), 3));
+        assert_eq!(counted(&found.right), ("total".to_owned(), 1));
+        assert_eq!((found.totals[0].left, found.totals[0].right), (5.0, 4.0));
     }
 
     #[test]

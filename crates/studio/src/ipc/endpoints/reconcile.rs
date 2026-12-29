@@ -76,6 +76,7 @@ fn side(name: &str, side: &Side) -> Value {
         "keys": side.keys,
         "repeated": side.repeated,
         "unkeyed": side.unkeyed,
+        "empty": side.empty,
     })
 }
 
@@ -222,6 +223,10 @@ mod tests {
         assert_eq!(report["agrees"], json!(false));
         assert_eq!(report["agreed"], json!(1));
         assert_eq!(report["left"]["count"], json!(1));
+        assert_eq!(
+            report["sides"][0]["empty"],
+            json!([{ "column": "amount", "count": 0 }])
+        );
         assert_eq!(report["right"]["rows"][0][1], json!("A3"));
         assert_eq!(report["groups"][0]["parts"][0]["label"], json!("South"));
 

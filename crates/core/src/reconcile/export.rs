@@ -141,31 +141,42 @@ fn totals(report: &Report, names: [&str; 2]) -> Table {
 
 fn summary(report: &Report, names: [&str; 2]) -> Table {
     let tolerance = report.plan.tolerance;
-    let rows = [
-        ("Keys that agree", report.count(Status::Agrees) as f64),
-        ("Keys that differ", report.count(Status::Differs) as f64),
-        ("Keys only on the left", report.count(Status::Left) as f64),
-        ("Keys only on the right", report.count(Status::Right) as f64),
-        ("Rows without a key on the left", report.left.unkeyed as f64),
-        (
-            "Rows without a key on the right",
-            report.right.unkeyed as f64,
-        ),
-        (
-            "Keys on several rows on the left",
-            report.left.repeated as f64,
-        ),
-        (
-            "Keys on several rows on the right",
-            report.right.repeated as f64,
-        ),
+    let sides = [(&report.left, "left"), (&report.right, "right")];
+    let empty = sides.into_iter().flat_map(|(side, place)| {
+        side.empty.iter().map(move |empty| {
+            let label = format!(
+                "Empty values in {} on the {place}, counted as 0",
+                empty.column
+            );
+
+            (label, empty.count as f64)
+        })
+    });
+    let counts = [
+        ("Keys that agree", report.count(Status::Agrees)),
+        ("Keys that differ", report.count(Status::Differs)),
+        ("Keys only on the left", report.count(Status::Left)),
+        ("Keys only on the right", report.count(Status::Right)),
+        ("Rows without a key on the left", report.left.unkeyed),
+        ("Rows without a key on the right", report.right.unkeyed),
+        ("Keys on several rows on the left", report.left.repeated),
+        ("Keys on several rows on the right", report.right.repeated),
+    ];
+    let allowed = [
         ("Tolerance, amount", tolerance.amount),
         ("Tolerance, percent", tolerance.percent),
     ];
+
+    let rows: Vec<(String, f64)> = counts
+        .into_iter()
+        .map(|(label, count)| (label.to_owned(), count as f64))
+        .chain(empty)
+        .chain(allowed.map(|(label, value)| (label.to_owned(), value)))
+        .collect();
     let mut book = Book::new();
     let title = format!("{} (left) and {} (right)", names[LEFT], names[RIGHT]);
 
-    book.put(title, rows.iter().map(|row| Cell::Text(row.0)));
+    book.put(title, rows.iter().map(|row| Cell::Text(&row.0)));
     book.put("count", rows.iter().map(|row| Cell::Number(row.1)));
 
     book.finish()
@@ -214,8 +225,8 @@ mod tests {
 
     #[test]
     fn mismatches_are_listed_and_written_to_a_workbook() {
-        let left = table(&[["1", "10"], ["2", "20"], ["3", "30"]]);
-        let right = table(&[["1", "10"], ["2", "25"], ["4", "40"]]);
+        let left = table(&[["1", "10"], ["2", "20"], ["3", "30"], ["5", ""]]);
+        let right = table(&[["1", "10"], ["2", "25"], ["4", "40"], ["5", "0"]]);
         let pair = |name: &str| Pair(name.into(), name.into());
         let plan = Plan {
             keys: vec![pair("id")],
@@ -258,6 +269,14 @@ mod tests {
         let back = source::open_section(&path, Some("Mismatches")).unwrap();
 
         assert_eq!(back.shape(), (3, 5));
+
+        let summed = source::open_section(&path, Some("Summary")).unwrap();
+        let lines: Vec<String> = (0..summed.shape().0)
+            .map(|row| cells(&summed, row).join(": "))
+            .collect();
+
+        assert!(lines.contains(&"Empty values in amount on the left, counted as 0: 1".to_owned()));
+        assert!(lines.contains(&"Empty values in amount on the right, counted as 0: 0".to_owned()));
 
         std::fs::remove_file(path).ok();
     }

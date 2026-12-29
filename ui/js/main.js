@@ -63,6 +63,8 @@ import { FiguresDialog } from "./views/figures.js";
 import { HistoryDialog } from "./views/history.js";
 import { MemoryDialog } from "./views/memory.js";
 import { LogsDialog } from "./views/logs.js";
+import { ScheduleDialog } from "./views/schedules.js";
+import { schedules } from "./commands/schedules.js";
 import { UpdatesDialog } from "./views/updates.js";
 import { updates } from "./commands/updates.js";
 import { ReportDialog } from "./views/report.js";
@@ -134,6 +136,7 @@ class Shell {
         actions.history = new HistoryDialog($("history"));
         actions.memory = new MemoryDialog($("memory"));
         actions.logs = new LogsDialog($("logs"));
+        actions.schedules = new ScheduleDialog($("schedules"));
         actions.updates = new UpdatesDialog($("updates"));
         actions.report = new ReportDialog($("report"));
         actions.sender = new SendDialog($("send"));
@@ -300,4 +303,5 @@ class Shell {
 
 window.addEventListener("unhandledrejection", (event) => toasts.error(event.reason));
 crashes.watch();
+schedules.watch();
 new Shell().boot().catch((error) => toasts.error(error));

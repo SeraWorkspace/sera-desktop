@@ -1,0 +1,40 @@
+body {
+    margin: 40px auto;
+    max-width: 880px;
+    font: 15px/1.55 system-ui, sans-serif;
+    color: #1d2330;
+}
+
+header {
+    margin-bottom: 28px;
+}
+
+header p {
+    color: #5c6475;
+}
+
+section {
+    margin: 18px 0;
+}
+
+pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border-radius: 6px;
+    font: 13px/1.5 ui-monospace, monospace;
+    white-space: pre-wrap;
+}
+
+pre.code {
+    background: #f2f4f8;
+}
+
+pre.output {
+    background: #ffffff;
+    border: 1px solid #e3e6ee;
+}
+
+pre.error {
+    color: #a12a2a;
+}

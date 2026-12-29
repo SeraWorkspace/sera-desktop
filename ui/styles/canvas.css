@@ -9,8 +9,18 @@
     touch-action: none;
     --grid: 24px;
     background-color: var(--bg);
+}
+
+.canvas-grid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(100% + var(--grid));
+    height: calc(100% + var(--grid));
     background-image: radial-gradient(color-mix(in srgb, var(--line-strong) 80%, transparent) 1px, transparent 1px);
     background-size: var(--grid) var(--grid);
+    pointer-events: none;
+    will-change: transform;
 }
 
 .canvas-board.moving {

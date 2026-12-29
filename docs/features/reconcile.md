@@ -29,7 +29,7 @@ Check that two systems tell the same story, such as an ERP export and the wareho
 
 - When a key is on several rows, its values are added up before they are compared, so an invoice split in lines matches its total. The dialog says how many keys that concerns.
 - A row whose key is empty cannot be matched. It counts in the totals, and the dialog says how many there are.
-- An empty value counts as 0.
+- An empty value counts as 0, so it agrees with a 0 on the other side. The dialog and the **Summary** sheet say how many there are in each compared column, on each side.
 - A difference is accepted when it is within the amount or within the percentage of the larger side.
 - **Ignore spaces around keys** and **Ignore case** are on, and also apply to the labels of **totals per**.
 - The workbook has three sheets: **Summary**, **Totals** and **Mismatches**. The dialog lists the first 200 keys of each kind; the workbook has them all.

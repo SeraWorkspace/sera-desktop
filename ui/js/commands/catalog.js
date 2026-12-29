@@ -15,6 +15,7 @@ import { tools } from "./tools.js";
 import { live } from "./live.js";
 import { tabs } from "./tabs.js";
 import { windows } from "./windows.js";
+import { publisher } from "./publish.js";
 import { notebooks } from "./notebooks.js";
 import { locales, translator } from "../core/i18n.js";
 import { preferences } from "../layout/preferences.js";
@@ -90,6 +91,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => exporter.open(),
             () => hasData() && Boolean(store.rendered),
         ),
+        new Command("file.publish", () => publisher.open(), hasData),
         new Command(
             "file.export-dashboard",
             () => reports.export(),

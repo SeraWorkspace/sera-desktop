@@ -211,7 +211,11 @@ mod tests {
         let first = Snapshot::take(&source, &source);
         assert!(first.drifts(&first.clone()).is_empty());
         let edited = table(&[["paris", "3"], ["lyon", "8"], ["nice", "5"]]);
-        let mut later = Snapshot::take(&edited, &edited);
+        let mut later = Snapshot {
+            environment: first.environment.clone(),
+            ..Snapshot::take(&edited, &edited)
+        };
+
         later
             .environment
             .insert("Plugin geo".to_owned(), "1.0".to_owned());

@@ -104,6 +104,25 @@ const until = async (check, what, timeout = 30000) => {
     throw new Error(`timed out waiting for ${what}`);
 };
 
+const kept = async (page, work) => {
+    await page.evaluate(
+        `window.kept = null;
+        (${work})().then(
+            (value) => (window.kept = { value }),
+            (error) => (window.kept = { error: String(error?.message ?? error) }),
+        );
+        undefined`,
+    );
+
+    await until(() => page.evaluate(() => window.kept !== null), "the page to finish its work", 60000);
+
+    const { value, error } = await page.evaluate(() => window.kept);
+
+    if (error) throw new Error(error);
+
+    return value;
+};
+
 const steps = [
     [
         "the shell starts",
@@ -1662,7 +1681,7 @@ const steps = [
     [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
-            const served = await page.evaluate(async () => {
+            const served = await kept(page, async () => {
                 const { catalog } = await import("./js/engine/catalog.js");
                 const { families } = await import("./js/engine/families.js");
                 await catalog.load(true);
@@ -2051,6 +2070,15 @@ const steps = [
             await page.mouse.up();
             const panned = await view();
             if (panned.x >= before.x) throw new Error("dragging the background did not pan the canvas");
+            const drift = await page.evaluate(() => {
+                const grid = document.querySelector(".canvas-grid");
+                const pitch = parseFloat(getComputedStyle(grid).backgroundSize);
+                const offset = (node) => new DOMMatrix(getComputedStyle(node).transform).e;
+                const turns = (offset(document.querySelector(".canvas-stage")) - offset(grid)) / pitch;
+
+                return Math.abs(turns - Math.round(turns)) * pitch;
+            });
+            if (!(drift < 0.1)) throw new Error(`the dotted grid is ${drift} px away from the cards`);
             if (await page.evaluate(() => String(getSelection()))) throw new Error("panning the canvas selected text");
             await page.mouse.wheel(0, -400);
             await until(async () => (await view()).k > panned.k, "the canvas to zoom in");
@@ -3559,7 +3587,13 @@ const steps = [
 
             await page.evaluate((path) => window.harness.answers.open.push(path), path);
             await page.click("#toolbar button:has-text('Open')");
-            await page.waitForSelector("text=houses.csv");
+            await until(
+                () =>
+                    page.evaluate(() =>
+                        import("./js/core/store.js").then((m) => m.store.dataset?.name === "houses.csv"),
+                    ),
+                "the houses to be the open dataset",
+            );
             await page.click("#toolbar [role=tab]:has-text('Models')");
             await page.waitForSelector("#models .model-learner");
 

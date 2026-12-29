@@ -9,16 +9,22 @@ import { View } from "./view.js";
 const NS = "http://www.w3.org/2000/svg";
 const HEAD = 30;
 const FAR = 0.45;
+const PITCH = 24;
+const MARGIN = { drawn: 0.5, plain: 0.1 };
 const ZOOM = [0.08, 2.5];
 const SIZE = { w: 240, h: 150 };
 const FRAME_STYLE = "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden}</style>";
 
+const phase = (offset, pitch) => (((offset % pitch) + pitch) % pitch) - pitch;
 const clamp = (k) => Math.min(ZOOM[1], Math.max(ZOOM[0], k));
 
 export class CanvasView extends View {
     #mounted = new Map();
     #drawn = new Map();
     #shapes = new Map();
+    #placed = new Map();
+    #wired = [];
+    #scale = 0;
     #press = null;
     #frame = 0;
 
@@ -28,6 +34,7 @@ export class CanvasView extends View {
         this.wires = document.createElementNS(NS, "svg");
         this.wires.classList.add("canvas-wires");
         this.layer = h("div.canvas-cards");
+        this.grid = h("div.canvas-grid", { "aria-hidden": "true" });
         this.stage = h("div.canvas-stage", {}, this.wires, this.layer);
         this.zoom = h("output.canvas-zoom", { "aria-live": "polite" });
         this.hint = h(
@@ -58,6 +65,7 @@ export class CanvasView extends View {
                 ondblclick: (e) => this.open(e),
                 onkeydown: (e) => this.key(e),
             },
+            this.grid,
             this.stage,
             this.hint,
             this.bar,
@@ -85,6 +93,8 @@ export class CanvasView extends View {
 
     shapes(list) {
         this.#shapes = new Map(list.map((shape) => [shape.id, shape]));
+        this.#placed.clear();
+        this.#wired = [];
         this.schedule();
     }
 
@@ -98,29 +108,35 @@ export class CanvasView extends View {
         this.schedule();
     }
 
-    visible() {
+    area(margin) {
         const { x, y, k } = this.view;
         const width = this.board.clientWidth / k;
         const height = this.board.clientHeight / k;
-        const left = -x / k - width / 2;
-        const top = -y / k - height / 2;
-        const right = left + width * 2;
-        const bottom = top + height * 2;
+
+        return {
+            left: -x / k - width * margin,
+            top: -y / k - height * margin,
+            right: -x / k + width * (1 + margin),
+            bottom: -y / k + height * (1 + margin),
+        };
+    }
+
+    visible() {
+        const drawn = this.area(MARGIN.drawn);
+        const plain = this.area(MARGIN.plain);
+
         return (store.canvas?.cards ?? []).filter((card) => {
+            const { left, top, right, bottom } = kinds.get(card.kind)?.drawn ? drawn : plain;
             const { w, h: tall } = this.size(card);
+
             return card.x < right && card.x + w > left && card.y < bottom && card.y + tall > top;
         });
     }
 
     paint() {
-        const { x, y, k } = this.view;
         const cards = store.canvas?.cards ?? [];
-        this.stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-        this.board.classList.toggle("far", k < FAR);
-        this.board.style.setProperty("--grid", `${24 * k}px`);
-        this.board.style.setProperty("--k", String(k));
-        this.board.style.backgroundPosition = `${x}px ${y}px`;
-        this.zoom.value = `${Math.round(k * 100)}%`;
+
+        this.aim(this.view);
         this.hint.hidden = cards.length > 0;
         const shown = this.visible();
         const ids = new Set(shown.map((card) => card.id));
@@ -129,10 +145,45 @@ export class CanvasView extends View {
             .forEach(([id, node]) => {
                 node.remove();
                 this.#mounted.delete(id);
+                this.#placed.delete(id);
             });
-        shown.forEach((card) => this.place(this.#mounted.get(card.id) ?? this.mount(card), card));
+        shown.forEach((card) => this.settle(this.#mounted.get(card.id) ?? this.mount(card), card));
         this.board.dataset.cards = String(cards.length);
         this.board.dataset.mounted = String(this.#mounted.size);
+        this.rewire(cards, [...ids].join());
+    }
+
+    aim({ x, y, k }) {
+        const pitch = Math.max(1, Math.round(PITCH * k));
+
+        this.rescale(k, pitch);
+        this.stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+        this.grid.style.transform = `translate(${phase(x, pitch)}px, ${phase(y, pitch)}px)`;
+    }
+
+    rescale(k, pitch) {
+        if (this.#scale === k) return;
+
+        this.#scale = k;
+        this.board.classList.toggle("far", k < FAR);
+        this.board.style.setProperty("--grid", `${pitch}px`);
+        this.board.style.setProperty("--k", String(k));
+        this.zoom.value = `${Math.round(k * 100)}%`;
+    }
+
+    settle(node, card) {
+        if (this.#placed.get(card.id) === card && !kinds.get(card.kind)?.drawn) return;
+
+        this.#placed.set(card.id, card);
+        this.place(node, card);
+    }
+
+    rewire(cards, shown) {
+        const wired = [cards, store.canvas?.links, shown];
+
+        if (wired.every((part, at) => part === this.#wired[at])) return;
+
+        this.#wired = wired;
         this.wire(cards);
     }
 

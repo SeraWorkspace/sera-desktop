@@ -1,0 +1,9 @@
+plan,step,users,conversion,step_conversion,dropped
+free,visit,32.0,100.0,100.0,0.0
+free,signup,23.0,71.88,71.88,9.0
+free,cart,13.0,40.62,56.52,10.0
+free,paid,10.0,31.25,76.92,3.0
+pro,visit,28.0,100.0,100.0,0.0
+pro,signup,19.0,67.86,67.86,9.0
+pro,cart,10.0,35.71,52.63,9.0
+pro,paid,7.0,25.0,70.0,3.0

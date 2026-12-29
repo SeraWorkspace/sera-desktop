@@ -36,6 +36,8 @@ import { formulas } from "./commands/formulas.js";
 import { FormulaDialog } from "./views/formula.js";
 import { cleaning } from "./commands/cleaning.js";
 import { CleanDialog } from "./views/clean.js";
+import { analyses } from "./commands/analyses.js";
+import { AnalysisDialog } from "./views/analysis.js";
 import { Grid } from "./views/grid.js";
 import { autosave } from "./commands/autosave.js";
 import { journal } from "./commands/journal.js";
@@ -118,6 +120,7 @@ class Shell {
         paints.attach(new PaintDialog($("paint")));
         formulas.attach(new FormulaDialog($("formula")));
         cleaning.attach(new CleanDialog($("clean")));
+        analyses.attach(new AnalysisDialog($("analysis")));
         actions.plugins = new PluginManager($("plugins"));
         actions.library = new LibraryDialog($("library"));
         actions.appearance = new AppearanceStudio($("appearance"));

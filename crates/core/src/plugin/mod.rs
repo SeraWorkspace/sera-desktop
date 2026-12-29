@@ -253,6 +253,26 @@ impl Plugin {
         })
     }
 
+    pub fn analyse(
+        &'static self,
+        function: &str,
+        table: &Table,
+        roles: rhai::Map,
+    ) -> Result<Dynamic, String> {
+        if self.language.runtime() == Runtime::Hosted {
+            return Err(format!(
+                "{} plugin, {function} must be written in Rhai to add an analysis",
+                self.manifest.name
+            ));
+        }
+
+        let frame = Frame::new(table.clone());
+
+        self.traced(function, || {
+            script::call(&self.code, function, (frame, roles), Limits::default())
+        })
+    }
+
     fn hosted(&'static self, function: &str, call: Call<'_>) -> Result<Answer, String> {
         self.traced(function, || language::run(self, function, call))
     }

@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod analysis;
 pub mod cache;
 pub mod canvas;
 pub mod chart;

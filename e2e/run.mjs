@@ -3277,6 +3277,93 @@ const steps = [
         },
     ],
     [
+        "analysis templates give a dataset, a SeraPlot chart and pandas code that follow the source",
+        async (page) => {
+            const path = resolve(out, "purchases.csv");
+            const orders = readFileSync(resolve(root, "crates", "core", "fixtures", "analysis", "orders.csv"), "utf8");
+
+            writeFileSync(path, orders);
+
+            const open = async (path) => {
+                const { actions } = await import("./js/commands/actions.js");
+                const { store } = await import("./js/core/store.js");
+
+                await actions.openPath(path);
+                store.set({ mode: "table" });
+
+                return store.active;
+            };
+
+            const source = await page.evaluate(open, path);
+            const dialog = "#analysis:not([hidden])";
+
+            const start = (template) =>
+                import("./js/commands/analyses.js").then(({ analyses }) => void analyses.open(template));
+
+            const drawn = (family) => {
+                const frame = document.querySelector("#analysis .analysis-frame");
+
+                return frame?.dataset.drawn === family && /<svg/.test(frame.srcdoc);
+            };
+
+            await page.evaluate(start, "cohort");
+            await page.waitForSelector(`${dialog} .analysis-template.on[data-template=cohort]`);
+            await page.waitForSelector(`${dialog} .analysis-status:has-text('cohorts of 40 users')`);
+            await until(() => page.evaluate(drawn, "heatmap"), "the retention heatmap");
+
+            if (await page.locator(`${dialog} .analysis-shown`).isVisible()) throw new Error("a whole chart has a note");
+
+            await page.selectOption(`${dialog} select[aria-label='Cohort period']`, "day");
+            await page.waitForSelector(`${dialog} .analysis-shown:has-text('the 24 most recent of')`);
+
+            await page.click(`${dialog} .analysis-template[data-template=pareto]`);
+            await page.selectOption(`${dialog} select[aria-label=Item]`, "product");
+            await page.waitForSelector(`${dialog} .analysis-status:has-text('of 12 items')`);
+            await until(() => page.evaluate(drawn, "bar"), "the Pareto bars");
+
+            const cells = await page.locator(`${dialog} .analysis-table td`).allTextContents();
+            const long = cells.filter((cell) => /\.\d{7,}$/.test(cell));
+
+            if (!cells.length || long.length) throw new Error(`preview cells: ${long.join(", ") || "none"}`);
+
+            const code = await page.locator(`${dialog} .analysis-code`).textContent();
+
+            if (!code.includes('groupby("product")["amount"]')) throw new Error(code);
+
+            await page.click(`${dialog} button[type=submit]`);
+            await page.waitForSelector("#analysis", { state: "hidden" });
+
+            const made = () =>
+                import("./js/core/store.js").then(({ store }) => ({
+                    active: store.active,
+                    rows: store.dataset?.rows,
+                    columns: store.schema.map((c) => c.name),
+                }));
+
+            let result = null;
+
+            const created = async () => {
+                result = await page.evaluate(made);
+
+                return result.active !== source && result.columns.includes("class");
+            };
+
+            await until(created, "the dataset of the analysis");
+
+            if (result.rows !== 12) throw new Error(JSON.stringify(result));
+
+            writeFileSync(path, `${orders.trimEnd()}\nc41,2025-12-30,500,p13\n`);
+
+            const grown = async (id) => {
+                const { store } = await import("./js/core/store.js");
+
+                return store.datasets.find((d) => d.id === id)?.rows === 13;
+            };
+
+            await until(() => page.evaluate(grown, result.active), "the analysis following its source", 20000);
+        },
+    ],
+    [
         "insights rank planted facts as SeraPlot cards that open, pin and stay dismissed",
         async (page) => {
             const path = resolve(out, "orders.csv");

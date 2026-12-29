@@ -22,6 +22,7 @@ import { preferences } from "../layout/preferences.js";
 import { folder, notebook } from "../flow/sources.js";
 import { versions } from "./versions.js";
 import { combine } from "./combine.js";
+import { analyses } from "./analyses.js";
 import { reconciliation } from "./reconcile.js";
 import { formulas } from "./formulas.js";
 import { cleaning } from "./cleaning.js";
@@ -161,6 +162,7 @@ export function registerCommands(palette, exporter, shortcuts, sessions, studio,
             () => hasData() && store.live.mode !== "guest",
         ),
         new Command("data.diff", () => versions.compare(), hasData),
+        new Command("data.analysis", () => analyses.open(), hasData),
         new Command("data.formula", () => formulas.add(), hasData),
         new Command("data.clean", () => cleaning.open(), hasData),
         new Command(

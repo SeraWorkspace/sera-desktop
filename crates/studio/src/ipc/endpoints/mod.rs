@@ -1,3 +1,4 @@
+mod analyses;
 mod app;
 mod canvas;
 mod captures;

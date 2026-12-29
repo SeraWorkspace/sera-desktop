@@ -10,6 +10,7 @@ One page per feature area, each with what you can do, how to do it, screenshots 
 | <img src="screenshots/features/02-grid-profiles.png" width="160" alt=""> | [Grid and column profiles](features/grid-and-profiles.md) | Every row in a virtualized grid, sorting, search, conditional formats, cells copied for Excel, column types and a profile per column |
 | <img src="screenshots/features/31-explorer.png" width="160" alt=""> | [Data Explorer](features/data-explorer.md) | Missing values, duplicates, correlations, a column menu with statistics, outliers and code, and exporting the cleaned rows, also to Excel |
 | <img src="screenshots/features/80-insights.png" width="160" alt=""> | [Insights](features/insights.md) | Notable facts ranked as soon as a dataset opens: outliers, trends, breaks, seasons, correlations, concentration, driving segments, missing patterns and duplicates, each with its test and a SeraPlot chart to open, pin or send to a notebook |
+| <img src="screenshots/features/84-analysis-templates.png" width="160" alt=""> | [Analysis templates](features/analysis-templates.md) | Cohort retention, funnels, RFM segments, ABC / Pareto classes and lifetime and churn from columns mapped to roles, each giving a live dataset, a SeraPlot chart and the pandas code that gives the same table |
 
 ## Clean and reshape
 

@@ -218,6 +218,11 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/analysis-templates.md"><img src="docs/screenshots/features/84-analysis-templates.png" alt="The Analysis templates dialog with a cohort retention heatmap drawn by SeraPlot, its numbers and its rows"></a><br>
+      <b><a href="docs/features/analysis-templates.md">Analysis templates</a></b><br>
+      <sub>Cohorts, funnels, RFM segments, ABC / Pareto and churn from columns mapped to roles, each a live dataset with a SeraPlot chart and its pandas code.</sub>
+    </td>
+    <td valign="top">
       <a href="docs/features/publishing.md"><img src="docs/screenshots/features/92-publish.png" alt="The Publish dialog with two chart tabs as a site folder, the size drawn by SeraPlot against the budget, and embed snippets"></a><br>
       <b><a href="docs/features/publishing.md">Publish and embed</a></b><br>
       <sub>Charts as one offline HTML file or a site folder that stays SeraPlot-interactive, with a size budget, refresh from a URL and snippets for pages, READMEs and notebooks.</sub>

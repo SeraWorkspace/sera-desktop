@@ -1,0 +1,5 @@
+step,users,conversion,step_conversion,dropped
+visit,60.0,100.0,100.0,0.0
+signup,42.0,70.0,70.0,18.0
+cart,23.0,38.33,54.76,19.0
+paid,17.0,28.33,73.91,6.0

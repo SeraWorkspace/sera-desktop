@@ -65,6 +65,7 @@ export class DiffDialog {
     #report = null;
     #tab = "changes";
     #wanted = [];
+    #extra = [];
 
     constructor(root) {
         this.root = root;
@@ -136,6 +137,7 @@ export class DiffDialog {
                 JSON.stringify({ dataset: active.id, version: v.id }),
                 `${active.name} · ${v.label}`,
             ]),
+            ...this.#extra,
         ];
     }
 
@@ -147,6 +149,7 @@ export class DiffDialog {
     }
 
     async open(before, after) {
+        this.#extra = [before, after].filter((s) => s.moment).map((s) => [JSON.stringify(s), s.label]);
         this.options(this.before, before);
         this.options(this.after, after);
         this.#wanted = [];
@@ -167,11 +170,9 @@ export class DiffDialog {
 
     async run() {
         this.summary.replaceChildren(h("span.diff-status", {}, "Comparing…"));
-        const report = await call("diff.compare", {
-            before: side(this.before.value),
-            after: side(this.after.value),
-            key: this.#wanted,
-        }).catch((error) => {
+        const [before, after] = [this.before, this.after].map((select) => side(select.value));
+        const endpoint = before.moment || after.moment ? "timeline.diff" : "diff.compare";
+        const report = await call(endpoint, { before, after, key: this.#wanted }).catch((error) => {
             this.summary.replaceChildren(h("span.diff-status.bad", {}, String(error?.message ?? error)));
             return null;
         });

@@ -1,8 +1,6 @@
 import { call } from "../core/ipc.js";
 import { store } from "../core/store.js";
-import { board } from "./board.js";
-import { space } from "./canvas.js";
-import { tabs } from "./tabs.js";
+import { snapshot, time } from "./timeline.js";
 
 const DELAY = 3000;
 const WATCHED = [
@@ -34,16 +32,8 @@ class Autosave {
 
     save() {
         if (store.live.mode === "guest") return Promise.resolve();
-        return call("recovery.save", {
-            active: store.active,
-            chart: store.chart,
-            project: store.project?.path ?? null,
-            themes: store.themes,
-            board: board.saved(),
-            filters: store.boardFilter,
-            canvas: space.saved(),
-            ...tabs.saved(),
-        }).catch(() => {});
+        const state = snapshot();
+        return Promise.all([call("recovery.save", state).catch(() => {}), time.record(state, false)]);
     }
 }
 

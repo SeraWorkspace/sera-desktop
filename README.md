@@ -206,6 +206,11 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/time-machine.md"><img src="docs/screenshots/features/90-time-machine.png" alt="The Time machine panel with a SeraPlot chart of the moments of a project and an exact restore"></a><br>
+      <b><a href="docs/features/time-machine.md">Go back in time</a></b><br>
+      <sub>Every change to the data, steps, charts, dashboard and canvas kept as a moment you can scrub to, compare, restore exactly or branch from, with named checkpoints.</sub>
+    </td>
+    <td valign="top">
       <a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles"><img src="docs/screenshots/features/59-dashboard-tiles.png" alt="A sales dashboard with KPI tiles comparing the last month with the one before, a note, a table tile and charts"></a><br>
       <b><a href="docs/features/dashboards.md#add-kpi-text-and-table-tiles">KPI and table tiles</a></b><br>
       <sub>KPI tiles with the change from the last period and a SeraPlot sparkline, text and table tiles, one filter bar for every tile, and Refresh all.</sub>

@@ -44,7 +44,7 @@ const CHANGES: [&str; 7] = [
     "scripts.run",
     "project.open",
 ];
-const OWN: [&str; 7] = [
+const OWN: [&str; 9] = [
     "datasets.open",
     "datasets.paste",
     "datasets.close",
@@ -52,6 +52,8 @@ const OWN: [&str; 7] = [
     "project.save",
     "recovery.restore",
     "python.run",
+    "timeline.restore",
+    "timeline.branch",
 ];
 
 pub fn with<T>(access: &Access, run: impl FnOnce(&Studio) -> T) -> Option<T> {

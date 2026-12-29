@@ -2140,6 +2140,148 @@ const steps = [
         },
     ],
     [
+        "the time machine compares moments, restores a checkpoint exactly and branches",
+        async (page) => {
+            const panel = "[data-panel=timeline]";
+            const dialog = ".dialog.moments";
+            const machine = (body, arg) => page.evaluate(body, arg);
+
+            const record = () =>
+                machine(async () => {
+                    const { time } = await import("./js/commands/timeline.js");
+                    const done = await time.record();
+
+                    return done?.recorded ?? false;
+                });
+            const head = () =>
+                machine(async () => {
+                    const { time } = await import("./js/commands/timeline.js");
+
+                    return time.head;
+                });
+            const chart = (patch) =>
+                machine((wanted) => {
+                    return import("./js/core/store.js").then((m) => m.store.setChart(wanted));
+                }, patch);
+
+            await record();
+            await page.evaluate(() => window.harness.emit("menu", "view.time-machine"));
+            await page.waitForSelector(`${panel} .timeline-chart .glyph svg`, { timeout: 60000 });
+
+            const first = (await head()).id;
+            const drop = {
+                action: "keep_where",
+                enabled: true,
+                column: "region",
+                operator: "ne",
+                value: "west",
+            };
+
+            await machine((step) => {
+                return import("./js/commands/processes.js").then((m) => m.processes.apply([step]));
+            }, drop);
+            await chart({ family: "line" });
+            await until(record, "a new moment");
+
+            const areas = (await head()).changes.map((change) => change.area);
+
+            if (!areas.includes("processes") || !areas.includes("chart")) {
+                throw new Error(`the moment lists ${areas.join(", ")}`);
+            }
+
+            await machine(async (id) => {
+                const { time } = await import("./js/commands/timeline.js");
+
+                await time.checkpoint("before cleanup", time.find(id));
+                await time.compare(time.find(id), time.head);
+            }, first);
+
+            await page.waitForSelector(`${dialog} .moments-fields td:has-text('family')`);
+            await page.click(`${dialog} [role=tab]:has-text('Code')`);
+            await page.waitForSelector(`${dialog} .moments-lines .line.added:has-text('west')`);
+            await page.click(`${dialog} .dialog-actions button:has-text('Close')`);
+
+            const index = await machine(async (id) => {
+                const { time } = await import("./js/commands/timeline.js");
+
+                return time.line.findIndex((moment) => moment.id === id);
+            }, first);
+            const slider = `${panel} .timeline-scrub`;
+
+            await page.focus(slider);
+            await page.keyboard.press("Home");
+
+            for (let step = 0; step < index; step += 1) {
+                await page.keyboard.press("ArrowRight");
+            }
+
+            await page.waitForSelector(`${panel} .timeline-head strong:has-text('before cleanup')`);
+            await page.click(`${panel} .timeline-actions button:has-text('Restore')`);
+            await page.waitForSelector(`${panel} .timeline-verdict.exact`, { timeout: 60000 });
+
+            const family = await machine(() => {
+                return import("./js/core/store.js").then((m) => m.store.chart.family);
+            });
+
+            if (family !== "bar") throw new Error(`the restored chart is a ${family} chart`);
+
+            await chart({ title: "Branched" });
+
+            const branched = async () => {
+                await record();
+
+                return machine(() => {
+                    const count = ({ store }) => store.timeline?.branches?.length;
+
+                    return import("./js/core/store.js").then(count);
+                });
+            };
+
+            await until(async () => (await branched()) === 2, "a second branch");
+            await page.waitForSelector(`${panel} .timeline-branch select`);
+
+            await machine(async (id) => {
+                const { time } = await import("./js/commands/timeline.js");
+
+                await time.restore(time.find(id));
+            }, first);
+            await page.waitForSelector(`${panel} .timeline-verdict.exact`);
+
+            const stored = () =>
+                machine(async () => {
+                    const { time } = await import("./js/commands/timeline.js");
+                    const listed = await time.load();
+
+                    return { objects: listed.stored.objects, moments: listed.moments.length };
+                });
+            const passive = () =>
+                machine(async () => {
+                    const { time, snapshot } = await import("./js/commands/timeline.js");
+                    const done = await time.record(snapshot(), false);
+
+                    return done.recorded;
+                });
+
+            await page.click(`${panel} .timeline-recording input`);
+            await page.waitForSelector(".toast:has-text('Changes are no longer recorded')");
+            await chart({ title: "Not recorded" });
+
+            if (await passive()) throw new Error("a change was recorded while recording is off");
+
+            await page.click(`${panel} .timeline-storage button:has-text('Erase…')`);
+            await page.click(`${panel} .timeline-erase button:has-text("Erase this project's timeline")`);
+            await until(async () => (await stored()).moments === 0, "an empty timeline");
+
+            const left = await stored();
+
+            if (left.objects !== 0) throw new Error(`${left.objects} copies are still stored`);
+
+            await page.click(`${panel} .timeline-recording input`);
+            await page.waitForSelector(".toast:has-text('Changes are recorded again')");
+            await until(passive, "a moment once recording is back");
+        },
+    ],
+    [
         "the interface switches to French and back",
         async (page) => {
             await page.evaluate(() => window.harness.emit("menu", "view.language-fr"));
@@ -2901,6 +3043,12 @@ const steps = [
                         n.notebooks.open(s.store.sharing.shared[0].path),
                     ),
                 );
+                const timeline = await other.evaluate(() =>
+                    import("./js/core/store.js").then((m) => m.store.timeline),
+                );
+
+                if (timeline !== null) throw new Error("a guest sees a timeline");
+
                 const area = other.locator("#notebook .notebook-cell:nth-child(3) textarea");
                 await area.click();
                 await area.fill("totals = {'shared': 1}\ntotals");

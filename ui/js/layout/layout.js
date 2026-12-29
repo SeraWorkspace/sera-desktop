@@ -18,10 +18,10 @@ const WEIGHTS = {
 export const DEFAULT = {
     docks: {
         left: ["datasets", "processes", "code", "scripts", "cache", "live"],
-        right: ["inspector", "explorer", "versions", "runs", "activity"],
+        right: ["inspector", "explorer", "versions", "runs", "timeline", "activity"],
     },
     sizes: { left: 248, right: 320 },
-    folded: ["code", "cache", "versions", "runs", "activity", "live"],
+    folded: ["code", "cache", "versions", "runs", "timeline", "activity", "live"],
     toolbar: ["open", "modes", "spacer", "search", "copy", "present", "export", "theme"],
 };
 

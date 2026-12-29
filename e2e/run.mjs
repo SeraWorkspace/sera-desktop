@@ -2070,6 +2070,15 @@ const steps = [
             await page.mouse.up();
             const panned = await view();
             if (panned.x >= before.x) throw new Error("dragging the background did not pan the canvas");
+            const drift = await page.evaluate(() => {
+                const grid = document.querySelector(".canvas-grid");
+                const pitch = parseFloat(getComputedStyle(grid).backgroundSize);
+                const offset = (node) => new DOMMatrix(getComputedStyle(node).transform).e;
+                const turns = (offset(document.querySelector(".canvas-stage")) - offset(grid)) / pitch;
+
+                return Math.abs(turns - Math.round(turns)) * pitch;
+            });
+            if (!(drift < 0.1)) throw new Error(`the dotted grid is ${drift} px away from the cards`);
             if (await page.evaluate(() => String(getSelection()))) throw new Error("panning the canvas selected text");
             await page.mouse.wheel(0, -400);
             await until(async () => (await view()).k > panned.k, "the canvas to zoom in");

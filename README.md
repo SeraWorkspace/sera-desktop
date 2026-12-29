@@ -172,6 +172,13 @@
   </tr>
   <tr>
     <td valign="top">
+      <a href="docs/features/scheduled-runs.md"><img src="docs/screenshots/features/84-schedules.png" alt="The Scheduled runs window with a weekday project refresh, its next runs, its run history and a SeraPlot chart of durations"></a><br>
+      <b><a href="docs/features/scheduled-runs.md">Scheduled and headless runs</a></b><br>
+      <sub>Projects, pipelines, notebooks and reports refreshed on a schedule or from the command line, with missed runs caught up at start, desktop and webhook notices, and every run kept with its log.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <a href="docs/features/chart-catalog.md"><img src="docs/screenshots/features/48-catalog-2d.png" alt="The chart catalog with every 2D chart family and the bar variants pictured by SeraPlot"></a><br>
       <b><a href="docs/features/chart-catalog.md">Browse every chart</a></b><br>
       <sub>Every chart family and variant of the installed SeraPlot, in 2D, 3D and on maps, pictured by SeraPlot itself with its name underneath.</sub>

@@ -90,6 +90,7 @@ inventory::submit! { Command("view.scripts", Group::View, 10, "Scripts", None) }
 inventory::submit! { Command("view.plugins", Group::View, 11, "Plugins…", None) }
 inventory::submit! { Command("view.plugins-browse", Group::View, 11, "Browse plugins…", None) }
 inventory::submit! { Command("view.crashes", Group::View, 12, "Crash reports…", None) }
+inventory::submit! { Command("view.schedules", Group::View, 5, "Scheduled runs…", None) }
 inventory::submit! { Command("view.data", Group::View, 0, "Data view", Some("Mod+1")) }
 inventory::submit! { Command("view.chart", Group::View, 1, "Chart view", Some("Mod+2")) }
 inventory::submit! { Command("view.board", Group::View, 13, "Dashboard", Some("Mod+3")) }

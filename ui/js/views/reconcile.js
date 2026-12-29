@@ -12,6 +12,7 @@ const WIDTH = 1040;
 const DRAWN = 12;
 const WAIT = 250;
 const NONE = "";
+const PLACES = ["left", "right"];
 const PARTS = 3;
 
 const exact = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
@@ -378,7 +379,15 @@ export class ReconcileDialog {
             .filter((side) => side.repeated)
             .map((side) => `${plural(side.repeated, "key")} of ${side.name} on several rows, added up`);
 
-        return [...missing, ...repeated];
+        const empty = sides.flatMap((side, at) =>
+            side.empty
+                .filter(({ count }) => count)
+                .map(({ column, count }) => {
+                    return `${plural(count, "empty value")} in ${column} on the ${PLACES[at]}, counted as 0`;
+                }),
+        );
+
+        return [...missing, ...repeated, ...empty];
     }
 
     summarize(report) {

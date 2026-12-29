@@ -9,6 +9,7 @@ import { View } from "./view.js";
 const NS = "http://www.w3.org/2000/svg";
 const HEAD = 30;
 const FAR = 0.45;
+const MARGIN = { drawn: 0.5, plain: 0.1 };
 const ZOOM = [0.08, 2.5];
 const SIZE = { w: 240, h: 150 };
 const FRAME_STYLE = "<style>html,body{margin:0;padding:0!important;height:100%;overflow:hidden}</style>";
@@ -102,16 +103,27 @@ export class CanvasView extends View {
         this.schedule();
     }
 
-    visible() {
+    area(margin) {
         const { x, y, k } = this.view;
         const width = this.board.clientWidth / k;
         const height = this.board.clientHeight / k;
-        const left = -x / k - width / 2;
-        const top = -y / k - height / 2;
-        const right = left + width * 2;
-        const bottom = top + height * 2;
+
+        return {
+            left: -x / k - width * margin,
+            top: -y / k - height * margin,
+            right: -x / k + width * (1 + margin),
+            bottom: -y / k + height * (1 + margin),
+        };
+    }
+
+    visible() {
+        const drawn = this.area(MARGIN.drawn);
+        const plain = this.area(MARGIN.plain);
+
         return (store.canvas?.cards ?? []).filter((card) => {
+            const { left, top, right, bottom } = kinds.get(card.kind)?.drawn ? drawn : plain;
             const { w, h: tall } = this.size(card);
+
             return card.x < right && card.x + w > left && card.y < bottom && card.y + tall > top;
         });
     }
@@ -143,13 +155,16 @@ export class CanvasView extends View {
 
     settle(node, card) {
         if (this.#placed.get(card.id) === card && !kinds.get(card.kind)?.drawn) return;
+
         this.#placed.set(card.id, card);
         this.place(node, card);
     }
 
     rewire(cards, shown) {
         const wired = [cards, store.canvas?.links, shown];
+
         if (wired.every((part, at) => part === this.#wired[at])) return;
+
         this.#wired = wired;
         this.wire(cards);
     }

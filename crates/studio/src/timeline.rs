@@ -296,7 +296,8 @@ mod tests {
         store.put(b"{}", STATE).unwrap();
         store.save(&Timeline::default()).unwrap();
         fs::create_dir_all(&copies).unwrap();
-        [&read, &spare].map(|path| fs::write(path, "rows").unwrap());
+        fs::write(&read, "rows").unwrap();
+        fs::write(&spare, "rows").unwrap();
         fs::write(store.folder().join(INDEX), "{ broken").unwrap();
 
         let opened = PathBuf::from(read.to_string_lossy().replace('\\', "/"));

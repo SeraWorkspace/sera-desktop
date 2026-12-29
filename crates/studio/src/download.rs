@@ -163,6 +163,20 @@ pub fn name(url: &str, mime: Option<&str>) -> String {
     }
 }
 
+const PATIENCE: Duration = Duration::from_secs(30);
+
+pub fn post(url: &str, body: &str) -> Result<(), String> {
+    agent()
+        .post(url)
+        .config()
+        .timeout_global(Some(PATIENCE))
+        .build()
+        .header("content-type", "application/json")
+        .send(body)
+        .map(drop)
+        .map_err(|error| error.to_string())
+}
+
 pub fn request(url: &str) -> Result<ureq::http::Response<ureq::Body>, Fault> {
     agent().get(url).call().map_err(|error| match error {
         ureq::Error::StatusCode(code) => {

@@ -47,6 +47,7 @@ mod reconcile;
 mod recovery;
 mod report;
 mod samples;
+mod schedules;
 pub mod scripts;
 mod settings;
 pub mod shortcuts;

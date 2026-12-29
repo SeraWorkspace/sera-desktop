@@ -58,6 +58,7 @@ impl Harness {
         studio.settings.attach(&config.join("settings.json"));
         studio.crashes.attach(&studio.settings);
         studio.journal.attach(&studio.settings);
+        studio.schedules.attach(&studio.settings);
         studio
             .library
             .attach(&studio.settings.directory().join(crate::library::FOLDER));

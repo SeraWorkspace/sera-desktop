@@ -24,6 +24,7 @@ pub mod profile;
 pub mod publish;
 pub mod reconcile;
 pub mod repro;
+pub mod schedule;
 pub mod script;
 pub mod search;
 pub mod session;

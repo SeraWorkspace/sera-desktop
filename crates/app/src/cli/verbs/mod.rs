@@ -4,5 +4,6 @@ mod describe;
 mod insights;
 mod plugin;
 mod refresh;
+mod schedule;
 mod stats;
 mod suggest;

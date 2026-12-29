@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: ./.github/actions/studio-prerequisites
       - uses: Swatinem/rust-cache@v2
@@ -27,14 +29,17 @@ jobs:
       - run: npm install --no-save --no-package-lock --prefix e2e playwright@1.49.1
       - run: npx --prefix e2e playwright install --with-deps chromium
       - run: |
-          mkdir -p $RUNNER_TEMP/old/main && git fetch -q --depth 1 origin main && git archive FETCH_HEAD ui | tar -x -C $RUNNER_TEMP/old/main && cp -r ui/vendor $RUNNER_TEMP/old/main/ui/
-          for i in 1 2 3 4 5 6; do
-            echo "pan main $(CSS='/**/' node e2e/zz.mjs target/debug/examples/harness $RUNNER_TEMP/old/main/ui $RUNNER_TEMP/cfg 4399 | cut -c1-40)"
-            echo "pan new $(CSS='/**/' node e2e/zz.mjs target/debug/examples/harness ui $RUNNER_TEMP/cfg 4399 | cut -c1-40)"
-            echo "pan plain $(CSS='.canvas-stage{will-change:auto!important}' node e2e/zz.mjs target/debug/examples/harness ui $RUNNER_TEMP/cfg 4399 | cut -c1-40)"
+          for v in main:705de8b6 mid:4d06f9d3; do
+            dir=$RUNNER_TEMP/${v%%:*}
+            mkdir -p $dir
+            git archive ${v##*:} ui | tar -x -C $dir
+            cp -r ui/vendor $dir/ui/
           done
+          node e2e/pan.mjs target/debug/examples/harness $RUNNER_TEMP/cfg 4417 5 $RUNNER_TEMP/main/ui $RUNNER_TEMP/mid/ui ui
+          echo "no display limit"
+          FLAGS="--disable-frame-rate-limit --disable-gpu-vsync" node e2e/pan.mjs target/debug/examples/harness $RUNNER_TEMP/cfg 4417 3 $RUNNER_TEMP/main/ui $RUNNER_TEMP/mid/ui ui
       - run: |
-          for i in $(seq 1 12); do
+          for i in 1 2 3 4 5 6; do
             echo "run $i"
             node e2e/run.mjs > $RUNNER_TEMP/out.log 2>&1 || true
             grep -aE "FAIL|catalog lists|page error|a frame" $RUNNER_TEMP/out.log || true

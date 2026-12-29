@@ -8,6 +8,8 @@ Go back to any earlier state of the project without fear. Every change to the da
 
 ![The Time machine panel after restoring a checkpoint, with the SeraPlot chart of the moments and the exact restore confirmed](../screenshots/features/90-time-machine.png)
 
+> **Recording is on by default.** The app keeps copies of your data on this computer, up to about 2 GB per project. To stop it or remove the copies, see [Your data on this computer](#your-data-on-this-computer).
+
 ## What you can do
 
 - Scrub through every moment of the project on a SeraPlot chart, one bar per moment.
@@ -16,6 +18,7 @@ Go back to any earlier state of the project without fear. Every change to the da
 - Restore the whole project as it was, exactly, even if a data file changed on disk since.
 - Branch from any moment without losing what came after.
 - Compare two moments: what changed, the chart settings, the code and the data.
+- Switch recording off, and erase what is stored.
 
 ## How to
 
@@ -63,14 +66,22 @@ Restoring an older moment and changing something starts a new branch, so the mom
 - **Code** shows the pandas code of the processes and the script steps of each dataset, line by line, with added and removed lines highlighted.
 - **Data** gives the shape of every dataset at both moments. **Compare data** opens the [data diff](versions-and-diff.md) on the two moments.
 
-### Storage
+### Your data on this computer
 
-The timeline is kept in the app's data folder, one per project and one for work not yet saved as a project, so it survives a restart and a crash. A table or a project state is stored once, however many moments use it, and the panel shows how many objects are stored and their size. Unnamed moments beyond the newest 400 are trimmed, with the files only they used, and the oldest unnamed ones leave sooner when a timeline passes 2 GB. If the timeline cannot be read or written, the app says why and leaves the stored file as it is.
+Recording starts by itself as soon as a dataset is open. To restore a moment exactly, the time machine stores full copies of the tables, both as they were read and as they were shown after their steps.
 
-The stored tables are full copies of your data. Two controls at the bottom of the panel decide what stays on disk:
+| Question | Answer |
+| --- | --- |
+| Where are the copies? | in the app's data folder on this computer, one timeline per project and one for work not yet saved as a project; they are never sent anywhere |
+| How much space do they take? | up to 2 GB per project; the panel shows the size and the number of stored objects |
+| What is removed by itself? | unnamed moments beyond the newest 400, then the oldest unnamed ones when the timeline passes 2 GB |
+| What can go over 2 GB? | checkpoints, which are never trimmed, the latest moment, and the files a restore reopens |
 
-- Clear **Record changes** to stop recording, for every project and until you turn it back on. Moments already stored stay. While it is off, only what you ask for is kept: naming a checkpoint, comparing, restoring or branching first keeps where you are, so nothing is lost.
-- **Erase…** deletes the moments, the checkpoints and the copies of this project, or of every project, after you confirm. It cannot be undone. A copy that an open dataset reads stays until you erase again with the dataset closed. If **Record changes** is on, a new timeline starts at the next change.
+A table is stored once, however many moments use it. The timeline survives a restart and a crash. If it cannot be read or written, the app says why and leaves the stored file as it is.
+
+**To switch recording off**, open **View › Time machine** and clear **Record changes** at the bottom of the panel. It applies to every project until you turn it back on. Moments already stored stay. While it is off, only what you ask for is kept: naming a checkpoint, comparing, restoring or branching first keeps where you are, so nothing is lost.
+
+**To erase the copies**, click **Erase…** next to it, then choose this project or every project. The moments, the checkpoints and the copies are deleted, and this cannot be undone. A copy that an open dataset reads stays until you erase again with the dataset closed. If **Record changes** is on, a new timeline starts at the next change, so switch it off first to keep nothing.
 
 ### Live sessions
 

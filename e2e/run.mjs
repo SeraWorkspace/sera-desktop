@@ -104,6 +104,25 @@ const until = async (check, what, timeout = 30000) => {
     throw new Error(`timed out waiting for ${what}`);
 };
 
+const kept = async (page, work) => {
+    await page.evaluate(
+        `window.kept = null;
+        (${work})().then(
+            (value) => (window.kept = { value }),
+            (error) => (window.kept = { error: String(error?.message ?? error) }),
+        );
+        undefined`,
+    );
+
+    await until(() => page.evaluate(() => window.kept !== null), "the page to finish its work", 60000);
+
+    const { value, error } = await page.evaluate(() => window.kept);
+
+    if (error) throw new Error(error);
+
+    return value;
+};
+
 const steps = [
     [
         "the shell starts",
@@ -1653,7 +1672,7 @@ const steps = [
     [
         "the chart catalog lists every chart and variant of the SeraPlot library in use",
         async (page) => {
-            const served = await page.evaluate(async () => {
+            const served = await kept(page, async () => {
                 const { catalog } = await import("./js/engine/catalog.js");
                 const { families } = await import("./js/engine/families.js");
                 await catalog.load(true);

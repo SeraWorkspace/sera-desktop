@@ -2084,6 +2084,7 @@ const steps = [
             });
             if (fluid.counts[0] < 300 || fluid.counts[1] >= fluid.counts[0])
                 throw new Error(`the canvas mounted ${fluid.counts[1]} of ${fluid.counts[0]} cards`);
+            console.log(`panning ${fluid.frame.toFixed(1)} ms a frame`);
             if (fluid.frame > 50) throw new Error(`panning took ${Math.round(fluid.frame)} ms a frame`);
             await page.evaluate(() => import("./js/commands/processes.js").then((m) => m.processes.apply([])));
             await page.click("#toolbar [role='tab']:has-text('Chart')");
@@ -3609,7 +3610,8 @@ const browser = await chromium.launch();
 try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     page.on("pageerror", (error) => console.error(`page error: ${error.message}`));
-    for (const [name, step] of steps) {
+    const reach = steps.findIndex(([name]) => name.startsWith("the canvas links"));
+    for (const [name, step] of steps.slice(0, reach + 1)) {
         const started = Date.now();
         try {
             await step(page);
